@@ -1,6 +1,6 @@
 {
  "schema": "ghazi.platform_scorecards.v1",
- "generated_at": "2026-11-28T08:55:29.514371+00:00",
+ "generated_at": "2026-11-28T20:56:02.898085+00:00",
  "scorecards": {
   "SYSTEM_RELIABILITY": {
    "status": "MEASURED",
@@ -8,7 +8,7 @@
    "unit": "percent of completed runs (24 h)",
    "evidence": {
     "options-radar.yml": {
-     "success": 12
+     "success": 7
     },
     "stock-radar.yml": {},
     "options-contract-radar.yml": {
@@ -19,23 +19,22 @@
      "success": 2
     },
     "index-radar.yml": {
-     "success": 5
+     "success": 2
     },
     "stock-watch-charts.yml": {
-     "success": 4
+     "success": 1
     },
     "public-macro.yml": {
      "success": 2
     },
     "site-evidence-strength.yml": {
-     "success": 23
+     "success": 8
     },
     "free-gex-validation.yml": {
-     "success": 30
+     "success": 8
     },
     "market-orchestrator.yml": {
-     "success": 18,
-     "cancelled": 3
+     "success": 9
     },
     "catalyst-watchlist.yml": {
      "success": 6
@@ -44,10 +43,10 @@
      "success": 4
     },
     "fda-events.yml": {
-     "success": 2
+     "success": 3
     },
     "official-sec-pulse.yml": {
-     "success": 5
+     "success": 4
     }
    },
    "method": "success / (success + failure + timeout) over core workflows; cancelled and skipped excluded",
@@ -55,7 +54,7 @@
   },
   "DATA_COVERAGE": {
    "status": "MEASURED",
-   "value": 20.0,
+   "value": 30.0,
    "unit": "percent of capabilities",
    "evidence": {
     "index_prices": "LICENSE_BLOCKED",
@@ -66,7 +65,7 @@
     "explosion_discovery": "LICENSE_BLOCKED",
     "classical_direction": "LICENSE_BLOCKED",
     "news_and_events": "AVAILABLE",
-    "issuer_filings": "SOURCE_UNAVAILABLE",
+    "issuer_filings": "AVAILABLE",
     "macro_positioning": "AVAILABLE"
    },
    "method": "a capability counts only when its published file is current, permitted and validated by timestamp",
@@ -107,12 +106,16 @@
    "note_ar": "الثقة هنا تعني صحة البنية ووضوح حق الاستخدام، لا دقة السعر."
   },
   "ANALYTICAL_VALIDITY": {
-   "status": "UNMEASURED",
+   "status": "PASSING",
    "value": null,
    "unit": "status",
-   "evidence": {},
-   "method": "no completed CI run on main read",
-   "note_ar": "تعذر قراءة نتيجة اختبارات الحساب."
+   "evidence": {
+    "run_id": 46154597963,
+    "conclusion": "success",
+    "at": "2026-11-28T14:25:37Z"
+   },
+   "method": "latest test workflow on main (Greeks oracle, gamma clock, guards, parsers)",
+   "note_ar": "نجاح الاختبارات يثبت صحة الحسابات على حالات معروفة، لا وجود أفضلية تداول."
   },
   "SIGNAL_PERFORMANCE": {
    "status": "NO_PROVEN_EDGE",
@@ -211,7 +214,7 @@
      "external_widget_frames": 1,
      "index_panel": "",
      "spx_status": "",
-     "list_rows": 120,
+     "list_rows": 114,
      "chart_state": "idle",
      "chart_symbol": null,
      "fact_cards": [
@@ -364,7 +367,7 @@
      "external_widget_frames": 1,
      "index_panel": "",
      "spx_status": "",
-     "list_rows": 120,
+     "list_rows": 114,
      "chart_state": "idle",
      "chart_symbol": null,
      "fact_cards": [
@@ -455,9 +458,9 @@
    "value": null,
    "unit": "status",
    "evidence": {
-    "last_sent_at": "2026-11-27T21:19:19.956971+00:00",
+    "last_sent_at": "2026-11-28T20:22:49.140286+00:00",
     "kind": "daily",
-    "message_id": 1523,
+    "message_id": 1539,
     "log": "state/telegram/ops_digest_state.json"
    },
    "method": "Telegram accepted a message and returned its message_id (ops digest delivery log)",
@@ -495,7 +498,7 @@
     "yahoo"
    ],
    "rows": 0,
-   "generated_at": "2026-11-27T22:30:32.069799+00:00",
+   "generated_at": "2026-11-28T19:05:28.008632+00:00",
    "last_run_at": null
   },
   "index_radar": {
@@ -511,8 +514,8 @@
     "yahoo"
    ],
    "rows": null,
-   "generated_at": "2026-11-27T21:34:59.996425+00:00",
-   "last_run_at": "2026-11-27T21:34:19Z"
+   "generated_at": "2026-11-28T19:04:26.854570+00:00",
+   "last_run_at": "2026-11-28T19:03:43Z"
   },
   "classical": {
    "label_ar": "الاتجاه الكلاسيكي",
@@ -528,7 +531,7 @@
    ],
    "rows": null,
    "generated_at": "2026-10-20T18:57:41.297165+00:00",
-   "last_run_at": "2026-11-27T18:06:18Z"
+   "last_run_at": "2026-11-28T19:03:21Z"
   },
   "catalysts": {
    "label_ar": "المحفزات الرسمية",
@@ -541,8 +544,8 @@
    "alerts": "DELIVERED 2026-11-27T15:11:22.358486+00:00",
    "closed_gates": [],
    "rows": 40,
-   "generated_at": "2026-11-28T03:58:50.543617+00:00",
-   "last_run_at": "2026-11-28T03:54:52Z"
+   "generated_at": "2026-11-28T12:50:55.422334+00:00",
+   "last_run_at": "2026-11-28T12:42:31Z"
   },
   "fda": {
    "label_ar": "أحداث FDA",
@@ -555,22 +558,22 @@
    "alerts": "DELIVERED 2026-11-27T22:15:35.596667+00:00",
    "closed_gates": [],
    "rows": null,
-   "generated_at": "2026-11-28T03:22:59.032234+00:00",
-   "last_run_at": "2026-11-28T03:22:27Z"
+   "generated_at": "2026-11-28T12:42:09.676277+00:00",
+   "last_run_at": "2026-11-28T12:41:40Z"
   },
   "sec": {
    "label_ar": "إفصاحات SEC",
-   "verdict_ar": "متوقف: المصدر رفض الطلب أو لا يستجيب",
+   "verdict_ar": "يعمل",
    "run": "OK",
-   "source": "REFUSED_OR_DOWN",
-   "data": "NONE",
-   "data_state": "SOURCE_UNAVAILABLE",
-   "analysis": "NOT_COMPUTED",
+   "source": "AVAILABLE",
+   "data": "FRESH",
+   "data_state": "DELAYED",
+   "analysis": "COMPUTED",
    "alerts": "NO_ALERT_PATH",
    "closed_gates": [],
    "rows": null,
-   "generated_at": "2026-11-28T03:54:42.244221+00:00",
-   "last_run_at": "2026-11-28T03:54:10Z"
+   "generated_at": "2026-11-28T19:04:05.917205+00:00",
+   "last_run_at": "2026-11-28T19:03:39Z"
   },
   "macro": {
    "label_ar": "الخزانة وCFTC",
@@ -597,12 +600,12 @@
    "alerts": "NO_ALERT_PATH",
    "closed_gates": [],
    "rows": null,
-   "generated_at": "2026-11-28T00:32:47.816345+00:00",
-   "last_run_at": "2026-11-28T00:32:11Z"
+   "generated_at": "2026-11-28T12:42:15.440666+00:00",
+   "last_run_at": "2026-11-28T12:41:40Z"
   }
  },
  "original_evidence_score": {
-  "value": 14,
+  "value": 29,
   "weights_changed": false,
   "note": "kept as published by site_strength.json with its original weights"
  },
