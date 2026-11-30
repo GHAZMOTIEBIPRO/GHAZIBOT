@@ -1,6 +1,6 @@
 {
  "schema": "ghazi.daily_plan_sheet.v1",
- "generated_at": "2026-11-28T12:42:15.440666+00:00",
+ "generated_at": "2026-11-30T13:36:24.121760+00:00",
  "title_ar": "موجز الجلسة والمحركات",
  "readiness": {
   "session_and_catalysts": "AVAILABLE",
@@ -29,7 +29,7 @@
    "basis": "NasdaqTrader Nasdaq Listed file and the S&P 500 directory (no prices)"
   },
   "with_official_news": {
-   "count": 48,
+   "count": 55,
    "basis": "catalyst_watchlist.json events (30 days)"
   },
   "bars_fetched": {
@@ -50,8 +50,16 @@
   }
  },
  "session": {
-  "today_is_session": false,
-  "today": null,
+  "today_is_session": true,
+  "today": {
+   "date": "2026-11-30",
+   "open_new_york": "09:30",
+   "close_new_york": "16:00",
+   "open_riyadh": "17:30",
+   "close_riyadh": "00:00",
+   "early_close": false,
+   "utc_offset_new_york": "-0500"
+  },
   "next_session": {
    "date": "2026-11-30",
    "open_new_york": "09:30",
@@ -150,14 +158,16 @@
    "size": "KNOWN_LARGE_ISSUER_LIST"
   },
   {
-   "symbol": "PFE",
-   "kind": "TRIAL_RESULTS_POSTED",
-   "date": "2026-11-25",
-   "source": "ClinicalTrials.gov",
-   "source_url": "https://clinicaltrials.gov/study/NCT06857617",
-   "score": 32.7,
-   "risk_flags": [],
-   "size": "KNOWN_LARGE_ISSUER_LIST"
+   "symbol": "GE",
+   "kind": "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE",
+   "date": "2026-11-27",
+   "source": "Federal Register",
+   "source_url": "https://www.federalregister.gov/documents/2026/11/27/2026-24099/airworthiness-directives-general-electric-company-engines",
+   "score": 30.3,
+   "risk_flags": [
+    "توجيه صلاحية طيران إلزامي (FAA)"
+   ],
+   "size": "MARKET_CAP_UNVERIFIED"
   }
  ],
  "macro": {
@@ -217,7 +227,13 @@
    "XOM"
   ],
   "published": false,
-  "delivery": "NOT_ATTEMPTED"
+  "delivery": "DELIVERED",
+  "report": {
+   "slot": "EARLY",
+   "status": "DELIVERED",
+   "late": false,
+   "late_minutes": 6
+  }
  },
  "public_price_plans": {},
  "notes_ar": [
