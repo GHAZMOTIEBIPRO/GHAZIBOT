@@ -1,6 +1,6 @@
 {
  "schema": "ghazi.platform_scorecards.v1",
- "generated_at": "2026-11-29T21:18:23.897336+00:00",
+ "generated_at": "2026-11-30T09:52:37.110072+00:00",
  "scorecards": {
   "SYSTEM_RELIABILITY": {
    "status": "MEASURED",
@@ -8,15 +8,15 @@
    "unit": "percent of completed runs (24 h)",
    "evidence": {
     "options-radar.yml": {
-     "success": 1
+     "success": 2
     },
     "stock-radar.yml": {},
     "options-contract-radar.yml": {
-     "success": 1
+     "success": 2
     },
     "fast-explosion-radar.yml": {},
     "classical-direction-radar.yml": {
-     "success": 1
+     "success": 2
     },
     "index-radar.yml": {
      "success": 1
@@ -27,16 +27,16 @@
      "success": 1
     },
     "free-gex-validation.yml": {
-     "success": 1
+     "success": 2
     },
     "market-orchestrator.yml": {
-     "success": 3
+     "success": 5
     },
     "catalyst-watchlist.yml": {},
     "daily-plan.yml": {},
     "fda-events.yml": {},
     "official-sec-pulse.yml": {
-     "success": 1
+     "success": 2
     }
    },
    "method": "success / (success + failure + timeout) over core workflows; cancelled and skipped excluded",
@@ -274,7 +274,7 @@
      "own_dom_dollar_prices": 0,
      "external_widget_frames": 0,
      "index_panel": "",
-     "spx_status": "LICENSE_BLOCKED • 2026-11-28T19:04:05.991322+00:00",
+     "spx_status": "LICENSE_BLOCKED • 2026-11-29T16:33:07.332207+00:00",
      "list_rows": 0,
      "chart_state": null,
      "chart_symbol": null,
@@ -427,7 +427,7 @@
      "own_dom_dollar_prices": 0,
      "external_widget_frames": 0,
      "index_panel": "",
-     "spx_status": "LICENSE_BLOCKED • 2026-11-28T19:04:05.991322+00:00",
+     "spx_status": "LICENSE_BLOCKED • 2026-11-29T16:33:07.332207+00:00",
      "list_rows": 0,
      "chart_state": null,
      "chart_symbol": null,
@@ -488,7 +488,7 @@
     "yahoo"
    ],
    "rows": 0,
-   "generated_at": "2026-11-29T16:34:21.867469+00:00",
+   "generated_at": "2026-11-29T22:52:01.905788+00:00",
    "last_run_at": null
   },
   "index_radar": {
@@ -521,16 +521,16 @@
    ],
    "rows": null,
    "generated_at": "2026-10-20T18:57:41.297165+00:00",
-   "last_run_at": "2026-11-29T16:32:34Z"
+   "last_run_at": "2026-11-29T22:50:07Z"
   },
   "catalysts": {
    "label_ar": "المحفزات الرسمية",
-   "verdict_ar": "يعمل",
+   "verdict_ar": "البيانات قديمة",
    "run": "NO_RUN_24H",
    "source": "AVAILABLE",
-   "data": "FRESH",
-   "data_state": "DELAYED",
-   "analysis": "COMPUTED",
+   "data": "STALE",
+   "data_state": "STALE",
+   "analysis": "NOT_COMPUTED",
    "alerts": "DELIVERED 2026-11-27T15:11:22.358486+00:00",
    "closed_gates": [],
    "rows": 40,
@@ -539,12 +539,12 @@
   },
   "fda": {
    "label_ar": "أحداث FDA",
-   "verdict_ar": "يعمل",
+   "verdict_ar": "البيانات قديمة",
    "run": "NO_RUN_24H",
    "source": "AVAILABLE",
-   "data": "FRESH",
-   "data_state": "DELAYED",
-   "analysis": "COMPUTED",
+   "data": "STALE",
+   "data_state": "STALE",
+   "analysis": "NOT_COMPUTED",
    "alerts": "DELIVERED 2026-11-27T22:15:35.596667+00:00",
    "closed_gates": [],
    "rows": null,
@@ -562,17 +562,17 @@
    "alerts": "NO_ALERT_PATH",
    "closed_gates": [],
    "rows": null,
-   "generated_at": "2026-11-29T16:33:11.090344+00:00",
-   "last_run_at": "2026-11-29T16:32:48Z"
+   "generated_at": "2026-11-29T22:50:54.658389+00:00",
+   "last_run_at": "2026-11-29T22:50:23Z"
   },
   "macro": {
    "label_ar": "الخزانة وCFTC",
-   "verdict_ar": "يعمل",
+   "verdict_ar": "البيانات قديمة",
    "run": "NO_RUN_24H",
    "source": "AVAILABLE",
-   "data": "FRESH",
-   "data_state": "DELAYED",
-   "analysis": "COMPUTED",
+   "data": "STALE",
+   "data_state": "STALE",
+   "analysis": "NOT_COMPUTED",
    "alerts": "NO_ALERT_PATH",
    "closed_gates": [],
    "rows": null,
@@ -595,7 +595,7 @@
   }
  },
  "original_evidence_score": {
-  "value": 29,
+  "value": 27,
   "weights_changed": false,
   "note": "kept as published by site_strength.json with its original weights"
  },
