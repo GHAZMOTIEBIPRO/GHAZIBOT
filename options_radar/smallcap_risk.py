@@ -126,6 +126,21 @@ def line_ar(a: dict[str, Any]) -> str:
     return "؛ ".join(parts)
 
 
+SHORT_AR = {"SHELF_REGISTERED": "تسجيل رف S-3/F-3", "REGISTRATION_FILED": "تسجيل S-1/F-1",
+            "OFFERING_PROSPECTUS": "نشرة طرح 424B4/B5", "RESALE_OR_OTHER_PROSPECTUS": "نشرة 424B3/B7",
+            "UNREGISTERED_SALE_REPORTED": "8-K بند 3.02 (بيع غير مسجل)",
+            "LISTING_DEFICIENCY": "8-K بند 3.01 (شروط الإدراج)", "CHARTER_AMENDMENT": "8-K بند 5.03 (تعديل النظام)"}
+
+
+def short_lines_ar(a: dict[str, Any]) -> list[str]:
+    """The same facts as line_ar, as two short lines for a mobile card (no fact dropped, none added)."""
+    filings = [f"{SHORT_AR[k]} {v['filed']}" for k, v in sorted({**a.get("filings", {}), **a.get("other_risks", {})}.items())]
+    first = STATUS_AR[a["dilution"]] + (" — " + "، ".join(filings[:2]) if filings else "")
+    s = a.get("shares_outstanding")
+    shares = f"القائمة {s['shares'] / 1e6:,.1f} مليون ({s['as_of']}، ليست الحرة)" if s else "القائمة: غير متاحة"
+    return [first, f"{shares} • الحرة والتوقف: غير متاح"]
+
+
 def fetch(cik: str, user_agent: str, *, opener=urlopen, timeout: float = 10.0) -> tuple[dict | None, dict | None]:
     """Two official requests; any failure (403 included) leaves that part UNKNOWN, never retried around."""
     if "@" not in (user_agent or "") or not str(cik).isdigit():

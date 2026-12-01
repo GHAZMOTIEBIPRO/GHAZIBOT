@@ -25,10 +25,12 @@ import requests
 
 from options_radar import alpaca_chain as ac
 from options_radar import black76 as b76
+from options_radar import occ
 from options_radar import parity_reference as pr
 from options_radar import run_window as rw
+from options_radar import tg_layout as ui
 from options_radar.output_policy import decide
-from options_radar.telegram_ar import LRM, rtl_line, when_ar
+from options_radar.telegram_ar import LRM, rtl_line
 
 NY = ZoneInfo("America/New_York")
 DATA = "https://data.alpaca.markets"
@@ -76,8 +78,10 @@ def open_interest(underlying: str, until: str, headers: dict[str, str]) -> dict[
             if code != 200 or not isinstance(body, dict):
                 break
             for c in body.get("option_contracts") or []:
-                out[str(c.get("symbol"))] = {"open_interest": c.get("open_interest"),
-                                             "open_interest_date": c.get("open_interest_date")}
+                # The official contract fields (strike_price, type, expiration_date, size) win over the symbol.
+                out[str(c.get("symbol"))] = {k: c.get(k) for k in (
+                    "open_interest", "open_interest_date", "strike_price", "type", "expiration_date", "size",
+                    "multiplier", "root_symbol", "underlying_symbol")}
             token = body.get("next_page_token")
             if not token:
                 break
@@ -166,39 +170,89 @@ def hunt(env: dict[str, str], now: datetime) -> dict[str, Any]:
     return {"ranked": ranked, "coverage": cover, "freshness": ac.freshness(rows, now), "in_session": in_session}
 
 
+MAX_CARDS = 5  # a scheduled digest shows the best five; /options shows more on demand
+BUDGET_USD = (200.0, 300.0)  # the owner's per-contract budget band (indicative cost = ask x contract size)
+CLASS_ICON = {"CONFIRMED_BY_AVAILABLE_DATA": "🔷", "UNUSUAL_ACTIVITY": "🔶", "EARLY_WATCH": "👀", "EXTENDED": "⏳"}
+GREEKS_SRC = {"model_black76_forward": " (نموذج Black-76 على الآجل الضمني)"}
+
+
+def contract_name(r: dict[str, Any]) -> str:
+    """NFLX — CALL 620; an index root keeps its listing name: SPX (SPXW) — PUT 6,800."""
+    root = str(r.get("root") or "")
+    index = occ.INDEX_ROOTS.get(root)
+    label = f"{index} ({root})" if index and index != root else root
+    return f"{label} — {r['type']} {occ.strike_text(r['strike'])}"
+
+
+def indicative_cost(r: dict[str, Any]) -> float | None:
+    """ask x shares per contract from the contracts endpoint; None when the size is unknown (never 100 assumed)."""
+    size = r.get("contract_size")
+    try:
+        return float(r["ask"]) * float(size) if size and r.get("ask") else None
+    except (TypeError, ValueError):
+        return None
+
+
+def budget_ar(cost: float | None) -> str:
+    lo, hi = BUDGET_USD
+    if cost is None:
+        return "حجم العقد غير معروف"
+    if cost < lo:
+        return "أقل من نطاق 200–300$"
+    return "✅ ضمن نطاق 200–300$" if cost <= hi else "أعلى من نطاق 200–300$"
+
+
 def line(r: dict[str, Any]) -> str:
-    oi = f"OI {int(r['open_interest']):,} ({r['open_interest_date']})" if r.get("open_interest") else "OI غير متاح"
-    src = {"provider_indicative": "من المزود (إرشادية)",
-           "model_black76_forward": "نموذج Black-76 على السعر الآجل الضمني (ليس المؤشر النقدي)"}
-    greeks = (f"دلتا {r['delta']:+.2f}، IV {r['iv'] * 100:.0f}% {src.get(r.get('greeks_source'), '')}"
-              if r.get("delta") is not None and r.get("iv") else "Greeks غير متاحة")
-    return rtl_line(f"<b>{r['contract']}</b>{LRM} {ac.CLASS_AR[r['class']]} — عرض/طلب {r['bid']:.2f}/{r['ask']:.2f} "
-                    f"(سبريد {r['spread_pct'] * 100:.0f}%)، حجم {int(r['volume']):,}، {oi}، {greeks}؛ "
-                    f"السبب: {'؛ '.join(r['class_reasons'])}")
+    """One contract card: the human contract name first, the raw OCC symbol last."""
+    cost = indicative_cost(r)
+    oi = f"{int(r['open_interest']):,}" if r.get("open_interest") else "غير متاح"
+    if r.get("delta") is not None and r.get("iv"):
+        greeks = ui.line(f"⚡ دلتا: {r['delta']:+.2f}", f"IV: {r['iv'] * 100:.0f}%{GREEKS_SRC.get(r.get('greeks_source'), '')}")
+    else:
+        greeks = ui.field("⚡ Greeks", "غير متاحة")
+    raw = f"الرمز الخام: {ui.code(r['contract'])}" + (" • السترايك من الرمز" if r.get("strike_source") == "symbol" else "")
+    return ui.block(
+        ui.subject(f"{contract_name(r)}{LRM}"),
+        ui.line(f"📅 انتهاء: {ui.day_ar(r['expiry'])}", ui.days_left_ar(int(r["dte"]))),
+        ui.field(f"{CLASS_ICON.get(r['class'], '•')} الحالة", ac.CLASS_AR[r["class"]]),
+        ui.line(f"💵 عرض/طلب: {r['bid']:.2f} / {r['ask']:.2f}", f"سبريد {r['spread_pct'] * 100:.0f}%"),
+        ui.line(f"📦 حجم: {int(r['volume']):,}", f"OI: {oi}"),
+        greeks,
+        ui.line(f"💰 تكلفة تقريبية: {ui.usd(cost) if cost is not None else '—'}", budget_ar(cost)),
+        ui.field("🧩 السبب", "؛ ".join(ui.reason_ar(x) for x in r["class_reasons"][:2])),
+        rtl_line(raw),
+    )
 
 
-def render(result: dict[str, Any], now: datetime, only: tuple[str, ...] | None = None) -> list[str]:
-    from options_radar.premarket_report import _pack
+def pick(ranked: dict[str, list[dict[str, Any]]], only: tuple[str, ...] | None) -> list[dict[str, Any]]:
+    """Confirmed before unusual, then one per expiry bucket in turn, so no single horizon fills the digest."""
+    order = ("CONFIRMED_BY_AVAILABLE_DATA", "UNUSUAL_ACTIVITY", "EARLY_WATCH", "EXTENDED")
+    out = []
+    for cls in order:
+        queues = [[r for r in items if r["class"] == cls and (not only or cls in only)] for items in ranked.values()]
+        while any(queues):
+            for q in queues:
+                if q:
+                    out.append(q.pop(0))
+    return out
 
+
+def render(result: dict[str, Any], now: datetime, only: tuple[str, ...] | None = None,
+           limit: int = MAX_CARDS) -> list[str]:
     fresh, cover = result["freshness"], result["coverage"]
     stale = fresh["age_s"] is None or fresh["age_s"] > 900
-    head = [rtl_line(f"<b>صياد العقود — {when_ar(now)}</b>"),
-            rtl_line("بيانات Alpaca الإرشادية (indicative) وليست OPRA ولا أسعار تنفيذ؛ OI من الجلسة السابقة؛ "
-                     "النشاط مرصود ونية الشراء/البيع غير معروفة. بحث ومراقبة، لا أمر تنفيذ."),
-            rtl_line(f"المؤهل بعد الاستبعاد (سبريد ≤25% وغير منتهٍ): {cover.get('eligible', 0):,} عقدًا؛ "
-                     "العدد حجم مسح لا دليل سيولة."),
-            rtl_line(f"التغطية: {cover['unique_two_sided']:,} عقدًا بعرض ثنائي من {cover['contracts_seen']:,} "
-                     f"({len(cover['roots'])} جذرًا، {cover['expiries']} استحقاقًا). أحدث عرض: {fresh['newest_quote'] or 'غير متاح'}"
-                     + (" — <b>قديم: خارج الجلسة</b>" if stale else ""))]
-    blocks = []
-    for name, items in result["ranked"].items():
-        chosen = [r for r in items if not only or r["class"] in only]
-        if chosen:
-            blocks.append(rtl_line(f"<b>{name}</b>"))
-            blocks.extend(line(r) for r in chosen)
+    age = "غير متاح" if fresh["age_s"] is None else f"قبل {fresh['age_s']:.0f} ث"
+    head = "\n".join([ui.title("🔎", "رصد عقود"), rtl_line(ui.times(now)),
+                      ui.line(f"📊 مؤهل: {cover.get('eligible', 0):,}", f"أحدث عرض: {age}")]
+                     + ([rtl_line("⚠️ <b>العروض قديمة — خارج الجلسة</b>")] if stale else []))
+    chosen = pick(result["ranked"], only)
+    blocks = [line(r) for r in chosen[:limit]]
+    if len(chosen) > limit:
+        blocks.append(ui.block(rtl_line(f"➕ و{len(chosen) - limit} عقود أخرى مؤهلة — اطلبها بالأمر /options")))
     if not blocks:
-        blocks.append(rtl_line("لا عقود مؤهلة بنشاط جوهري الآن."))
-    return _pack(blocks, "\n".join(head))
+        blocks.append(ui.block(rtl_line("لا عقود مؤهلة بنشاط جوهري الآن.")))
+    return ui.pack(blocks, head, ui.note("رصد لا توصية؛ أسعار Alpaca إرشادية غير تنفيذية وليست OPRA؛ "
+                                         "OI من الجلسة السابقة؛ اتجاه الصفقة غير معروف."))
 
 
 # Scheduled digests (audit, RELEASE GATE): no dedupe state is stored anywhere, so options alerts are a

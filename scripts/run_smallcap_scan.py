@@ -31,7 +31,7 @@ from options_radar import run_window as rw
 from options_radar import smallcap_risk as risk
 from options_radar import smallcap_scan as sc
 from options_radar.output_policy import decide
-from options_radar.telegram_ar import LRM, rtl_line, when_ar
+from options_radar.telegram_ar import LRM, rtl_line
 
 NY = ZoneInfo("America/New_York")
 DATA = "https://data.alpaca.markets"
@@ -125,24 +125,31 @@ def daily_history(symbols: list[str], start: str, end: str, headers: dict, pause
 
 
 def message(rows: list[dict], now: datetime, coverage: dict) -> list[str]:
-    from options_radar.premarket_report import _pack
+    from options_radar import tg_layout as ui
 
-    head = "\n".join([rtl_line(f"<b>رادار الأسهم الصغيرة — {when_ar(now)}</b>"),
-                      rtl_line(f"Alpaca IEX (منصة واحدة، حجم جزئي؛ RVOL مقارن بحجم IEX نفسه). الكون {coverage['universe']}، "
-                               f"مؤهل {coverage['eligible']}. مراقبة بحثية: لا فرصة مؤكدة ما دامت المخاطر غير مفحوصة. ليست توصية.")])
+    head = "\n".join([ui.title("🚀", "أسهم صغيرة"), rtl_line(ui.times(now)),
+                      ui.line(f"📊 الكون: {coverage['universe']:,}", f"مؤهل: {coverage['eligible']:,}")])
     blocks = []
     for r in rows:
         lv = r.get("levels") or {}
-        tg = "، ".join(f"T{i + 1} {t:,.2f}" for i, t in enumerate(lv.get("targets") or []))
-        text = rtl_line(f"<b>{r['symbol']}</b>{LRM} {r['stage_ar']} — {r['price']:,.2f} ({r['move_pct']:+.1f}%) "
-                        f"RVOL≈{r['rvol_time_adjusted']} — محفز {lv.get('trigger', 0):,.2f}؛ {tg}؛ "
-                        f"إبطال {lv.get('invalidation', 0):,.2f}" + (f" — ⚠ {', '.join(r['risk_flags'])}" if r['risk_flags'] else ""))
-        if r.get("sec_risk"):
-            text += "\n" + rtl_line("SEC: " + risk.line_ar(r["sec_risk"]))
-        blocks.append(text)  # a candidate and its SEC line never split across messages
+        targets = [f"T{i + 1} {t:,.2f}" for i, t in enumerate(lv.get("targets") or [])]
+        sec = risk.short_lines_ar(r["sec_risk"]) if r.get("sec_risk") else []
+        blocks.append(ui.block(  # a candidate and its SEC lines never split across messages
+            ui.subject(f"{r['symbol']}{LRM} • {r['price']:,.2f} • {r['move_pct']:+.1f}%"),
+            ui.line(f"{STAGE_ICON.get(r['stage'], '👀')} {r['stage_ar']}", f"RVOL {r['rvol_time_adjusted']}×"),
+            ui.line(f"🎯 محفز {lv.get('trigger', 0):,.2f}", f"إبطال {lv.get('invalidation', 0):,.2f}"),
+            ui.field("🏁 الأهداف", ui.DOT.join(targets)) if targets else "",
+            ui.field("⚠️ تنبيه", "، ".join(ui.flag_ar(f) for f in r["risk_flags"])) if r.get("risk_flags") else "",
+            *(ui.field("🧾 SEC" if i == 0 else "🔎 الأسهم", x) for i, x in enumerate(sec)),
+        ))
     if not blocks:
-        blocks.append(rtl_line("لا مرشحين جدد بهذه المعايير الآن."))
-    return _pack(blocks, head)
+        blocks.append(ui.block(rtl_line("لا مرشحين جدد بهذه المعايير الآن.")))
+    return ui.pack(blocks, head, ui.note("مراقبة لا فرصة مؤكدة؛ IEX منصة واحدة (RVOL مقابل حجم IEX نفسه)؛ ليست توصية."))
+
+
+# "watch" stages vs a stronger detection: the icon says which, the word comes from the scanner (STAGE_AR)
+STAGE_ICON = {"COMPRESSION": "🌀", "EARLY_ACTIVITY": "👀", "BREAKOUT_WATCH": "👀", "CONFIRMED_MOVE": "🔷",
+              "EXTENDED": "⏳"}
 
 
 def scan(env: dict, now: datetime, state_data: Path, headers: dict, *, dry_run: bool = False) -> dict | None:

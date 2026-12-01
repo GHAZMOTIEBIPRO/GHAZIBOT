@@ -13,8 +13,8 @@ import math
 from datetime import date, datetime
 from typing import Any
 
+from options_radar import occ
 from options_radar.option_explosion import score_option_explosion
-from options_radar.parity_reference import parse_occ
 
 DTE_BUCKETS = (("0DTE", 0, 0), ("1DTE", 1, 1), ("2-7", 2, 7), ("8-30", 8, 30), ("31-60", 31, 60))
 MAX_SPREAD = 0.25
@@ -37,9 +37,13 @@ def rows(snapshots: dict[str, dict[str, Any]], *, today: date, open_interest: di
         rejects[reason] = rejects.get(reason, 0) + 1
 
     for symbol, snap in (snapshots or {}).items():
-        occ = parse_occ(symbol)
-        if not occ or not isinstance(snap, dict):
+        api = (open_interest or {}).get(symbol) or {}
+        ident = occ.resolve(symbol, api)  # official contract fields first, the OCC symbol only as fallback
+        if not ident or not isinstance(snap, dict):
             reject("unparsed_symbol")
+            continue
+        if ident["adjusted"]:  # non-standard deliverable after a corporate action: never priced as 100 shares
+            reject("adjusted_contract")
             continue
         q, bar, g = snap.get("latestQuote") or {}, snap.get("dailyBar") or {}, snap.get("greeks") or {}
         bid, ask = _f(q.get("bp")), _f(q.get("ap"))
@@ -54,21 +58,22 @@ def rows(snapshots: dict[str, dict[str, Any]], *, today: date, open_interest: di
             continue
         mid = (bid + ask) / 2
         spread = (ask - bid) / mid
-        oi_row = (open_interest or {}).get(symbol) or {}
-        oi = _f(oi_row.get("open_interest"))
+        oi = _f(api.get("open_interest"))
         volume = _f(bar.get("v")) or 0.0
-        dte = (occ["expiry"] - today).days
+        dte = (ident["expiry"] - today).days
         out.append({
-            "contract": symbol, "root": occ["root"], "expiry": occ["expiry"].isoformat(), "dte": dte,
-            "type": "CALL" if occ["type"] == "C" else "PUT", "strike": occ["strike"], "multiplier": 100,
+            "contract": symbol, "root": ident["root"], "expiry": ident["expiry"].isoformat(), "dte": dte,
+            "type": ident["type"], "strike": ident["strike"], "strike_source": ident["strike_source"],
+            # shares per contract from the contracts endpoint; None = unknown (never an assumed 100)
+            "contract_size": ident["contract_size"], "multiplier": ident["contract_size"],
             "bid": bid, "ask": ask, "mid": round(mid, 4), "spread_pct": round(spread, 4),
             "quote_time": q.get("t"), "volume": volume, "open_interest": oi,
-            "open_interest_date": oi_row.get("open_interest_date"),
+            "open_interest_date": api.get("open_interest_date"),
             "vol_to_oi_ratio": round(volume / oi, 3) if oi else None,
             "iv": _f(snap.get("impliedVolatility")), "delta": _f(g.get("delta")), "gamma": _f(g.get("gamma")),
             "theta": _f(g.get("theta")), "vega": _f(g.get("vega")),
             "greeks_source": "provider_indicative" if g else None,
-            "moneyness": round(occ["strike"] / underlying_price - 1, 4) if underlying_price else None,
+            "moneyness": round(ident["strike"] / underlying_price - 1, 4) if underlying_price else None,
             "prev_close": _f((snap.get("prevDailyBar") or {}).get("c")),
             "feed": "indicative", "execution_grade": False,
         })
