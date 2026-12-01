@@ -1,0 +1,201 @@
+// Generic adapter for any storefront that publishes schema.org Product data (Salla, Zid, Magento,
+// SFCC, custom). Product URLs come from the store's own sale/listing pages and XML sitemaps
+// (incremental: a cursor walks the sitemap across runs). Every product page is checked individually.
+import { toNumber, inferCondition, schemaCondition, sizeToken, cleanText, absoluteUrl, sameSiteUrl } from "../normalize.mjs";
+import { extractPreviousPriceFromText } from "../../core.mjs";
+import { extractGenericProduct, productEvidenceSlice } from "../../generic-product.mjs";
+
+const DEAL_PAGE_RX = /(sale|outlet|clearance|deals?|offers?|promotion|last[\s_-]?chance|final[\s_-]?sale|end[\s_-]?of[\s_-]?season|flash[\s_-]?sale|white[\s_-]?friday|black[\s_-]?friday|national[\s_-]?day|founding[\s_-]?day|عروض|تخفيضات|خصومات|أوتلت|اوتلت|تصفية|آخر\s*فرصة|الجمعة\s*البيضاء|اليوم\s*الوطني|يوم\s*التأسيس)/i;
+const PRODUCT_PATH_RX = /(\/p\/|\/product[s]?\/|\/item\/|-p-\d+|\/dp\/|\.html(?:\?|$)|\/p\d{3,})/i;
+
+function jsonLdNodes(html) {
+  const nodes = [];
+  const walk = n => {
+    if (!n) return;
+    if (Array.isArray(n)) return n.forEach(walk);
+    if (typeof n !== "object") return;
+    nodes.push(n);
+    if (n["@graph"]) walk(n["@graph"]);
+    if (n.hasVariant) walk(n.hasVariant);
+    if (n.itemListElement) walk(n.itemListElement);
+    if (n.item && typeof n.item === "object") walk(n.item);
+  };
+  for (const m of String(html).matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    try { walk(JSON.parse(m[1].trim())); } catch { /* malformed block: ignore */ }
+  }
+  return nodes;
+}
+
+const typeOf = n => (Array.isArray(n["@type"]) ? n["@type"] : [n["@type"]]).map(t => String(t || "").toLowerCase());
+
+function offerPrices(offer) {
+  const specs = Array.isArray(offer.priceSpecification) ? offer.priceSpecification : offer.priceSpecification ? [offer.priceSpecification] : [];
+  let previous = null, previousKind = null, listPrice = null;
+  for (const s of specs) {
+    const pt = String(s.priceType || "").toLowerCase();
+    const v = toNumber(s.price);
+    if (!v) continue;
+    if (pt.includes("strikethroughprice")) { previous = v; previousKind = "strikethrough"; }
+    else if (pt.includes("listprice") || pt.includes("msrp") || pt.includes("srp") || pt.includes("invoice")) listPrice = v;
+  }
+  return { previous, previousKind, listPrice };
+}
+
+/** Observations from schema.org Product nodes on a product page (one per concrete Offer). */
+export function extractJsonLdObservations(html, { sourceKey, pageUrl, observedAt }) {
+  const out = [];
+  const nodes = jsonLdNodes(html);
+  const groups = nodes.filter(n => typeOf(n).includes("productgroup"));
+  for (const n of nodes) {
+    if (!typeOf(n).includes("product")) continue;
+    const parent = groups.find(g => (g.hasVariant || []).includes?.(n));
+    const offers = (Array.isArray(n.offers) ? n.offers : n.offers ? [n.offers] : []);
+    const multi = offers.filter(o => !typeOf(o).includes("aggregateoffer")).length > 1;
+    for (const offer of offers) {
+      if (typeOf(offer).includes("aggregateoffer")) continue; // a range is not a price
+      // Several offers on one product are usually sizes/variants: each needs its own identity, or it is skipped.
+      const offerId = offer.sku || offer.gtin13 || offer.gtin || offer.itemOffered?.sku || offer.itemOffered?.name || offer.name || null;
+      if (multi && !offerId) continue;
+      const price = toNumber(offer.price ?? offer.priceSpecification?.price);
+      if (!price) continue;
+      const { previous, previousKind, listPrice } = offerPrices(offer);
+      const av = String(offer.availability || "").toLowerCase();
+      const title = cleanText(n.name || parent?.name || "");
+      if (!title) continue;
+      const img = Array.isArray(n.image) ? n.image[0] : n.image?.url || n.image || parent?.image;
+      out.push({
+        sourceKey, platform: null, adapter: "jsonld",
+        productId: String(parent?.productGroupID || n.productID || n.sku || n.url || pageUrl),
+        variantId: multi ? String(offerId) : n.sku && parent ? String(n.sku) : null,
+        sku: (multi ? offer.sku : null) || n.sku || null, gtin: (multi ? offer.gtin13 || offer.gtin : null) || n.gtin13 || n.gtin12 || n.gtin14 || n.gtin8 || n.gtin || null, mpn: n.mpn || null,
+        brand: typeof n.brand === "string" ? n.brand : n.brand?.name || parent?.brand?.name || null,
+        title: multi && (offer.name || offer.itemOffered?.name) && cleanText(offer.name || offer.itemOffered?.name) !== title ? `${title} — ${cleanText(offer.name || offer.itemOffered?.name)}` : title,
+        size: multi ? sizeToken(offer.name, offer.itemOffered?.name, offer.sku) || sizeToken(n.size) : sizeToken(n.size, title),
+        condition: schemaCondition(offer.itemCondition || n.itemCondition) || inferCondition(title),
+        productUrl: sameSiteUrl(offer.url || n.url || pageUrl, pageUrl),
+        imageUrl: img ? absoluteUrl(typeof img === "string" ? img : img.url, pageUrl) : null,
+        currency: offer.priceCurrency || offer.priceSpecification?.priceCurrency || null,
+        currentPrice: price,
+        declaredPrevious: previous && previous > price ? previous : null,
+        declaredPreviousKind: previous && previous > price ? previousKind : null,
+        referencePrice: listPrice && listPrice > price ? listPrice : null, // RRP/MSRP-type: never a real discount on its own
+        availability: av.includes("instock") || av.includes("limitedavailability") || av.includes("onlineonly") ? "in_stock" : av.includes("outofstock") || av.includes("soldout") || av.includes("discontinued") ? "out_of_stock" : "unknown",
+        category: typeof n.category === "string" ? n.category : null,
+        observedAt,
+      });
+    }
+  }
+  return out;
+}
+
+/** Fallback when the page has no usable JSON-LD: meta/microdata current price; the HTML strike-through price is kept as weak evidence only. */
+export function extractHtmlObservation(html, { sourceKey, pageUrl, observedAt, fallbackTitle }) {
+  const g = extractGenericProduct(html, { sourceKey, pageUrl, fallbackTitle });
+  if (!g.currentPrice || !g.title) return null;
+  const prev = extractPreviousPriceFromText(productEvidenceSlice(html, g.title), g.currentPrice);
+  return {
+    sourceKey, platform: null, adapter: "html_meta",
+    productId: g.sku || g.productUrl, variantId: null, sku: g.sku || null, gtin: null, mpn: null, brand: null,
+    title: g.title, size: sizeToken(g.title), condition: inferCondition(g.title),
+    productUrl: g.productUrl, imageUrl: g.imageUrl || null, currency: g.currency || null, currentPrice: g.currentPrice,
+    declaredPrevious: null, declaredPreviousKind: null,
+    htmlPrevious: prev && prev > g.currentPrice ? prev : null, // grade C unless history confirms
+    availability: g.availability || "unknown", category: null, observedAt,
+  };
+}
+
+export function discoverLinks(html, pageUrl, { maxProducts = 60, maxDealPages = 12 } = {}) {
+  const products = [], dealPages = [];
+  const seen = new Set();
+  let host;
+  try { host = new URL(pageUrl).hostname.replace(/^www\./, ""); } catch { return { products, dealPages }; }
+  for (const n of jsonLdNodes(html)) {
+    if (typeOf(n).includes("listitem") && typeof n.url === "string") {
+      const u = absoluteUrl(n.url, pageUrl);
+      if (u && !seen.has(u)) { seen.add(u); products.push(u); }
+    }
+  }
+  for (const m of String(html).matchAll(/<a\b[^>]*href=["']([^"'#]+)["'][^>]*>([\s\S]{0,400}?)<\/a>/gi)) {
+    const u = absoluteUrl(m[1], pageUrl);
+    if (!u || seen.has(u)) continue;
+    const h = new URL(u).hostname.replace(/^www\./, "");
+    if (h !== host && !h.endsWith("." + host) && !host.endsWith("." + h)) continue;
+    seen.add(u);
+    const path = new URL(u).pathname;
+    if (PRODUCT_PATH_RX.test(path) && products.length < maxProducts) products.push(u);
+    else if (DEAL_PAGE_RX.test(`${cleanText(m[2])} ${decodeURIComponent(path)}`) && dealPages.length < maxDealPages) dealPages.push(u);
+  }
+  return { products, dealPages };
+}
+
+export function parseSitemap(xml = "") {
+  const s = String(xml);
+  const isIndex = /<sitemapindex/i.test(s);
+  const locs = [...s.matchAll(/<(?:url|sitemap)>[\s\S]*?<loc>\s*([^<\s]+)\s*<\/loc>(?:[\s\S]*?<lastmod>\s*([^<\s]+)\s*<\/lastmod>)?[\s\S]*?<\/(?:url|sitemap)>/gi)]
+    .map(m => ({ loc: m[1].replace(/&amp;/g, "&"), lastmod: m[2] || null }));
+  return isIndex ? { sitemaps: locs, urls: [] } : { sitemaps: [], urls: locs };
+}
+
+export async function runJsonLd({ client, source, origin, observedAt, state, home: homeIn = null, maxProductPages = 30, maxSitemapUrls = 4000, log = () => {} }) {
+  const trace = [];
+  const observations = [];
+  const queue = [];
+  const queued = new Set();
+  const enqueue = (u, from) => { if (u && !queued.has(u)) { queued.add(u); queue.push({ url: u, from }); } };
+  const dealPages = [];
+
+  // 1) the store's own sale / outlet pages (configured + discovered from the home page)
+  const listing = [...(source.pages || []).map(p => p.url || p)];
+  const home = homeIn || await client.get(`${origin}/`);
+  if (!homeIn) trace.push({ url: `${origin}/`, kind: home.kind, status: home.status });
+  if (home.kind === "ok") for (const d of discoverLinks(home.body, home.url).dealPages) listing.push(d);
+  for (const url of [...new Set(listing)].slice(0, 6)) {
+    const r = await client.get(url);
+    trace.push({ url, kind: r.kind, status: r.status });
+    if (r.kind !== "ok") continue;
+    dealPages.push(url);
+    const found = discoverLinks(r.body, r.url);
+    found.products.forEach(u => enqueue(u, "sale_page"));
+    for (const o of extractJsonLdObservations(r.body, { sourceKey: source.key, pageUrl: r.url, observedAt })) if (o.productUrl) enqueue(o.productUrl, "sale_page");
+  }
+
+  // 2) XML sitemaps, walked incrementally across runs (cursor in source state)
+  const robots = client.robots.get(origin);
+  const maps = robots && robots !== "DISALLOW_ALL" && robots.sitemaps?.length ? robots.sitemaps : [`${origin}/sitemap.xml`];
+  const productUrls = [];
+  for (const sm of maps.slice(0, 3)) {
+    if (/\.gz$/i.test(sm)) continue;
+    const r = await client.get(sm, { accept: "application/xml,text/xml" });
+    trace.push({ url: sm, kind: r.kind, status: r.status });
+    if (r.kind !== "ok") continue;
+    const parsed = parseSitemap(r.body);
+    const children = parsed.sitemaps.filter(x => /product|prod|item|p-\d|catalog/i.test(x.loc) && !/\.gz$/i.test(x.loc)).slice(0, 3);
+    for (const u of parsed.urls) if (PRODUCT_PATH_RX.test(u.loc) || /product/i.test(sm)) productUrls.push(u.loc);
+    for (const c of children) {
+      const cr = await client.get(c.loc, { accept: "application/xml,text/xml" });
+      trace.push({ url: c.loc, kind: cr.kind, status: cr.status });
+      if (cr.kind === "ok") productUrls.push(...parseSitemap(cr.body).urls.map(u => u.loc));
+      if (productUrls.length >= maxSitemapUrls) break;
+    }
+    if (productUrls.length >= maxSitemapUrls) break;
+  }
+  const cursor = Number(state?.sitemapCursor || 0) % Math.max(1, productUrls.length);
+  const remaining = Math.max(0, maxProductPages - queue.length);
+  for (let i = 0; i < Math.min(remaining, productUrls.length); i++) enqueue(productUrls[(cursor + i) % productUrls.length], "sitemap");
+  const nextCursor = productUrls.length ? (cursor + remaining) % productUrls.length : 0;
+
+  // 3) product pages
+  let pagesOk = 0;
+  for (const item of queue.slice(0, maxProductPages)) {
+    const r = await client.get(item.url);
+    trace.push({ url: item.url, kind: r.kind, status: r.status });
+    if (["refused", "challenge", "rate_limited", "host_backed_off"].includes(r.kind)) break;
+    if (r.kind !== "ok") continue;
+    pagesOk++;
+    const ld = extractJsonLdObservations(r.body, { sourceKey: source.key, pageUrl: r.url, observedAt });
+    if (ld.length) observations.push(...ld.map(o => ({ ...o, discoveredVia: item.from })));
+    else { const h = extractHtmlObservation(r.body, { sourceKey: source.key, pageUrl: r.url, observedAt }); if (h) observations.push({ ...h, discoveredVia: item.from }); }
+  }
+  log({ adapter: "jsonld_sitemap", source: source.key, dealPages: dealPages.length, sitemapUrls: productUrls.length, productPages: pagesOk, observations: observations.length });
+  return { observations, trace, statePatch: { sitemapCursor: nextCursor, sitemapSize: productUrls.length, dealPages }, homeHtml: home.kind === "ok" ? home.body : null };
+}

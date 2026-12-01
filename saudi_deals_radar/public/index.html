@@ -3,32 +3,37 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="description" content="رادار الخصومات — عروض السعودية والعروض العالمية والمنوعة، موثقة وروابط مباشرة" />
-  <title>رادار الخصومات</title>
+  <meta name="description" content="رادار الخصومات السعودية — خصومات حقيقية 50% فأكثر، موثقة بالسعر والمخزون وروابط مباشرة" />
+  <meta name="theme-color" content="#121212" />
+  <title>رادار الخصومات السعودية — عروض 50٪ فأكثر وأوتلت</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <div class="watermark" aria-hidden="true"><span>غازي بن متعب</span></div>
+  <a class="skip" href="#grid">تخطَّ إلى العروض</a>
   <header>
-    <div><h1>رادار الخصومات</h1><p>خصومات موثقة • روابط مباشرة • تحقق من السعر والمخزون والشحن</p></div>
+    <div><h1>رادار الخصومات السعودية</h1><p>خصومات حقيقية 50% فأكثر • سعر سابق موثق • مخزون متوفر • رابط شراء مباشر</p></div>
     <div class="stats"><span id="dealCount">— عرض</span><span id="updatedAt">آخر تحديث: —</span></div>
   </header>
   <main>
+    <section id="stale" class="stale" hidden role="status"></section>
     <nav class="mode-tabs" aria-label="نوع العروض">
-      <button class="mode active" data-mode="saudi"><strong>🇸🇦 عروض السعودية</strong><small id="saudiCount">الشركات والمحلات والمتاجر والخدمات</small></button>
-      <button class="mode" data-mode="global"><strong>🌍 عروض عالمية</strong><small id="globalCount">متاجر عالمية تشحن للسعودية</small></button>
-      <button class="mode" data-mode="mixed"><strong>✨ منوع</strong><small>أقوى الصفقات والمواسم والخدمات الرقمية</small></button>
+      <button class="mode active" data-mode="saudi"><strong>🇸🇦 عروض السعودية</strong><small id="saudiCount">متاجر وشركات داخل السعودية</small></button>
+      <button class="mode" data-mode="global"><strong>🌍 عروض عالمية</strong><small id="globalCount">واجهات سعودية لمتاجر عالمية</small></button>
+      <button class="mode" data-mode="mixed"><strong>✨ منوع</strong><small>خلاصة متنوعة لا يحتكرها متجر واحد</small></button>
     </nav>
-    <section id="nationalDay" class="season-banner" hidden><div><b>🇸🇦 عروض اليوم الوطني 96</b><span>رصد موسمي للعروض الموثقة من المتاجر نفسها</span></div><button id="showNationalDay">عرض عروض اليوم الوطني</button></section>
+    <section id="nationalDay" class="season-banner" hidden><div><b id="seasonTitle">🇸🇦 عروض موسمية</b><span>عروض موسمية موثقة من صفحات المتاجر نفسها</span></div><button id="showSeasonal">عرض العروض الموسمية</button></section>
     <section class="controls">
-      <input id="search" type="search" placeholder="ابحث عن منتج أو متجر…" />
-      <select id="minDiscount"><option value="0">كل الخصومات</option><option value="30">30%+</option><option value="50">50%+</option><option value="70">70%+</option><option value="80">80%+</option><option value="90">90%+</option></select>
-      <select id="sort"><option value="score">الأقوى</option><option value="discount">الأعلى خصمًا</option><option value="priceAsc">الأقل سعرًا</option><option value="fresh">الأحدث تحققًا</option></select>
+      <input id="search" type="search" placeholder="ابحث عن منتج أو متجر أو علامة…" aria-label="بحث" />
+      <select id="band" aria-label="نسبة الخصم"><option value="all">كل الخصومات 50%+</option><option value="50">50–59%</option><option value="60">60–69%</option><option value="70">70–79%</option><option value="80">80–89%</option><option value="90">90% فأكثر</option></select>
+      <select id="view" aria-label="القسم"><option value="all">كل العروض</option><option value="strong">أقوى خصومات اليوم</option><option value="lowest">عند أقل سعر مرصود</option><option value="new">العروض الجديدة (24 ساعة)</option><option value="outlet">الأوتلت والتصفيات</option><option value="gradeA">مؤكدة تاريخيًا فقط</option></select>
+      <select id="sort" aria-label="الترتيب"><option value="score">الأقوى</option><option value="discount">الأعلى خصمًا</option><option value="priceAsc">الأقل سعرًا</option><option value="fresh">الأحدث تحققًا</option></select>
     </section>
-    <section id="categoryChips" class="chips"></section><section id="storeChips" class="chips store-chips"></section>
-    <section id="empty" class="empty" hidden>لا توجد عروض موثقة تطابق الفلاتر الآن.</section><section id="grid" class="grid"></section>
+    <section id="categoryChips" class="chips" aria-label="الفئات"></section><section id="storeChips" class="chips store-chips" aria-label="المتاجر"></section>
+    <section id="empty" class="empty" hidden>لا توجد عروض مؤهلة تطابق الفلاتر الآن.</section><section id="grid" class="grid"></section>
+    <details class="ops" id="ops"><summary>حالة الرادار والمصادر</summary><div id="opsBody">—</div></details>
   </main>
-  <footer>الأسعار والمخزون والشحن قد تتغير لدى المتجر. الرادار يعرض آخر تحقق مسجل.</footer>
+  <footer>الخصم يُحسب بدقة: (السعر السابق − الحالي) ÷ السابق، ولا يُقرَّب لاجتياز حد 50%. «مؤكد تاريخيًا» = السعر السابق رصده الرادار بنفسه؛ «معلن من المتجر» = سعر سابق يعرضه المتجر للمنتج نفسه. الأسعار والمخزون قد تتغير لدى المتجر.<br/>رادار الخصومات السعودية — غازي بن متعب</footer>
   <script type="module" src="./app.js"></script>
 </body>
 </html>

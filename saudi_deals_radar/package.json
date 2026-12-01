@@ -1,11 +1,12 @@
 {
   "name": "saudi-deals-radar-standalone",
   "private": true,
-  "version": "1.2.0",
+  "version": "5.0.0",
   "type": "module",
   "scripts": {
-    "test": "node --check scripts/radar.mjs && node scripts/self-test.mjs && node scripts/generic-self-test.mjs",
-    "scan": "node scripts/radar.mjs",
+    "test": "node --check scripts/radar.mjs && node --check scripts/radar-v5.mjs && node --check public/app.js && node scripts/self-test.mjs && node scripts/generic-self-test.mjs && node scripts/v5-self-test.mjs && node scripts/v5-e2e-test.mjs",
+    "scan": "node scripts/radar-v5.mjs",
+    "scan:v4": "node scripts/radar.mjs",
     "serve": "node scripts/serve.mjs"
   },
   "engines": {"node": ">=22"}

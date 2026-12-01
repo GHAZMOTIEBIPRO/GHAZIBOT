@@ -1,0 +1,85 @@
+// Shared normalisation helpers for product observations.
+import crypto from "node:crypto";
+
+export const sha = s => crypto.createHash("sha256").update(String(s)).digest("hex");
+
+export function toNumber(v) {
+  if (v === null || v === undefined || v === "") return null;
+  if (typeof v === "number") return Number.isFinite(v) && v > 0 ? v : null;
+  let s = String(v).trim()
+    .replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+    .replace(/[^\d.,٫-]/g, "")
+    .replace(/٫/g, ".");
+  if (/,\d{3}(?:\D|$)/.test(s) && /\./.test(s)) s = s.replace(/,/g, "");      // 1,299.50
+  else if (/^\d{1,3}(?:,\d{3})+$/.test(s)) s = s.replace(/,/g, "");          // 1,299
+  else s = s.replace(",", ".");                                              // 12,50
+  const n = Number(s);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+const CONDITION_RX = [
+  ["refurbished", /\b(refurbished|renewed|reconditioned)\b|مجدد|مُجدد/i],
+  ["used", /\b(pre-?owned|used|second[- ]hand)\b|مستعمل|مستخدم/i],
+  ["open_box", /\bopen[- ]box\b|علبة مفتوحة/i],
+];
+
+export function inferCondition(...texts) {
+  const t = texts.filter(Boolean).join(" ");
+  for (const [c, rx] of CONDITION_RX) if (rx.test(t)) return c;
+  return "new";
+}
+
+export function schemaCondition(itemCondition = "") {
+  const c = String(itemCondition).toLowerCase();
+  if (c.includes("refurbished")) return "refurbished";
+  if (c.includes("used")) return "used";
+  if (c.includes("damaged")) return "used";
+  if (c.includes("new")) return "new";
+  return null;
+}
+
+// Size / volume / capacity token used for identity and matching (50ml != 100ml).
+export function sizeToken(...texts) {
+  const t = texts.filter(Boolean).join(" ").toLowerCase();
+  const m = t.match(/(\d+(?:[.,]\d+)?)\s?(ml|مل|l\b|لتر|g\b|gm|غرام|جم|kg|كجم|oz|fl\.? ?oz|gb|tb|جيجا|تيرا|inch|بوصة|"|cm|سم|mah)/i);
+  if (!m) return null;
+  const unitMap = { "مل": "ml", "لتر": "l", "غرام": "g", "جم": "g", "gm": "g", "كجم": "kg", "جيجا": "gb", "تيرا": "tb", "بوصة": "inch", '"': "inch", "سم": "cm" };
+  let unit = m[2].toLowerCase().replace(/\s|\./g, "");
+  unit = unitMap[unit] || unit;
+  return `${Number(m[1].replace(",", "."))}${unit}`;
+}
+
+export function cleanText(s = "") {
+  return String(s).replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&#39;/gi, "'").replace(/\s+/g, " ").trim();
+}
+
+export function absoluteUrl(input, base) {
+  try {
+    const u = new URL(String(input || "").trim(), base);
+    if (!["http:", "https:"].includes(u.protocol)) return null;
+    for (const k of [...u.searchParams.keys()]) if (/^(utm_|gclid|fbclid|aff|affiliate|ref$)/i.test(k)) u.searchParams.delete(k);
+    u.hash = "";
+    return u.toString();
+  } catch { return null; }
+}
+
+/** http(s) URL on the store's own site (apex/www/subdomain), else null. Blocks javascript:, data:, foreign hosts. */
+export function sameSiteUrl(input, origin) {
+  const u = absoluteUrl(input, origin);
+  if (!u) return null;
+  const site = h => h.replace(/^www\./, "").split(".").slice(-2).join(".");
+  try { return site(new URL(u).hostname) === site(new URL(origin).hostname) ? u : null; } catch { return null; }
+}
+
+/** Identity key of one sellable unit: same source, same product, same variant, same condition. */
+export function identityKey(o) {
+  return sha([o.sourceKey, o.productId || o.sku || o.productUrl, o.variantId || o.size || "", o.condition || "new"].join("|")).slice(0, 32);
+}
+
+/** Cross-store matching key: only strong identifiers (GTIN / brand+MPN). Never title similarity alone. */
+export function matchKey(o) {
+  const gtin = String(o.gtin || "").replace(/\D/g, "");
+  if (gtin.length >= 8) return `gtin:${gtin.replace(/^0+/, "")}|${o.condition || "new"}`;
+  if (o.brand && o.mpn) return `mpn:${String(o.brand).toLowerCase().trim()}|${String(o.mpn).toLowerCase().trim()}|${o.size || ""}|${o.condition || "new"}`;
+  return null;
+}

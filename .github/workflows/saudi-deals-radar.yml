@@ -1,4 +1,4 @@
-name: Radar Deals Saudi V4.3
+name: Radar Deals Saudi V5
 on:
   workflow_dispatch:
   push:
@@ -12,16 +12,19 @@ on:
       - "saudi_deals_radar/package.json"
       - ".github/workflows/saudi-deals-radar.yml"
   schedule:
-    - cron: "10 */3 * * *"
+    # 6 cycles/day: 03:10, 07:10, 11:10, 15:10, 19:10, 23:10 Asia/Riyadh (UTC+3)
+    - cron: "10 */4 * * *"
 permissions:
   contents: write
 concurrency:
-  group: saudi-deals-radar-v43
-  cancel-in-progress: true
+  group: saudi-deals-radar-v5
+  cancel-in-progress: false
 jobs:
   scan:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      STATE_BRANCH: deals-radar-state
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -29,31 +32,55 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
-      - name: Self tests
+      - name: Self tests (unit + end-to-end, offline)
         working-directory: saudi_deals_radar
         run: npm test
-      - name: Scan rotating merchant universe
+      - name: Restore engine state (price memory + source state)
+        run: |
+          mkdir -p saudi_deals_radar/data/v5
+          if git fetch --depth=1 origin "$STATE_BRANCH" 2>/dev/null; then
+            for f in price-memory.json source-state.json; do
+              git show "FETCH_HEAD:$f" > "saudi_deals_radar/data/v5/$f" 2>/dev/null || rm -f "saudi_deals_radar/data/v5/$f"
+            done
+          else
+            echo "No state branch yet: first V5 run starts with empty memory"
+          fi
+      - name: Scan (adaptive source selection, robots-compliant)
         working-directory: saudi_deals_radar
         env:
-          RADAR_MAX_SOURCES: "28"
-          RADAR_MAX_PRODUCTS_PER_SOURCE: "7"
-          RADAR_EXTRA_DEAL_PAGES: "3"
-          RADAR_PAGE_DELAY_MS: "250"
-          RADAR_PRODUCT_DELAY_MS: "120"
-          RADAR_FETCH_TIMEOUT_MS: "8000"
+          RADAR_MAX_SOURCES: "36"
+          RADAR_CONCURRENCY: "4"
+          RADAR_TIME_BUDGET_MS: "1920000"
+          RADAR_FETCH_TIMEOUT_MS: "10000"
+          RADAR_HOST_INTERVAL_MS: "600"
+          RADAR_PRODUCT_PAGES_PER_SOURCE: "30"
+          RADAR_DEAL_TTL_HOURS: "12"
         run: npm run scan
+      - name: Validate outputs before publishing
+        working-directory: saudi_deals_radar
+        run: |
+          node -e 'const d=JSON.parse(require("fs").readFileSync("public/data/deals.json"));if(d.engine!=="v5")throw new Error("not v5");for(const x of d.deals){if(!(x.discountPercent>=50))throw new Error("below 50: "+x.id);if(!["A","B"].includes(x.evidenceGrade))throw new Error("grade: "+x.id);if(!x.productUrl||!x.imageUrl||x.availability!=="in_stock")throw new Error("incomplete: "+x.id)}console.log("OUTPUT_OK",d.deals.length)'
       - name: Sync Vercel public data
         working-directory: saudi_deals_radar
         run: node scripts/sync-vercel.mjs
-      - name: Commit refreshed radar state
+      - name: Commit refreshed public data
         run: |
-          if git diff --quiet -- saudi_deals_radar/public/data saudi_deals_radar/data/history.json saudi_deals_radar/data/scan-state.json public/deals/data; then
-            echo "No radar data changes"
+          PATHS="saudi_deals_radar/public/data public/deals"
+          if git diff --quiet -- $PATHS && [ -z "$(git ls-files --others --exclude-standard -- $PATHS)" ]; then
+            echo "No public data changes"
             exit 0
           fi
           git config user.name "Radar Deals Bot"
           git config user.email "actions@users.noreply.github.com"
-          git add saudi_deals_radar/public/data saudi_deals_radar/data/history.json saudi_deals_radar/data/scan-state.json public/deals/data
-          git commit -m "data: refresh Saudi deals radar V4.3"
+          git add $PATHS
+          git commit -m "data: refresh Saudi deals radar V5"
           git pull --rebase origin main
           git push
+      - name: Persist engine state (single writer, snapshot branch)
+        # Uses the checkout's persisted credentials; no token appears on any command line.
+        # Orphan snapshot commit, so the state branch never grows a history.
+        run: |
+          cd saudi_deals_radar/data/v5
+          TREE=$(for f in *.json; do printf '100644 blob %s\t%s\n' "$(git hash-object -w "$f")" "$f"; done | git mktree)
+          COMMIT=$(git -c user.name="Radar Deals Bot" -c user.email="actions@users.noreply.github.com" commit-tree "$TREE" -m "state: deals radar $(date -u +%FT%TZ)")
+          git push -q -f origin "$COMMIT:refs/heads/$STATE_BRANCH"
