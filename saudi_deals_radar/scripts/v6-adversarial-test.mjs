@@ -154,3 +154,24 @@ assert.equal(hits.includes("https://b.test/private/item"), false, "disallowed re
 const rel = await client.get("https://a.test/rel");
 assert.equal(rel.kind, "ok"); assert.equal(rel.url, "https://a.test/final");
 console.log("issue 11 proven fixed: cross-host redirect checked against the target's robots.txt; target never fetched");
+
+// ---------------- SSRF: store data must never make the runner call internal addresses ----------------
+{
+  const { isPrivateAddress } = await import("./v5/http.mjs");
+  for (const ip of ["127.0.0.1", "10.1.2.3", "172.16.0.9", "192.168.1.1", "169.254.169.254", "100.64.0.1", "::1", "fd00::1", "::ffff:127.0.0.1"]) assert.equal(isPrivateAddress(ip), true, ip);
+  for (const ip of ["93.184.216.34", "8.8.8.8", "172.32.0.1", "2606:4700::1111"]) assert.equal(isPrivateAddress(ip), false, ip);
+  const seen = [];
+  const routes2 = {
+    "https://pub.test/robots.txt": [200, "User-agent: *\nAllow: /"],
+    "https://pub.test/r": [302, "", { location: "http://169.254.169.254/latest/meta-data/" }],
+    "https://pub.test/r2": [302, "", { location: "http://internal.test/admin" }],
+  };
+  const f2 = async (url, init) => { seen.push(url); const r = routes2[url] || [404, ""]; return new Response(r[1] || null, { status: r[0], headers: r[2] || {} }); };
+  const lookup = async h => (h === "internal.test" ? ["10.0.0.5"] : ["93.184.216.34"]); // DNS that points a public-looking name inward
+  const c2 = new PoliteClient({ fetchImpl: f2, minHostIntervalMs: 0, lookup });
+  assert.equal((await c2.get("https://pub.test/r")).kind, "blocked_private_address");
+  assert.equal((await c2.get("https://pub.test/r2")).kind, "blocked_private_address");
+  assert.equal((await c2.get("http://localhost:8080/")).kind, "blocked_private_address");
+  assert.equal(seen.some(u => /169\.254|internal\.test|localhost/.test(u)), false, "internal address was requested");
+  console.log("SSRF: metadata IP, private DNS target and localhost all blocked before any request");
+}

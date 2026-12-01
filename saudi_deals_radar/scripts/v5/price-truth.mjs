@@ -7,6 +7,7 @@
 //   D  no verifiable previous price                                               -> never published
 // The 50% threshold is applied to the exact ratio. Nothing is rounded up to pass it.
 import { priorSegments, memorySummary } from "./price-memory.mjs";
+import { clearanceSignals, judgeAgedReduction, CLEARANCE_LABELS_AR } from "../v6/clearance.mjs";
 
 const DAY = 86_400_000;
 export const MIN_DISCOUNT = 50;
@@ -66,9 +67,9 @@ function gradeA(entry, current, now) {
   const coverage = windowCoverage(prior, dropAt, 30);
   if (confirmations < 3 || coverage.observedDays < 7 || coverage.maxGapHours >= 7 * 24) return { reference: null, valid: false, why: "history_too_short", coverage };
   const ref = Math.min(...prior.map(s => s.p));
-  // A reduction that started long ago is the new regular price, not a current cut.
-  if (ref > current && now - dropAt > MAX_REDUCTION_AGE_DAYS * DAY) return { reference: ref, valid: false, why: "stale_reduction", coverage, dropAt };
-  return { reference: ref, valid: ref > current, confirmations, coverage, dropAt };
+  // A reduction older than 14 days is not a "new" cut: it needs clearance evidence (decided in evaluate()).
+  const aged = ref > current && now - dropAt > MAX_REDUCTION_AGE_DAYS * DAY;
+  return { reference: ref, valid: ref > current, confirmations, coverage, dropAt, aged, ageDays: (now - dropAt) / DAY };
 }
 
 /** Arabic label that never claims more history than was observed. */
@@ -121,12 +122,31 @@ export function evaluate(obs, ctx) {
   // ---- evidence ----
   const a = gradeA(entry, obs.currentPrice, now);
   // Enough history and the price is NOT below its own 30-day low: there is no real reduction, whatever the store claims.
-  if (a && a.reference != null && !a.valid) return reject(a.why === "stale_reduction" ? "stale_reduction" : "not_below_30d_low", { grade: "D", reference: a.reference });
+  if (a && a.reference != null && !a.valid) return reject("not_below_30d_low", { grade: "D", reference: a.reference });
+  let clearance = null;
+  if (a?.valid && a.aged) {
+    if (exactPercent(obs.currentPrice, a.reference) < minDiscount) return reject("below_threshold", { grade: "A", rawPercent: exactPercent(obs.currentPrice, a.reference) });
+    const signals = clearanceSignals(obs, entry, a.reference, { sourceIsOutlet: !!ctx.sourceIsOutlet });
+    const j = judgeAgedReduction({ ageDays: a.ageDays, signals });
+    if (!j.allow) return reject("stale_reduction", { grade: "D", reference: a.reference, clearanceSignals: signals });
+    clearance = { ageDays: Math.floor(a.ageDays), signals };
+  }
   const declaredOk = obs.declaredPrevious > obs.currentPrice && ["compare_at", "regular_price", "strikethrough"].includes(obs.declaredPreviousKind);
   let grade = "D", reference = null, note = null;
   if (a?.valid) { grade = "A"; reference = a.reference; }
   if (declaredOk) {
-    const contradiction = contradictsDeclared(entry, obs, now);
+    let contradiction = contradictsDeclared(entry, obs, now);
+    // A long-running store cut is not automatically fake: if we saw the unit actually SELL at the declared
+    // price (in stock, within 120 days) and the store shows independent clearance evidence, it is an ongoing
+    // clearance. Inflation and "recently cheaper" are never overridden.
+    if (contradiction === "perpetual_markdown" && grade !== "A") {
+      const lastAtDecl = [...(entry?.seg || [])].reverse().find(s => s.a === 1 && s.p >= obs.declaredPrevious * 0.98);
+      if (lastAtDecl) {
+        const signals = clearanceSignals(obs, entry, obs.declaredPrevious, { sourceIsOutlet: !!ctx.sourceIsOutlet });
+        const j = judgeAgedReduction({ ageDays: (now - lastAtDecl.to) / DAY, signals });
+        if (j.allow) { contradiction = null; clearance = { ageDays: Math.floor((now - lastAtDecl.to) / DAY), signals }; }
+      }
+    }
     if (contradiction) {
       if (grade !== "A") return reject(contradiction, { grade: "B", reference: obs.declaredPrevious });
       note = contradiction;
@@ -166,7 +186,9 @@ export function evaluate(obs, ctx) {
   const summary = memorySummary(entry, now);
   return {
     publish: true, reason: "qualified", grade, note,
-    referenceLabelAr: referenceLabelAr(grade, a), referenceWindow: grade === "A" ? a.coverage : null,
+    referenceLabelAr: referenceLabelAr(grade, a) + (clearance ? ` — تصفية مستمرة منذ ${clearance.ageDays} يومًا: ${clearance.signals.map(s => CLEARANCE_LABELS_AR[s]).join("، ")}` : ""),
+    referenceWindow: grade === "A" ? a.coverage : null,
+    clearance,
     reference, rawPercent: raw, discountPercent: displayPercent(raw),
     savings: Math.round((reference - obs.currentPrice) * 100) / 100,
     sar: { rate: sarRate, fxSource, current: Math.round(obs.currentPrice * sarRate * 100) / 100, previous: Math.round(reference * sarRate * 100) / 100 },

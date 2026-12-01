@@ -166,6 +166,8 @@ export async function runDiscovery({ client, state, communityPages = [], now = D
       report.ccQueries++;
       let pages = null; try { pages = JSON.parse(n.body).pages; } catch {}
       if (n.kind === "ok" && Number.isInteger(pages)) { state.cc.cursor.pages = pages; continue; }
+      // The CC index's robots.txt forbids automated queries: respected, channel paused for 30 days, then re-checked.
+      if (n.kind === "robots_disallowed") { state.cc.backoffUntil = now + 30 * DAY; state.cc.pausedReason = "robots_disallowed"; report.errors.push("cc:robots_disallowed:paused_30d"); break; }
       if (n.status === 400 || n.status === 404) { nextPattern(); continue; }
       state.cc.backoffUntil = now + 3_600_000; report.errors.push(`cc_pages:${pat.id}:${n.kind}:${n.status}`); break; // 403/5xx: back off, keep cursor
     }

@@ -34,6 +34,20 @@ export const BLOCKING_KINDS = new Set(["refused", "challenge", "rate_limited"]);
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+// ---- SSRF guard: store data (links, redirects, sitemaps) must never make the runner call internal addresses ----
+export function isPrivateAddress(ip = "") {
+  const a = String(ip).toLowerCase().replace(/^\[|\]$/g, "");
+  if (/^(127\.|10\.|0\.|169\.254\.|192\.168\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(a)) return true; // loopback, private, link-local/metadata, CGNAT
+  if (/^172\.(1[6-9]|2\d|3[01])\./.test(a)) return true;
+  if (a === "::1" || a === "::" || /^(fc|fd|fe8|fe9|fea|feb)/.test(a) || /^::ffff:(127|10|192\.168|169\.254)\./.test(a)) return true;
+  return false;
+}
+const IP_LITERAL_RX = /^(\d{1,3}(\.\d{1,3}){3}|\[[0-9a-f:.]+\]|[0-9a-f]*:[0-9a-f:.]+)$/i;
+async function defaultLookup(host) {
+  const dns = await import("node:dns/promises");
+  try { return (await dns.lookup(host, { all: true })).map(r => r.address); } catch { return []; } // unresolvable: fetch fails on its own
+}
+
 function decoderFor(contentType = "") {
   const cs = (String(contentType).match(/charset=["']?([\w-]+)/i) || [])[1];
   if (cs) { try { return new TextDecoder(cs.toLowerCase()); } catch { /* unknown label */ } }
@@ -41,8 +55,10 @@ function decoderFor(contentType = "") {
 }
 
 export class PoliteClient {
-  constructor({ timeoutMs = 10000, minHostIntervalMs = 400, maxBytes = 2_500_000, maxJsonBytes = 12_000_000, retries = 1, maxRedirects = 5, fetchImpl = globalThis.fetch, now = () => Date.now() } = {}) {
-    Object.assign(this, { timeoutMs, minHostIntervalMs, maxBytes, maxJsonBytes, retries, maxRedirects, fetchImpl, now });
+  constructor({ timeoutMs = 10000, minHostIntervalMs = 400, maxBytes = 2_500_000, maxJsonBytes = 12_000_000, retries = 1, maxRedirects = 5, fetchImpl = globalThis.fetch, now = () => Date.now(), lookup = defaultLookup } = {}) {
+    Object.assign(this, { timeoutMs, minHostIntervalMs, maxBytes, maxJsonBytes, retries, maxRedirects, fetchImpl, now, lookup });
+    this.hostSafe = new Map(); // host -> Promise<boolean>
+    this.perScope = null;
     this.robots = new Map();      // origin -> Promise<parsed | "DISALLOW_ALL" | null>
     this.hostTail = new Map();    // host -> promise chain (serializes pacing per host)
     this.lastHit = new Map();     // host -> ms
@@ -90,6 +106,15 @@ export class PoliteClient {
     return turn;
   }
 
+  /** True unless the host is (or resolves to) a private / loopback / link-local / metadata address. */
+  isSafeHost(hostname) {
+    const h = String(hostname).toLowerCase();
+    if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".internal") || h.endsWith(".local")) return Promise.resolve(false);
+    if (IP_LITERAL_RX.test(h)) return Promise.resolve(!isPrivateAddress(h));
+    if (!this.hostSafe.has(h)) this.hostSafe.set(h, Promise.resolve(this.lookup(h)).then(addrs => !(addrs || []).some(isPrivateAddress)).catch(() => true));
+    return this.hostSafe.get(h);
+  }
+
   robotsFor(origin) {
     if (!this.robots.has(origin)) this.robots.set(origin, this.#loadRobots(origin));
     return this.robots.get(origin);
@@ -124,11 +149,19 @@ export class PoliteClient {
   /** A view of this client bound to a deadline (per source / per phase). Shares robots, pacing and breakers. */
   scoped(deadline) {
     const parent = this;
+    const scope = { requests: 0, ok: 0, ms: 0, kinds: {} }; // per-source productivity counters
+    const timed = async (fn, u, o) => {
+      const t = Date.now();
+      const r = await fn.call(parent, u, { ...o, deadline: Math.min(deadline, o.deadline ?? Infinity) });
+      scope.requests++; scope.ms += Date.now() - t; scope.kinds[r.kind] = (scope.kinds[r.kind] || 0) + 1;
+      if (r.kind === "ok") scope.ok++;
+      return r;
+    };
     return {
-      robots: parent.robots, stats: parent.stats, hostBlocked: parent.hostBlocked,
+      robots: parent.robots, stats: parent.stats, hostBlocked: parent.hostBlocked, scope,
       robotsFor: o => parent.robotsFor(o),
-      get: (u, o = {}) => parent.get(u, { ...o, deadline: Math.min(deadline, o.deadline ?? Infinity) }),
-      getJson: (u, o = {}) => parent.getJson(u, { ...o, deadline: Math.min(deadline, o.deadline ?? Infinity) }),
+      get: (u, o = {}) => timed(parent.get, u, o),
+      getJson: (u, o = {}) => timed(parent.getJson, u, o),
     };
   }
 
@@ -142,6 +175,7 @@ export class PoliteClient {
       if (!["http:", "https:"].includes(u.protocol)) return { kind: "bad_url", status: 0, url: current, body: "" };
       const host = u.host;
       if (this.hostBlocked.has(host)) return { kind: "host_backed_off", status: 0, url: current, body: "", reason: this.hostBlocked.get(host) };
+      if (!(await this.isSafeHost(u.hostname))) { this.stats.byKind.blocked_private_address = (this.stats.byKind.blocked_private_address || 0) + 1; return { kind: "blocked_private_address", status: 0, url: current, body: "" }; }
       const robots = await this.robotsFor(u.origin);
       if (this.hostBlocked.has(host)) return { kind: "host_backed_off", status: 0, url: current, body: "", reason: this.hostBlocked.get(host) };
       if (robots === "DISALLOW_ALL" || (robots && !isAllowed(robots, current))) {

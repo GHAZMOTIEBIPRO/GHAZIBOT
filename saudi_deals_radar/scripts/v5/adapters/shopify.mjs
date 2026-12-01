@@ -15,10 +15,13 @@ export function shopifyHandlesFromHtml(html = "") {
   return [...out].slice(0, 8);
 }
 
-export function shopifyProductsToObservations(products, { sourceKey, origin, currency, observedAt }) {
+export function shopifyProductsToObservations(products, { sourceKey, origin, currency, observedAt, saleCollection = null }) {
   const out = [];
   for (const p of products || []) {
     const image = p.images?.[0]?.src || p.image?.src || null;
+    const variants = p.variants || [];
+    const availableShare = variants.length > 1 ? variants.filter(v => v.available === true).length / variants.length : null;
+    const tags = Array.isArray(p.tags) ? p.tags : typeof p.tags === "string" ? p.tags.split(",").map(t => t.trim()) : [];
     for (const v of p.variants || []) {
       const price = toNumber(v.price);
       if (!price) continue;
@@ -38,6 +41,8 @@ export function shopifyProductsToObservations(products, { sourceKey, origin, cur
         declaredPreviousKind: compare && compare > price ? "compare_at" : null,
         availability: v.available === true ? "in_stock" : v.available === false ? "out_of_stock" : "unknown",
         category: p.product_type || null,
+        // clearance evidence for long-running cuts (scripts/v6/clearance.mjs)
+        saleCollection, tags: tags.slice(0, 20), siblingAvailableShare: availableShare,
         observedAt,
       });
     }
@@ -68,7 +73,7 @@ export async function runShopify({ client, source, origin, currency, observedAt,
       if (r.kind !== "ok" || !Array.isArray(r.json?.products)) break;
       if (!r.json.products.length) break;
       if (page === 1) saleCollectionsFound++;
-      observations.push(...shopifyProductsToObservations(r.json.products, { sourceKey: source.key, origin, currency, observedAt }));
+      observations.push(...shopifyProductsToObservations(r.json.products, { sourceKey: source.key, origin, currency, observedAt, saleCollection: h }));
       if (r.json.products.length < 250) break;
     }
     if (trace.at(-1) && ["refused", "challenge", "rate_limited", "host_backed_off", "robots_disallowed"].includes(trace.at(-1).kind)) break;

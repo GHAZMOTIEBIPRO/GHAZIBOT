@@ -152,6 +152,13 @@ export function updateSourceState(prev = {}, outcome, now) {
   const lam = (outcome.revisited || 0) >= 10 ? estimateChangeRate(outcome.revisited, outcome.priceChanges || 0, elapsedH) : null;
   if (lam != null && Number.isFinite(lam)) st.lambda = Math.round((prev.lambda != null ? 0.5 * prev.lambda + 0.5 * lam : lam) * 1e5) / 1e5;
   st.totalDeals = (prev.totalDeals || 0) + outcome.deals;
+  // SOURCE PRODUCTIVITY INTELLIGENCE: cumulative, from real runs only
+  const p = prev.productivity || { runs: 0, requests: 0, okRequests: 0, products: 0, deals: 0, gradeA: 0, ms: 0, failures: 0 };
+  st.productivity = {
+    runs: p.runs + 1, requests: p.requests + (outcome.requests || 0), okRequests: p.okRequests + (outcome.okRequests || 0),
+    products: p.products + (outcome.observations || 0), deals: p.deals + (outcome.deals || 0), gradeA: p.gradeA + (outcome.gradeA || 0),
+    ms: p.ms + (outcome.durationMs || 0), failures: p.failures + (outcome.failed ? 1 : 0),
+  };
   if (outcome.connected) st.lastConnectedAt = now;
   if (outcome.observations > 0) { st.lastSuccessAt = now; st.lastWorkingAt = now; }
   if (outcome.deals > 0) st.lastProducingAt = now;

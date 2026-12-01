@@ -104,7 +104,7 @@ async function main() {
     const origin = originFor(source);
     const channel = channelFor(source);
     let shippingEvidence = "unknown";
-    const out = { key: source.key, nameAr: source.nameAr, origin, channel, platform: null, adapter: null, primaryKind: null, observations: 0, verified: 0, deals: 0, rejected: {}, connected: false, failed: false, blocked: false, requests: 0, statePatch: {}, verification: null, reviewExamples: [], bigDeals: 0, priceChanges: 0, revisited: 0, seasonBoost: boost, consecutiveSuspend: 8, runStart: started };
+    const out = { key: source.key, nameAr: source.nameAr, origin, channel, platform: null, adapter: null, primaryKind: null, observations: 0, verified: 0, deals: 0, rejected: {}, connected: false, failed: false, blocked: false, requests: 0, statePatch: {}, verification: null, reviewExamples: [], bigDeals: 0, gradeA: 0, okRequests: 0, priceChanges: 0, revisited: 0, seasonBoost: boost, consecutiveSuspend: 8, runStart: started };
     const reqBefore = client.stats.requests;
     try {
       if (!origin) { out.primaryKind = "bad_url"; out.failed = true; return out; }
@@ -176,7 +176,7 @@ async function main() {
         if (entry.checks > 1) out.revisited++;
         if (entry.seg.length > 1 && entry.seg.at(-1).from === now && entry.seg.at(-1).p !== entry.seg.at(-2).p) out.priceChanges++;
         if (obs.currency && obs.currency !== "SAR" && obs.currency !== "USD") await ensureFx();
-        const verdict = evaluate(obs, { entry, now, channel, shippingEvidence, fx });
+        const verdict = evaluate(obs, { entry, now, channel, shippingEvidence, fx, sourceIsOutlet: /outlet|أوتلت|اوتلت|clearance/i.test(`${source.key} ${source.nameAr}`) });
         if (!["no_title", "no_product_url", "no_price", "unknown_currency", "out_of_stock", "availability_unknown"].includes(verdict.reason)) out.verified++;
         if (verdict.rawPercent >= 50) { totals.shippingChecked++; if (!/shipping|availability_unverified/.test(verdict.reason)) totals.shippingVerified++; }
         if (!verdict.publish) {
@@ -205,24 +205,28 @@ async function main() {
         };
         deal.score = Math.min(100, dealScore({ availability: "in_stock", shipping: "confirmed", discountPercent: deal.discountPercent, evidenceType: verdict.grade === "A" ? "historical_30d_median" : "store_previous_price", lowest30: deal.lowest30d, lowest90: deal.lowestSinceMonitoring, outlet: /outlet|clearance|تصفية|أوتلت/i.test(`${source.nameAr} ${source.key}`), sourceReliability: 1, ageMinutes: 0 }) + (season.active && nationalDayActive ? 6 : 0));
         deal.referenceLabelAr = verdict.referenceLabelAr;
+        deal.clearance = verdict.clearance || null;
         deal.referenceWindow = verdict.referenceWindow;
         deal.storeVerification = out.verification?.status || null;
         qualified.push(deal);
         out.deals++;
         if (verdict.rawPercent >= 70) out.bigDeals++;
+        if (verdict.grade === "A") out.gradeA++;
       }
       if (out.connected && !out.observations && !out.blocked) out.primaryKind = out.primaryKind === "ok" ? "no_products_extracted" : out.primaryKind;
     } catch (e) {
       out.failed = true; out.primaryKind = "engine_error"; out.error = String(e?.stack || e).slice(0, 400);
     } finally {
-      out.requests = client.stats.requests - reqBefore;
+      out.requests = client.scope.requests;      // this source only (shared stats are wrong under concurrency)
+      out.okRequests = client.scope.ok;
       out.durationMs = Date.now() - t0;
       totals.durations.push(out.durationMs);
       totals.observations += out.observations;
       for (const [k, v] of Object.entries(out.rejected)) rejections[k] = (rejections[k] || 0) + v;
       // running out of OUR time budget is not the store's fault: leave its state untouched so it stays due
       if (!(out.primaryKind === "deadline" && !out.connected)) state[source.key] = updateSourceState(state[source.key], out, Date.now());
-      log({ source: source.key, platform: out.platform, adapter: out.adapter, kind: out.primaryKind, obs: out.observations, deals: out.deals, ms: out.durationMs });
+      // verifiable per-source evidence in the run log (also summarised in ops-status.sourceProductivity)
+      log({ source: source.key, platform: out.platform, adapter: out.adapter, kind: out.primaryKind, verification: out.verification?.status || null, obs: out.observations, deals: out.deals, gradeA: out.gradeA, req: out.requests, okReq: out.okRequests, ms: out.durationMs, rejected: out.rejected });
     }
     return out;
   }
@@ -358,6 +362,22 @@ async function main() {
   metrics.AUDIT = { sampled: audit.sampled, confirmed: audit.confirmed, removed: audit.removed, expired: audit.expired, unreachable: audit.unreachable };
   metrics.ACTIVE_SEASONS = seasons.map(s => s.labelAr);
   metrics.TARGETS = { DISCOVERED_SOURCES_TARGET: 10000, QUALIFIED_SOURCES_TARGET: 3000, ACTIVE_SOURCE_TARGET: 1000, MONITORED_PRODUCTS_TARGET: 1000000, MINIMUM_DISCOUNT: 50, noteAr: "أهداف توسع، وليست نتائج محققة" };
+  // ---- SOURCE PRODUCTIVITY INTELLIGENCE (cumulative per source, real runs only) ----
+  const sourceProductivity = Object.entries(state).filter(([, s]) => s.productivity).map(([key, s]) => {
+    const p = s.productivity;
+    return {
+      key, status: s.status, verification: s.verification?.status || null,
+      PRODUCTS_PER_SOURCE: p.products, VERIFIED_DEALS_PER_SOURCE: p.deals,
+      REQUESTS_PER_VERIFIED_DEAL: p.deals ? Math.round(p.requests / p.deals) : null,
+      SOURCE_SUCCESS_RATE: p.requests ? Math.round((p.okRequests / p.requests) * 1000) / 10 : null,
+      SOURCE_FAILURE_RATE: p.runs ? Math.round((p.failures / p.runs) * 1000) / 10 : null,
+      SOURCE_LATENCY_MS: p.requests ? Math.round(p.ms / p.requests) : null,
+      SOURCE_DATA_FRESHNESS: s.lastWorkingAt ? new Date(s.lastWorkingAt).toISOString() : null,
+      PRICE_EVIDENCE_QUALITY: p.deals ? Math.round((p.gradeA / p.deals) * 1000) / 10 : null, // % of deals with own-history evidence (grade A)
+      SHIPPING_VERIFIED: /^VERIFIED_/.test(s.verification?.status || ""),
+      SOURCE_OPERATIONAL_COST: { requests: p.requests, seconds: Math.round(p.ms / 1000), runs: p.runs },
+    };
+  }).sort((a, b) => b.VERIFIED_DEALS_PER_SOURCE - a.VERIFIED_DEALS_PER_SOURCE || b.PRODUCTS_PER_SOURCE - a.PRODUCTS_PER_SOURCE);
   // ---- PROJECT 16: data forensics — where the pipeline loses sources and products ----
   const forensics = {
     sourceOutcomes: perSource.reduce((m, s) => { m[s.primaryKind || "unknown"] = (m[s.primaryKind || "unknown"] || 0) + 1; return m; }, {}),
@@ -369,7 +389,7 @@ async function main() {
   const rejectionReasons = Object.entries(rejections).filter(([, c]) => c > 0).sort((a, b) => b[1] - a[1]).map(([reason, count]) => ({ reason, labelAr: REJECTION_LABELS_AR[reason] || reason, count }));
   const sourcesOut = sources.filter(isScannable).map(s => ({ key: s.key, nameAr: s.nameAr, channel: channelFor(s), ...(state[s.key] || { status: "discovered" }) })).map(({ sitemapCursor, dealPages, ...rest }) => rest);
   const runs = [...(opsPrev.runs || []), { at: generatedAt, scanned: perSource.length, working: perSource.filter(s => s.observations > 0).length, observations: totals.observations, deals: published.length, newDeals: qualified.length, ms: now - started }].slice(-60);
-  await writeAtomic("public/data/ops-status.json", { generatedAt, engine: "v6", timezone: "Asia/Riyadh", metrics, forensics, httpKinds: client.stats.byKind, rejectionReasons, thisRun: perSource.map(({ statePatch, ...s }) => s), runs });
+  await writeAtomic("public/data/ops-status.json", { generatedAt, engine: "v6", timezone: "Asia/Riyadh", metrics, forensics, sourceProductivity, httpKinds: client.stats.byKind, rejectionReasons, thisRun: perSource.map(({ statePatch, ...s }) => s), runs });
   await writeAtomic("public/data/source-health.json", { generatedAt, engine: "v5", universe: { total: sources.length, direct: scannable.length, selected: selected.length }, sources: sourcesOut });
   console.log("RADAR_V5_SUMMARY", JSON.stringify({ ...metrics, rejectionTop: rejectionReasons.slice(0, 6) }));
 }
