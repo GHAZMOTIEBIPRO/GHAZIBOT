@@ -1,6 +1,6 @@
 {
  "schema": "ghazi.platform_scorecards.v1",
- "generated_at": "2026-12-01T14:17:36.036719+00:00",
+ "generated_at": "2026-12-01T14:41:43.640217+00:00",
  "scorecards": {
   "SYSTEM_RELIABILITY": {
    "status": "MEASURED",
@@ -28,14 +28,14 @@
      "success": 2
     },
     "site-evidence-strength.yml": {
-     "success": 21
+     "success": 22
     },
     "free-gex-validation.yml": {
      "success": 30
     },
     "market-orchestrator.yml": {
      "success": 18,
-     "cancelled": 3
+     "cancelled": 2
     },
     "catalyst-watchlist.yml": {
      "success": 5
@@ -107,16 +107,12 @@
    "note_ar": "الثقة هنا تعني صحة البنية ووضوح حق الاستخدام، لا دقة السعر."
   },
   "ANALYTICAL_VALIDITY": {
-   "status": "PASSING",
+   "status": "UNMEASURED",
    "value": null,
    "unit": "status",
-   "evidence": {
-    "run_id": 46154597963,
-    "conclusion": "success",
-    "at": "2026-11-28T14:25:37Z"
-   },
-   "method": "latest test workflow on main (Greeks oracle, gamma clock, guards, parsers)",
-   "note_ar": "نجاح الاختبارات يثبت صحة الحسابات على حالات معروفة، لا وجود أفضلية تداول."
+   "evidence": {},
+   "method": "no completed CI run on main read",
+   "note_ar": "تعذر قراءة نتيجة اختبارات الحساب."
   },
   "SIGNAL_PERFORMANCE": {
    "status": "NO_PROVEN_EDGE",
