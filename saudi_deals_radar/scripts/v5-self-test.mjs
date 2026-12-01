@@ -61,7 +61,10 @@ t("numbers and identity", () => {
   const base = { sourceKey: "s", productId: "1", condition: "new" };
   assert.notEqual(identityKey({ ...base, variantId: "50ml" }), identityKey({ ...base, variantId: "100ml" }));
   assert.notEqual(identityKey(base), identityKey({ ...base, condition: "refurbished" }));
-  assert.equal(matchKey({ gtin: "0012345678905" }), matchKey({ gtin: "12345678905" }));
+  assert.equal(matchKey({ gtin: "4006381333931" }), matchKey({ gtin: "04006381333931" }));
+  assert.equal(matchKey({ gtin: "00000000" }), null);          // placeholder barcode
+  assert.equal(matchKey({ gtin: "4006381333932" }), null);     // bad check digit
+  assert.notEqual(matchKey({ gtin: "4006381333931", size: "50ml" }), matchKey({ gtin: "4006381333931", size: "100ml" }));
   assert.equal(matchKey({ title: "Same name only" }), null); // never merge on title alone
 });
 

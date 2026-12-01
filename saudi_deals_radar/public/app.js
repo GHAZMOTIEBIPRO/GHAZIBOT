@@ -1,9 +1,12 @@
 const $ = s => document.querySelector(s);
 const TZ = "Asia/Riyadh";
-const DATA = globalThis.RADAR_DATA_BASE || "./data/";
+// The engine publishes to the deals-radar-data branch (raw GitHub serves it with CORS *, ~5 min cache).
+const LIVE_DATA = "https://raw.githubusercontent.com/GHAZMOTIEBIPRO/GHAZIBOT/deals-radar-data/";
+const DATA_BASES = [...new Set([globalThis.RADAR_DATA_BASE, LIVE_DATA, "./data/"].filter(Boolean))];
 let all = [], mode = "saudi", store = "الكل", category = "الكل", seasonalOnly = false;
 
-const money = (n, c = "SAR") => { try { return new Intl.NumberFormat("ar-SA", { style: "currency", currency: c || "SAR", maximumFractionDigits: 2 }).format(n); } catch { return `${n} ${c || "SAR"}`; } };
+const money = (n, c = "SAR") => { const cur = /^[A-Z]{3}$/.test(String(c || "")) ? c : "SAR"; try { return new Intl.NumberFormat("ar-SA", { style: "currency", currency: cur, maximumFractionDigits: 2 }).format(Number(n)); } catch { return `${Number(n)} ${cur}`; } };
+const num = v => (Number.isFinite(Number(v)) ? Number(v) : "—"); // numbers from data files are never trusted as markup
 const when = iso => { const t = new Date(iso); return Number.isFinite(t.getTime()) ? t.toLocaleString("ar-SA", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" }) : "—"; };
 const ago = iso => { const t = new Date(iso).getTime(); if (!Number.isFinite(t)) return "—"; const m = Math.max(0, Math.round((Date.now() - t) / 60000)); if (m < 60) return `منذ ${m} د`; if (m < 1440) return `منذ ${Math.round(m / 60)} س`; return `منذ ${Math.round(m / 1440)} يوم`; };
 const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -53,10 +56,12 @@ document.addEventListener("error", e => { const t = e.target; if (t?.tagName ===
 
 function evidence(x) {
   const g = x.evidenceGrade === "A" ? `<span class="badge good">✓ مؤكد تاريخيًا</span>` : `<span class="badge">سعر سابق معلن من المتجر</span>`;
-  const mon = x.monitoredDays >= 1 ? `مراقبة ${Math.floor(x.monitoredDays)} يوم • ${x.priceChecks} فحص` : `أول رصد — ${x.priceChecks || 1} فحص`;
+  const mon = Number(x.monitoredDays) >= 1 ? `مراقبة ${Math.floor(Number(x.monitoredDays))} يوم • ${num(x.priceChecks)} فحص` : `أول رصد — ${num(x.priceChecks || 1)} فحص`;
   const alt = (x.alternatives || []).length ? `<li>أسعار بديلة: ${x.alternatives.filter(a => safeUrl(a.productUrl)).map(a => `<a href="${esc(safeUrl(a.productUrl))}" target="_blank" rel="noopener noreferrer">${esc(a.store)} ${a.sarPrice ? money(a.sarPrice) : ""}</a>`).join(" • ")}</li>` : "";
   const fx = x.currency !== "SAR" && x.sar ? `<li>بالريال: ${money(x.sar.current)} (${esc(x.sar.fxSource || "")})</li>` : "";
-  return `${g}<details class="proof"><summary>دليل الخصم</summary><ul><li>${esc(x.evidenceLabelAr || "")}</li><li>${mon}</li>${x.size ? `<li>الحجم/المقاس: ${esc(x.size)}</li>` : ""}${x.condition && x.condition !== "new" ? `<li>الحالة: ${esc(x.condition)}</li>` : ""}<li>${esc(x.landedCost?.noteAr || "الشحن غير محسوب")}</li>${fx}${alt}<li>آخر تحقق: ${when(x.verifiedAt)}</li></ul></details>`;
+  // lowest observed in-stock price per window, always with the days actually covered
+  const win = ["d7", "d30", "d90"].map(k => x.priceStats?.[k]).filter(w => w && w.min != null).map(w => `${num(w.days)} يوم: ${money(w.min, x.currency)} (مغطى ${num(w.coveredDays)} يوم)`).join(" • ");
+  return `${g}<details class="proof"><summary>دليل الخصم</summary><ul><li>${esc(x.referenceLabelAr || x.evidenceLabelAr || "")}</li><li>${mon}</li>${win ? `<li>أدنى سعر مرصود — ${win}</li>` : ""}${x.size ? `<li>الحجم/المقاس: ${esc(x.size)}</li>` : ""}${x.condition && x.condition !== "new" ? `<li>الحالة: ${esc(x.condition)}</li>` : ""}<li>${esc(x.landedCost?.noteAr || "الشحن غير محسوب")}</li>${fx}${alt}<li>آخر تحقق: ${when(x.verifiedAt)}</li></ul></details>`;
 }
 
 function render() {
@@ -73,9 +78,9 @@ function chips() {
 
 function renderOps(o) {
   if (!o?.metrics) { $("#opsBody").textContent = "لا تتوفر بيانات تشغيل بعد."; return; }
-  const m = o.metrics, row = (k, v) => `<div><dt>${k}</dt><dd>${v ?? "—"}</dd></div>`;
-  const reasons = (o.rejectionReasons || []).slice(0, 8).map(r => `<li>${esc(r.labelAr)}: ${r.count}</li>`).join("");
-  $("#opsBody").innerHTML = `<dl class="opsgrid">${row("آخر فحص ناجح", when(m.LAST_SUCCESSFUL_SCAN))}${row("الفحص القادم", when(m.NEXT_SCHEDULED_SCAN))}${row("المصادر المسجلة", m.SOURCES_DISCOVERED)}${row("مصادر متصلة (7 أيام)", m.SOURCES_CONNECTED)}${row("مصادر تعمل", m.SOURCES_WORKING)}${row("مصادر تنتج عروضًا", m.SOURCES_PRODUCING_DEALS)}${row("مصادر محجوبة", m.SOURCES_BLOCKED)}${row("منتجات فُحصت في آخر دورة", m.PRODUCTS_EXTRACTED)}${row("منتجات مرفوضة", m.PRODUCTS_REJECTED)}${row("عروض مؤهلة منشورة", m.LIVE_VERIFIED_DEALS)}${row("وحدات في ذاكرة الأسعار", m.PRICE_HISTORY_UNITS)}${row("نسبة أخطاء الطلبات", m.ERROR_RATE != null ? m.ERROR_RATE + "%" : "—")}</dl>${reasons ? `<p>أسباب الرفض في آخر دورة:</p><ul class="reasons">${reasons}</ul>` : ""}<p class="note">كل الأرقام مأخوذة من نتيجة التشغيل الفعلية، دون أرقام تجميلية.</p>`;
+  const m = o.metrics, row = (k, v) => `<div><dt>${k}</dt><dd>${esc(v ?? "—")}</dd></div>`; // every value escaped
+  const reasons = (o.rejectionReasons || []).slice(0, 8).map(r => `<li>${esc(r.labelAr)}: ${num(r.count)}</li>`).join("");
+  $("#opsBody").innerHTML = `<dl class="opsgrid">${row("آخر فحص ناجح", when(m.LAST_SUCCESSFUL_SCAN))}${row("الفحص القادم", when(m.NEXT_SCHEDULED_SCAN))}${row("المصادر المسجلة", m.SOURCES_DISCOVERED)}${row("مصادر متصلة (7 أيام)", m.SOURCES_CONNECTED)}${row("مصادر تعمل", m.SOURCES_WORKING)}${row("مصادر تنتج عروضًا", m.SOURCES_PRODUCING_DEALS)}${row("مصادر محجوبة", m.SOURCES_BLOCKED)}${row("منتجات فُحصت في آخر دورة", m.PRODUCTS_EXTRACTED)}${row("منتجات مرفوضة", m.PRODUCTS_REJECTED)}${row("عروض مؤهلة منشورة", m.LIVE_VERIFIED_DEALS)}${row("وحدات في ذاكرة الأسعار", m.PRICE_HISTORY_UNITS)}${row("نسبة أخطاء الطلبات", m.ERROR_RATE != null ? m.ERROR_RATE + "%" : "—")}${row("متاجر متحققة محليًا", m.STORES_VERIFIED_LOCAL)}${row("متاجر عالمية بواجهة سعودية", m.STORES_VERIFIED_INTERNATIONAL)}${row("متاجر مكتشفة آليًا", m.AUTO_DISCOVERED_POOL)}${row("متاجر آلية متحققة", m.AUTO_VERIFIED_STORES)}${row("عينة المدقق (مؤكد/مُزال)", m.AUDIT ? `${m.AUDIT.confirmed}/${m.AUDIT.removed + m.AUDIT.expired}` : "—")}${row("مواسم نشطة", (Array.isArray(m.ACTIVE_SEASONS) ? m.ACTIVE_SEASONS.map(String) : []).join("، ") || "لا يوجد")}</dl>${reasons ? `<p>أسباب الرفض في آخر دورة:</p><ul class="reasons">${reasons}</ul>` : ""}<p class="note">كل الأرقام مأخوذة من نتيجة التشغيل الفعلية، دون أرقام تجميلية.</p>`;
 }
 
 $("#categoryChips").onclick = e => { const b = e.target.closest("[data-category]"); if (!b) return; category = b.dataset.category; store = "الكل"; chips(); render(); };
@@ -84,8 +89,34 @@ for (const id of ["search", "band", "view", "sort"]) $("#" + id).addEventListene
 document.querySelector(".mode-tabs").onclick = e => { const b = e.target.closest("[data-mode]"); if (!b) return; mode = b.dataset.mode; store = "الكل"; category = "الكل"; seasonalOnly = false; document.querySelectorAll(".mode").forEach(x => x.classList.toggle("active", x.dataset.mode === mode)); chips(); render(); };
 $("#showSeasonal").onclick = () => { seasonalOnly = true; chips(); render(); window.scrollTo({ top: document.querySelector(".controls").offsetTop - 20, behavior: "smooth" }); };
 
+// ---- live data: engine data branch first, then the local copy, then the last good copy kept in this browser ----
+async function fetchJsonWithTimeout(url, ms = 8000) {
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), ms);
+  try { const r = await fetch(url, { cache: "no-store", signal: ctl.signal }); if (!r.ok) throw new Error(String(r.status)); return await r.json(); } finally { clearTimeout(tm); }
+}
+// The newest copy wins (by generatedAt): an old fallback copy never replaces newer data, and the
+// browser cache is only ever overwritten by something newer.
+const stamp = j => { const t = Date.parse(j?.generatedAt); return Number.isFinite(t) ? t : -1; };
+async function loadData(file) {
+  let cached = null;
+  try { const c = localStorage.getItem("radar:" + file); if (c) cached = JSON.parse(c); } catch {}
+  let best = null;
+  for (const base of DATA_BASES) {
+    try {
+      const j = await fetchJsonWithTimeout(base + file);
+      if (!best || stamp(j) > stamp(best.json)) best = { json: j, source: base };
+      if (base === LIVE_DATA || base === globalThis.RADAR_DATA_BASE) break; // the live channel answered: no need for fallbacks
+    } catch {}
+  }
+  if (cached && (!best || stamp(cached) > stamp(best.json))) return { json: cached, source: "cache" };
+  if (!best) throw new Error("no data");
+  try { localStorage.setItem("radar:" + file, JSON.stringify(best.json)); } catch {}
+  return best;
+}
+
 try {
-  const r = await fetch(DATA + "deals.json", { cache: "no-store" }); const d = await r.json();
+  const { json: d, source } = await loadData("deals.json");
+  if (source === "cache") { $("#stale").hidden = false; $("#stale").textContent = "تعذر الاتصال بمحرك الرادار — تُعرض آخر نسخة محفوظة على جهازك."; }
   all = (Array.isArray(d.deals) ? d.deals : []).filter(qualified);
   const saudi = all.filter(x => channel(x) === "saudi").length, global = all.filter(x => channel(x) === "global").length, seasonal = all.filter(x => x.seasonal);
   $("#dealCount").textContent = `${all.length} عرض مؤهل`;
@@ -93,8 +124,8 @@ try {
   $("#globalCount").textContent = `${global} عرض • واجهات سعودية لمتاجر عالمية`;
   $("#updatedAt").textContent = `آخر تحديث: ${d.generatedAt ? when(d.generatedAt) : "لم يعمل بعد"}`;
   const ageH = d.generatedAt ? (Date.now() - new Date(d.generatedAt).getTime()) / 3600000 : Infinity;
-  if (ageH > 8) { $("#stale").hidden = false; $("#stale").textContent = `تنبيه: آخر تحديث للبيانات ${d.generatedAt ? ago(d.generatedAt) : "غير معروف"} — قد لا تعكس العروض الوضع الحالي.`; }
+  if (ageH > 4 && source !== "cache") { $("#stale").hidden = false; $("#stale").textContent = `تنبيه: آخر تحديث للبيانات ${d.generatedAt ? ago(d.generatedAt) : "غير معروف"} — قد لا تعكس العروض الوضع الحالي.`; }
   if (seasonal.length) { $("#nationalDay").hidden = false; $("#seasonTitle").textContent = `${seasonal[0].seasonalLabel || "عروض موسمية"} — ${seasonal.length} عرض موثق`; }
   chips(); render();
 } catch { $("#empty").hidden = false; $("#empty").textContent = "تعذر تحميل بيانات الرادار."; }
-try { const o = await (await fetch(DATA + "ops-status.json", { cache: "no-store" })).json(); renderOps(o); } catch { $("#opsBody").textContent = "تعذر تحميل حالة الرادار."; }
+try { renderOps((await loadData("ops-status.json")).json); } catch { $("#opsBody").textContent = "تعذر تحميل حالة الرادار."; }

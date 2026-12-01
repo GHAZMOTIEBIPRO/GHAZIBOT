@@ -1,54 +1,131 @@
-const $ = (s)=>document.querySelector(s);
-let all=[], mode="saudi", store="الكل", category="الكل", nationalOnly=false;
+const $ = s => document.querySelector(s);
+const TZ = "Asia/Riyadh";
+// The engine publishes to the deals-radar-data branch (raw GitHub serves it with CORS *, ~5 min cache).
+const LIVE_DATA = "https://raw.githubusercontent.com/GHAZMOTIEBIPRO/GHAZIBOT/deals-radar-data/";
+const DATA_BASES = [...new Set([globalThis.RADAR_DATA_BASE, LIVE_DATA, "./data/"].filter(Boolean))];
+let all = [], mode = "saudi", store = "الكل", category = "الكل", seasonalOnly = false;
 
-const money=(n,c="SAR")=>{try{return new Intl.NumberFormat("ar-SA",{style:"currency",currency:c||"SAR",maximumFractionDigits:2}).format(n)}catch{return `${n} ${c||"SAR"}`}};
-const ago=(iso)=>{const t=new Date(iso).getTime(); if(!Number.isFinite(t)) return "—"; const m=Math.max(0,Math.round((Date.now()-t)/60000));if(m<60)return `منذ ${m} د`;if(m<1440)return `منذ ${Math.round(m/60)} س`;return `منذ ${Math.round(m/1440)} يوم`};
-const esc=(s="")=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const channel=x=>x.marketChannel||"saudi";
+const money = (n, c = "SAR") => { const cur = /^[A-Z]{3}$/.test(String(c || "")) ? c : "SAR"; try { return new Intl.NumberFormat("ar-SA", { style: "currency", currency: cur, maximumFractionDigits: 2 }).format(Number(n)); } catch { return `${Number(n)} ${cur}`; } };
+const num = v => (Number.isFinite(Number(v)) ? Number(v) : "—"); // numbers from data files are never trusted as markup
+const when = iso => { const t = new Date(iso); return Number.isFinite(t.getTime()) ? t.toLocaleString("ar-SA", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" }) : "—"; };
+const ago = iso => { const t = new Date(iso).getTime(); if (!Number.isFinite(t)) return "—"; const m = Math.max(0, Math.round((Date.now() - t) / 60000)); if (m < 60) return `منذ ${m} د`; if (m < 1440) return `منذ ${Math.round(m / 60)} س`; return `منذ ${Math.round(m / 1440)} يوم`; };
+const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const channel = x => x.marketChannel || "saudi";
+// only http(s) links/images ever reach href/src (blocks javascript:, data: etc. from store data)
+const safeUrl = u => { try { const p = new URL(String(u || "")); return /^https?:$/.test(p.protocol) ? p.toString() : null; } catch { return null; } };
+const isOutlet = x => /outlet|clearance|أوتلت|اوتلت|تصفية/i.test(`${x.store} ${x.sourceKey} ${x.title}`);
+const qualified = x => Number(x.discountPercent) >= 50 && (x.evidenceGrade === "A" || x.evidenceGrade === "B") && !!safeUrl(x.productUrl);
 
-function modeRows(){
-  if(mode==="saudi") return all.filter(x=>channel(x)==="saudi");
-  if(mode==="global") return all.filter(x=>channel(x)==="global");
-  const rows=[...all].sort((a,b)=>(b.score||0)-(a.score||0));
-  const storeN=new Map(), catN=new Map(), out=[];
-  for(const x of rows){const s=storeN.get(x.store)||0, c=catN.get(x.category||"منوع")||0;if(s>=4 || c>=10) continue;out.push(x); storeN.set(x.store,s+1); catN.set(x.category||"منوع",c+1)}
+function modeRows() {
+  if (mode === "saudi") return all.filter(x => channel(x) === "saudi");
+  if (mode === "global") return all.filter(x => channel(x) === "global");
+  const rows = [...all].sort((a, b) => (b.score || 0) - (a.score || 0)); const sN = new Map(), cN = new Map(), out = [];
+  for (const x of rows) { const s = sN.get(x.store) || 0, c = cN.get(x.category || "منوع") || 0; if (s >= 4 || c >= 10) continue; out.push(x); sN.set(x.store, s + 1); cN.set(x.category || "منوع", c + 1); }
   return out;
 }
 
-function filteredRows(){
-  const q=$("#search").value.trim().toLowerCase(); const min=Number($("#minDiscount").value);
-  let rows=modeRows().filter(x=>(store==="الكل"||x.store===store) && (category==="الكل"||(x.category||"منوع")===category) && (x.discountPercent||0)>=min && (!nationalOnly||x.seasonalCampaign==="saudi-national-day-96") && (!q||`${x.title} ${x.store} ${x.category||""}`.toLowerCase().includes(q)));
-  const sort=$("#sort").value;if(sort==="score")rows.sort((a,b)=>(b.score||0)-(a.score||0));if(sort==="discount")rows.sort((a,b)=>(b.discountPercent||0)-(a.discountPercent||0));if(sort==="priceAsc")rows.sort((a,b)=>(a.currentPrice||0)-(b.currentPrice||0));if(sort==="fresh")rows.sort((a,b)=>new Date(b.verifiedAt)-new Date(a.verifiedAt));return rows;
+function inBand(x) { const b = $("#band").value; if (b === "all") return true; const lo = Number(b); const d = x.discountPercent || 0; return lo === 90 ? d >= 90 : d >= lo && d < lo + 10; }
+function inView(x) {
+  const v = $("#view").value;
+  if (v === "strong") return (x.discountPercent || 0) >= 70;
+  if (v === "lowest") return !!x.lowestSinceMonitoring;
+  if (v === "new") return Date.now() - new Date(x.verifiedAt).getTime() < 86400000 && (x.priceChecks || 1) <= 2;
+  if (v === "outlet") return isOutlet(x);
+  if (v === "gradeA") return x.evidenceGrade === "A";
+  return true;
 }
 
-function imageMarkup(x){
-  if(x.imageUrl) return `<img loading="lazy" src="${esc(x.imageUrl)}" alt="${esc(x.title)}" referrerpolicy="no-referrer" onerror="this.closest('.img').innerHTML='<span>${esc((x.store||'منتج').slice(0,18))}</span>'">`;
-  return `<span>${esc((x.store||"منتج").slice(0,18))}</span>`;
+function filteredRows() {
+  const q = $("#search").value.trim().toLowerCase();
+  const rows = modeRows().filter(x => (store === "الكل" || x.store === store) && (category === "الكل" || (x.category || "منوع") === category) && inBand(x) && inView(x) && (!seasonalOnly || x.seasonal) && (!q || `${x.title} ${x.store} ${x.brand || ""} ${x.category || ""}`.toLowerCase().includes(q)));
+  const sort = $("#sort").value;
+  if (sort === "score") rows.sort((a, b) => (b.score || 0) - (a.score || 0));
+  if (sort === "discount") rows.sort((a, b) => (b.discountPercent || 0) - (a.discountPercent || 0));
+  if (sort === "priceAsc") rows.sort((a, b) => (a.sar?.current ?? a.currentPrice) - (b.sar?.current ?? b.currentPrice));
+  if (sort === "fresh") rows.sort((a, b) => new Date(b.verifiedAt) - new Date(a.verifiedAt));
+  return rows;
 }
 
-function render(){
-  const rows=filteredRows();$("#empty").hidden=rows.length>0;
-  $("#grid").innerHTML=rows.map(x=>`<article class="card"><div class="img">${imageMarkup(x)}</div><div class="body"><div class="topline"><span class="store">${esc(x.store)}</span>${x.seasonal?`<span class="season-tag">🇸🇦 ${esc(x.seasonalLabel||"عرض موسمي")}</span>`:""}</div><div class="title">${esc(x.title)}</div><div class="category">${esc(x.category||"منوع")}</div><div class="price"><span class="now">${money(x.currentPrice,x.currency)}</span>${x.previousPrice?`<span class="old">${money(x.previousPrice,x.currency)}</span>`:""}<span class="discount">−${x.discountPercent}%</span></div><div class="meta"><span class="badge">توفير ${money(x.savings,x.currency)}</span>${x.lowest30d?`<span class="badge">أقل سعر 30 يوم</span>`:""}<span class="badge">${x.availability==="in_stock"?"✓ متوفر":"— التوفر غير مؤكد"}</span><span class="badge">${x.shipping==="confirmed"?"✓ شحن للسعودية":"✓ متجر/واجهة سعودية"}</span><span class="badge">${ago(x.verifiedAt)}</span></div><a class="buy" href="${esc(x.productUrl)}" target="_blank" rel="noopener noreferrer">فتح العرض</a></div></article>`).join("");
+function imageMarkup(x) {
+  const fallback = esc((x.store || "منتج").slice(0, 18));
+  if (safeUrl(x.imageUrl)) return `<img loading="lazy" decoding="async" src="${esc(safeUrl(x.imageUrl))}" alt="${esc(x.title)}" referrerpolicy="no-referrer" data-fallback="${fallback}">`;
+  return `<span>${fallback}</span>`;
+}
+// broken product images fall back to the store name (no inline handlers)
+document.addEventListener("error", e => { const t = e.target; if (t?.tagName === "IMG" && t.dataset.fallback !== undefined) { const s = document.createElement("span"); s.textContent = t.dataset.fallback; t.replaceWith(s); } }, true);
+
+function evidence(x) {
+  const g = x.evidenceGrade === "A" ? `<span class="badge good">✓ مؤكد تاريخيًا</span>` : `<span class="badge">سعر سابق معلن من المتجر</span>`;
+  const mon = Number(x.monitoredDays) >= 1 ? `مراقبة ${Math.floor(Number(x.monitoredDays))} يوم • ${num(x.priceChecks)} فحص` : `أول رصد — ${num(x.priceChecks || 1)} فحص`;
+  const alt = (x.alternatives || []).length ? `<li>أسعار بديلة: ${x.alternatives.filter(a => safeUrl(a.productUrl)).map(a => `<a href="${esc(safeUrl(a.productUrl))}" target="_blank" rel="noopener noreferrer">${esc(a.store)} ${a.sarPrice ? money(a.sarPrice) : ""}</a>`).join(" • ")}</li>` : "";
+  const fx = x.currency !== "SAR" && x.sar ? `<li>بالريال: ${money(x.sar.current)} (${esc(x.sar.fxSource || "")})</li>` : "";
+  // lowest observed in-stock price per window, always with the days actually covered
+  const win = ["d7", "d30", "d90"].map(k => x.priceStats?.[k]).filter(w => w && w.min != null).map(w => `${num(w.days)} يوم: ${money(w.min, x.currency)} (مغطى ${num(w.coveredDays)} يوم)`).join(" • ");
+  return `${g}<details class="proof"><summary>دليل الخصم</summary><ul><li>${esc(x.referenceLabelAr || x.evidenceLabelAr || "")}</li><li>${mon}</li>${win ? `<li>أدنى سعر مرصود — ${win}</li>` : ""}${x.size ? `<li>الحجم/المقاس: ${esc(x.size)}</li>` : ""}${x.condition && x.condition !== "new" ? `<li>الحالة: ${esc(x.condition)}</li>` : ""}<li>${esc(x.landedCost?.noteAr || "الشحن غير محسوب")}</li>${fx}${alt}<li>آخر تحقق: ${when(x.verifiedAt)}</li></ul></details>`;
 }
 
-function chips(){
-  const base=modeRows(); const cats=["الكل",...[...new Set(base.map(x=>x.category||"منوع"))].sort((a,b)=>a.localeCompare(b,"ar"))];
-  $("#categoryChips").innerHTML=cats.map(s=>`<button class="chip ${s===category?"active":""}" data-category="${esc(s)}">${esc(s)}</button>`).join("");
-  const stores=["الكل",...[...new Set(base.filter(x=>category==="الكل"||(x.category||"منوع")===category).map(x=>x.store))].sort((a,b)=>a.localeCompare(b,"ar"))];
-  $("#storeChips").innerHTML=stores.map(s=>`<button class="chip ${s===store?"active":""}" data-store="${esc(s)}">${esc(s)}</button>`).join("");
+function render() {
+  const rows = filteredRows(); $("#empty").hidden = rows.length > 0;
+  $("#grid").innerHTML = rows.map(x => `<article class="card"><div class="img">${imageMarkup(x)}</div><div class="body"><div class="topline"><span class="store">${esc(x.store)}</span>${x.seasonal ? `<span class="season-tag">${esc(x.seasonalLabel || "عرض موسمي")}</span>` : ""}</div><div class="title">${esc(x.title)}</div><div class="category">${esc(x.category || "منوع")}${x.brand ? ` • ${esc(x.brand)}` : ""}</div><div class="price"><span class="now">${money(x.currentPrice, x.currency)}</span><span class="old">${money(x.previousPrice, x.currency)}</span><span class="discount">−${Number(x.discountPercent)}%</span></div><div class="meta"><span class="badge">توفير ${money(x.savings, x.currency)}</span>${x.lowestSinceMonitoring ? `<span class="badge good">أقل سعر مرصود</span>` : ""}<span class="badge">✓ متوفر</span><span class="badge">${ago(x.verifiedAt)}</span>${evidence(x)}</div><a class="buy" href="${esc(safeUrl(x.productUrl))}" target="_blank" rel="noopener noreferrer">فتح العرض في المتجر</a></div></article>`).join("");
 }
 
-$("#categoryChips").onclick=e=>{const b=e.target.closest("[data-category]");if(!b)return;category=b.dataset.category;store="الكل";nationalOnly=false;chips();render()};
-$("#storeChips").onclick=e=>{const b=e.target.closest("[data-store]");if(!b)return;store=b.dataset.store;render();chips()};
-for(const id of ["search","minDiscount","sort"])$("#"+id).addEventListener(id==="search"?"input":"change",render);
+function chips() {
+  const base = modeRows(); const cats = ["الكل", ...[...new Set(base.map(x => x.category || "منوع"))].sort((a, b) => a.localeCompare(b, "ar"))];
+  $("#categoryChips").innerHTML = cats.map(s => `<button class="chip ${s === category ? "active" : ""}" data-category="${esc(s)}">${esc(s)}</button>`).join("");
+  const stores = ["الكل", ...[...new Set(base.filter(x => category === "الكل" || (x.category || "منوع") === category).map(x => x.store))].sort((a, b) => a.localeCompare(b, "ar"))];
+  $("#storeChips").innerHTML = stores.map(s => `<button class="chip ${s === store ? "active" : ""}" data-store="${esc(s)}">${esc(s)}</button>`).join("");
+}
 
-document.querySelector(".mode-tabs").onclick=e=>{const b=e.target.closest("[data-mode]"); if(!b)return;mode=b.dataset.mode; store="الكل"; category="الكل"; nationalOnly=false;document.querySelectorAll(".mode").forEach(x=>x.classList.toggle("active",x.dataset.mode===mode));chips(); render()};
-$("#showNationalDay").onclick=()=>{mode="saudi";store="الكل";category="الكل";nationalOnly=true;document.querySelectorAll(".mode").forEach(x=>x.classList.toggle("active",x.dataset.mode==="saudi"));chips();render();window.scrollTo({top:document.querySelector(".controls").offsetTop-20,behavior:"smooth"})};
+function renderOps(o) {
+  if (!o?.metrics) { $("#opsBody").textContent = "لا تتوفر بيانات تشغيل بعد."; return; }
+  const m = o.metrics, row = (k, v) => `<div><dt>${k}</dt><dd>${esc(v ?? "—")}</dd></div>`; // every value escaped
+  const reasons = (o.rejectionReasons || []).slice(0, 8).map(r => `<li>${esc(r.labelAr)}: ${num(r.count)}</li>`).join("");
+  $("#opsBody").innerHTML = `<dl class="opsgrid">${row("آخر فحص ناجح", when(m.LAST_SUCCESSFUL_SCAN))}${row("الفحص القادم", when(m.NEXT_SCHEDULED_SCAN))}${row("المصادر المسجلة", m.SOURCES_DISCOVERED)}${row("مصادر متصلة (7 أيام)", m.SOURCES_CONNECTED)}${row("مصادر تعمل", m.SOURCES_WORKING)}${row("مصادر تنتج عروضًا", m.SOURCES_PRODUCING_DEALS)}${row("مصادر محجوبة", m.SOURCES_BLOCKED)}${row("منتجات فُحصت في آخر دورة", m.PRODUCTS_EXTRACTED)}${row("منتجات مرفوضة", m.PRODUCTS_REJECTED)}${row("عروض مؤهلة منشورة", m.LIVE_VERIFIED_DEALS)}${row("وحدات في ذاكرة الأسعار", m.PRICE_HISTORY_UNITS)}${row("نسبة أخطاء الطلبات", m.ERROR_RATE != null ? m.ERROR_RATE + "%" : "—")}${row("متاجر متحققة محليًا", m.STORES_VERIFIED_LOCAL)}${row("متاجر عالمية بواجهة سعودية", m.STORES_VERIFIED_INTERNATIONAL)}${row("متاجر مكتشفة آليًا", m.AUTO_DISCOVERED_POOL)}${row("متاجر آلية متحققة", m.AUTO_VERIFIED_STORES)}${row("عينة المدقق (مؤكد/مُزال)", m.AUDIT ? `${m.AUDIT.confirmed}/${m.AUDIT.removed + m.AUDIT.expired}` : "—")}${row("مواسم نشطة", (Array.isArray(m.ACTIVE_SEASONS) ? m.ACTIVE_SEASONS.map(String) : []).join("، ") || "لا يوجد")}</dl>${reasons ? `<p>أسباب الرفض في آخر دورة:</p><ul class="reasons">${reasons}</ul>` : ""}<p class="note">كل الأرقام مأخوذة من نتيجة التشغيل الفعلية، دون أرقام تجميلية.</p>`;
+}
 
-try{
-  const r=await fetch("./data/deals.json",{cache:"no-store"}); const d=await r.json(); all=Array.isArray(d.deals)?d.deals:[];
-  const saudi=all.filter(x=>channel(x)==="saudi").length, global=all.filter(x=>channel(x)==="global").length, seasonal=all.filter(x=>x.seasonalCampaign==="saudi-national-day-96").length;
-  $("#dealCount").textContent=`${all.length} عرض موثق`;$("#saudiCount").textContent=`${saudi} عرض • شركات ومحلات ومتاجر وخدمات`;$("#globalCount").textContent=`${global} عرض • متاجر عالمية تشحن للسعودية`;$("#updatedAt").textContent=`آخر تحديث: ${d.generatedAt?new Date(d.generatedAt).toLocaleString("ar-SA"):(d.noteAr||"لم يعمل بعد")}`;
-  if(d.nationalDayActive||seasonal>0){$("#nationalDay").hidden=false;$("#nationalDay span").textContent=seasonal?`${seasonal} عرض موثق حاليًا • من المتاجر نفسها`:"الرصد الموسمي نشط الآن وسيعرض العروض فور توثيقها"}
-  chips();render();if(!all.length && d.noteAr){$("#empty").hidden=false;$("#empty").textContent=d.noteAr;}
-}catch{$("#empty").hidden=false;$("#empty").textContent="تعذر تحميل بيانات الرادار.";}
+$("#categoryChips").onclick = e => { const b = e.target.closest("[data-category]"); if (!b) return; category = b.dataset.category; store = "الكل"; chips(); render(); };
+$("#storeChips").onclick = e => { const b = e.target.closest("[data-store]"); if (!b) return; store = b.dataset.store; render(); chips(); };
+for (const id of ["search", "band", "view", "sort"]) $("#" + id).addEventListener(id === "search" ? "input" : "change", render);
+document.querySelector(".mode-tabs").onclick = e => { const b = e.target.closest("[data-mode]"); if (!b) return; mode = b.dataset.mode; store = "الكل"; category = "الكل"; seasonalOnly = false; document.querySelectorAll(".mode").forEach(x => x.classList.toggle("active", x.dataset.mode === mode)); chips(); render(); };
+$("#showSeasonal").onclick = () => { seasonalOnly = true; chips(); render(); window.scrollTo({ top: document.querySelector(".controls").offsetTop - 20, behavior: "smooth" }); };
+
+// ---- live data: engine data branch first, then the local copy, then the last good copy kept in this browser ----
+async function fetchJsonWithTimeout(url, ms = 8000) {
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), ms);
+  try { const r = await fetch(url, { cache: "no-store", signal: ctl.signal }); if (!r.ok) throw new Error(String(r.status)); return await r.json(); } finally { clearTimeout(tm); }
+}
+// The newest copy wins (by generatedAt): an old fallback copy never replaces newer data, and the
+// browser cache is only ever overwritten by something newer.
+const stamp = j => { const t = Date.parse(j?.generatedAt); return Number.isFinite(t) ? t : -1; };
+async function loadData(file) {
+  let cached = null;
+  try { const c = localStorage.getItem("radar:" + file); if (c) cached = JSON.parse(c); } catch {}
+  let best = null;
+  for (const base of DATA_BASES) {
+    try {
+      const j = await fetchJsonWithTimeout(base + file);
+      if (!best || stamp(j) > stamp(best.json)) best = { json: j, source: base };
+      if (base === LIVE_DATA || base === globalThis.RADAR_DATA_BASE) break; // the live channel answered: no need for fallbacks
+    } catch {}
+  }
+  if (cached && (!best || stamp(cached) > stamp(best.json))) return { json: cached, source: "cache" };
+  if (!best) throw new Error("no data");
+  try { localStorage.setItem("radar:" + file, JSON.stringify(best.json)); } catch {}
+  return best;
+}
+
+try {
+  const { json: d, source } = await loadData("deals.json");
+  if (source === "cache") { $("#stale").hidden = false; $("#stale").textContent = "تعذر الاتصال بمحرك الرادار — تُعرض آخر نسخة محفوظة على جهازك."; }
+  all = (Array.isArray(d.deals) ? d.deals : []).filter(qualified);
+  const saudi = all.filter(x => channel(x) === "saudi").length, global = all.filter(x => channel(x) === "global").length, seasonal = all.filter(x => x.seasonal);
+  $("#dealCount").textContent = `${all.length} عرض مؤهل`;
+  $("#saudiCount").textContent = `${saudi} عرض • متاجر وشركات داخل السعودية`;
+  $("#globalCount").textContent = `${global} عرض • واجهات سعودية لمتاجر عالمية`;
+  $("#updatedAt").textContent = `آخر تحديث: ${d.generatedAt ? when(d.generatedAt) : "لم يعمل بعد"}`;
+  const ageH = d.generatedAt ? (Date.now() - new Date(d.generatedAt).getTime()) / 3600000 : Infinity;
+  if (ageH > 4 && source !== "cache") { $("#stale").hidden = false; $("#stale").textContent = `تنبيه: آخر تحديث للبيانات ${d.generatedAt ? ago(d.generatedAt) : "غير معروف"} — قد لا تعكس العروض الوضع الحالي.`; }
+  if (seasonal.length) { $("#nationalDay").hidden = false; $("#seasonTitle").textContent = `${seasonal[0].seasonalLabel || "عروض موسمية"} — ${seasonal.length} عرض موثق`; }
+  chips(); render();
+} catch { $("#empty").hidden = false; $("#empty").textContent = "تعذر تحميل بيانات الرادار."; }
+try { renderOps((await loadData("ops-status.json")).json); } catch { $("#opsBody").textContent = "تعذر تحميل حالة الرادار."; }

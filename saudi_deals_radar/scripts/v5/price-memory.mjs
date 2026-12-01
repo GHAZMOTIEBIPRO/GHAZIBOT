@@ -4,19 +4,29 @@
 
 const DAY = 86_400_000;
 
+// Segment field g = the largest gap (ms) between two consecutive checks inside the segment, so a segment
+// stretched over sparse checks is never mistaken for continuous monitoring.
 export function recordObservation(memory, key, obs, now) {
-  const e = memory[key] ||= { firstSeen: now, lastSeen: now, checks: 0, seg: [], meta: {} };
-  e.meta = { t: obs.title?.slice(0, 140), s: obs.sourceKey, z: obs.size || undefined, c: obs.condition, cur: obs.currency };
+  const meta = { t: obs.title?.slice(0, 140), s: obs.sourceKey, z: obs.size || undefined, c: obs.condition, cur: obs.currency, k: obs.sku || undefined };
+  let e = memory[key];
+  // Same key but a different unit (title / sku / size / condition / currency changed): start a new history.
+  if (e && e.meta && (e.meta.t !== meta.t || e.meta.z !== meta.z || e.meta.c !== meta.c || e.meta.cur !== meta.cur || (e.meta.k && meta.k && e.meta.k !== meta.k))) {
+    e = memory[key] = { firstSeen: now, lastSeen: now, checks: 0, seg: [], meta, identityResetAt: now };
+  }
+  e ||= memory[key] = { firstSeen: now, lastSeen: now, checks: 0, seg: [], meta };
+  e.meta = meta;
   e.checks++;
   e.lastSeen = now;
   const a = obs.availability === "in_stock" ? 1 : obs.availability === "out_of_stock" ? 0 : -1;
   const last = e.seg.at(-1);
-  if (last && last.p === obs.currentPrice && last.a === a) { last.to = now; last.n++; }
+  if (last && last.p === obs.currentPrice && last.a === a) { last.g = Math.max(last.g || 0, now - last.to); last.to = now; last.n++; }
   else e.seg.push({ p: obs.currentPrice, a, from: now, to: now, n: 1 });
   return e;
 }
 
-export function prune(memory, now, keepDays = 120, maxSegments = 240, maxUnits = 60_000) {
+// Caps sized from the capacity review: 25k units x <=60 segments stays well under ~10 MB gzip,
+// and above the ~20k products/day the current schedule can observe. Raise only with sharded state.
+export function prune(memory, now, keepDays = 120, maxSegments = 60, maxUnits = 25_000) {
   for (const [k, e] of Object.entries(memory)) {
     e.seg = e.seg.filter(s => s.to >= now - keepDays * DAY).slice(-maxSegments);
     if (!e.seg.length) delete memory[k];
@@ -38,9 +48,9 @@ function weightedMedian(items) {
 }
 
 /** Window statistics over the last `days`, time-weighted, with honest coverage. */
-export function windowStats(entry, days, now) {
+export function windowStats(entry, days, now, { inStockOnly = true } = {}) {
   const start = now - days * DAY;
-  const segs = (entry?.seg || []).filter(s => s.to >= start && s.p > 0);
+  const segs = (entry?.seg || []).filter(s => s.to >= start && s.p > 0 && (!inStockOnly || s.a === 1));
   if (!segs.length) return { days, samples: 0, coveredDays: 0, min: null, max: null, mean: null, median: null };
   const items = segs.map(s => ({ v: s.p, w: Math.max(1, Math.min(s.to, now) - Math.max(s.from, start)) }));
   const total = items.reduce((s, x) => s + x.w, 0);
@@ -61,12 +71,14 @@ export function memorySummary(entry, now) {
   const changes = Math.max(0, (entry.seg || []).filter((s, i, a) => i > 0 && s.p !== a[i - 1].p).length);
   const oos = [...(entry.seg || [])].reverse().find(s => s.a === 0);
   const all = (entry.seg || []).map(s => s.p);
+  const inStock = (entry.seg || []).filter(s => s.a === 1).map(s => s.p);
   return {
     monitoredDays: Math.round(((now - entry.firstSeen) / DAY) * 10) / 10,
     checks: entry.checks,
     priceChanges: changes,
     allTimeLow: all.length ? Math.min(...all) : null,
     allTimeHigh: all.length ? Math.max(...all) : null,
+    inStockLow: inStock.length ? Math.min(...inStock) : null, // "lowest since monitoring began" uses purchasable prices only
     lastOutOfStockAt: oos ? new Date(oos.to).toISOString() : null,
     d7: windowStats(entry, 7, now),
     d30: windowStats(entry, 30, now),

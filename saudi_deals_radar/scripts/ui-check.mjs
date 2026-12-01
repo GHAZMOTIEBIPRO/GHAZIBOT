@@ -28,7 +28,7 @@ const write = (gen) => Promise.all([
 ]);
 const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json" };
 const server = http.createServer(async (req, res) => {
-  try { const p = path.join(root, decodeURIComponent(new URL(req.url, "http://x").pathname.replace(/\/$/, "/index.html"))); res.writeHead(200, { "content-type": types[path.extname(p)] || "text/plain" }); res.end(await fs.readFile(p)); }
+  try { const p = path.join(root, decodeURIComponent(new URL(req.url, "http://x").pathname.replace(/\/$/, "/index.html"))); const body = await fs.readFile(p); res.writeHead(200, { "content-type": types[path.extname(p)] || "text/plain" }); res.end(body); }
   catch { res.writeHead(404); res.end(); }
 }).listen(0);
 const base = `http://127.0.0.1:${server.address().port}/`;
@@ -38,7 +38,7 @@ try {
   await write(new Date(now - 3600e3).toISOString());
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
   page.on("pageerror", e => errors.push(String(e))); page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
-  await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  await page.route(/fonts\.(googleapis|gstatic)\.com|raw\.githubusercontent\.com/, r => r.abort()); // live channel down -> local fallback
   await page.goto(base); await page.waitForSelector(".card");
   assert.equal(await page.locator(".card").count(), 2, "saudi tab shows the 2 qualified Saudi deals; the non-graded 10% deal is hidden");
   assert.equal(await page.locator("#stale").isHidden(), true);
@@ -62,9 +62,27 @@ try {
   await page.reload(); await page.waitForSelector(".card");
   assert.equal(await page.locator("#stale").isVisible(), true, "stale banner");
   const desk = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  await desk.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  await desk.route(/fonts\.(googleapis|gstatic)\.com|raw\.githubusercontent\.com/, r => r.abort());
   await desk.goto(base); await desk.waitForSelector(".card");
   await desk.screenshot({ path: path.join(outDir, "radar-desktop.png"), fullPage: true });
   assert.deepEqual(errors.filter(e => !/net::ERR_FAILED|ERR_ABORTED|fonts/i.test(e)), []);
+  // engine unreachable everywhere -> last good copy from this browser, clearly labelled (404s expected below)
+  await fs.rm(path.join(root, "data/deals.json")); await fs.rm(path.join(root, "data/ops-status.json"));
+  await page.reload(); await page.waitForSelector(".card");
+  assert.match(await page.locator("#stale").innerText(), /آخر نسخة محفوظة/);
+  // ---- standalone page for the original external host: live channel via raw GitHub, strict CSP ----
+  const { execFileSync } = await import("node:child_process");
+  execFileSync(process.execPath, [path.join(here, "build-standalone.mjs"), path.join(root, "standalone.html")], { cwd: path.join(here, ".."), stdio: "pipe" });
+  await write(new Date(now - 3600e3).toISOString());
+  const liveBody = await fs.readFile(path.join(root, "data/deals.json"), "utf8");
+  const opsBody = await fs.readFile(path.join(root, "data/ops-status.json"), "utf8");
+  const sa = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const saErrors = [];
+  sa.on("pageerror", e => saErrors.push(String(e))); sa.on("console", m => { if (m.type() === "error") saErrors.push(m.text()); });
+  await sa.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  await sa.route(/raw\.githubusercontent\.com\/GHAZMOTIEBIPRO\/GHAZIBOT\/deals-radar-data\/(deals|ops-status)\.json/, r => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: r.request().url().includes("ops-status") ? opsBody : liveBody }));
+  await sa.goto(base + "standalone.html"); await sa.waitForSelector(".card");
+  assert.equal(await sa.locator(".card").count(), 2, "standalone reads the live channel");
+  assert.deepEqual(saErrors.filter(e => /Content Security Policy|Refused/i.test(e)), [], "CSP blocks nothing legitimate");
   console.log("UI_CHECK_OK");
 } finally { await browser.close(); server.close(); await fs.rm(root, { recursive: true, force: true }); }

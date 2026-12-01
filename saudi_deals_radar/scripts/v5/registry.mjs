@@ -30,6 +30,7 @@ export async function loadRegistry(dir = "data/sources") {
 }
 
 export function originFor(source) {
+  if (source.origin) { try { const u = new URL(source.origin); return u.origin + u.pathname.replace(/\/$/, ""); } catch {} }
   for (const p of source.pages || []) { try { return new URL(p.url).origin; } catch {} }
   const d = String(source.domain || "").replace(/^https?:\/\//, "").replace(/\/.*$/, "");
   return d ? `https://${d.startsWith("www.") || d.split(".").length > 2 ? d : "www." + d}` : null;
@@ -57,20 +58,70 @@ export function isScannable(source) {
 }
 export const isProbe = source => source.publishAllowed === false;
 
-/** Adaptive selection: never-tried and productive sources first; failing sources wait out a growing cooldown. */
-export function selectSources(sources, state, { now, max }) {
-  const ready = sources.filter(isScannable).filter(s => !(state[s.key]?.cooldownUntil > now));
-  const scoreOf = s => {
+/**
+ * PROJECT 14/15 — per-source adaptive interval: how soon a source should be scanned again, from its own
+ * productivity (deals, 70%+ deals), price volatility, size and status, shortened during sale seasons.
+ */
+/**
+ * Change-rate estimator for checks at a regular interval C (Cho & Garcia-Molina, as restated in
+ * https://www.niss.org/sites/default/files/Tassone_interface6.pdf): λ̂ = −ln((n − X + 0.5) / (n + 0.5)) / C,
+ * where n units were re-checked after C hours and X of them had changed. Returns changes per unit-hour.
+ */
+export function estimateChangeRate(n, X, elapsedHours) {
+  if (!(n > 0) || !(elapsedHours > 0) || X < 0 || X > n) return null;
+  return -Math.log((n - X + 0.5) / (n + 0.5)) / elapsedHours;
+}
+
+export function nextIntervalMs(st = {}, { seasonBoost = 1 } = {}) {
+  let h;
+  if (st.bigDealsLast > 0) h = 1;                       // real-time radar: 70%+ deals are re-checked hourly
+  else if (st.dealsLast > 0) h = 2;
+  else if (st.status === "working" && st.lambda > 0) h = Math.min(24, Math.max(1, Math.round(0.5 / st.lambda))); // ~2 visits per expected change
+  else if (st.status === "working") h = (st.changeRate || 0) > 0.05 ? 3 : 6;
+  else if (st.status === "connected") h = 24;
+  else h = 12;
+  if ((st.productsDiscovered || 0) > 500 && h < 4) h += 1; // large catalogues cost more per pass
+  return Math.max(HOUR, Math.round((h / seasonBoost) * HOUR));
+}
+
+/**
+ * Selection: only sources that are due and not cooling down. A fixed share of slots (explorationShare) is
+ * reserved for never-scanned sources (auto-discovered stores, untested registry entries), so discovery
+ * keeps flowing and productive sources still get most of the budget. Blocked sources never dominate a run.
+ */
+export const DUE_SLACK_MS = 20 * 60_000; // absorbs GitHub's cron start delay (often 0-20 min)
+
+export function selectSources(sources, state, { now, max, explorationShare = 0.25 }) {
+  const due = s => {
     const st = state[s.key] || {};
-    const staleH = st.lastAttemptAt ? Math.min(96, (now - st.lastAttemptAt) / HOUR) : 120;
-    let score = (s.priority || 0) * 0.5 + staleH * 1.5;
-    if (st.status === "producing") score += 60;
-    else if (st.status === "working") score += 30;
-    if (!st.lastAttemptAt) score += 40;
-    if (isProbe(s) && st.status !== "producing" && st.status !== "working") score -= 25;
-    return score;
+    if (st.status === "suspended" && now - (st.lastAttemptAt || 0) < 30 * DAY) return false; // suspended: monthly retry only
+    return !(st.cooldownUntil > now) && !(st.nextDueAt > now + DUE_SLACK_MS);
   };
-  return ready.sort((a, b) => scoreOf(b) - scoreOf(a)).slice(0, max);
+  const ready = sources.filter(isScannable).filter(due);
+  const fresh = ready.filter(s => !state[s.key]?.lastAttemptAt);
+  const known = ready.filter(s => state[s.key]?.lastAttemptAt);
+  const exploreSlots = Math.min(fresh.length, Math.max(fresh.length && max > 1 ? 1 : 0, Math.floor(max * explorationShare)));
+  const rank = list => list.sort((a, b) => scoreOf(b) - scoreOf(a));
+  const pickedFresh = rank(fresh).slice(0, exploreSlots);
+  const pickedKnown = rank(known).slice(0, max - pickedFresh.length);
+  const rest = rank(fresh.slice()).filter(s => !pickedFresh.includes(s)).slice(0, max - pickedFresh.length - pickedKnown.length);
+  // fresh sources go FIRST in the queue, so a run cut short by its budget still explores
+  return [...pickedFresh, ...pickedKnown, ...rest];
+  function scoreOf(s) { return sourceScore(s, state, now); }
+}
+
+/** Rank by value and by how overdue a source is relative to its OWN interval (not raw staleness). */
+function sourceScore(s, state, now) {
+  const st = state[s.key] || {};
+  const interval = st.intervalMs || 6 * HOUR;
+  const overdue = st.nextDueAt ? Math.min(3, Math.max(0, (now - st.nextDueAt) / interval)) : 1;
+  let score = (s.priority || 0) * 0.5 + overdue * 20;
+  if (st.status === "producing") score += 60 + 20 * Math.min(3, st.bigDealsLast || 0);
+  else if (st.status === "working") score += 30;
+  else if (st.status === "blocked" || st.status === "failed") score -= 30; // back from a cooldown: lowest of the known
+  if (!st.lastAttemptAt) score += 40;
+  if (isProbe(s) && st.status !== "producing" && st.status !== "working") score -= 25;
+  return score;
 }
 
 export function cooldownFor(kind, consecutive) {
@@ -78,7 +129,8 @@ export function cooldownFor(kind, consecutive) {
   if (["refused", "challenge", "robots_disallowed"].includes(kind)) return Math.min(14 * DAY, 12 * HOUR * 2 ** (n - 1));
   if (kind === "rate_limited") return Math.min(3 * DAY, 6 * HOUR * 2 ** (n - 1));
   if (["timeout", "network", "server_error"].includes(kind)) return Math.min(2 * DAY, 3 * HOUR * 2 ** (n - 1));
-  return 0;
+  // broken site / wrong URL / our own engine error: not hammered hourly
+  return Math.min(2 * DAY, 6 * HOUR * 2 ** (n - 1));
 }
 
 /** Update a source's state from the outcome of its scan. */
@@ -93,6 +145,12 @@ export function updateSourceState(prev = {}, outcome, now) {
   st.productsDiscovered = outcome.observations;
   st.productsVerified = outcome.verified;
   st.dealsLast = outcome.deals;
+  st.bigDealsLast = outcome.bigDeals || 0;
+  st.changeRate = outcome.observations ? Math.round(((outcome.priceChanges || 0) / outcome.observations) * 1000) / 1000 : st.changeRate || 0;
+  // per-source change rate from re-checked units since the previous visit (smoothed; needs >= 10 units)
+  const elapsedH = prev.lastAttemptAt ? ((outcome.runStart ?? now) - prev.lastAttemptAt) / HOUR : null;
+  const lam = (outcome.revisited || 0) >= 10 ? estimateChangeRate(outcome.revisited, outcome.priceChanges || 0, elapsedH) : null;
+  if (lam != null && Number.isFinite(lam)) st.lambda = Math.round((prev.lambda != null ? 0.5 * prev.lambda + 0.5 * lam : lam) * 1e5) / 1e5;
   st.totalDeals = (prev.totalDeals || 0) + outcome.deals;
   if (outcome.connected) st.lastConnectedAt = now;
   if (outcome.observations > 0) { st.lastSuccessAt = now; st.lastWorkingAt = now; }
@@ -107,6 +165,10 @@ export function updateSourceState(prev = {}, outcome, now) {
     : st.lastWorkingAt && now - st.lastWorkingAt < 7 * DAY ? "working"
     : outcome.connected ? "connected"
     : outcome.failed ? "failed" : "discovered";
+  if (outcome.consecutiveSuspend && st.consecutiveFailures >= outcome.consecutiveSuspend) st.status = "suspended";
   if (Object.keys(outcome.statePatch || {}).length) Object.assign(st, outcome.statePatch);
+  st.intervalMs = nextIntervalMs(st, { seasonBoost: outcome.seasonBoost || 1 });
+  // anchored to the RUN start, not the moment this source finished, so hourly sources are due every hourly tick
+  st.nextDueAt = Math.max(st.cooldownUntil || 0, (outcome.runStart ?? now) + st.intervalMs);
   return st;
 }

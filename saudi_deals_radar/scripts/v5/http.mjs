@@ -47,6 +47,7 @@ export class PoliteClient {
     this.hostTail = new Map();    // host -> promise chain (serializes pacing per host)
     this.lastHit = new Map();     // host -> ms
     this.hostBlocked = new Map(); // host -> kind (in-run circuit breaker)
+    this.hostTimeouts = new Map(); // host -> timeouts this run
     this.stats = { requests: 0, ok: 0, byKind: {}, robotsDisallowed: 0, bytes: 0, truncated: 0 };
   }
 
@@ -120,8 +121,20 @@ export class PoliteClient {
     return "DISALLOW_ALL";                               // 5xx / unreachable -> assume complete disallow
   }
 
+  /** A view of this client bound to a deadline (per source / per phase). Shares robots, pacing and breakers. */
+  scoped(deadline) {
+    const parent = this;
+    return {
+      robots: parent.robots, stats: parent.stats, hostBlocked: parent.hostBlocked,
+      robotsFor: o => parent.robotsFor(o),
+      get: (u, o = {}) => parent.get(u, { ...o, deadline: Math.min(deadline, o.deadline ?? Infinity) }),
+      getJson: (u, o = {}) => parent.getJson(u, { ...o, deadline: Math.min(deadline, o.deadline ?? Infinity) }),
+    };
+  }
+
   /** Fetch a URL politely, following redirects manually with a robots check per hop. Never throws. */
   async get(url, opts = {}) {
+    if (opts.deadline != null && Date.now() >= opts.deadline) return { kind: "deadline", status: 0, url, body: "" };
     let current = url;
     for (let hop = 0; hop <= this.maxRedirects; hop++) {
       let u;
@@ -139,12 +152,19 @@ export class PoliteClient {
       let r, kind;
       for (let attempt = 0; ; attempt++) {
         await this.pace(host, delayMs);
+        if (opts.deadline != null && Date.now() >= opts.deadline) return { kind: "deadline", status: 0, url: current, body: "" };
         r = await this.rawFetch(current, opts);
         this.stats.requests++;
         this.stats.bytes += r.bytes || 0;
         if (r.truncated) this.stats.truncated++;
         kind = classifyResponse(r);
-        const retryable = (kind === "server_error" || kind === "timeout" || kind === "network") && attempt < this.retries;
+        if (kind === "timeout") {
+          // circuit breaker: a host that times out twice in a run is not asked again in this run
+          const n = (this.hostTimeouts.get(host) || 0) + 1;
+          this.hostTimeouts.set(host, n);
+          if (n >= 2) { this.hostBlocked.set(host, "timeout"); break; }
+        }
+        const retryable = (kind === "server_error" || kind === "timeout" || kind === "network") && attempt < this.retries && !(opts.deadline != null && Date.now() + 2000 >= opts.deadline);
         if (!retryable) break;
         await sleep(800 * 2 ** (attempt + 1));
       }

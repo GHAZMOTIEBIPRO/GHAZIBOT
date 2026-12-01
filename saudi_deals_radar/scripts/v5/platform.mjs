@@ -2,7 +2,7 @@
 const RULES = [
   ["shopify", /cdn\.shopify\.com|Shopify\.theme|shopify-section|window\.Shopify\b/i],
   ["salla", /cdn\.salla\.(?:sa|network)|window\.salla\b|salla-[a-z-]+=|s-salla|assets\.salla/i],
-  ["zid", /zid\.store|zidcdn|cdn\.zid\.sa|zid-theme|window\.zid\b/i],
+  ["zid", /zidcdn|cdn\.zid\.sa|media\.zid\.store|zid-theme|window\.zid\b/i], // asset hosts only: a link to a Zid store is not a Zid store
   ["woocommerce", /wp-content\/plugins\/woocommerce|class=["'][^"']*woocommerce|wc-block-/i],
   ["magento", /Magento_[A-Z]|data-mage-init|mage\/cookies|\/static\/version\d+\/frontend\//i],
   ["sfcc", /demandware\.static|\/on\/demandware\.store\/|dwvar_/i],

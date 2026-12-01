@@ -1,0 +1,138 @@
+// Unit tests for V6 modules: store verification, discovery, seasons, auditor, scheduler. No network.
+import assert from "node:assert/strict";
+import { storeSignals, decideStatus, shippingEvidenceForStatus, policyLink } from "./v6/verify-store.mjs";
+import { storesFromCdx, merchantLinks, looksLikeStore, siteName, addCandidates, probeQueue, promotedSources, runDiscovery, commerceMap } from "./v6/discovery.mjs";
+import { activeSeasons, seasonBoost } from "./v6/seasons.mjs";
+import { auditSample, auditVerdict } from "./v6/auditor.mjs";
+import { nextIntervalMs, selectSources, estimateChangeRate, updateSourceState } from "./v5/registry.mjs";
+import { PoliteClient } from "./v5/http.mjs";
+
+let n = 0;
+const t = (name, fn) => { const r = fn(); if (r && typeof r.then === "function") return r.then(() => { n++; }); n++; };
+const DAY = 86_400_000, HOUR = 3_600_000, NOW = Date.parse("2026-12-01T10:00:00Z");
+
+// ---------- verification ----------
+t("local Shopify store", () => {
+  const sig = storeSignals({ origin: "https://www.oud.sa", html: `<html lang="ar"><script>Shopify.currency = {"active":"SAR","rate":"1.0"}; Shopify.country = "SA";</script> الرقم الضريبي: 310123456700003 واتساب +966 50 123 4567 ادفع عبر مدى</html>` });
+  assert.ok(sig.tld_sa && sig.currency_sar && sig.shopify_visitor_sa && sig.vat_sa && sig.phone_966 && sig.local_payments);
+  const d = decideStatus(sig); assert.equal(d.status, "VERIFIED_LOCAL"); assert.equal(shippingEvidenceForStatus(d.status), "local_context");
+});
+t("international store with Saudi storefront", () => {
+  const d = decideStatus(storeSignals({ origin: "https://en-saudi.ounass.com", html: `<span>SAR 120</span><span>SAR 80</span><span>SAR 50</span>` }));
+  assert.equal(d.status, "VERIFIED_INTERNATIONAL");
+});
+t("foreign-currency store is never verified, even with a Saudi registry hint", () => {
+  const sig = storeSignals({ origin: "https://shop.example.ae", html: `<script>Shopify.currency = {"active":"AED","rate":"1.0"};</script> we ship to Saudi Arabia` });
+  assert.equal(decideStatus(sig, { registryHint: "local" }).status, "SHIPPING_UNCERTAIN");
+});
+t("one weak signal is not enough", () => {
+  assert.equal(decideStatus(storeSignals({ origin: "https://x.com", html: `<html lang="ar">مرحبا</html>` })).status, "UNVERIFIED");
+  assert.equal(decideStatus(storeSignals({ origin: "https://x.com", html: `SAR 10 SAR 20` })).status, "SHIPPING_UNCERTAIN");
+  assert.equal(decideStatus(storeSignals({ origin: "https://x.com", html: `SAR 10 SAR 20` }), { registryHint: "local" }).status, "SHIPPING_UNCERTAIN"); // hint needs one real signal
+  assert.equal(decideStatus(storeSignals({ origin: "https://x.com", html: `<html lang="ar">SAR 10 SAR 20</html>` }), { registryHint: "local" }).status, "VERIFIED_LOCAL");
+});
+t("policy text can decide; hreflang alone is only supporting", () => {
+  const sig = storeSignals({ origin: "https://brand.com", html: `<link hreflang="ar-sa" href="/ar-sa/"> SAR 10 SAR 20`, policyText: "التوصيل إلى جميع مدن السعودية. السجل التجاري 1010123456 هاتف +966 55 123 4567" });
+  assert.equal(sig.country_sa, false); assert.equal(sig.hreflang_sa, true);
+  assert.equal(decideStatus(sig).status, "VERIFIED_LOCAL");
+  assert.equal(policyLink(`<a href="/pages/shipping">سياسة الشحن</a><a href="https://other.com/shipping">x</a>`, "https://brand.com"), "https://brand.com/pages/shipping");
+});
+
+// ---------- discovery ----------
+t("CDX parsing per pattern kind", () => {
+  const nd = ['{"url":"https://abc.zid.store/products/1"}', '{"url":"https://abc.zid.store/"}', '{"url":"https://xyz.zid.store/x"}', "garbage"].join("\n");
+  assert.deepEqual(storesFromCdx(nd, "subdomain").sort(), ["https://abc.zid.store", "https://xyz.zid.store"]);
+  const salla = ['{"url":"https://salla.sa/my-store/product/1"}', '{"url":"https://salla.sa/ar/x"}', '{"url":"https://salla.sa/other"}'].join("\n");
+  assert.deepEqual(storesFromCdx(salla, "first_path").sort(), ["https://salla.sa/my-store", "https://salla.sa/other"]);
+  const sa = ['{"url":"https://shop.brand.com.sa/a"}', '{"url":"https://www.moh.gov.sa/"}', '{"url":"https://kau.edu.sa/"}', '{"url":"https://store.sa/x"}'].join("\n");
+  assert.deepEqual(storesFromCdx(sa, "host").sort(), ["https://www.brand.com.sa", "https://www.store.sa"]);
+});
+t("merchant links and store detection", () => {
+  const links = merchantLinks(`<a href="https://www.forum.test/t/1">x</a><a href="https://shop.example.sa/deal">d</a><a href="https://cdn.example.com/a.js">c</a><a href="https://www.facebook.com/x">f</a>`, "https://www.forum.test/");
+  assert.deepEqual(links, ["https://shop.example.sa"]);
+  assert.equal(looksLikeStore("<button>أضف إلى السلة</button>", "unknown"), true);
+  assert.equal(looksLikeStore("<p>news site</p>", "unknown"), false);
+  assert.equal(siteName(`<meta property="og:site_name" content="متجر العود | الرئيسية">`, "https://a.sa"), "متجر العود");
+});
+t("candidate pool, probe queue and promotion", () => {
+  const pool = {};
+  assert.equal(addCandidates(pool, ["https://www.a.sa", "https://www.a.sa", "https://salla.sa/s1"], "test", NOW), 2);
+  assert.equal(probeQueue(pool, NOW, 10).length, 2);
+  pool["a.sa"].status = "VERIFIED_LOCAL"; pool["a.sa"].merchant_name = "أ"; pool["a.sa"].last_probe = NOW;
+  const p = promotedSources(pool, new Set());
+  assert.equal(p.length, 1); assert.equal(p[0].marketChannel, "saudi"); assert.equal(p[0].origin, "https://www.a.sa");
+  assert.equal(promotedSources(pool, new Set(["a.sa"])).length, 0); // already in the registry
+  const map = commerceMap(pool, {}, NOW);
+  assert.equal(map.totals.discovered, 2); assert.equal(map.totals.verified, 1); assert.equal(map.stores[0].domain, "a.sa");
+});
+await t("full discovery cycle with a mocked network (gentle CC usage, probe, verify)", async () => {
+  const calls = [];
+  const routes = {
+    "https://index.commoncrawl.org/robots.txt": [200, "User-agent: *\nAllow: /"],
+    "https://index.commoncrawl.org/collinfo.json": [200, JSON.stringify([{ id: "CC-MAIN-2026-47" }, { id: "CC-MAIN-2026-43" }])],
+    "https://index.commoncrawl.org/CC-MAIN-2026-47-index?url=*.zid.store&showNumPages=true": [200, '{"pages": 1, "pageSize": 5, "blocks": 3}'],
+    "https://index.commoncrawl.org/CC-MAIN-2026-47-index?url=*.zid.store&output=json&fl=url&page=0": [200, '{"url":"https://good.zid.store/"}\n{"url":"https://news.zid.store/"}'],
+    "https://good.zid.store/robots.txt": [404, ""],
+    "https://good.zid.store/": [200, `<html lang="ar"><meta property="og:site_name" content="متجر جيد"><script src="https://cdn.zid.sa/x.js"></script>SAR 120 SAR 99 +966 55 111 2222 السجل التجاري 1010999999 <button>أضف إلى السلة</button></html>`],
+    "https://news.zid.store/robots.txt": [200, "User-agent: *\nDisallow: /"],
+  };
+  const fetchImpl = async (url) => { calls.push(url); const r = routes[url] || [404, ""]; return new Response(r[1] || null, { status: r[0] }); };
+  const client = new PoliteClient({ fetchImpl, minHostIntervalMs: 0 });
+  const st = {};
+  const rep = await runDiscovery({ client, state: st, now: NOW, probeBudget: 10 });
+  assert.equal(rep.ccQueries, 2); // never more than CC_QUERIES_PER_RUN
+  assert.equal(st.cc.collection, "CC-MAIN-2026-47");
+  assert.equal(st.pool["good.zid.store"].status, "VERIFIED_LOCAL");
+  assert.equal(st.pool["good.zid.store"].platform, "zid");
+  assert.equal(st.pool["news.zid.store"].status, "BLOCKED"); // robots disallow-all: never fetched
+  assert.equal(calls.includes("https://news.zid.store/"), false);
+  assert.equal(st.cc.cursor.pages, 1); assert.equal(st.cc.cursor.page, 1); // whole page read; next run moves on
+});
+
+// ---------- seasons (Umm al-Qura + Gregorian) ----------
+t("seasons", () => {
+  const keys = d => activeSeasons(new Date(d)).map(s => s.key);
+  assert.ok(keys("2026-11-27T12:00:00+03:00").includes("white_friday"));
+  assert.ok(keys("2026-09-23T12:00:00+03:00").includes("national_day"));
+  assert.ok(keys("2027-02-22T12:00:00+03:00").includes("founding_day"));
+  assert.ok(keys("2026-03-01T12:00:00+03:00").includes("ramadan")); // Ramadan 1447 AH
+  assert.ok(!keys("2026-10-14T12:00:00+03:00").length);
+  assert.equal(seasonBoost(new Date("2026-11-27T12:00:00+03:00")), 2.5);
+});
+
+// ---------- auditor ----------
+t("auditor sample and verdicts", () => {
+  const deals = [{ id: "a", sourceKey: "s1", discountPercent: 55, verifiedAt: "2026-12-01T01:00:00Z" }, { id: "b", sourceKey: "s2", discountPercent: 80, verifiedAt: "2026-12-01T05:00:00Z" }, { id: "c", sourceKey: "s3", discountPercent: 60, verifiedAt: "2026-11-30T05:00:00Z" }];
+  assert.deepEqual(auditSample(deals, { scannedSources: new Set(["s3"]), max: 2 }).map(d => d.id), ["b", "a"]);
+  const d = { currentPrice: 100 };
+  assert.equal(auditVerdict(d, { kind: "ok", price: 100.5, available: true }).action, "confirm");
+  assert.equal(auditVerdict(d, { kind: "ok", price: 120, available: true }).action, "remove");
+  assert.equal(auditVerdict(d, { kind: "ok", price: 100, available: false }).action, "remove");
+  assert.equal(auditVerdict(d, { kind: "not_found" }).action, "expire");
+  assert.equal(auditVerdict(d, { kind: "challenge" }).action, "keep");
+});
+
+// ---------- scheduler ----------
+t("adaptive intervals and exploration quota", () => {
+  assert.equal(nextIntervalMs({ bigDealsLast: 2 }), HOUR);
+  assert.equal(nextIntervalMs({ dealsLast: 1 }), 2 * HOUR);
+  assert.equal(nextIntervalMs({ status: "working", changeRate: 0.2 }), 3 * HOUR);
+  assert.equal(nextIntervalMs({ status: "working" }, { seasonBoost: 2 }), 3 * HOUR);
+  assert.equal(nextIntervalMs({ status: "connected" }), 24 * HOUR);
+  // Cho & Garcia-Molina estimator: 100 units re-checked after 10h, 10 changed -> ~0.0105 changes/unit-hour
+  const lam = estimateChangeRate(100, 10, 10);
+  assert.ok(Math.abs(lam - 0.01048) < 0.0002, String(lam));
+  assert.equal(estimateChangeRate(0, 0, 5), null);
+  assert.equal(nextIntervalMs({ status: "working", lambda: lam }), 24 * HOUR);   // slow-changing store: daily
+  assert.equal(nextIntervalMs({ status: "working", lambda: 0.2 }), 3 * HOUR);    // fast-changing store: every ~2.5h
+  const s1 = updateSourceState({ lastAttemptAt: NOW - 10 * HOUR }, { primaryKind: "ok", connected: true, observations: 120, revisited: 100, priceChanges: 10, runStart: NOW }, NOW);
+  assert.ok(s1.lambda > 0.01 && s1.lambda < 0.011);
+  const sources = Array.from({ length: 12 }, (_, i) => ({ key: `k${i}`, priority: 90, sourceRole: "merchant_direct" }));
+  const state = Object.fromEntries(sources.slice(0, 8).map(s => [s.key, { lastAttemptAt: NOW - 5 * HOUR, status: "producing" }]));
+  state.k0.nextDueAt = NOW + HOUR; // not due
+  const sel = selectSources(sources, state, { now: NOW, max: 8 }).map(s => s.key);
+  assert.equal(sel.includes("k0"), false);
+  assert.equal(sel.filter(k => Number(k.slice(1)) >= 8).length, 2); // 25% of 8 slots reserved for never-scanned
+});
+
+console.log(`v6 self-test: ${n} groups passed`);

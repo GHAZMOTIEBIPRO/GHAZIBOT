@@ -19,8 +19,11 @@ npm run serve
 node scripts/build-standalone.mjs dist/saudi-deals-radar-live.html  # صفحة واحدة تقرأ البيانات الحية
 ```
 
-## التشغيل الآلي
-`.github/workflows/saudi-deals-radar.yml`: 6 دورات يوميًا (03:10، 07:10، 11:10، 15:10، 19:10، 23:10 بتوقيت الرياض). حالة المحرك على فرع `deals-radar-state` (كاتب وحيد)، والمخرجات العامة على `main` لـ Vercel.
+## التشغيل الآلي (V6)
+`.github/workflows/saudi-deals-radar.yml`: نبضة كل ساعة؛ كل متجر يُفحص حسب فاصله الخاص (ساعة لعروض 70%+، حتى 24 ساعة للمتاجر الهادئة، بمقدّر معدل تغير الأسعار). مهمة فحص بصلاحية قراءة فقط، ومهمة نشر منفصلة تكتب إلى:
+- `deals-radar-data`: البيانات العامة (تقرؤها واجهة Vercel والصفحة المستقلة عبر raw GitHub).
+- `deals-radar-state`: ذاكرة الأسعار وحالة المصادر والاكتشاف (مضغوطة).
+لا تُكتب البيانات على `main`. البنية الكاملة: `docs/V6_ARCHITECTURE.md`.
 
 ## الوثائق
 `docs/PROJECT_AUDIT.md` • `docs/PRICE_TRUTH_ENGINE.md` • `docs/SOURCE_REGISTRY.md` • `docs/OPEN_SOURCE_RESEARCH.md` • `docs/TEST_REPORT.md` • `docs/OMEGA_PROGRESS.md`

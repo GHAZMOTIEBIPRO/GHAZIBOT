@@ -33,6 +33,26 @@ function inflatedReference(segs, ref, now) {
  * began (the EU "Omnibus" rule for announced reductions). A temporary price spike can therefore never
  * inflate the discount; out-of-stock / unknown-stock prices never count.
  */
+export const MAX_GAP_HOURS_FOR_COMPLETE = 48;
+export const MAX_REDUCTION_AGE_DAYS = 14;
+
+/**
+ * Coverage of the reference window: how many days before the cut we actually observed, and the largest
+ * hole in the observations. A "30-day low" is only claimed when ~30 days were observed without big holes.
+ */
+export function windowCoverage(prior, dropAt, windowDays = 30) {
+  const start = dropAt - windowDays * DAY;
+  if (!prior.length) return { requestedDays: windowDays, observedDays: 0, maxGapHours: null, complete: false };
+  const firstObs = Math.max(prior[0].from, start);
+  let maxGap = 0, cursor = firstObs;
+  // gaps between segments, the gap up to the cut, and gaps between checks INSIDE each segment (s.g)
+  for (const s of prior) { maxGap = Math.max(maxGap, Math.max(s.from, start) - cursor, s.g || 0); cursor = Math.max(cursor, s.to); }
+  maxGap = Math.max(maxGap, dropAt - cursor);
+  const observedDays = Math.round(((dropAt - firstObs) / DAY) * 10) / 10;
+  const maxGapHours = Math.round(maxGap / 3_600_000);
+  return { requestedDays: windowDays, observedDays, maxGapHours, complete: observedDays >= windowDays - 1 && maxGapHours <= MAX_GAP_HOURS_FOR_COMPLETE };
+}
+
 function gradeA(entry, current, now) {
   if (!entry) return null;
   const seg = entry.seg || [];
@@ -43,23 +63,41 @@ function gradeA(entry, current, now) {
   const prior = priorSegments(entry, current).filter(s => s.a === 1 && s.to >= dropAt - 30 * DAY);
   if (!prior.length) return null;
   const confirmations = prior.reduce((s, x) => s + x.n, 0);
-  const spanDays = (prior.at(-1).to - Math.max(prior[0].from, dropAt - 30 * DAY)) / DAY;
-  if (confirmations < 3 || spanDays < 7) return { reference: null, valid: false, why: "history_too_short" };
+  const coverage = windowCoverage(prior, dropAt, 30);
+  if (confirmations < 3 || coverage.observedDays < 7 || coverage.maxGapHours >= 7 * 24) return { reference: null, valid: false, why: "history_too_short", coverage };
   const ref = Math.min(...prior.map(s => s.p));
-  return { reference: ref, valid: ref > current, spanDays, confirmations };
+  // A reduction that started long ago is the new regular price, not a current cut.
+  if (ref > current && now - dropAt > MAX_REDUCTION_AGE_DAYS * DAY) return { reference: ref, valid: false, why: "stale_reduction", coverage, dropAt };
+  return { reference: ref, valid: ref > current, confirmations, coverage, dropAt };
+}
+
+/** Arabic label that never claims more history than was observed. */
+export function referenceLabelAr(grade, a) {
+  if (grade === "B") return "السعر السابق معلن من المتجر — غير مثبت بتاريخ مستقل";
+  const c = a?.coverage;
+  if (!c) return "سعر سابق رصده الرادار";
+  if (c.complete) return "أدنى سعر رصده الرادار خلال 30 يومًا قبل التخفيض (مراقبة مكتملة)";
+  return `أدنى سعر رصده الرادار على امتداد ${Math.floor(c.observedDays)} يومًا قبل التخفيض (أطول فجوة بين الفحوص ${c.maxGapHours} ساعة) — المراقبة غير مكتملة لـ30 يومًا`;
 }
 
 function contradictsDeclared(entry, obs, now) {
   if (!entry) return null;
+  const decl = obs.declaredPrevious;
+  // only purchasable (in-stock) observations are evidence, whatever their age
+  const seg = (entry.seg || []).filter(s => s.to >= now - 90 * DAY && s.a === 1);
+  // Any history at all: if we saw the unit in stock at (or below) half the claimed "was" price, or at the
+  // current price, during the 30 days before this price run, the claimed reduction is not real.
+  const prior30 = priorSegments(entry, obs.currentPrice).filter(s => s.a === 1 && s.to >= now - 30 * DAY);
+  if (prior30.some(s => s.p <= Math.max(obs.currentPrice, decl * 0.5))) return "recently_cheaper";
   const monitoredDays = (now - entry.firstSeen) / DAY;
   if (monitoredDays < 14) return null;
-  const decl = obs.declaredPrevious;
-  const seg = (entry.seg || []).filter(s => s.to >= now - 90 * DAY);
-  const everAtDeclared = seg.some(s => s.p >= decl * 0.98);
+  const w = s => Math.max(1, s.to - Math.max(s.from, now - 30 * DAY));
   const win30 = seg.filter(s => s.to >= now - 30 * DAY);
-  const tot = win30.reduce((s, x) => s + Math.max(1, x.to - Math.max(x.from, now - 30 * DAY)), 0);
-  const atCurrent = win30.filter(s => s.p <= obs.currentPrice * 1.02).reduce((s, x) => s + Math.max(1, x.to - Math.max(x.from, now - 30 * DAY)), 0);
-  if (!everAtDeclared && tot && atCurrent / tot >= 0.8) return "perpetual_markdown";
+  const tot = win30.reduce((a, s) => a + w(s), 0);
+  const atCurrent = win30.filter(s => s.p <= obs.currentPrice * 1.02).reduce((a, s) => a + w(s), 0);
+  const atDeclared = win30.filter(s => s.p >= decl * 0.98).reduce((a, s) => a + w(s), 0);
+  // the "was" price must have been a real selling price for a meaningful share of the last 30 days
+  if (tot && atCurrent / tot >= 0.6 && atDeclared / tot < 0.2) return "perpetual_markdown";
   // price raised to the "previous" level shortly before the cut, after a long cheaper period
   if (inflatedReference(seg, decl, now)) return "inflated_before_discount";
   return null;
@@ -83,7 +121,7 @@ export function evaluate(obs, ctx) {
   // ---- evidence ----
   const a = gradeA(entry, obs.currentPrice, now);
   // Enough history and the price is NOT below its own 30-day low: there is no real reduction, whatever the store claims.
-  if (a && a.reference != null && !a.valid) return reject("not_below_30d_low", { grade: "D", reference: a.reference });
+  if (a && a.reference != null && !a.valid) return reject(a.why === "stale_reduction" ? "stale_reduction" : "not_below_30d_low", { grade: "D", reference: a.reference });
   const declaredOk = obs.declaredPrevious > obs.currentPrice && ["compare_at", "regular_price", "strikethrough"].includes(obs.declaredPreviousKind);
   let grade = "D", reference = null, note = null;
   if (a?.valid) { grade = "A"; reference = a.reference; }
@@ -101,8 +139,16 @@ export function evaluate(obs, ctx) {
   }
 
   const raw = exactPercent(obs.currentPrice, reference);
+  if (!Number.isFinite(raw)) return reject("no_price", { grade });
   if (raw > MAX_PLAUSIBLE_DISCOUNT) return reject("suspected_price_error", { grade, rawPercent: raw });
   if (raw < minDiscount) return reject("below_threshold", { grade, rawPercent: raw });
+  // A store-declared 90%+ cut seen for the first time is isolated for review instead of published.
+  // A store-declared 90%+ cut is isolated until the same price was seen in stock across at least 24 hours.
+  if (grade === "B" && raw >= 90) {
+    const run = (entry?.seg || []).filter(s => s.p === obs.currentPrice && s.a === 1);
+    const span = run.length ? run.at(-1).to - run[0].from : 0;
+    if (run.reduce((x, s) => x + s.n, 0) < 2 || span < DAY) return reject("extreme_needs_review", { grade, rawPercent: raw, review: true });
+  }
 
   // ---- shipping / market ----
   if (channel === "global" && !["confirmed", "sa_storefront"].includes(shippingEvidence)) return reject("shipping_to_saudi_unverified", { grade, rawPercent: raw });
@@ -120,11 +166,12 @@ export function evaluate(obs, ctx) {
   const summary = memorySummary(entry, now);
   return {
     publish: true, reason: "qualified", grade, note,
+    referenceLabelAr: referenceLabelAr(grade, a), referenceWindow: grade === "A" ? a.coverage : null,
     reference, rawPercent: raw, discountPercent: displayPercent(raw),
     savings: Math.round((reference - obs.currentPrice) * 100) / 100,
     sar: { rate: sarRate, fxSource, current: Math.round(obs.currentPrice * sarRate * 100) / 100, previous: Math.round(reference * sarRate * 100) / 100 },
     landedCost: { knownSAR: Math.round(obs.currentPrice * sarRate * 100) / 100, shippingSAR: null, complete: false, noteAr: "سعر المنتج فقط؛ الشحن والرسوم غير محسوبة" },
-    lowestSinceMonitoring: summary ? obs.currentPrice <= summary.allTimeLow : false,
+    lowestSinceMonitoring: summary?.inStockLow != null ? obs.currentPrice <= summary.inStockLow : false,
     memory: summary,
   };
 }
@@ -132,7 +179,9 @@ export function evaluate(obs, ctx) {
 export const REJECTION_LABELS_AR = {
   no_title: "بلا اسم منتج", no_product_url: "بلا رابط منتج", no_price: "بلا سعر", unknown_currency: "عملة غير معروفة",
   out_of_stock: "نفد المخزون", availability_unknown: "المخزون غير مؤكد", reference_price_only: "سعر مرجعي فقط (RRP/MSRP)",
-  no_verifiable_previous_price: "لا يوجد سعر سابق قابل للتحقق", not_below_30d_low: "السعر ليس أقل من أدنى سعر خلال 30 يومًا",
+  no_verifiable_previous_price: "لا يوجد سعر سابق قابل للتحقق", not_below_30d_low: "السعر ليس أقل من أدنى سعر مرصود في نافذة المراقبة",
+  extreme_needs_review: "خصم معلن 90%+ لأول مرة — معزول للمراجعة",
+  stale_reduction: "التخفيض قديم (أكثر من 14 يومًا) فأصبح السعر المعتاد", recently_cheaper: "رُصد المنتج مؤخرًا بسعر أقل من «السعر السابق» المعلن بكثير",
   perpetual_markdown: "خصم دائم (السعر المخفض هو السعر المعتاد)", inflated_before_discount: "رفع السعر قبل التخفيض",
   suspected_price_error: "خطأ سعري محتمل", below_threshold: "خصم أقل من 50%", shipping_to_saudi_unverified: "الشحن للسعودية غير مثبت",
   saudi_availability_unverified: "التوفر في السعودية غير مثبت", fx_unavailable: "سعر الصرف غير متاح", no_image: "بلا صورة",

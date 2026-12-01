@@ -57,7 +57,9 @@ export function absoluteUrl(input, base) {
   try {
     const u = new URL(String(input || "").trim(), base);
     if (!["http:", "https:"].includes(u.protocol)) return null;
-    for (const k of [...u.searchParams.keys()]) if (/^(utm_|gclid|fbclid|aff|affiliate|ref$)/i.test(k)) u.searchParams.delete(k);
+    // tracking and session parameters would make one product look new on every run
+    for (const k of [...u.searchParams.keys()]) if (/^(utm_|gclid|fbclid|msclkid|aff|affiliate|ref$|sid$|_sid$|_pos$|_ss$|_psq$|_v$|_fid$|session|jsessionid|srsltid)/i.test(k)) u.searchParams.delete(k);
+    u.searchParams.sort();
     u.hash = "";
     return u.toString();
   } catch { return null; }
@@ -73,13 +75,27 @@ export function sameSiteUrl(input, origin) {
 
 /** Identity key of one sellable unit: same source, same product, same variant, same condition. */
 export function identityKey(o) {
-  return sha([o.sourceKey, o.productId || o.sku || o.productUrl, o.variantId || o.size || "", o.condition || "new"].join("|")).slice(0, 32);
+  // currency is part of the unit: the same item served in USD to a US runner is not a price drop from SAR
+  const parts = [o.sourceKey, o.productId || o.sku || o.productUrl, o.variantId || o.size || "", o.condition || "new", o.currency || ""];
+  if (o.seller) parts.push(`seller:${String(o.seller).toLowerCase().trim()}`); // marketplaces: each seller has its own price history
+  return sha(parts.join("|")).slice(0, 32);
 }
 
 /** Cross-store matching key: only strong identifiers (GTIN / brand+MPN). Never title similarity alone. */
+/** GTIN-8/12/13/14 with a valid mod-10 check digit and not a placeholder (all zeros / repeated digit). */
+export function validGtin(raw) {
+  const g = String(raw || "").replace(/\D/g, "");
+  if (![8, 12, 13, 14].includes(g.length) || /^(\d)\1+$/.test(g)) return null;
+  const digits = g.split("").map(Number);
+  const check = digits.pop();
+  const sum = digits.reverse().reduce((s, d, i) => s + d * (i % 2 === 0 ? 3 : 1), 0);
+  return (10 - (sum % 10)) % 10 === check ? g.padStart(14, "0") : null;
+}
+
 export function matchKey(o) {
-  const gtin = String(o.gtin || "").replace(/\D/g, "");
-  if (gtin.length >= 8) return `gtin:${gtin.replace(/^0+/, "")}|${o.condition || "new"}`;
+  const gtin = validGtin(o.gtin);
+  // size is part of the key too: stores sometimes reuse one barcode across sizes
+  if (gtin) return `gtin:${gtin}|${o.size || ""}|${o.condition || "new"}`;
   if (o.brand && o.mpn) return `mpn:${String(o.brand).toLowerCase().trim()}|${String(o.mpn).toLowerCase().trim()}|${o.size || ""}|${o.condition || "new"}`;
   return null;
 }

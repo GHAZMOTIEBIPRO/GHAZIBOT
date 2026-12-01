@@ -1,4 +1,4 @@
-name: Radar Deals Saudi V5
+name: Radar Deals Saudi V6
 on:
   workflow_dispatch:
   push:
@@ -6,81 +6,162 @@ on:
     paths:
       - "saudi_deals_radar/scripts/**"
       - "saudi_deals_radar/data/sources/**"
-      - "saudi_deals_radar/public/index.html"
-      - "saudi_deals_radar/public/app.js"
-      - "saudi_deals_radar/public/styles.css"
       - "saudi_deals_radar/package.json"
       - ".github/workflows/saudi-deals-radar.yml"
   schedule:
-    # 6 cycles/day: 03:10, 07:10, 11:10, 15:10, 19:10, 23:10 Asia/Riyadh (UTC+3)
-    - cron: "10 */4 * * *"
+    # Hourly tick. Each source has its own adaptive interval (1h for 70%+ deals ... 24h for idle stores),
+    # so a tick only scans the sources that are due. Public repos run Actions without minute charges.
+    - cron: "17 * * * *"
 permissions:
-  contents: write
+  contents: read
+# Same group name as the V4.3 workflow so the first V6 run can never overlap a still-running V4.3 run.
 concurrency:
-  group: saudi-deals-radar-v5
+  group: saudi-deals-radar-v43
   cancel-in-progress: false
 jobs:
   scan:
+    # Parses untrusted store HTML/JSON: read-only token, no persisted credentials.
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: read
     env:
       STATE_BRANCH: deals-radar-state
+      DATA_BRANCH: deals-radar-data
+    outputs:
+      restored: ${{ steps.restore.outputs.restored }}
+      state_sha: ${{ steps.restore.outputs.state_sha }}
+      data_sha: ${{ steps.restore.outputs.data_sha }}
+      data_ok: ${{ steps.validate.outcome == 'success' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          fetch-depth: 2
+          fetch-depth: 1
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
-      - name: Self tests (unit + end-to-end, offline)
+      - name: Self tests (unit, adversarial, end-to-end; offline)
         working-directory: saudi_deals_radar
         run: npm test
-      - name: Restore engine state (price memory + source state)
+      - name: Restore engine state and last published data (fail closed)
+        id: restore
         run: |
+          set -euo pipefail
           mkdir -p saudi_deals_radar/data/v5
-          if git fetch --depth=1 origin "$STATE_BRANCH" 2>/dev/null; then
-            for f in price-memory.json source-state.json; do
-              git show "FETCH_HEAD:$f" > "saudi_deals_radar/data/v5/$f" 2>/dev/null || rm -f "saudi_deals_radar/data/v5/$f"
+          # ls-remote exit code 2 = branch really absent (first run). Any other failure stops the job,
+          # so a transient network error can never be persisted as an empty history.
+          restore() {
+            local branch="$1" dest="$2"; shift 2
+            local sha rc=0
+            sha=$(git ls-remote --exit-code --heads origin "$branch" | cut -f1) || rc=$?
+            if [ "$rc" = "2" ]; then echo ""; return 0; fi
+            if [ "$rc" != "0" ] || [ -z "$sha" ]; then echo "ls-remote failed for $branch (rc=$rc)" >&2; return 1; fi
+            git fetch --depth=1 origin "$sha" >&2
+            for f in "$@"; do
+              if git cat-file -e "$sha:$f" 2>/dev/null; then
+                git show "$sha:$f" > "$dest/$f"
+                node saudi_deals_radar/scripts/check-state.mjs "$dest/$f" >&2
+              fi
             done
-          else
-            echo "No state branch yet: first V5 run starts with empty memory"
-          fi
-      - name: Scan (adaptive source selection, robots-compliant)
+            echo "$sha"
+          }
+          STATE_SHA=$(restore "$STATE_BRANCH" saudi_deals_radar/data/v5 price-memory.json.gz source-state.json discovery.json.gz)
+          DATA_SHA=$(restore "$DATA_BRANCH" saudi_deals_radar/public/data deals.json ops-status.json)
+          echo "state_sha=$STATE_SHA" >> "$GITHUB_OUTPUT"
+          echo "data_sha=$DATA_SHA" >> "$GITHUB_OUTPUT"
+          echo "restored=true" >> "$GITHUB_OUTPUT"
+          echo "restored state=${STATE_SHA:-none} data=${DATA_SHA:-none}"
+      - name: Scan (due sources, discovery, audit; robots-compliant)
+        id: scan
+        timeout-minutes: 32
         working-directory: saudi_deals_radar
         env:
-          RADAR_MAX_SOURCES: "36"
-          RADAR_CONCURRENCY: "4"
-          RADAR_TIME_BUDGET_MS: "1920000"
+          RADAR_MAX_SOURCES: "60"
+          RADAR_CONCURRENCY: "6"
+          RADAR_TIME_BUDGET_MS: "1500000"
+          RADAR_SOURCE_DEADLINE_MS: "120000"
           RADAR_FETCH_TIMEOUT_MS: "10000"
-          RADAR_HOST_INTERVAL_MS: "600"
+          RADAR_HOST_INTERVAL_MS: "800"
           RADAR_PRODUCT_PAGES_PER_SOURCE: "30"
           RADAR_DEAL_TTL_HOURS: "12"
+          RADAR_PROBE_BUDGET: "40"
+          RADAR_AUDIT_MAX: "6"
         run: npm run scan
-      - name: Validate outputs before publishing
+      - name: Validate published outputs
+        id: validate
         working-directory: saudi_deals_radar
-        run: |
-          node -e 'const d=JSON.parse(require("fs").readFileSync("public/data/deals.json"));if(d.engine!=="v5")throw new Error("not v5");for(const x of d.deals){if(!(x.discountPercent>=50))throw new Error("below 50: "+x.id);if(!["A","B"].includes(x.evidenceGrade))throw new Error("grade: "+x.id);if(!x.productUrl||!x.imageUrl||x.availability!=="in_stock")throw new Error("incomplete: "+x.id)}console.log("OUTPUT_OK",d.deals.length)'
-      - name: Sync Vercel public data
+        run: node scripts/validate-output.mjs public/data
+      - name: Check engine state (also after a failed or timed-out scan)
+        if: ${{ !cancelled() && steps.restore.outputs.restored == 'true' }}
         working-directory: saudi_deals_radar
-        run: node scripts/sync-vercel.mjs
-      - name: Commit refreshed public data
+        run: node scripts/check-state.mjs data/v5/source-state.json data/v5/price-memory.json.gz data/v5/discovery.json.gz
+      - name: Upload run outputs
+        if: ${{ !cancelled() && steps.restore.outputs.restored == 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: radar-outputs
+          retention-days: 7
+          if-no-files-found: warn
+          path: |
+            saudi_deals_radar/public/data/deals.json
+            saudi_deals_radar/public/data/ops-status.json
+            saudi_deals_radar/public/data/source-health.json
+            saudi_deals_radar/public/data/review-queue.json
+            saudi_deals_radar/public/data/commerce-map.json
+            saudi_deals_radar/data/v5/source-state.json
+            saudi_deals_radar/data/v5/price-memory.json.gz
+            saudi_deals_radar/data/v5/discovery.json.gz
+
+  publish:
+    # Trusted steps only (our own validators + git plumbing). Production branches are written from main only.
+    # Runs after a failed scan too, to persist checkpointed state — but only if the restore itself succeeded.
+    needs: scan
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.scan.outputs.restored == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      STATE_BRANCH: deals-radar-state
+      DATA_BRANCH: deals-radar-data
+      STATE_SHA: ${{ needs.scan.outputs.state_sha }}
+      DATA_SHA: ${{ needs.scan.outputs.data_sha }}
+      DATA_OK: ${{ needs.scan.outputs.data_ok }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            saudi_deals_radar/scripts/validate-output.mjs
+            saudi_deals_radar/scripts/check-state.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: radar-outputs
+          path: out
+      - name: Publish state first, then data (snapshot commits, compare-and-swap)
+        # upload-artifact strips the common root (saudi_deals_radar/): files are in out/data/v5 and out/public/data.
+        # --force-with-lease against the SHA seen at restore: a concurrent writer is rejected, never overwritten.
         run: |
-          PATHS="saudi_deals_radar/public/data public/deals"
-          if git diff --quiet -- $PATHS && [ -z "$(git ls-files --others --exclude-standard -- $PATHS)" ]; then
-            echo "No public data changes"
-            exit 0
+          set -euo pipefail
+          shopt -s nullglob
+          ls -R out | head -20
+          publish() {
+            local branch="$1" expect="$2" dir="$3"
+            local tree commit files=("$dir"/*.json "$dir"/*.json.gz)
+            [ "${#files[@]}" -gt 0 ] || { echo "nothing to publish for $branch"; return 0; }
+            tree=$(for f in "${files[@]}"; do printf '100644 blob %s\t%s\n' "$(git hash-object -w "$f")" "$(basename "$f")"; done | git mktree)
+            commit=$(git -c user.name="Radar Deals Bot" -c user.email="actions@users.noreply.github.com" commit-tree "$tree" -m "$branch: $(date -u +%FT%TZ) run ${GITHUB_RUN_ID}")
+            git push -q --force-with-lease="refs/heads/$branch:$expect" origin "$commit:refs/heads/$branch"
+            echo "$branch -> $commit"
+          }
+          node saudi_deals_radar/scripts/check-state.mjs out/data/v5/*
+          publish "$STATE_BRANCH" "$STATE_SHA" out/data/v5
+          if [ "$DATA_OK" = "true" ]; then
+            node saudi_deals_radar/scripts/validate-output.mjs out/public/data
+            publish "$DATA_BRANCH" "$DATA_SHA" out/public/data
+          else
+            echo "Scan or validation failed: state persisted, public data NOT published"
+            exit 1
           fi
-          git config user.name "Radar Deals Bot"
-          git config user.email "actions@users.noreply.github.com"
-          git add $PATHS
-          git commit -m "data: refresh Saudi deals radar V5"
-          git pull --rebase origin main
-          git push
-      - name: Persist engine state (single writer, snapshot branch)
-        # Uses the checkout's persisted credentials; no token appears on any command line.
-        # Orphan snapshot commit, so the state branch never grows a history.
-        run: |
-          cd saudi_deals_radar/data/v5
-          TREE=$(for f in *.json; do printf '100644 blob %s\t%s\n' "$(git hash-object -w "$f")" "$f"; done | git mktree)
-          COMMIT=$(git -c user.name="Radar Deals Bot" -c user.email="actions@users.noreply.github.com" commit-tree "$TREE" -m "state: deals radar $(date -u +%FT%TZ)")
-          git push -q -f origin "$COMMIT:refs/heads/$STATE_BRANCH"

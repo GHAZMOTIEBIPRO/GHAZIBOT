@@ -21,7 +21,12 @@ function jsonLdNodes(html) {
     if (n.item && typeof n.item === "object") walk(n.item);
   };
   for (const m of String(html).matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
-    try { walk(JSON.parse(m[1].trim())); } catch { /* malformed block: ignore */ }
+    const raw = m[1].trim();
+    try { walk(JSON.parse(raw)); }
+    catch {
+      // common real-world defect: raw newlines/tabs inside JSON strings. Control characters -> spaces, then retry once.
+      try { walk(JSON.parse(raw.replace(/[\u0000-\u001f]+/g, " "))); } catch { /* still malformed: ignore */ }
+    }
   }
   return nodes;
 }
@@ -66,11 +71,13 @@ export function extractJsonLdObservations(html, { sourceKey, pageUrl, observedAt
       out.push({
         sourceKey, platform: null, adapter: "jsonld",
         productId: String(parent?.productGroupID || n.productID || n.sku || n.url || pageUrl),
-        variantId: multi ? String(offerId) : n.sku && parent ? String(n.sku) : null,
+        // single-offer products: the offer's own sku/gtin/name still identifies the unit (default variant may change)
+        variantId: offerId ? String(offerId) : n.sku && parent ? String(n.sku) : null,
         sku: (multi ? offer.sku : null) || n.sku || null, gtin: (multi ? offer.gtin13 || offer.gtin : null) || n.gtin13 || n.gtin12 || n.gtin14 || n.gtin8 || n.gtin || null, mpn: n.mpn || null,
         brand: typeof n.brand === "string" ? n.brand : n.brand?.name || parent?.brand?.name || null,
+        seller: typeof offer.seller === "string" ? offer.seller : offer.seller?.name || null,
         title: multi && (offer.name || offer.itemOffered?.name) && cleanText(offer.name || offer.itemOffered?.name) !== title ? `${title} — ${cleanText(offer.name || offer.itemOffered?.name)}` : title,
-        size: multi ? sizeToken(offer.name, offer.itemOffered?.name, offer.sku) || sizeToken(n.size) : sizeToken(n.size, title),
+        size: sizeToken(offer.name, offer.itemOffered?.name) || sizeToken(n.size) || (multi ? sizeToken(offer.sku) : sizeToken(title)),
         condition: schemaCondition(offer.itemCondition || n.itemCondition) || inferCondition(title),
         productUrl: sameSiteUrl(offer.url || n.url || pageUrl, pageUrl),
         imageUrl: img ? absoluteUrl(typeof img === "string" ? img : img.url, pageUrl) : null,
@@ -160,7 +167,7 @@ export async function runJsonLd({ client, source, origin, observedAt, state, hom
   }
 
   // 2) XML sitemaps, walked incrementally across runs (cursor in source state)
-  const robots = client.robots.get(origin);
+  const robots = await client.robotsFor(new URL(origin).origin); // parsed rules (robots map holds promises)
   const maps = robots && robots !== "DISALLOW_ALL" && robots.sitemaps?.length ? robots.sitemaps : [`${origin}/sitemap.xml`];
   const productUrls = [];
   for (const sm of maps.slice(0, 3)) {
