@@ -131,8 +131,9 @@ def test_render_lists_every_symbol_and_keeps_messages_valid():
     joined = "\n".join(texts)
     for symbol in maps:
         assert f"<b>{symbol}</b>" in joined
-    assert "متأخر 15 دقيقة" in texts[0] and "SPX / NDX: غير متاح" in texts[0] and "provider refused" in joined
-    assert "T1 112.00 (قمة الأسبوع السابق)" in joined and "إبطال 109.00" in joined
+    assert "متأخر 15 دقيقة" in texts[0] and "SPX / NDX: لا مصدر مرخص" in texts[0] and "provider refused" in joined
+    assert "T1 112.00" in joined and "إبطال 109.00" in joined
+    assert "T1 112.00 (قمة الأسبوع السابق)" in report.card(maps["NVDA"], methods=True)  # /map keeps methods
     assert "مراقبة CALL" in joined and "احتمال نجاح" in joined
     for text in texts:
         assert len(text) <= report.MAX_CHARS
@@ -153,9 +154,10 @@ def test_render_splits_long_summaries_between_rows_only():
     slot = report.slot_for(datetime(2026, 11, 30, 13, 35, tzinfo=UTC), True)
     texts = report.render(maps, slot=slot, now=datetime(2026, 11, 30, 13, 35, tzinfo=UTC), session_date="2026-11-30",
                           index_funds=(), detail_symbols=[], fetched=60, attempted=60)
-    assert len(texts) >= 2 and all(len(t) <= report.MAX_CHARS for t in texts)
-    assert all(f"<b>S{i:02d}</b>" in "\n".join(texts) for i in range(60))
-    assert "(تابع)" in texts[1]
+    # UX: the main message carries the best five rows; every other symbol is still named (none dropped)
+    assert len(texts) == 1 and len(texts[0]) <= report.MAX_CHARS
+    assert sum(f"<b>S{i:02d}</b>" in texts[0] for i in range(60)) == report.MAIN_WATCHES
+    assert all(f"S{i:02d}" in texts[0] for i in range(60)) and "/map" in texts[0]
 
 
 class _Receipt:
@@ -309,7 +311,7 @@ def test_final_sends_cards_only_for_changed_symbols(tmp_path):
                                 early_private=_private())
     assert final["slot"] == "FINAL" and final["status"] == "DELIVERED"
     joined = "\n".join(texts)
-    assert "لا تغيير جوهري" in joined and "تنبيه مبكر: إغلاق 5د" not in joined  # no unchanged cards
+    assert "لا تغيير جوهري" in joined and "🟢 CALL فوق" not in joined  # no unchanged cards
     changed = _private()
     changed["plans"]["NVDA"]["prior_session"]["high"] = 111.0
     texts.clear()
@@ -317,12 +319,12 @@ def test_final_sends_cards_only_for_changed_symbols(tmp_path):
     bdp.run_report_slot(changed, _facts(), datetime(2026, 11, 30, 14, 3, tzinfo=UTC), tmp_path, env=ENV,
                         get_chat=lambda c: {"type": "private"}, send=lambda t, c: texts.append(t) or _Receipt(),
                         early_private=_private())
-    assert "<b>NVDA</b>" in "\n".join(texts) and ": 1." in "\n".join(texts)
+    assert "<b>NVDA</b>" in "\n".join(texts) and "تغيّرت منذ التقرير المبكر: 1" in "\n".join(texts)
     texts.clear()
     (tmp_path / "report_FINAL.json").unlink()
     bdp.run_report_slot(_private(), _facts(), datetime(2026, 11, 30, 14, 4, tzinfo=UTC), tmp_path, env=ENV,
                         get_chat=lambda c: {"type": "private"}, send=lambda t, c: texts.append(t) or _Receipt())
-    assert "تنبيه مبكر: إغلاق 5د" in "\n".join(texts)  # no rebuilt EARLY: every card is sent, never assumed unchanged
+    assert "🟢 CALL فوق" in "\n".join(texts)  # no rebuilt EARLY: every card is sent, never assumed unchanged
 
 
 def test_charts_go_out_as_albums_after_the_text(tmp_path):
@@ -370,7 +372,7 @@ def test_leadership_uses_relative_strength_and_says_it_is_not_index_weight():
     lines = report.leadership(maps)
     text = "\n".join(lines)
     assert "NVDA +3.20%" in text.split("الأضعف")[0] and "META -1.50%" in text.split("الأضعف")[1]
-    assert "عكس اتجاه السوق: META" in text and "لا أوزان مؤشر" in text
+    assert "عكس السوق: META" in text and "لا أوزان" in text
     assert report.leadership({"NVDA": maps["NVDA"]}) == []  # no benchmark, no claim
 
 
@@ -378,7 +380,7 @@ def test_index_reference_is_a_labelled_forward_never_the_cash_index():
     ok = {"status": "OK", "forward": 6012.34, "expiry": "2026-11-30", "quotes_as_of": "2026-11-30T13:25:00+00:00",
           "half_spread_bp": 0.8, "dispersion_bp": 0.5, "strikes_used": 7}
     lines = report.index_reference_lines({"SPXW": ok, "NDXP": {"status": "LOW_QUALITY"}})
-    assert "SPX: سعر آجل ضمني ≈ 6,012.34" in lines[0] and "ليس المؤشر النقدي" in lines[0]
+    assert "SPX: آجل ضمني ≈ 6,012.34" in lines[0] and "ليس المؤشر النقدي" in lines[0]
     assert "لا تُشتق منه مستويات نقدية" in lines[0] and "لا يُعتمد" in lines[1] and "6," not in lines[1]
     assert report.index_reference_lines(None) == []
 
