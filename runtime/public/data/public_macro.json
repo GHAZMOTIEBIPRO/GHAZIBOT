@@ -1,6 +1,6 @@
 {
  "schema": "ghazi.public_macro.v1",
- "generated_at": "2026-12-01T11:13:33.084853+00:00",
+ "generated_at": "2026-12-02T11:19:32.910446+00:00",
  "cftc_index_futures": {
   "ES": {
    "available": true,
@@ -167,36 +167,12 @@
   }
  },
  "treasury_curve": {
-  "available": true,
-  "curve_date": "2026-11-30",
-  "yields_pct": {
-   "3M": 4.32,
-   "2Y": 4.74,
-   "5Y": 4.76,
-   "10Y": 4.93,
-   "30Y": 5.31
-  },
-  "spreads_bp": {
-   "10Y_2Y": 19.0,
-   "10Y_3M": 61.0
-  },
-  "inverted": {
-   "10Y_2Y": false,
-   "10Y_3M": false
-  },
-  "change_bp": {
-   "2Y": {
-    "5_sessions": 11.0,
-    "20_sessions": 13.0
-   },
-   "10Y": {
-    "5_sessions": 1.0,
-    "20_sessions": -5.0
-   }
-  },
-  "sessions": 477
+  "available": false,
+  "reason": "no complete Treasury curve rows"
  },
- "errors": {},
+ "errors": {
+  "treasury": "HTTPError: HTTP Error 404: Not Found"
+ },
  "sources": {
   "cftc": "CFTC Traders in Financial Futures, futures only (publicreporting.cftc.gov, dataset gpe5-46if)",
   "treasury": "U.S. Treasury daily par yield curve rates (home.treasury.gov)"

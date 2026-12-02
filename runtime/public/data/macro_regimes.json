@@ -1,91 +1,9 @@
 {
  "schema": "ghazi.macro_regimes.v2",
- "generated_at": "2026-12-01T11:14:21.558949+00:00",
- "history_generated_at": "2026-12-01T11:13:33.084853+00:00",
+ "generated_at": "2026-12-02T11:19:50.150880+00:00",
+ "history_generated_at": "2026-12-02T11:19:32.910446+00:00",
  "status": "AVAILABLE",
  "series": {
-  "treasury_10y_2y_bp": {
-   "label_ar": "فارق عائد 10 سنوات − سنتين (نقطة أساس)",
-   "unit": "bp",
-   "frequency": "daily",
-   "source": "U.S. Treasury par yield curve",
-   "observations": 477,
-   "release_lag_days": 0,
-   "available": true,
-   "first_date": "2025-01-02",
-   "last_date": "2026-11-30",
-   "latest_value": 19.0,
-   "method": {
-    "library": "ruptures",
-    "algorithm": "Binseg",
-    "cost": "l2",
-    "input": "period changes",
-    "penalty": "2 * var(changes) * ln(n)",
-    "min_size": 20,
-    "max_breaks": 5,
-    "calibration_false_alarm_rate": "3-5% (synthetic, no change)"
-   },
-   "breaks": [],
-   "segments": [
-    {
-     "start": "2025-01-03",
-     "end": "2026-11-30",
-     "periods": 476,
-     "mean_change": -0.0273,
-     "std_change": 3.1738,
-     "level_start": 32.0,
-     "level_end": 19.0
-    }
-   ],
-   "current_regime": {
-    "since": "2025-01-03",
-    "periods": 476,
-    "mean_change": -0.0273,
-    "previous_mean_change": null,
-    "detectable_from": null
-   }
-  },
-  "treasury_10y_pct": {
-   "label_ar": "عائد الخزانة لأجل 10 سنوات (%)",
-   "unit": "%",
-   "frequency": "daily",
-   "source": "U.S. Treasury par yield curve",
-   "observations": 477,
-   "release_lag_days": 0,
-   "available": true,
-   "first_date": "2025-01-02",
-   "last_date": "2026-11-30",
-   "latest_value": 4.93,
-   "method": {
-    "library": "ruptures",
-    "algorithm": "Binseg",
-    "cost": "l2",
-    "input": "period changes",
-    "penalty": "2 * var(changes) * ln(n)",
-    "min_size": 20,
-    "max_breaks": 5,
-    "calibration_false_alarm_rate": "3-5% (synthetic, no change)"
-   },
-   "breaks": [],
-   "segments": [
-    {
-     "start": "2025-01-03",
-     "end": "2026-11-30",
-     "periods": 476,
-     "mean_change": 0.0008,
-     "std_change": 0.0481,
-     "level_start": 4.57,
-     "level_end": 4.93
-    }
-   ],
-   "current_regime": {
-    "since": "2025-01-03",
-    "periods": 476,
-    "mean_change": 0.0008,
-    "previous_mean_change": null,
-    "detectable_from": null
-   }
-  },
   "cftc_ES_asset_manager_net": {
    "label_ar": "عقود E-mini S&P 500",
    "unit": "contracts",
