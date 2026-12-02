@@ -1,6 +1,6 @@
 {
  "schema": "ghazi.issuer_sizes.v2",
- "generated_at": "2026-12-02T10:55:57.008622+00:00",
+ "generated_at": "2026-12-02T11:57:48.692521+00:00",
  "source": "SEC XBRL company concepts (dei) + SEC submissions",
  "symbols": {
   "BNAI": {
@@ -59,35 +59,6 @@
      "OTC"
     ],
     "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=1114448"
-   },
-   "market_cap": {
-    "status": "UNVERIFIED",
-    "reason": "needs a current price from a permitted source; none configured"
-   },
-   "float_shares": {
-    "status": "UNAVAILABLE",
-    "reason": "no permitted source for share float"
-   }
-  },
-  "ASTS": {
-   "cik": 1780312,
-   "public_float_value": {
-    "usd": 11664700000.0,
-    "as_of": "2025-06-30",
-    "form": "10-K",
-    "filed": "2026-03-02",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/1780312/000178031226000006/"
-   },
-   "shares_outstanding": null,
-   "sec_filer_status": {
-    "category": "Large accelerated filer",
-    "flags": [],
-    "smaller_reporting_company": false,
-    "emerging_growth_company": false,
-    "exchanges": [
-     "Nasdaq"
-    ],
-    "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=1780312"
    },
    "market_cap": {
     "status": "UNVERIFIED",
@@ -438,6 +409,41 @@
     "reason": "no permitted source for share float"
    }
   },
+  "AMD": {
+   "cik": 2488,
+   "public_float_value": {
+    "usd": 232300000000.0,
+    "as_of": "2024-06-28",
+    "form": "10-K",
+    "filed": "2026-02-04",
+    "source_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000018/"
+   },
+   "shares_outstanding": {
+    "shares": 1640087251,
+    "as_of": "2026-10-28",
+    "form": "10-Q",
+    "filed": "2026-11-04",
+    "source_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000191/"
+   },
+   "sec_filer_status": {
+    "category": "Large accelerated filer",
+    "flags": [],
+    "smaller_reporting_company": false,
+    "emerging_growth_company": false,
+    "exchanges": [
+     "Nasdaq"
+    ],
+    "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=2488"
+   },
+   "market_cap": {
+    "status": "UNVERIFIED",
+    "reason": "needs a current price from a permitted source; none configured"
+   },
+   "float_shares": {
+    "status": "UNAVAILABLE",
+    "reason": "no permitted source for share float"
+   }
+  },
   "KO": {
    "cik": 21344,
    "public_float_value": {
@@ -498,41 +504,6 @@
      "Nasdaq"
     ],
     "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=1622229"
-   },
-   "market_cap": {
-    "status": "UNVERIFIED",
-    "reason": "needs a current price from a permitted source; none configured"
-   },
-   "float_shares": {
-    "status": "UNAVAILABLE",
-    "reason": "no permitted source for share float"
-   }
-  },
-  "AMD": {
-   "cik": 2488,
-   "public_float_value": {
-    "usd": 232300000000.0,
-    "as_of": "2024-06-28",
-    "form": "10-K",
-    "filed": "2026-02-04",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000018/"
-   },
-   "shares_outstanding": {
-    "shares": 1640087251,
-    "as_of": "2026-10-28",
-    "form": "10-Q",
-    "filed": "2026-11-04",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000191/"
-   },
-   "sec_filer_status": {
-    "category": "Large accelerated filer",
-    "flags": [],
-    "smaller_reporting_company": false,
-    "emerging_growth_company": false,
-    "exchanges": [
-     "Nasdaq"
-    ],
-    "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=2488"
    },
    "market_cap": {
     "status": "UNVERIFIED",
@@ -627,6 +598,35 @@
      "Nasdaq"
     ],
     "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=875045"
+   },
+   "market_cap": {
+    "status": "UNVERIFIED",
+    "reason": "needs a current price from a permitted source; none configured"
+   },
+   "float_shares": {
+    "status": "UNAVAILABLE",
+    "reason": "no permitted source for share float"
+   }
+  },
+  "ASTS": {
+   "cik": 1780312,
+   "public_float_value": {
+    "usd": 11664700000.0,
+    "as_of": "2025-06-30",
+    "form": "10-K",
+    "filed": "2026-03-02",
+    "source_url": "https://www.sec.gov/Archives/edgar/data/1780312/000178031226000006/"
+   },
+   "shares_outstanding": null,
+   "sec_filer_status": {
+    "category": "Large accelerated filer",
+    "flags": [],
+    "smaller_reporting_company": false,
+    "emerging_growth_company": false,
+    "exchanges": [
+     "Nasdaq"
+    ],
+    "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=1780312"
    },
    "market_cap": {
     "status": "UNVERIFIED",
@@ -1347,10 +1347,10 @@
  },
  "errors": {
   "NVS": "public_float_value:HTTP_404",
-  "ASTS": "shares_outstanding:HTTP_404",
   "XOM": "public_float_value:HTTP_404",
   "GSK": "public_float_value:HTTP_404",
   "NVO": "public_float_value:HTTP_404;shares_outstanding:HTTP_404",
+  "ASTS": "shares_outstanding:HTTP_404",
   "AZN": "public_float_value:HTTP_404;shares_outstanding:HTTP_404",
   "TAK": "public_float_value:HTTP_404",
   "PYPD": "public_float_value:HTTP_404",
