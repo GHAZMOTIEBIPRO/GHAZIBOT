@@ -4,6 +4,7 @@ import { storeSignals, decideStatus, shippingEvidenceForStatus, policyLink, iden
 import { storesFromCdx, merchantLinks, looksLikeStore, siteName, addCandidates, probeQueue, promotedSources, runDiscovery, commerceMap } from "./v6/discovery.mjs";
 import { activeSeasons, seasonBoost } from "./v6/seasons.mjs";
 import { structuredHtmlPrevious } from "./v5/adapters/jsonld.mjs";
+import { collapseSizes } from "./v6/collapse.mjs";
 import { auditSample, auditVerdict } from "./v6/auditor.mjs";
 import { nextIntervalMs, selectSources, estimateChangeRate, updateSourceState } from "./v5/registry.mjs";
 import { PoliteClient } from "./v5/http.mjs";
@@ -76,6 +77,22 @@ t("Saudi storefront path from the curated store page", () => {
   const s = storeSignals({ origin: "https://www.theoutnet.com", html: `<span>SAR 120</span><span>SAR 80</span>`, storefrontUrl: "https://www.theoutnet.com/en-sa/" });
   assert.equal(s.storefront_sa, true);
   assert.equal(decideStatus(s).status, "VERIFIED_INTERNATIONAL");
+});
+
+t("sizes of one product at the same price pair show as one card; different prices never merge", () => {
+  const base = { sourceKey: "s", currency: "SAR", currentPrice: 15, previousPrice: 75, evidenceGrade: "B" };
+  const ds = [
+    { ...base, id: 1, size: "7-8", productUrl: "https://x.sa/products/swim?variant=1", score: 50 },
+    { ...base, id: 2, size: "8-9", productUrl: "https://x.sa/products/swim?variant=2", score: 60 },
+    { ...base, id: 3, size: "10-11", productUrl: "https://x.sa/products/swim?variant=3", currentPrice: 20 },
+    { ...base, id: 4, size: "M", productUrl: "https://x.sa/products/other" },
+  ];
+  const c = collapseSizes(ds);
+  assert.equal(c.length, 3);
+  assert.deepEqual(c[0].sizes, ["7-8", "8-9"]);
+  assert.equal(c[0].variantCount, 2);
+  assert.equal(c[0].score, 60);
+  assert.equal(c[1].sizes, undefined); // single unit keeps the plain shape
 });
 
 // ---------- discovery ----------

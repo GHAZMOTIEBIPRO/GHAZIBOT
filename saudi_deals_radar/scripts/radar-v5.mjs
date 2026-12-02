@@ -18,6 +18,7 @@ import { storeSignals, decideStatus, shippingEvidenceForStatus, policyLink, iden
 import { runDiscovery, promotedSources, commerceMap } from "./v6/discovery.mjs";
 import { activeSeasons, seasonBoost } from "./v6/seasons.mjs";
 import { auditSample, recheckDeal, auditVerdict } from "./v6/auditor.mjs";
+import { collapseSizes } from "./v6/collapse.mjs";
 
 const env = (k, d) => (process.env[k] !== undefined && process.env[k] !== "" ? Number(process.env[k]) : d);
 const CFG = {
@@ -297,7 +298,7 @@ async function main() {
     duplicatesRemoved += list.length - 1;
     grouped.push(best);
   }
-  const published = [...singles, ...grouped].sort((a, b) => (b.score || 0) - (a.score || 0) || b.discountPercent - a.discountPercent);
+  const published = collapseSizes([...singles, ...grouped]).sort((a, b) => (b.score || 0) - (a.score || 0) || b.discountPercent - a.discountPercent);
   const generatedAt = new Date(now).toISOString();
   // public facts only (what the site itself shows): lets a run be audited from its log alone
   const byStore = {}; for (const d of published) byStore[d.sourceKey || d.store] = (byStore[d.sourceKey || d.store] || 0) + 1;
