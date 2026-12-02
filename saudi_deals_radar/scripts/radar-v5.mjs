@@ -321,7 +321,9 @@ async function main() {
   const reqs = client.stats.requests;
   const errors = reqs - client.stats.ok;
   const metrics = {
-    SYSTEM_STATUS: perSource.some(s => s.observations > 0) ? "OPERATIONAL" : "DEGRADED",
+    // nothing due this tick (every source has its own interval) is healthy idling, not degradation;
+    // LAST_SUCCESSFUL_SCAN still only moves when a store was actually reached
+    SYSTEM_STATUS: perSource.some(s => s.observations > 0) ? "OPERATIONAL" : perSource.length === 0 ? "OPERATIONAL_IDLE" : "DEGRADED",
     LAST_SUCCESSFUL_SCAN: lastSuccessfulScan,
     NEXT_SCHEDULED_SCAN: nextScheduledScan(started),
     SOURCES_DISCOVERED: sources.length,
