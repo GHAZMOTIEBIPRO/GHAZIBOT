@@ -1,6 +1,6 @@
 {
  "schema": "ghazi.daily_plan_sheet.v1",
- "generated_at": "2026-12-01T14:04:48.494278+00:00",
+ "generated_at": "2026-12-02T09:29:13.199536+00:00",
  "title_ar": "موجز الجلسة والمحركات",
  "readiness": {
   "session_and_catalysts": "AVAILABLE",
@@ -23,13 +23,13 @@
  },
  "analysis_funnel": {
   "known_symbols": {
-   "count": 5941,
-   "nasdaq_listed": 5598,
+   "count": 5936,
+   "nasdaq_listed": 5593,
    "sp500_directory": 503,
    "basis": "NasdaqTrader Nasdaq Listed file and the S&P 500 directory (no prices)"
   },
   "with_official_news": {
-   "count": 55,
+   "count": 53,
    "basis": "catalyst_watchlist.json events (30 days)"
   },
   "bars_fetched": {
@@ -52,7 +52,7 @@
  "session": {
   "today_is_session": true,
   "today": {
-   "date": "2026-12-01",
+   "date": "2026-12-02",
    "open_new_york": "09:30",
    "close_new_york": "16:00",
    "open_riyadh": "17:30",
@@ -61,7 +61,7 @@
    "utc_offset_new_york": "-0500"
   },
   "next_session": {
-   "date": "2026-12-01",
+   "date": "2026-12-02",
    "open_new_york": "09:30",
    "close_new_york": "16:00",
    "open_riyadh": "17:30",
@@ -69,7 +69,7 @@
    "early_close": false,
    "utc_offset_new_york": "-0500"
   },
-  "last_closed_session": "2026-11-30",
+  "last_closed_session": "2026-12-01",
   "last_closed_week_end": "2026-11-27",
   "calendar": "exchange_calendars XNYS",
   "timezone": "America/New_York"
@@ -106,7 +106,71 @@
    "reason": "Alpaca SIP bars: owner's internal use only, not redistributed"
   }
  },
- "catalysts": [],
+ "catalysts": [
+  {
+   "symbol": "BNAI",
+   "kind": "MATERIAL_AGREEMENT",
+   "date": "2026-12-01",
+   "source": "SEC EDGAR",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1838163/000149315226054790/form8-k.htm",
+   "score": 75.5,
+   "risk_flags": [
+    "إشعار إدراج (خطر شطب)",
+    "خطر تخفيف"
+   ],
+   "size": "MARKET_CAP_UNVERIFIED"
+  },
+  {
+   "symbol": "NVS",
+   "kind": "TRIAL_STATUS_REVIEW",
+   "date": "2026-12-01",
+   "source": "ClinicalTrials.gov",
+   "source_url": "https://clinicaltrials.gov/study/NCT04895748",
+   "score": 55.0,
+   "risk_flags": [],
+   "size": "KNOWN_LARGE_ISSUER_LIST"
+  },
+  {
+   "symbol": "JNJ",
+   "kind": "TRIAL_STATUS_REVIEW",
+   "date": "2026-12-01",
+   "source": "ClinicalTrials.gov",
+   "source_url": "https://clinicaltrials.gov/study/NCT02354014",
+   "score": 46.3,
+   "risk_flags": [],
+   "size": "KNOWN_LARGE_ISSUER_LIST"
+  },
+  {
+   "symbol": "PFE",
+   "kind": "TRIAL_RESULTS_POSTED",
+   "date": "2026-12-01",
+   "source": "ClinicalTrials.gov",
+   "source_url": "https://clinicaltrials.gov/study/NCT06890416",
+   "score": 45.9,
+   "risk_flags": [],
+   "size": "KNOWN_LARGE_ISSUER_LIST"
+  },
+  {
+   "symbol": "XOM",
+   "kind": "IR_GUIDANCE",
+   "date": "2026-12-01",
+   "source": "Company IR",
+   "source_url": "https://investor.exxonmobil.com/company-information/press-releases/detail/1218/exxonmobil-provides-2027-guidance-and-reaffirms-2030-plans",
+   "score": 33.6,
+   "risk_flags": [],
+   "size": "MARKET_CAP_UNVERIFIED"
+  },
+  {
+   "symbol": "MRK",
+   "kind": "TRIAL_RESULTS_POSTED",
+   "date": "2026-12-01",
+   "source": "ClinicalTrials.gov",
+   "source_url": "https://clinicaltrials.gov/study/NCT04700124",
+   "score": 33.5,
+   "risk_flags": [],
+   "size": "KNOWN_LARGE_ISSUER_LIST"
+  }
+ ],
  "macro": {
   "curve_date": "2026-11-30",
   "spreads_bp": {
@@ -164,13 +228,7 @@
    "XOM"
   ],
   "published": false,
-  "delivery": "DELIVERED",
-  "report": {
-   "slot": "FINAL",
-   "status": "DELIVERED",
-   "late": false,
-   "late_minutes": 4
-  }
+  "delivery": "NOT_ATTEMPTED"
  },
  "public_price_plans": {},
  "notes_ar": [
