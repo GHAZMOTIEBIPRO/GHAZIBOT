@@ -14,7 +14,7 @@ import { recordObservation, prune } from "./v5/price-memory.mjs";
 import { evaluate, REJECTION_LABELS_AR } from "./v5/price-truth.mjs";
 import { loadRegistry, originFor, channelFor, shippingEvidenceFor, selectSources, updateSourceState, isScannable } from "./v5/registry.mjs";
 import { classifyProductCategory, seasonalInfo, isSaudiNationalDayWindow, dealScore } from "./core.mjs";
-import { storeSignals, decideStatus, shippingEvidenceForStatus, policyLink } from "./v6/verify-store.mjs";
+import { storeSignals, decideStatus, shippingEvidenceForStatus, policyLink, identityLevel, identityConflicts } from "./v6/verify-store.mjs";
 import { runDiscovery, promotedSources, commerceMap } from "./v6/discovery.mjs";
 import { activeSeasons, seasonBoost } from "./v6/seasons.mjs";
 import { auditSample, recheckDeal, auditVerdict } from "./v6/auditor.mjs";
@@ -77,6 +77,8 @@ async function main() {
   const knownDomains = new Set(sources.map(s => String(s.domain || "").replace(/^www\./, "")));
   const promoted = promotedSources(discoveryState.pool || {}, knownDomains);
   sources.push(...promoted); // verified auto-discovered stores join the scanning pool
+  // the same VAT/CR printed on two different domains = a possibly cloned store: no publication for either
+  const conflicted = identityConflicts(Object.entries(state).map(([key, s]) => ({ key, origin: s.origin, signals: s.verification?.signals })));
   const seasons = activeSeasons(new Date(started));
   const boost = seasonBoost(new Date(started));
   const rootClient = new PoliteClient({ timeoutMs: CFG.fetchTimeoutMs, minHostIntervalMs: CFG.hostIntervalMs });
@@ -122,18 +124,21 @@ async function main() {
       if (stale) {
         const curated = source.publishAllowed !== false ? shippingEvidenceFor(source) : "unknown";
         const registryHint = curated === "local_context" ? "local" : curated === "sa_storefront" ? "sa_storefront" : null;
-        let sig = storeSignals({ origin: home.url || origin, html: home.body });
+        const storefrontUrl = (source.pages || []).map(p => p.url).find(u => /\/(en|ar)[-_]sa(\/|$)/i.test(u || "")) || null; // curated Saudi storefront page
+        let sig = storeSignals({ origin: home.url || origin, html: home.body, storefrontUrl });
         let decision = decideStatus(sig, { registryHint });
         let policyUrl = null;
         if (!/^VERIFIED_/.test(decision.status)) {
           policyUrl = policyLink(home.body, origin) || (detectPlatform(home.body) === "shopify" ? `${origin}/policies/shipping-policy` : null);
           if (policyUrl) {
             const pol = await client.get(policyUrl);
-            if (pol.kind === "ok") { sig = storeSignals({ origin: home.url || origin, html: home.body, policyText: pol.body.slice(0, 400_000) }); decision = decideStatus(sig, { registryHint }); }
+            if (pol.kind === "ok") { sig = storeSignals({ origin: home.url || origin, html: home.body, policyText: pol.body.slice(0, 400_000), storefrontUrl }); decision = decideStatus(sig, { registryHint }); }
           }
         }
         verification = { status: decision.status, confidence: decision.confidence, reasons: decision.reasons, policyUrl, at: new Date().toISOString(), signals: sig, registryHint };
       }
+      if (conflicted.has(source.key)) verification = { ...verification, status: "SHIPPING_UNCERTAIN", reasons: [...new Set([...(verification.reasons || []), "identity_conflict"])] };
+      verification = { ...verification, identityLevel: identityLevel(verification.signals || {}, verification.status, { identityConflict: conflicted.has(source.key) }) };
       out.verification = verification;
       out.statePatch.verification = verification;
       shippingEvidence = shippingEvidenceForStatus(verification.status);
@@ -158,7 +163,7 @@ async function main() {
         if (sarShare >= 0.9) {
           const sig2 = { ...verification.signals, currency_sar: true, currency_foreign_only: false };
           const d2 = decideStatus(sig2, { registryHint: verification.registryHint || null });
-          verification = { ...verification, status: d2.status, confidence: d2.confidence, reasons: [...d2.reasons, "currency_from_products"], signals: sig2 };
+          if (!conflicted.has(source.key)) verification = { ...verification, status: d2.status, confidence: d2.confidence, reasons: [...d2.reasons, "currency_from_products"], signals: sig2, identityLevel: identityLevel(sig2, d2.status) };
           out.verification = verification; out.statePatch.verification = verification;
           shippingEvidence = shippingEvidenceForStatus(verification.status);
         }
@@ -208,6 +213,7 @@ async function main() {
         deal.clearance = verdict.clearance || null;
         deal.referenceWindow = verdict.referenceWindow;
         deal.storeVerification = out.verification?.status || null;
+        deal.storeIdentity = out.verification?.identityLevel || null;
         qualified.push(deal);
         out.deals++;
         if (verdict.rawPercent >= 70) out.bigDeals++;

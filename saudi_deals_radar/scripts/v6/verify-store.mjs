@@ -27,7 +27,7 @@ const PHONE_LABEL = "(?:هاتف|جوال|الجوال|واتساب|واتس|ا�
 const SAUDI_CITY = "(?:الرياض|جدة|جده|الدمام|مكة|المدينة المنورة|الخبر|الطائف|بريدة|تبوك|أبها|حائل|نجران|جازان|الأحساء|ينبع|Riyadh|Jeddah|Dammam|Makkah|Mecca|Madinah|Khobar)";
 
 /** Extract verification signals from a store's home page (and optionally its shipping/terms page). */
-export function storeSignals({ origin, html = "", policyText = "" }) {
+export function storeSignals({ origin, html = "", policyText = "", storefrontUrl = null }) {
   let host = "", path = "";
   try { const u = new URL(origin); host = u.hostname.toLowerCase(); path = u.pathname.toLowerCase().replace(/\/$/, ""); } catch {}
   const b = String(html);
@@ -35,7 +35,9 @@ export function storeSignals({ origin, html = "", policyText = "" }) {
   const s = {};
   // A store hosted under a path of a platform domain (e.g. platform.sa/<store>) does not own that domain.
   s.tld_sa = /\.(sa|com\.sa|net\.sa|org\.sa)$/.test(host) && !path;
-  s.storefront_sa = /(^|\.)(sa|ksa|saudi|en-saudi|ar-saudi)\./.test(host) || /^\/(en|ar)[-_]sa(\/|$)/.test(path);
+  // a Saudi storefront: sa./ksa. host, or a /en-sa/ path — on the origin itself or on the store page we actually loaded
+  const sfPath = (() => { try { return storefrontUrl ? new URL(storefrontUrl).pathname.toLowerCase() : ""; } catch { return ""; } })();
+  s.storefront_sa = /(^|\.)(sa|ksa|saudi|en-saudi|ar-saudi)\./.test(host) || /^\/(en|ar)[-_]sa(\/|$)/.test(path) || /^\/(en|ar)[-_]sa(\/|$)/.test(sfPath);
   const shopCur = (b.match(/Shopify\.currency\s*=\s*\{[^}]*"active"\s*:\s*"([A-Z]{3})"/) || [])[1];
   const ogCur = (b.match(/(?:og:price:currency|product:price:currency)["'][^>]*content=["']([A-Z]{3})/i) || [])[1];
   const ldCur = [...b.matchAll(/"priceCurrency"\s*:\s*"([A-Z]{3})"/g)].map(m => m[1]);
@@ -52,8 +54,13 @@ export function storeSignals({ origin, html = "", policyText = "" }) {
   // also a UAE mobile format and a Moroccan landline prefix, so it is never identity evidence.
   s.phone_966 = /(?<![\d\w#])(?:\+|00)\s?966[\s-]?(?:5\d|1\d)(?:[\s-]?\d){7}(?!\d)|(?<![\d\w#])920\s?\d{3}\s?\d{3}(?!\d)/.test(text);
   s.phone_labelled = new RegExp(`${PHONE_LABEL}`, "i").test(text);
-  s.vat_sa = /(?:الرقم\s*الضريبي|الرقم\s*الضريبى|رقم\s*ضريبي|ضريبة\s*القيمة\s*المضافة|VAT\s*(?:No\.?|Number|Reg(?:istration)?\.?(?:\s*No\.?)?|ID)?\s*[:#]?)[^\d]{0,30}3\d{13}3(?!\d)/i.test(text);
-  s.cr_sa = /(?:السجل\s*التجاري|رقم\s*السجل|س\.\s?ت|(?:Commercial\s+Registration|\bC\.R\.|\bCR\b)(?:\s*(?:No\.?|Number))?)[^\d]{0,25}[1-7]\d{9}(?!\d)/.test(text);
+  const VAT_RX = /(?:الرقم\s*الضريبي|الرقم\s*الضريبى|رقم\s*ضريبي|ضريبة\s*القيمة\s*المضافة|VAT\s*(?:No\.?|Number|Reg(?:istration)?\.?(?:\s*No\.?)?|ID)?\s*[:#]?)[^\d]{0,30}(3\d{13}3)(?!\d)/gi;
+  const CR_RX = /(?:السجل\s*التجاري|رقم\s*السجل|س\.\s?ت|(?:Commercial\s+Registration|\bC\.R\.|\bCR\b)(?:\s*(?:No\.?|Number))?)[^\d]{0,25}([1-7]\d{9})(?!\d)/g;
+  // public business identifiers printed by the store itself (used to detect the same identity on several domains)
+  s.vat_ids = [...new Set([...text.matchAll(VAT_RX)].map(m => m[1]))].slice(0, 3);
+  s.cr_ids = [...new Set([...text.matchAll(CR_RX)].map(m => m[1]))].slice(0, 3);
+  s.vat_sa = s.vat_ids.length > 0;
+  s.cr_sa = s.cr_ids.length > 0;
   s.sbc_or_maroof = /(?:maroof\.sa|business\.sa|eauthenticate\.sa|المركز\s*السعودي\s*للأعمال|منصة\s*الأعمال|موثق\s*(?:في|من)\s*(?:معروف|المركز))/i.test(`${text} ${b.match(/href=["'][^"']*(?:maroof\.sa|business\.sa)[^"']*["']/i)?.[0] || ""}`);
   s.arabic_ui = /<html[^>]+(?:lang=["']ar|dir=["']rtl)/i.test(b);
   s.local_payments = /\bmada\b|مدى|\bSTC\s?Pay\b|اس\s*تي\s*سي\s*باي/i.test(text); // tabby/tamara are GCC-wide: not counted
@@ -71,8 +78,11 @@ export function decideStatus(sig, { registryHint = null } = {}) {
   const supporting = ["arabic_ui", "local_payments", "ships_saudi_text", "hreflang_sa", "shopify_visitor_sa"].filter(k => sig[k]).concat(sig.saudi_cities >= 2 ? ["saudi_cities"] : []);
   const reasons = [...identity, ...supporting];
   if (sig.currency_foreign_only && !sig.storefront_sa) return { status: "SHIPPING_UNCERTAIN", reasons: ["foreign_currency_only", ...reasons], confidence: 0.3 };
-  // VAT or CR are hard identity; a phone alone or a domain alone is not enough.
-  const hard = identity.filter(k => ["vat_sa", "cr_sa", "sbc_or_maroof", "country_sa"].includes(k)).length;
+  // Hard identity: VAT / CR / SBC-Maroof / Saudi address, and an OWN .sa or .com.sa domain — SaudiNIC only
+  // registers .com.sa for entities with a valid Saudi CR and .sa for Saudi-registered entities or trademarks
+  // (https://nic.sa/en/help/regulation §4-3). A phone alone is never enough.
+  const hard = identity.filter(k => ["vat_sa", "cr_sa", "sbc_or_maroof", "country_sa", "tld_sa"].includes(k)).length;
+  if (sig.currency_sar && sig.tld_sa && !sig.currency_foreign_only) return { status: "VERIFIED_LOCAL", reasons: ["currency_sar", "saudinic_registered_domain", ...reasons], confidence: Math.min(1, 0.75 + 0.05 * (identity.length + supporting.length)) };
   if (sig.currency_sar && identity.length >= 2 && (hard >= 1 || supporting.length >= 1)) return { status: "VERIFIED_LOCAL", reasons: ["currency_sar", ...reasons], confidence: Math.min(1, 0.6 + 0.1 * (identity.length + supporting.length)) };
   if (sig.currency_sar && hard >= 1 && supporting.length >= 2) return { status: "VERIFIED_LOCAL", reasons: ["currency_sar", ...reasons], confidence: 0.75 };
   if (sig.currency_sar && sig.storefront_sa) return { status: "VERIFIED_INTERNATIONAL", reasons: ["currency_sar", "storefront_sa", ...reasons], confidence: 0.8 };
@@ -80,6 +90,42 @@ export function decideStatus(sig, { registryHint = null } = {}) {
   if (registryHint === "sa_storefront" && sig.currency_sar) return { status: "VERIFIED_INTERNATIONAL", reasons: ["registry_sa_storefront", "currency_sar", ...reasons], confidence: 0.7 };
   if (sig.ships_saudi_text || sig.currency_sar || identity.length) return { status: "SHIPPING_UNCERTAIN", reasons: [sig.currency_sar ? "currency_sar" : "no_sar_currency", ...reasons], confidence: 0.4 };
   return { status: "UNVERIFIED", reasons: reasons.length ? reasons : ["no_saudi_signals"], confidence: 0.1 };
+}
+
+/**
+ * Three distinct levels — never treated as the same thing:
+ *  IDENTITY_DOCUMENTED : the store's own site prints a Saudi VAT or CR number AND links to the official
+ *                        SBC/Maroof page. (The official registers themselves are not queried automatically:
+ *                        no public, terms-cleared API was found; see docs.) This is documentation, not proof.
+ *  SERVES_SAUDI        : evidence that it sells to Saudi Arabia (SAR prices + Saudi signals / Saudi storefront).
+ *  UNVERIFIED          : neither.
+ * A cloned identity (the same VAT/CR on another domain) cancels both.
+ */
+export function identityLevel(sig, status, { identityConflict = false } = {}) {
+  if (identityConflict) return "IDENTITY_CONFLICT";
+  if (sig.tld_sa) return "IDENTITY_REGISTRY_BACKED"; // own .sa/.com.sa: the registry checked the entity at registration
+  if ((sig.vat_sa || sig.cr_sa) && sig.sbc_or_maroof) return "IDENTITY_DOCUMENTED";
+  if (/^VERIFIED_/.test(status)) return "SERVES_SAUDI";
+  return "UNVERIFIED";
+}
+
+const registrable = host => { const p = String(host || "").toLowerCase().replace(/^www\./, "").split("."); return p.slice(-(/\.(com|net|org)\.sa$/.test(host) ? 3 : 2)).join("."); };
+
+/** Business identifiers seen on more than one registrable domain -> the domains involved. */
+export function identityConflicts(entries) {
+  const byId = new Map();
+  for (const { key, origin, signals } of entries) {
+    for (const id of [...(signals?.vat_ids || []).map(v => `vat:${v}`), ...(signals?.cr_ids || []).map(c => `cr:${c}`)]) {
+      let d; try { d = registrable(new URL(origin).hostname); } catch { continue; }
+      if (!byId.has(id)) byId.set(id, new Map());
+      const keys = byId.get(id).get(d) || new Set();
+      keys.add(key);
+      byId.get(id).set(d, keys);
+    }
+  }
+  const conflicted = new Set();
+  for (const [, domains] of byId) if (domains.size > 1) for (const keys of domains.values()) for (const k of keys) conflicted.add(k);
+  return conflicted;
 }
 
 /** Evidence level consumed by Price Truth. */

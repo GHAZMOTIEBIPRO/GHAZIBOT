@@ -1,8 +1,9 @@
 // Unit tests for V6 modules: store verification, discovery, seasons, auditor, scheduler. No network.
 import assert from "node:assert/strict";
-import { storeSignals, decideStatus, shippingEvidenceForStatus, policyLink } from "./v6/verify-store.mjs";
+import { storeSignals, decideStatus, shippingEvidenceForStatus, policyLink, identityLevel, identityConflicts } from "./v6/verify-store.mjs";
 import { storesFromCdx, merchantLinks, looksLikeStore, siteName, addCandidates, probeQueue, promotedSources, runDiscovery, commerceMap } from "./v6/discovery.mjs";
 import { activeSeasons, seasonBoost } from "./v6/seasons.mjs";
+import { structuredHtmlPrevious } from "./v5/adapters/jsonld.mjs";
 import { auditSample, auditVerdict } from "./v6/auditor.mjs";
 import { nextIntervalMs, selectSources, estimateChangeRate, updateSourceState } from "./v5/registry.mjs";
 import { PoliteClient } from "./v5/http.mjs";
@@ -36,6 +37,45 @@ t("policy text can decide; hreflang alone is only supporting", () => {
   assert.equal(sig.country_sa, false); assert.equal(sig.hreflang_sa, true);
   assert.equal(decideStatus(sig).status, "VERIFIED_LOCAL");
   assert.equal(policyLink(`<a href="/pages/shipping">سياسة الشحن</a><a href="https://other.com/shipping">x</a>`, "https://brand.com"), "https://brand.com/pages/shipping");
+});
+
+t("identity levels and cloned identities", () => {
+  const documented = storeSignals({ origin: "https://www.oud-store.com", html: `SAR 10 SAR 20 الرقم الضريبي: 310123456700003 <a href="https://maroof.sa/12345">معروف</a>` });
+  assert.deepEqual(documented.vat_ids, ["310123456700003"]);
+  assert.equal(identityLevel(documented, "VERIFIED_LOCAL"), "IDENTITY_DOCUMENTED");
+  // own .sa / .com.sa domain: SaudiNIC registration requires a Saudi entity -> registry-backed, and with SAR prices it is local
+  const registry = storeSignals({ origin: "https://www.decathlon.com.sa", html: `<script>Shopify.currency = {"active":"SAR","rate":"1.0"};</script>` });
+  assert.equal(identityLevel(registry, "VERIFIED_LOCAL"), "IDENTITY_REGISTRY_BACKED");
+  assert.equal(decideStatus(registry).status, "VERIFIED_LOCAL");
+  // a store hosted under a path of a .sa platform does not own that domain
+  assert.equal(storeSignals({ origin: "https://platform.sa/some-store", html: "" }).tld_sa, false);
+  assert.equal(identityLevel({ vat_sa: true }, "VERIFIED_LOCAL"), "SERVES_SAUDI"); // a number alone documents nothing
+  assert.equal(identityLevel({}, "SHIPPING_UNCERTAIN"), "UNVERIFIED");
+  const conflicts = identityConflicts([
+    { key: "real", origin: "https://www.oud.sa", signals: { vat_ids: ["310123456700003"] } },
+    { key: "clone", origin: "https://oud-sale-online.com", signals: { vat_ids: ["310123456700003"] } },
+    { key: "same-brand-subdomain", origin: "https://shop.oud.sa", signals: { vat_ids: ["310123456700003"] } },
+    { key: "other", origin: "https://other.sa", signals: { cr_ids: ["1010000001"] } },
+  ]);
+  // the original and every subdomain of it are held too: from the outside we cannot tell which one is the real store
+  assert.deepEqual([...conflicts].sort(), ["clone", "real", "same-brand-subdomain"]);
+  assert.equal(conflicts.has("other"), false);
+  // the same number on the store's own subdomain only is NOT a conflict
+  assert.equal(identityConflicts([{ key: "a", origin: "https://www.oud.sa", signals: { vat_ids: ["310123456700003"] } }, { key: "b", origin: "https://shop.oud.sa", signals: { vat_ids: ["310123456700003"] } }]).size, 0);
+});
+
+t("structured HTML 'was' price: Magento and SFCC price blocks, first block only, must match current", () => {
+  const magento = `<div class="product-info-main"><div class="price-box price-final_price" data-role="priceBox" data-product-id="77"><span class="special-price"><span data-price-amount="149" data-price-type="finalPrice" class="price-wrapper">149 SAR</span></span><span class="old-price"><span data-price-amount="399" data-price-type="oldPrice" class="price-wrapper">399 SAR</span></span></div></div></div>`;
+  assert.deepEqual(structuredHtmlPrevious(magento, 149), { previous: 399, source: "magento_oldPrice" });
+  assert.equal(structuredHtmlPrevious(magento, 120), null); // block's current price differs from the unit's structured price
+  const sfcc = `<div class="price"><span><del><span class="strike-through list"><span class="value" content="499.00">499</span></span></del><span class="sales"><span class="value" content="199.00">199</span></span></span></div>`;
+  assert.deepEqual(structuredHtmlPrevious(sfcc, 199), { previous: 499, source: "sfcc_strike_through_list" });
+  assert.equal(structuredHtmlPrevious(`<p>was 900 now 100</p>`, 100), null); // free text is never a store-declared price
+});
+t("Saudi storefront path from the curated store page", () => {
+  const s = storeSignals({ origin: "https://www.theoutnet.com", html: `<span>SAR 120</span><span>SAR 80</span>`, storefrontUrl: "https://www.theoutnet.com/en-sa/" });
+  assert.equal(s.storefront_sa, true);
+  assert.equal(decideStatus(s).status, "VERIFIED_INTERNATIONAL");
 });
 
 // ---------- discovery ----------

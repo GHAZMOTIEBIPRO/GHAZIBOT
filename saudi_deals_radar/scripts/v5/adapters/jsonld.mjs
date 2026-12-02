@@ -95,6 +95,34 @@ export function extractJsonLdObservations(html, { sourceKey, pageUrl, observedAt
   return out;
 }
 
+export const WATCH_MAX = 40;
+
+/**
+ * The platform's own STRUCTURED price block on a product page (not free text):
+ *  - Magento:  data-price-type="oldPrice" data-price-amount="X"  with  data-price-type="finalPrice" amount = current
+ *  - SFCC:     class="...strike-through list..." content="X"     with  class="...sales..." content = current
+ * Only the FIRST price block is read (the main product; recommendations come later), and only when its
+ * current price equals the structured-data price, so a carousel price can never be attached to this unit.
+ */
+export function structuredHtmlPrevious(html, currentPrice) {
+  const b = String(html || "");
+  const same = v => Math.abs(v - currentPrice) <= Math.max(0.01, currentPrice * 0.005);
+  const box = b.match(/<div[^>]+class="[^"]*\bprice-box\b[^"]*"[\s\S]{0,4000}?<\/div>\s*<\/div>/i)?.[0];
+  if (box) {
+    const old = toNumber(box.match(/data-price-type="oldPrice"[^>]*data-price-amount="([\d.]+)"|data-price-amount="([\d.]+)"[^>]*data-price-type="oldPrice"/i)?.slice(1).find(Boolean));
+    const fin = toNumber(box.match(/data-price-type="finalPrice"[^>]*data-price-amount="([\d.]+)"|data-price-amount="([\d.]+)"[^>]*data-price-type="finalPrice"/i)?.slice(1).find(Boolean));
+    if (old && fin && same(fin) && old > fin) return { previous: old, source: "magento_oldPrice" };
+  }
+  const prices = b.match(/<div[^>]+class="[^"]*\bprice\b[^"]*"[^>]*>[\s\S]{0,2500}?class="[^"]*\bsales\b[^"]*"[\s\S]{0,400}?content="([\d.]+)"/i);
+  if (prices) {
+    const block = prices[0];
+    const list = toNumber(block.match(/class="[^"]*strike-through[^"]*\blist\b[^"]*"[\s\S]{0,300}?content="([\d.]+)"/i)?.[1]);
+    const sale = toNumber(prices[1]);
+    if (list && sale && same(sale) && list > sale) return { previous: list, source: "sfcc_strike_through_list" };
+  }
+  return null;
+}
+
 /** Fallback when the page has no usable JSON-LD: meta/microdata current price; the HTML strike-through price is kept as weak evidence only. */
 export function extractHtmlObservation(html, { sourceKey, pageUrl, observedAt, fallbackTitle }) {
   const g = extractGenericProduct(html, { sourceKey, pageUrl, fallbackTitle });
@@ -150,6 +178,8 @@ export async function runJsonLd({ client, source, origin, observedAt, state, hom
   const queued = new Set();
   const enqueue = (u, from) => { if (u && !queued.has(u)) { queued.add(u); queue.push({ url: u, from }); } };
   const dealPages = [];
+  // 0) watchlist: up to half the page budget re-checks units we already track (builds own price history)
+  for (const u of (state?.watch || []).slice(0, Math.floor(maxProductPages / 2))) enqueue(u, "watch");
 
   // 1) the store's own sale / outlet pages (configured + discovered from the home page)
   const listing = [...(source.pages || []).map(p => p.url || p)];
@@ -191,18 +221,26 @@ export async function runJsonLd({ client, source, origin, observedAt, state, hom
   for (let i = 0; i < Math.min(remaining, productUrls.length); i++) enqueue(productUrls[(cursor + i) % productUrls.length], "sitemap");
   const nextCursor = productUrls.length ? (cursor + remaining) % productUrls.length : 0;
 
-  // 3) product pages
-  let pagesOk = 0;
+  // 3) product pages (watchlist first — see top — so the same units are re-observed and grade-A history builds up)
+  let pagesOk = 0, htmlPrevFound = 0;
   for (const item of queue.slice(0, maxProductPages)) {
     const r = await client.get(item.url);
     trace.push({ url: item.url, kind: r.kind, status: r.status });
-    if (["refused", "challenge", "rate_limited", "host_backed_off"].includes(r.kind)) break;
+    if (["refused", "challenge", "rate_limited", "host_backed_off", "deadline"].includes(r.kind)) break;
     if (r.kind !== "ok") continue;
     pagesOk++;
     const ld = extractJsonLdObservations(r.body, { sourceKey: source.key, pageUrl: r.url, observedAt });
+    // single-unit page without a structured "was" price: read the platform's own structured price block
+    if (ld.length === 1 && !ld[0].declaredPrevious) {
+      const prev = structuredHtmlPrevious(r.body, ld[0].currentPrice);
+      if (prev) { ld[0].declaredPrevious = prev.previous; ld[0].declaredPreviousKind = "strikethrough"; ld[0].declaredSource = prev.source; htmlPrevFound++; }
+    }
     if (ld.length) observations.push(...ld.map(o => ({ ...o, discoveredVia: item.from })));
     else { const h = extractHtmlObservation(r.body, { sourceKey: source.key, pageUrl: r.url, observedAt }); if (h) observations.push({ ...h, discoveredVia: item.from }); }
   }
-  log({ adapter: "jsonld_sitemap", source: source.key, dealPages: dealPages.length, sitemapUrls: productUrls.length, productPages: pagesOk, observations: observations.length });
-  return { observations, trace, statePatch: { sitemapCursor: nextCursor, sitemapSize: productUrls.length, dealPages }, homeHtml: home.kind === "ok" ? home.body : null };
+  // watchlist: in-stock units seen before stay (stable re-observation); new in-stock units fill up to WATCH_MAX
+  const inStockUrls = observations.filter(o => o.availability === "in_stock" && o.productUrl).map(o => o.productUrl);
+  const watch = [...new Set([...(state?.watch || []).filter(u => inStockUrls.includes(u) || !queue.some(q => q.url === u)), ...inStockUrls])].slice(0, WATCH_MAX);
+  log({ adapter: "jsonld_sitemap", source: source.key, dealPages: dealPages.length, sitemapUrls: productUrls.length, productPages: pagesOk, observations: observations.length, htmlPrevious: htmlPrevFound, watch: watch.length });
+  return { observations, trace, statePatch: { sitemapCursor: nextCursor, sitemapSize: productUrls.length, dealPages, watch }, homeHtml: home.kind === "ok" ? home.body : null };
 }
