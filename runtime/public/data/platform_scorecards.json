@@ -1,6 +1,6 @@
 {
  "schema": "ghazi.platform_scorecards.v1",
- "generated_at": "2026-12-02T19:14:46.389154+00:00",
+ "generated_at": "2026-12-02T20:02:48.127299+00:00",
  "scorecards": {
   "SYSTEM_RELIABILITY": {
    "status": "MEASURED",
@@ -9,7 +9,7 @@
    "evidence": {
     "options-radar.yml": {
      "success": 22,
-     "cancelled": 2
+     "cancelled": 3
     },
     "stock-radar.yml": {},
     "options-contract-radar.yml": {
@@ -20,23 +20,24 @@
      "success": 8
     },
     "index-radar.yml": {
-     "success": 13
+     "success": 12
     },
     "stock-watch-charts.yml": {
-     "success": 8
+     "success": 7
     },
     "public-macro.yml": {
      "success": 2
     },
     "site-evidence-strength.yml": {
-     "success": 25
+     "success": 24
     },
     "free-gex-validation.yml": {
-     "success": 48,
-     "cancelled": 1
+     "success": 49,
+     "cancelled": 2
     },
     "market-orchestrator.yml": {
-     "success": 19
+     "cancelled": 1,
+     "success": 18
     },
     "catalyst-watchlist.yml": {
      "success": 5
@@ -48,7 +49,7 @@
      "success": 2
     },
     "official-sec-pulse.yml": {
-     "success": 3
+     "success": 5
     }
    },
    "method": "success / (success + failure + timeout) over core workflows; cancelled and skipped excluded",
@@ -108,12 +109,16 @@
    "note_ar": "الثقة هنا تعني صحة البنية ووضوح حق الاستخدام، لا دقة السعر."
   },
   "ANALYTICAL_VALIDITY": {
-   "status": "UNMEASURED",
+   "status": "PASSING",
    "value": null,
    "unit": "status",
-   "evidence": {},
-   "method": "no completed CI run on main read",
-   "note_ar": "تعذر قراءة نتيجة اختبارات الحساب."
+   "evidence": {
+    "run_id": 46957212753,
+    "conclusion": "success",
+    "at": "2026-12-02T19:53:57Z"
+   },
+   "method": "latest test workflow on main (Greeks oracle, gamma clock, guards, parsers)",
+   "note_ar": "نجاح الاختبارات يثبت صحة الحسابات على حالات معروفة، لا وجود أفضلية تداول."
   },
   "SIGNAL_PERFORMANCE": {
    "status": "NO_PROVEN_EDGE",
@@ -496,7 +501,7 @@
     "yahoo"
    ],
    "rows": 0,
-   "generated_at": "2026-12-02T18:24:20.628607+00:00",
+   "generated_at": "2026-12-02T19:29:18.567246+00:00",
    "last_run_at": null
   },
   "index_radar": {
@@ -571,7 +576,7 @@
    "closed_gates": [],
    "rows": null,
    "generated_at": "2026-12-02T19:13:56.728470+00:00",
-   "last_run_at": "2026-12-02T15:00:14Z"
+   "last_run_at": "2026-12-02T19:13:22Z"
   },
   "macro": {
    "label_ar": "الخزانة وCFTC",
