@@ -1,0 +1,39 @@
+name: Radar Deals Saudi Cadence
+# Keeps the radar hourly even when GitHub skips or delays scheduled events (it does, for hours, in this repo).
+# Each radar run dispatches this workflow when it ends; this run waits for the next hourly slot and
+# dispatches the radar. The cron below only re-arms the chain if it ever breaks. Radar-only: it reads
+# and dispatches nothing but saudi-deals-radar.yml. Stop it with the repository variable RADAR_AUTOCHAIN=false.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 */2 * * *"
+permissions:
+  contents: read
+concurrency:
+  # one waiting cadence at a time; a newer one (re-armed after a newer radar run) replaces it
+  group: saudi-deals-radar-cadence
+  cancel-in-progress: true
+jobs:
+  cadence:
+    if: ${{ vars.RADAR_AUTOCHAIN != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 62
+    permissions:
+      contents: read
+      actions: write   # dispatch saudi-deals-radar.yml
+      issues: write    # one admin alert issue when the radar cannot heal itself
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            saudi_deals_radar/scripts/ops
+          sparse-checkout-cone-mode: false
+      - name: Health check (admin alert issue opens / closes itself)
+        run: bash saudi_deals_radar/scripts/ops/health-alert.sh
+      - name: Wait for the next hourly slot, then start the radar
+        run: bash saudi_deals_radar/scripts/ops/cadence.sh

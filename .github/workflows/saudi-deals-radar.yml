@@ -48,7 +48,12 @@ jobs:
         id: restore
         run: |
           set -euo pipefail
+          shopt -s inherit_errexit
           mkdir -p saudi_deals_radar/data/v5
+          # Daily backup (written by the publish job once per Riyadh day): used only when a restored file
+          # fails its integrity check, so a corrupted snapshot never stops the radar or wipes price history.
+          BACKUP_SHA=$(git ls-remote --heads origin deals-radar-backup | cut -f1)
+          if [ -n "$BACKUP_SHA" ]; then git fetch -q --depth=1 origin "$BACKUP_SHA" || BACKUP_SHA=""; fi
           # ls-remote exit code 2 = branch really absent (first run). Any other failure stops the job,
           # so a transient network error can never be persisted as an empty history.
           restore() {
@@ -61,7 +66,15 @@ jobs:
             for f in "$@"; do
               if git cat-file -e "$sha:$f" 2>/dev/null; then
                 git show "$sha:$f" > "$dest/$f"
-                node saudi_deals_radar/scripts/check-state.mjs "$dest/$f" >&2
+                if ! node saudi_deals_radar/scripts/check-state.mjs "$dest/$f" >&2; then
+                  if [ -n "$BACKUP_SHA" ] && git cat-file -e "$BACKUP_SHA:$f" 2>/dev/null; then
+                    git show "$BACKUP_SHA:$f" > "$dest/$f"
+                    node saudi_deals_radar/scripts/check-state.mjs "$dest/$f" >&2 || { echo "$f: backup copy is damaged too" >&2; return 1; }
+                    echo "::warning title=Recovered from daily backup::$f on $branch failed its integrity check; the daily backup copy was restored" >&2
+                  else
+                    echo "$f on $branch failed its integrity check and no backup copy exists" >&2; return 1
+                  fi
+                fi
               fi
             done
             echo "$sha"
@@ -161,7 +174,35 @@ jobs:
           if [ "$DATA_OK" = "true" ]; then
             node saudi_deals_radar/scripts/validate-output.mjs out/public/data
             publish "$DATA_BRANCH" "$DATA_SHA" out/public/data
+            # Daily backup (Riyadh day) of state + data, only after a validated run.
+            BACKUP_SHA=$(git ls-remote --heads origin deals-radar-backup | cut -f1)
+            last_day=""
+            if [ -n "$BACKUP_SHA" ]; then
+              git fetch -q --depth=1 origin "$BACKUP_SHA"
+              last_day=$(TZ=Asia/Riyadh git log -1 --format=%cd --date=format-local:%F "$BACKUP_SHA")
+            fi
+            if [ "$last_day" != "$(TZ=Asia/Riyadh date +%F)" ]; then
+              mkdir -p backup && cp out/data/v5/* out/public/data/* backup/
+              publish deals-radar-backup "$BACKUP_SHA" backup
+            else
+              echo "daily backup already taken ($last_day)"
+            fi
           else
             echo "Scan or validation failed: state persisted, public data NOT published"
             exit 1
           fi
+
+  rearm:
+    # Hands the hourly cadence to saudi-deals-radar-cadence.yml after every run on main, failed ones too
+    # (that workflow waits for the next slot, raises the admin alert when needed, and never overlaps a run).
+    needs: [scan, publish]
+    if: ${{ always() && github.ref == 'refs/heads/main' && vars.RADAR_AUTOCHAIN != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: write
+    steps:
+      - name: Re-arm the hourly cadence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run saudi-deals-radar-cadence.yml -R "$GITHUB_REPOSITORY" --ref main
