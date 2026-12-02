@@ -294,7 +294,9 @@ async function main() {
     duplicatesRemoved += list.length - 1;
     grouped.push(best);
   }
-  const published = collapseSizes([...singles, ...grouped]).sort((a, b) => (b.score || 0) - (a.score || 0) || b.discountPercent - a.discountPercent);
+  // re-derive the site category for retained deals too (older runs stored a store's raw product type)
+  const recategorized = [...singles, ...grouped].map(d => ({ ...d, category: classifyProductCategory({ title: d.title, category: d.category, brand: d.brand }) }));
+  const published = collapseSizes(recategorized).sort((a, b) => (b.score || 0) - (a.score || 0) || b.discountPercent - a.discountPercent);
   const generatedAt = new Date(now).toISOString();
   // public facts only (what the site itself shows): lets a run be audited from its log alone
   const byStore = {}; for (const d of published) byStore[d.sourceKey || d.store] = (byStore[d.sourceKey || d.store] || 0) + 1;
