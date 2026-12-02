@@ -1,6 +1,6 @@
 {
  "schema": "ghazi.platform_scorecards.v1",
- "generated_at": "2026-12-02T10:55:58.003539+00:00",
+ "generated_at": "2026-12-02T12:10:30.696782+00:00",
  "scorecards": {
   "SYSTEM_RELIABILITY": {
    "status": "MEASURED",
@@ -8,7 +8,7 @@
    "unit": "percent of completed runs (24 h)",
    "evidence": {
     "options-radar.yml": {
-     "success": 11
+     "success": 12
     },
     "stock-radar.yml": {},
     "options-contract-radar.yml": {
@@ -34,17 +34,19 @@
      "success": 29
     },
     "market-orchestrator.yml": {
-     "success": 19
+     "success": 20
     },
     "catalyst-watchlist.yml": {
-     "success": 2
+     "success": 4
     },
     "daily-plan.yml": {
-     "success": 3
-    },
-    "fda-events.yml": {},
-    "official-sec-pulse.yml": {
      "success": 4
+    },
+    "fda-events.yml": {
+     "success": 1
+    },
+    "official-sec-pulse.yml": {
+     "success": 3
     }
    },
    "method": "success / (success + failure + timeout) over core workflows; cancelled and skipped excluded",
@@ -452,9 +454,9 @@
    "value": null,
    "unit": "status",
    "evidence": {
-    "last_sent_at": "2026-12-02T04:30:46.941949+00:00",
+    "last_sent_at": "2026-12-02T10:56:56.898873+00:00",
     "kind": "change",
-    "message_id": 1734,
+    "message_id": 1740,
     "log": "state/telegram/ops_digest_state.json"
    },
    "method": "Telegram accepted a message and returned its message_id (ops digest delivery log)",
@@ -492,7 +494,7 @@
     "yahoo"
    ],
    "rows": 0,
-   "generated_at": "2026-12-01T22:46:38.209492+00:00",
+   "generated_at": "2026-12-02T12:06:10.891503+00:00",
    "last_run_at": null
   },
   "index_radar": {
@@ -525,7 +527,7 @@
    ],
    "rows": null,
    "generated_at": "2026-10-20T18:57:41.297165+00:00",
-   "last_run_at": "2026-12-01T18:03:55Z"
+   "last_run_at": "2026-12-02T12:03:39Z"
   },
   "catalysts": {
    "label_ar": "المحفزات الرسمية",
@@ -538,13 +540,13 @@
    "alerts": "DELIVERED 2026-12-02T05:47:22.760015+00:00",
    "closed_gates": [],
    "rows": 40,
-   "generated_at": "2026-12-02T05:47:01.418631+00:00",
-   "last_run_at": "2026-12-02T05:43:27Z"
+   "generated_at": "2026-12-02T12:00:59.881711+00:00",
+   "last_run_at": "2026-12-02T11:57:08Z"
   },
   "fda": {
    "label_ar": "أحداث FDA",
    "verdict_ar": "يعمل",
-   "run": "NO_RUN_24H",
+   "run": "OK",
    "source": "AVAILABLE",
    "data": "FRESH",
    "data_state": "DELAYED",
@@ -552,8 +554,8 @@
    "alerts": "DELIVERED 2026-11-27T22:15:35.596667+00:00",
    "closed_gates": [],
    "rows": null,
-   "generated_at": "2026-12-01T10:00:02.741714+00:00",
-   "last_run_at": null
+   "generated_at": "2026-12-02T11:56:46.405644+00:00",
+   "last_run_at": "2026-12-02T11:56:24Z"
   },
   "sec": {
    "label_ar": "إفصاحات SEC",
@@ -580,8 +582,8 @@
    "alerts": "NO_ALERT_PATH",
    "closed_gates": [],
    "rows": null,
-   "generated_at": "2026-12-01T11:13:33.084853+00:00",
-   "last_run_at": "2026-12-01T11:13:11Z"
+   "generated_at": "2026-12-02T11:19:32.910446+00:00",
+   "last_run_at": "2026-12-02T11:19:02Z"
   },
   "daily_plan": {
    "label_ar": "خطة اليوم",
@@ -594,8 +596,8 @@
    "alerts": "NO_ALERT_PATH",
    "closed_gates": [],
    "rows": null,
-   "generated_at": "2026-12-02T09:29:13.199536+00:00",
-   "last_run_at": "2026-12-02T09:28:24Z"
+   "generated_at": "2026-12-02T11:22:18.503288+00:00",
+   "last_run_at": "2026-12-02T11:21:34Z"
   }
  },
  "original_evidence_score": {
