@@ -1,1 +1,8 @@
-import fs from 'node:fs/promises';await fs.mkdir('../public/deals/data',{recursive:true});await Promise.all([fs.copyFile('public/data/deals.json','../public/deals/data/deals.json'),fs.copyFile('public/data/source-health.json','../public/deals/data/source-health.json')]);console.log('VERCEL_DEALS_SYNC_OK');
+// Copy the public outputs to the Vercel-served /deals path. Missing optional files are skipped.
+import fs from "node:fs/promises";
+await fs.mkdir("../public/deals/data", { recursive: true });
+for (const f of ["deals.json", "source-health.json", "ops-status.json"]) {
+  try { await fs.copyFile(`public/data/${f}`, `../public/deals/data/${f}`); } catch (e) { if (f !== "ops-status.json") throw e; }
+}
+for (const f of ["index.html", "app.js", "styles.css"]) await fs.copyFile(`public/${f}`, `../public/deals/${f}`);
+console.log("VERCEL_DEALS_SYNC_OK");

@@ -1,0 +1,246 @@
+// Generic adapter for any storefront that publishes schema.org Product data (Salla, Zid, Magento,
+// SFCC, custom). Product URLs come from the store's own sale/listing pages and XML sitemaps
+// (incremental: a cursor walks the sitemap across runs). Every product page is checked individually.
+import { toNumber, inferCondition, schemaCondition, sizeToken, cleanText, absoluteUrl, sameSiteUrl } from "../normalize.mjs";
+import { extractPreviousPriceFromText } from "../../core.mjs";
+import { extractGenericProduct, productEvidenceSlice } from "../../generic-product.mjs";
+
+const DEAL_PAGE_RX = /(sale|outlet|clearance|deals?|offers?|promotion|last[\s_-]?chance|final[\s_-]?sale|end[\s_-]?of[\s_-]?season|flash[\s_-]?sale|white[\s_-]?friday|black[\s_-]?friday|national[\s_-]?day|founding[\s_-]?day|عروض|تخفيضات|خصومات|أوتلت|اوتلت|تصفية|آخر\s*فرصة|الجمعة\s*البيضاء|اليوم\s*الوطني|يوم\s*التأسيس)/i;
+const PRODUCT_PATH_RX = /(\/p\/|\/product[s]?\/|\/item\/|-p-\d+|\/dp\/|\.html(?:\?|$)|\/p\d{3,})/i;
+
+function jsonLdNodes(html) {
+  const nodes = [];
+  const walk = n => {
+    if (!n) return;
+    if (Array.isArray(n)) return n.forEach(walk);
+    if (typeof n !== "object") return;
+    nodes.push(n);
+    if (n["@graph"]) walk(n["@graph"]);
+    if (n.hasVariant) walk(n.hasVariant);
+    if (n.itemListElement) walk(n.itemListElement);
+    if (n.item && typeof n.item === "object") walk(n.item);
+  };
+  for (const m of String(html).matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    const raw = m[1].trim();
+    try { walk(JSON.parse(raw)); }
+    catch {
+      // common real-world defect: raw newlines/tabs inside JSON strings. Control characters -> spaces, then retry once.
+      try { walk(JSON.parse(raw.replace(/[\u0000-\u001f]+/g, " "))); } catch { /* still malformed: ignore */ }
+    }
+  }
+  return nodes;
+}
+
+const typeOf = n => (Array.isArray(n["@type"]) ? n["@type"] : [n["@type"]]).map(t => String(t || "").toLowerCase());
+
+function offerPrices(offer) {
+  const specs = Array.isArray(offer.priceSpecification) ? offer.priceSpecification : offer.priceSpecification ? [offer.priceSpecification] : [];
+  let previous = null, previousKind = null, listPrice = null;
+  for (const s of specs) {
+    const pt = String(s.priceType || "").toLowerCase();
+    const v = toNumber(s.price);
+    if (!v) continue;
+    if (pt.includes("strikethroughprice")) { previous = v; previousKind = "strikethrough"; }
+    else if (pt.includes("listprice") || pt.includes("msrp") || pt.includes("srp") || pt.includes("invoice")) listPrice = v;
+  }
+  return { previous, previousKind, listPrice };
+}
+
+/** Observations from schema.org Product nodes on a product page (one per concrete Offer). */
+export function extractJsonLdObservations(html, { sourceKey, pageUrl, observedAt }) {
+  const out = [];
+  const nodes = jsonLdNodes(html);
+  const groups = nodes.filter(n => typeOf(n).includes("productgroup"));
+  for (const n of nodes) {
+    if (!typeOf(n).includes("product")) continue;
+    const parent = groups.find(g => (g.hasVariant || []).includes?.(n));
+    const offers = (Array.isArray(n.offers) ? n.offers : n.offers ? [n.offers] : []);
+    const multi = offers.filter(o => !typeOf(o).includes("aggregateoffer")).length > 1;
+    for (const offer of offers) {
+      if (typeOf(offer).includes("aggregateoffer")) continue; // a range is not a price
+      // Several offers on one product are usually sizes/variants: each needs its own identity, or it is skipped.
+      const offerId = offer.sku || offer.gtin13 || offer.gtin || offer.itemOffered?.sku || offer.itemOffered?.name || offer.name || null;
+      if (multi && !offerId) continue;
+      const price = toNumber(offer.price ?? offer.priceSpecification?.price);
+      if (!price) continue;
+      const { previous, previousKind, listPrice } = offerPrices(offer);
+      const av = String(offer.availability || "").toLowerCase();
+      const title = cleanText(n.name || parent?.name || "");
+      if (!title) continue;
+      const img = Array.isArray(n.image) ? n.image[0] : n.image?.url || n.image || parent?.image;
+      out.push({
+        sourceKey, platform: null, adapter: "jsonld",
+        productId: String(parent?.productGroupID || n.productID || n.sku || n.url || pageUrl),
+        // single-offer products: the offer's own sku/gtin/name still identifies the unit (default variant may change)
+        variantId: offerId ? String(offerId) : n.sku && parent ? String(n.sku) : null,
+        sku: (multi ? offer.sku : null) || n.sku || null, gtin: (multi ? offer.gtin13 || offer.gtin : null) || n.gtin13 || n.gtin12 || n.gtin14 || n.gtin8 || n.gtin || null, mpn: n.mpn || null,
+        brand: typeof n.brand === "string" ? n.brand : n.brand?.name || parent?.brand?.name || null,
+        seller: typeof offer.seller === "string" ? offer.seller : offer.seller?.name || null,
+        title: multi && (offer.name || offer.itemOffered?.name) && cleanText(offer.name || offer.itemOffered?.name) !== title ? `${title} — ${cleanText(offer.name || offer.itemOffered?.name)}` : title,
+        size: sizeToken(offer.name, offer.itemOffered?.name) || sizeToken(n.size) || (multi ? sizeToken(offer.sku) : sizeToken(title)),
+        condition: schemaCondition(offer.itemCondition || n.itemCondition) || inferCondition(title),
+        productUrl: sameSiteUrl(offer.url || n.url || pageUrl, pageUrl),
+        imageUrl: img ? absoluteUrl(typeof img === "string" ? img : img.url, pageUrl) : null,
+        currency: offer.priceCurrency || offer.priceSpecification?.priceCurrency || null,
+        currentPrice: price,
+        declaredPrevious: previous && previous > price ? previous : null,
+        declaredPreviousKind: previous && previous > price ? previousKind : null,
+        referencePrice: listPrice && listPrice > price ? listPrice : null, // RRP/MSRP-type: never a real discount on its own
+        availability: av.includes("instock") || av.includes("limitedavailability") || av.includes("onlineonly") ? "in_stock" : av.includes("outofstock") || av.includes("soldout") || av.includes("discontinued") ? "out_of_stock" : "unknown",
+        category: typeof n.category === "string" ? n.category : null,
+        observedAt,
+      });
+    }
+  }
+  return out;
+}
+
+export const WATCH_MAX = 40;
+
+/**
+ * The platform's own STRUCTURED price block on a product page (not free text):
+ *  - Magento:  data-price-type="oldPrice" data-price-amount="X"  with  data-price-type="finalPrice" amount = current
+ *  - SFCC:     class="...strike-through list..." content="X"     with  class="...sales..." content = current
+ * Only the FIRST price block is read (the main product; recommendations come later), and only when its
+ * current price equals the structured-data price, so a carousel price can never be attached to this unit.
+ */
+export function structuredHtmlPrevious(html, currentPrice) {
+  const b = String(html || "");
+  const same = v => Math.abs(v - currentPrice) <= Math.max(0.01, currentPrice * 0.005);
+  const box = b.match(/<div[^>]+class="[^"]*\bprice-box\b[^"]*"[\s\S]{0,4000}?<\/div>\s*<\/div>/i)?.[0];
+  if (box) {
+    const old = toNumber(box.match(/data-price-type="oldPrice"[^>]*data-price-amount="([\d.]+)"|data-price-amount="([\d.]+)"[^>]*data-price-type="oldPrice"/i)?.slice(1).find(Boolean));
+    const fin = toNumber(box.match(/data-price-type="finalPrice"[^>]*data-price-amount="([\d.]+)"|data-price-amount="([\d.]+)"[^>]*data-price-type="finalPrice"/i)?.slice(1).find(Boolean));
+    if (old && fin && same(fin) && old > fin) return { previous: old, source: "magento_oldPrice" };
+  }
+  const prices = b.match(/<div[^>]+class="[^"]*\bprice\b[^"]*"[^>]*>[\s\S]{0,2500}?class="[^"]*\bsales\b[^"]*"[\s\S]{0,400}?content="([\d.]+)"/i);
+  if (prices) {
+    const block = prices[0];
+    const list = toNumber(block.match(/class="[^"]*strike-through[^"]*\blist\b[^"]*"[\s\S]{0,300}?content="([\d.]+)"/i)?.[1]);
+    const sale = toNumber(prices[1]);
+    if (list && sale && same(sale) && list > sale) return { previous: list, source: "sfcc_strike_through_list" };
+  }
+  return null;
+}
+
+/** Fallback when the page has no usable JSON-LD: meta/microdata current price; the HTML strike-through price is kept as weak evidence only. */
+export function extractHtmlObservation(html, { sourceKey, pageUrl, observedAt, fallbackTitle }) {
+  const g = extractGenericProduct(html, { sourceKey, pageUrl, fallbackTitle });
+  if (!g.currentPrice || !g.title) return null;
+  const prev = extractPreviousPriceFromText(productEvidenceSlice(html, g.title), g.currentPrice);
+  return {
+    sourceKey, platform: null, adapter: "html_meta",
+    productId: g.sku || g.productUrl, variantId: null, sku: g.sku || null, gtin: null, mpn: null, brand: null,
+    title: g.title, size: sizeToken(g.title), condition: inferCondition(g.title),
+    productUrl: g.productUrl, imageUrl: g.imageUrl || null, currency: g.currency || null, currentPrice: g.currentPrice,
+    declaredPrevious: null, declaredPreviousKind: null,
+    htmlPrevious: prev && prev > g.currentPrice ? prev : null, // grade C unless history confirms
+    availability: g.availability || "unknown", category: null, observedAt,
+  };
+}
+
+export function discoverLinks(html, pageUrl, { maxProducts = 60, maxDealPages = 12 } = {}) {
+  const products = [], dealPages = [];
+  const seen = new Set();
+  let host;
+  try { host = new URL(pageUrl).hostname.replace(/^www\./, ""); } catch { return { products, dealPages }; }
+  for (const n of jsonLdNodes(html)) {
+    if (typeOf(n).includes("listitem") && typeof n.url === "string") {
+      const u = absoluteUrl(n.url, pageUrl);
+      if (u && !seen.has(u)) { seen.add(u); products.push(u); }
+    }
+  }
+  for (const m of String(html).matchAll(/<a\b[^>]*href=["']([^"'#]+)["'][^>]*>([\s\S]{0,400}?)<\/a>/gi)) {
+    const u = absoluteUrl(m[1], pageUrl);
+    if (!u || seen.has(u)) continue;
+    const h = new URL(u).hostname.replace(/^www\./, "");
+    if (h !== host && !h.endsWith("." + host) && !host.endsWith("." + h)) continue;
+    seen.add(u);
+    const path = new URL(u).pathname;
+    if (PRODUCT_PATH_RX.test(path) && products.length < maxProducts) products.push(u);
+    else if (DEAL_PAGE_RX.test(`${cleanText(m[2])} ${decodeURIComponent(path)}`) && dealPages.length < maxDealPages) dealPages.push(u);
+  }
+  return { products, dealPages };
+}
+
+export function parseSitemap(xml = "") {
+  const s = String(xml);
+  const isIndex = /<sitemapindex/i.test(s);
+  const locs = [...s.matchAll(/<(?:url|sitemap)>[\s\S]*?<loc>\s*([^<\s]+)\s*<\/loc>(?:[\s\S]*?<lastmod>\s*([^<\s]+)\s*<\/lastmod>)?[\s\S]*?<\/(?:url|sitemap)>/gi)]
+    .map(m => ({ loc: m[1].replace(/&amp;/g, "&"), lastmod: m[2] || null }));
+  return isIndex ? { sitemaps: locs, urls: [] } : { sitemaps: [], urls: locs };
+}
+
+export async function runJsonLd({ client, source, origin, observedAt, state, home: homeIn = null, maxProductPages = 30, maxSitemapUrls = 4000, log = () => {} }) {
+  const trace = [];
+  const observations = [];
+  const queue = [];
+  const queued = new Set();
+  const enqueue = (u, from) => { if (u && !queued.has(u)) { queued.add(u); queue.push({ url: u, from }); } };
+  const dealPages = [];
+  // 0) watchlist: up to half the page budget re-checks units we already track (builds own price history)
+  for (const u of (state?.watch || []).slice(0, Math.floor(maxProductPages / 2))) enqueue(u, "watch");
+
+  // 1) the store's own sale / outlet pages (configured + discovered from the home page)
+  const listing = [...(source.pages || []).map(p => p.url || p)];
+  const home = homeIn || await client.get(`${origin}/`);
+  if (!homeIn) trace.push({ url: `${origin}/`, kind: home.kind, status: home.status });
+  if (home.kind === "ok") for (const d of discoverLinks(home.body, home.url).dealPages) listing.push(d);
+  for (const url of [...new Set(listing)].slice(0, 6)) {
+    const r = await client.get(url);
+    trace.push({ url, kind: r.kind, status: r.status });
+    if (r.kind !== "ok") continue;
+    dealPages.push(url);
+    const found = discoverLinks(r.body, r.url);
+    found.products.forEach(u => enqueue(u, "sale_page"));
+    for (const o of extractJsonLdObservations(r.body, { sourceKey: source.key, pageUrl: r.url, observedAt })) if (o.productUrl) enqueue(o.productUrl, "sale_page");
+  }
+
+  // 2) XML sitemaps, walked incrementally across runs (cursor in source state)
+  const robots = await client.robotsFor(new URL(origin).origin); // parsed rules (robots map holds promises)
+  const maps = robots && robots !== "DISALLOW_ALL" && robots.sitemaps?.length ? robots.sitemaps : [`${origin}/sitemap.xml`];
+  const productUrls = [];
+  for (const sm of maps.slice(0, 3)) {
+    if (/\.gz$/i.test(sm)) continue;
+    const r = await client.get(sm, { accept: "application/xml,text/xml" });
+    trace.push({ url: sm, kind: r.kind, status: r.status });
+    if (r.kind !== "ok") continue;
+    const parsed = parseSitemap(r.body);
+    const children = parsed.sitemaps.filter(x => /product|prod|item|p-\d|catalog/i.test(x.loc) && !/\.gz$/i.test(x.loc)).slice(0, 3);
+    for (const u of parsed.urls) if (PRODUCT_PATH_RX.test(u.loc) || /product/i.test(sm)) productUrls.push(u.loc);
+    for (const c of children) {
+      const cr = await client.get(c.loc, { accept: "application/xml,text/xml" });
+      trace.push({ url: c.loc, kind: cr.kind, status: cr.status });
+      if (cr.kind === "ok") productUrls.push(...parseSitemap(cr.body).urls.map(u => u.loc));
+      if (productUrls.length >= maxSitemapUrls) break;
+    }
+    if (productUrls.length >= maxSitemapUrls) break;
+  }
+  const cursor = Number(state?.sitemapCursor || 0) % Math.max(1, productUrls.length);
+  const remaining = Math.max(0, maxProductPages - queue.length);
+  for (let i = 0; i < Math.min(remaining, productUrls.length); i++) enqueue(productUrls[(cursor + i) % productUrls.length], "sitemap");
+  const nextCursor = productUrls.length ? (cursor + remaining) % productUrls.length : 0;
+
+  // 3) product pages (watchlist first — see top — so the same units are re-observed and grade-A history builds up)
+  let pagesOk = 0, htmlPrevFound = 0;
+  for (const item of queue.slice(0, maxProductPages)) {
+    const r = await client.get(item.url);
+    trace.push({ url: item.url, kind: r.kind, status: r.status });
+    if (["refused", "challenge", "rate_limited", "host_backed_off", "deadline"].includes(r.kind)) break;
+    if (r.kind !== "ok") continue;
+    pagesOk++;
+    const ld = extractJsonLdObservations(r.body, { sourceKey: source.key, pageUrl: r.url, observedAt });
+    // single-unit page without a structured "was" price: read the platform's own structured price block
+    if (ld.length === 1 && !ld[0].declaredPrevious) {
+      const prev = structuredHtmlPrevious(r.body, ld[0].currentPrice);
+      if (prev) { ld[0].declaredPrevious = prev.previous; ld[0].declaredPreviousKind = "strikethrough"; ld[0].declaredSource = prev.source; htmlPrevFound++; }
+    }
+    if (ld.length) observations.push(...ld.map(o => ({ ...o, discoveredVia: item.from })));
+    else { const h = extractHtmlObservation(r.body, { sourceKey: source.key, pageUrl: r.url, observedAt }); if (h) observations.push({ ...h, discoveredVia: item.from }); }
+  }
+  // watchlist: in-stock units seen before stay (stable re-observation); new in-stock units fill up to WATCH_MAX
+  const inStockUrls = observations.filter(o => o.availability === "in_stock" && o.productUrl).map(o => o.productUrl);
+  const watch = [...new Set([...(state?.watch || []).filter(u => inStockUrls.includes(u) || !queue.some(q => q.url === u)), ...inStockUrls])].slice(0, WATCH_MAX);
+  log({ adapter: "jsonld_sitemap", source: source.key, dealPages: dealPages.length, sitemapUrls: productUrls.length, productPages: pagesOk, observations: observations.length, htmlPrevious: htmlPrevFound, watch: watch.length });
+  return { observations, trace, statePatch: { sitemapCursor: nextCursor, sitemapSize: productUrls.length, dealPages, watch }, homeHtml: home.kind === "ok" ? home.body : null };
+}
