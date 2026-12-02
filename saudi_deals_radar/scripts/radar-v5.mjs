@@ -299,6 +299,9 @@ async function main() {
   }
   const published = [...singles, ...grouped].sort((a, b) => (b.score || 0) - (a.score || 0) || b.discountPercent - a.discountPercent);
   const generatedAt = new Date(now).toISOString();
+  // public facts only (what the site itself shows): lets a run be audited from its log alone
+  const byStore = {}; for (const d of published) byStore[d.sourceKey || d.store] = (byStore[d.sourceKey || d.store] || 0) + 1;
+  log({ publishedByStore: byStore, dealSample: published.slice(0, 12).map(d => ({ store: d.sourceKey || d.store, grade: d.evidenceGrade, pct: d.discountPercent, now: d.currentPrice, was: d.previousPrice, cur: d.currency, title: String(d.title || "").slice(0, 70), url: d.productUrl })) });
   const counts = { total: published.length, saudi: published.filter(d => d.marketChannel === "saudi").length, global: published.filter(d => d.marketChannel === "global").length, seasonal: published.filter(d => d.seasonal).length, gradeA: published.filter(d => d.evidenceGrade === "A").length, gradeB: published.filter(d => d.evidenceGrade === "B").length, newOrReverified: qualified.length, retained: retained.length };
 
   await checkpointChain;
