@@ -5,6 +5,7 @@ import { storesFromCdx, merchantLinks, looksLikeStore, siteName, addCandidates, 
 import { activeSeasons, seasonBoost } from "./v6/seasons.mjs";
 import { structuredHtmlPrevious } from "./v5/adapters/jsonld.mjs";
 import { collapseSizes } from "./v6/collapse.mjs";
+import { classifyProductCategory } from "./core.mjs";
 import { auditSample, auditVerdict } from "./v6/auditor.mjs";
 import { nextIntervalMs, selectSources, estimateChangeRate, updateSourceState } from "./v5/registry.mjs";
 import { PoliteClient } from "./v5/http.mjs";
@@ -93,6 +94,13 @@ t("sizes of one product at the same price pair show as one card; different price
   assert.equal(c[0].variantCount, 2);
   assert.equal(c[0].score, 60);
   assert.equal(c[1].sizes, undefined); // single unit keeps the plain shape
+});
+
+t("site categories are a fixed Arabic set, never a store's raw product type", () => {
+  assert.equal(classifyProductCategory({ title: "GIRL'S SURF Swimsuit bottoms MAS 900", category: "Bikini bottom" }), "رياضة");
+  assert.equal(classifyProductCategory({ title: "Capped Equestrian Brush", category: "Hoof brush" }), "رياضة");
+  assert.equal(classifyProductCategory({ title: "Cordless drill 18V", category: "Power tools" }), "أدوات ومعدات");
+  assert.equal(classifyProductCategory({ title: "Washing-up bowl", category: "Washing-up bowl" }), "منوع");
 });
 
 // ---------- discovery ----------

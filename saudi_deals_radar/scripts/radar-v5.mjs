@@ -55,13 +55,9 @@ const checkpoint = (state, memory) => (checkpointChain = checkpointChain.then(as
 }).catch(e => console.error("CHECKPOINT_WRITE_FAILED", String(e)))); // a failed checkpoint never aborts the run
 const log = o => console.log(JSON.stringify(o));
 
-function nextScheduledScan(now) { // cron "17 * * * *" (UTC): an hourly tick; each source has its own interval
-  const d = new Date(now); d.setUTCSeconds(0, 0);
-  for (let i = 1; i <= 61; i += 1) {
-    const c = new Date(d.getTime() + i * 60_000);
-    if (c.getUTCMinutes() === 17) return c.toISOString();
-  }
-  return null;
+// The cadence workflow starts the next run 60 min after this run started (GitHub cron is only a fallback).
+function nextScheduledScan(runStart) {
+  return new Date(runStart + 60 * 60_000).toISOString();
 }
 
 const EVIDENCE_AR = { A: "خصم مؤكد تاريخيًا من مراقبتنا للسعر", B: "السعر السابق معلن من المتجر — غير مثبت بتاريخ مستقل بعد" };
@@ -325,7 +321,7 @@ async function main() {
   const metrics = {
     SYSTEM_STATUS: perSource.some(s => s.observations > 0) ? "OPERATIONAL" : "DEGRADED",
     LAST_SUCCESSFUL_SCAN: lastSuccessfulScan,
-    NEXT_SCHEDULED_SCAN: nextScheduledScan(now),
+    NEXT_SCHEDULED_SCAN: nextScheduledScan(started),
     SOURCES_DISCOVERED: sources.length,
     SOURCES_SCANNABLE: scannable.length,
     SOURCES_SCANNED_THIS_RUN: perSource.length,
@@ -371,6 +367,13 @@ async function main() {
   metrics.DISCOVERY_THIS_RUN = discoveryReport ? { ccQueries: discoveryReport.ccQueries, ccNew: discoveryReport.ccNew, communityNew: discoveryReport.communityNew, probed: discoveryReport.probed, errors: (discoveryReport.errors || []).slice(0, 5) } : null;
   metrics.AUDIT = { sampled: audit.sampled, confirmed: audit.confirmed, removed: audit.removed, expired: audit.expired, unreachable: audit.unreachable };
   metrics.ACTIVE_SEASONS = seasons.map(s => s.labelAr);
+  // published-deal mix (what the site shows) and stock picture of this run — real counts only
+  const tally = f => published.reduce((m, d) => { const k = f(d) || "—"; m[k] = (m[k] || 0) + 1; return m; }, {});
+  metrics.DEALS_GRADE_A = published.filter(d => d.evidenceGrade === "A").length;
+  metrics.DEALS_GRADE_B = published.filter(d => d.evidenceGrade === "B").length;
+  metrics.DEALS_BY_CATEGORY = tally(d => d.category);
+  metrics.DEALS_BY_STORE = tally(d => d.store);
+  metrics.PRODUCTS_IN_STOCK = Math.max(0, totals.observations - (rejections.out_of_stock || 0) - (rejections.availability_unknown || 0));
   metrics.TARGETS = { DISCOVERED_SOURCES_TARGET: 10000, QUALIFIED_SOURCES_TARGET: 3000, ACTIVE_SOURCE_TARGET: 1000, MONITORED_PRODUCTS_TARGET: 1000000, MINIMUM_DISCOUNT: 50, noteAr: "أهداف توسع، وليست نتائج محققة" };
   // ---- SOURCE PRODUCTIVITY INTELLIGENCE (cumulative per source, real runs only) ----
   const sourceProductivity = Object.entries(state).filter(([, s]) => s.productivity).map(([key, s]) => {
@@ -399,6 +402,7 @@ async function main() {
   const rejectionReasons = Object.entries(rejections).filter(([, c]) => c > 0).sort((a, b) => b[1] - a[1]).map(([reason, count]) => ({ reason, labelAr: REJECTION_LABELS_AR[reason] || reason, count }));
   const sourcesOut = sources.filter(isScannable).map(s => ({ key: s.key, nameAr: s.nameAr, channel: channelFor(s), ...(state[s.key] || { status: "discovered" }) })).map(({ sitemapCursor, dealPages, ...rest }) => rest);
   const runs = [...(opsPrev.runs || []), { at: generatedAt, scanned: perSource.length, working: perSource.filter(s => s.observations > 0).length, observations: totals.observations, deals: published.length, newDeals: qualified.length, ms: now - started }].slice(-60);
+  metrics.SUCCESSFUL_RUNS_RECORDED = runs.length; // completed runs kept in the rolling 60-run history
   await writeAtomic("public/data/ops-status.json", { generatedAt, engine: "v6", timezone: "Asia/Riyadh", metrics, forensics, sourceProductivity, httpKinds: client.stats.byKind, rejectionReasons, thisRun: perSource.map(({ statePatch, ...s }) => s), runs });
   await writeAtomic("public/data/source-health.json", { generatedAt, engine: "v5", universe: { total: sources.length, direct: scannable.length, selected: selected.length }, sources: sourcesOut });
   console.log("RADAR_V5_SUMMARY", JSON.stringify({ ...metrics, rejectionTop: rejectionReasons.slice(0, 6) }));
