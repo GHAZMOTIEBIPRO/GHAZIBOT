@@ -6,6 +6,10 @@ import { activeSeasons, seasonBoost } from "./v6/seasons.mjs";
 import { structuredHtmlPrevious } from "./v5/adapters/jsonld.mjs";
 import { collapseSizes } from "./v6/collapse.mjs";
 import { classifyProductCategory } from "./core.mjs";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
 import { auditSample, auditVerdict } from "./v6/auditor.mjs";
 import { nextIntervalMs, selectSources, estimateChangeRate, updateSourceState } from "./v5/registry.mjs";
 import { PoliteClient } from "./v5/http.mjs";
@@ -101,6 +105,31 @@ t("site categories are a fixed Arabic set, never a store's raw product type", ()
   assert.equal(classifyProductCategory({ title: "Capped Equestrian Brush", category: "Hoof brush" }), "رياضة");
   assert.equal(classifyProductCategory({ title: "Cordless drill 18V", category: "Power tools" }), "أدوات ومعدات");
   assert.equal(classifyProductCategory({ title: "Washing-up bowl", category: "Washing-up bowl" }), "منوع");
+});
+
+t("publication gate keeps the sections apart: offers.json only 10–49.99%, never a 50%+ unit or a duplicate", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "radar-gate-"));
+  const iso = new Date().toISOString();
+  const item = (id, now, was) => ({ id, currentPrice: now, previousPrice: was, discountPercent: Math.floor(((was - now) / was) * 1000) / 10, savings: was - now, priceChecks: 1, monitoredDays: 0, currency: "SAR", evidenceGrade: "B", storeVerification: "VERIFIED_LOCAL", availability: "in_stock", productUrl: "https://x.sa/p", imageUrl: "https://x.sa/i.jpg", verifiedAt: iso });
+  const write = (deals, offers) => {
+    fs.writeFileSync(path.join(dir, "deals.json"), JSON.stringify({ engine: "v6", dealTtlHours: 12, deals }));
+    fs.writeFileSync(path.join(dir, "offers.json"), JSON.stringify({ engine: "v6", dealTtlHours: 12, policy: { minDiscountPercent: 10 }, offers }));
+    fs.writeFileSync(path.join(dir, "ops-status.json"), JSON.stringify({ metrics: { SYSTEM_STATUS: "OPERATIONAL" }, rejectionReasons: [] }));
+    fs.writeFileSync(path.join(dir, "source-health.json"), JSON.stringify({ sources: [] }));
+    fs.writeFileSync(path.join(dir, "review-queue.json"), JSON.stringify({ items: [] }));
+    fs.writeFileSync(path.join(dir, "commerce-map.json"), JSON.stringify({ stores: [], totals: {} }));
+  };
+  const gate = () => { try { execFileSync(process.execPath, ["scripts/validate-output.mjs", dir], { stdio: "pipe" }); return true; } catch { return false; } };
+  write([item("a", 40, 100)], [item("b", 70, 100), item("c", 85, 100)]);
+  assert.equal(gate(), true);
+  write([item("a", 40, 100)], [item("b", 50, 100)]);   // exactly 50% belongs to the main section
+  assert.equal(gate(), false);
+  write([item("a", 40, 100)], [item("a", 70, 100)]);   // same unit in both files
+  assert.equal(gate(), false);
+  write([item("a", 40, 100)], [item("b", 91, 100)]);   // 9% is below the offers floor
+  assert.equal(gate(), false);
+  write([item("a", 60, 100)], []);                       // 40% inside deals.json is still refused
+  assert.equal(gate(), false);
 });
 
 // ---------- discovery ----------
