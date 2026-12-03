@@ -1,6 +1,6 @@
 {
  "schema": "ghazi.issuer_sizes.v2",
- "generated_at": "2026-12-03T16:01:35.580066+00:00",
+ "generated_at": "2026-12-03T21:03:43.803910+00:00",
  "source": "SEC XBRL company concepts (dei) + SEC submissions",
  "symbols": {
   "BNAI": {
@@ -498,6 +498,35 @@
      "NYSE"
     ],
     "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=10456"
+   },
+   "market_cap": {
+    "status": "UNVERIFIED",
+    "reason": "needs a current price from a permitted source; none configured"
+   },
+   "float_shares": {
+    "status": "UNAVAILABLE",
+    "reason": "no permitted source for share float"
+   }
+  },
+  "RDY": {
+   "cik": 1135951,
+   "public_float_value": null,
+   "shares_outstanding": {
+    "shares": 834656970,
+    "as_of": "2026-03-31",
+    "form": "20-F",
+    "filed": "2026-05-29",
+    "source_url": "https://www.sec.gov/Archives/edgar/data/1135951/000157587226000381/"
+   },
+   "sec_filer_status": {
+    "category": "Large accelerated filer",
+    "flags": [],
+    "smaller_reporting_company": false,
+    "emerging_growth_company": false,
+    "exchanges": [
+     "NYSE"
+    ],
+    "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=1135951"
    },
    "market_cap": {
     "status": "UNVERIFIED",
@@ -1071,35 +1100,6 @@
     "reason": "no permitted source for share float"
    }
   },
-  "RDY": {
-   "cik": 1135951,
-   "public_float_value": null,
-   "shares_outstanding": {
-    "shares": 834656970,
-    "as_of": "2026-03-31",
-    "form": "20-F",
-    "filed": "2026-05-29",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/1135951/000157587226000381/"
-   },
-   "sec_filer_status": {
-    "category": "Large accelerated filer",
-    "flags": [],
-    "smaller_reporting_company": false,
-    "emerging_growth_company": false,
-    "exchanges": [
-     "NYSE"
-    ],
-    "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=1135951"
-   },
-   "market_cap": {
-    "status": "UNVERIFIED",
-    "reason": "needs a current price from a permitted source; none configured"
-   },
-   "float_shares": {
-    "status": "UNAVAILABLE",
-    "reason": "no permitted source for share float"
-   }
-  },
   "VTRS": {
    "cik": 1792044,
    "public_float_value": {
@@ -1304,21 +1304,15 @@
     "reason": "no permitted source for share float"
    }
   },
-  "CYTK": {
-   "cik": 1061983,
-   "public_float_value": {
-    "usd": 2500000000.0,
-    "as_of": "2025-06-30",
-    "form": "10-K",
-    "filed": "2026-02-26",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/1061983/000119312526076495/"
-   },
+  "SNY": {
+   "cik": 1121404,
+   "public_float_value": null,
    "shares_outstanding": {
-    "shares": 139303351,
-    "as_of": "2026-11-02",
-    "form": "10-Q",
-    "filed": "2026-11-04",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/1061983/000119312526447408/"
+    "shares": 1219427096,
+    "as_of": "2025-12-31",
+    "form": "20-F",
+    "filed": "2026-02-17",
+    "source_url": "https://www.sec.gov/Archives/edgar/data/1121404/000162828026008403/"
    },
    "sec_filer_status": {
     "category": "Large accelerated filer",
@@ -1326,9 +1320,10 @@
     "smaller_reporting_company": false,
     "emerging_growth_company": false,
     "exchanges": [
-     "Nasdaq"
+     "Nasdaq",
+     "OTC"
     ],
-    "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=1061983"
+    "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=1121404"
    },
    "market_cap": {
     "status": "UNVERIFIED",
@@ -1344,13 +1339,14 @@
   "NVS": "public_float_value:HTTP_404",
   "XOM": "public_float_value:HTTP_404",
   "NVO": "public_float_value:HTTP_404;shares_outstanding:HTTP_404",
+  "RDY": "public_float_value:HTTP_404",
   "TAK": "public_float_value:HTTP_404",
   "GSK": "public_float_value:HTTP_404",
   "AZN": "public_float_value:HTTP_404;shares_outstanding:HTTP_404",
   "HLN": "public_float_value:HTTP_404",
   "BNTX": "public_float_value:HTTP_404",
-  "RDY": "public_float_value:HTTP_404",
-  "PYPD": "public_float_value:HTTP_404"
+  "PYPD": "public_float_value:HTTP_404",
+  "SNY": "public_float_value:HTTP_404"
  },
  "research_only": true,
  "fields": {
