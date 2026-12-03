@@ -1,6 +1,6 @@
 {
  "schema": "ghazi.platform_scorecards.v1",
- "generated_at": "2026-12-03T19:13:11.613492+00:00",
+ "generated_at": "2026-12-03T19:42:59.105139+00:00",
  "scorecards": {
   "SYSTEM_RELIABILITY": {
    "status": "MEASURED",
@@ -8,8 +8,7 @@
    "unit": "percent of completed runs (24 h)",
    "evidence": {
     "options-radar.yml": {
-     "success": 11,
-     "cancelled": 1
+     "success": 11
     },
     "stock-radar.yml": {},
     "options-contract-radar.yml": {
@@ -20,7 +19,7 @@
      "success": 2
     },
     "index-radar.yml": {
-     "success": 4
+     "success": 5
     },
     "stock-watch-charts.yml": {
      "success": 3
@@ -32,11 +31,10 @@
      "success": 17
     },
     "free-gex-validation.yml": {
-     "success": 29,
-     "cancelled": 1
+     "success": 29
     },
     "market-orchestrator.yml": {
-     "success": 14
+     "success": 15
     },
     "catalyst-watchlist.yml": {
      "success": 4
@@ -48,7 +46,7 @@
      "success": 1
     },
     "official-sec-pulse.yml": {
-     "success": 4
+     "success": 3
     }
    },
    "method": "success / (success + failure + timeout) over core workflows; cancelled and skipped excluded",
@@ -112,9 +110,9 @@
    "value": null,
    "unit": "status",
    "evidence": {
-    "run_id": 46969665309,
+    "run_id": 47186880246,
     "conclusion": "success",
-    "at": "2026-12-02T21:00:49Z"
+    "at": "2026-12-03T19:36:34Z"
    },
    "method": "latest test workflow on main (Greeks oracle, gamma clock, guards, parsers)",
    "note_ar": "نجاح الاختبارات يثبت صحة الحسابات على حالات معروفة، لا وجود أفضلية تداول."
@@ -494,7 +492,7 @@
     "yahoo"
    ],
    "rows": 0,
-   "generated_at": "2026-12-03T18:26:47.627967+00:00",
+   "generated_at": "2026-12-03T19:31:25.806177+00:00",
    "last_run_at": null
   },
   "index_radar": {
@@ -502,7 +500,7 @@
    "verdict_ar": "متوقف لغياب مصدر مؤهل",
    "run": "OK",
    "source": "BLOCKED_BY_TERMS",
-   "data": "NOT_USABLE",
+   "data": "STALE",
    "data_state": "LICENSE_BLOCKED",
    "analysis": "NOT_COMPUTED",
    "alerts": "NO_ALERT_PATH",
@@ -511,7 +509,7 @@
    ],
    "rows": null,
    "generated_at": "2026-12-03T17:50:17.794144+00:00",
-   "last_run_at": "2026-12-03T17:49:34Z"
+   "last_run_at": "2026-12-03T19:41:55Z"
   },
   "classical": {
    "label_ar": "الاتجاه الكلاسيكي",
