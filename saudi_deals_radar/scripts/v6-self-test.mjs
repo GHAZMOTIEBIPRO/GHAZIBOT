@@ -4,7 +4,8 @@ import { storeSignals, decideStatus, shippingEvidenceForStatus, policyLink, iden
 import { storesFromCdx, merchantLinks, looksLikeStore, siteName, addCandidates, probeQueue, promotedSources, runDiscovery, commerceMap } from "./v6/discovery.mjs";
 import { activeSeasons, seasonBoost } from "./v6/seasons.mjs";
 import { structuredHtmlPrevious } from "./v5/adapters/jsonld.mjs";
-import { collapseSizes } from "./v6/collapse.mjs";
+import { collapseSizes, collapseTranslations } from "./v6/collapse.mjs";
+import { cleanText } from "./v5/normalize.mjs";
 import { classifyProductCategory } from "./core.mjs";
 import fs from "node:fs";
 import os from "node:os";
@@ -130,6 +131,28 @@ t("publication gate keeps the sections apart: offers.json only 10–49.99%, neve
   assert.equal(gate(), false);
   write([item("a", 60, 100)], []);                       // 40% inside deals.json is still refused
   assert.equal(gate(), false);
+});
+
+t("bilingual duplicates merge only as a translation pair; entities decode; new categories", () => {
+  const base = { sourceKey: "shaker", currency: "SAR", currentPrice: 2649, previousPrice: 5249, evidenceGrade: "B", imageUrl: "https://s.sa/i/espresso.jpg" };
+  const ar = { ...base, id: "1", title: "فيليبس آلة إسبريسو", productUrl: "https://s.sa/product/ar" };
+  const en = { ...base, id: "2", title: "Philips Espresso Machine", productUrl: "https://s.sa/en/product/en" };
+  const other = { ...base, id: "3", title: "Philips Espresso Machine XL", productUrl: "https://s.sa/en/product/xl" }; // same image+price, NOT a translation pair
+  const out = collapseTranslations([en, ar, other]);
+  assert.equal(out.length, 2);
+  assert.equal(out[0].title, "فيليبس آلة إسبريسو");
+  assert.equal(out[0].altProductUrl, "https://s.sa/en/product/en");
+  assert.equal(collapseTranslations([{ ...ar, imageUrl: "https://s.sa/woocommerce-placeholder.png" }, { ...en, imageUrl: "https://s.sa/woocommerce-placeholder.png" }]).length, 2);
+  assert.equal(cleanText("Midea Air Cooler &#8211; 3 Speeds &amp; Remote &#x2013; 4&nbsp;Wheels"), "Midea Air Cooler – 3 Speeds & Remote – 4 Wheels");
+  assert.equal(classifyProductCategory({ title: "Samsung Washer and Dryer Front Load" }), "أجهزة منزلية");
+  assert.equal(classifyProductCategory({ title: "ال جي منقي هواء – تحكم باللمس" }), "أجهزة منزلية");
+  assert.equal(classifyProductCategory({ title: "Rogzelle Mirror Frame" }), "منزل وأثاث");
+  assert.equal(classifyProductCategory({ title: "Wall Clock" }), "منزل وأثاث");
+  assert.equal(classifyProductCategory({ title: "Dell PowerEdge R450 Server" }), "جوالات وإلكترونيات");
+  assert.equal(classifyProductCategory({ title: "THE BIG BAD THEORY Cardigan Black" }), "ملابس");
+  assert.equal(classifyProductCategory({ title: "R11 كريب كوري وحرير نص بشت" }), "ملابس");
+  assert.equal(classifyProductCategory({ title: "Hostess Wooden Tray" }), "منزل وأثاث");
+  assert.equal(classifyProductCategory({ title: "Laptop stand" }), "جوالات وإلكترونيات"); // "top" inside "laptop" is not clothing
 });
 
 // ---------- discovery ----------

@@ -18,7 +18,7 @@ import { storeSignals, decideStatus, shippingEvidenceForStatus, policyLink, iden
 import { runDiscovery, promotedSources, commerceMap } from "./v6/discovery.mjs";
 import { activeSeasons, seasonBoost } from "./v6/seasons.mjs";
 import { auditSample, recheckDeal, auditVerdict } from "./v6/auditor.mjs";
-import { collapseSizes } from "./v6/collapse.mjs";
+import { collapseSizes, collapseTranslations } from "./v6/collapse.mjs";
 
 const env = (k, d) => (process.env[k] !== undefined && process.env[k] !== "" ? Number(process.env[k]) : d);
 // Separate sections below the main 50% section (owner request 2026-12-03): 30–49% and 10–29%.
@@ -310,7 +310,7 @@ async function main() {
   }
   // re-derive the site category for retained deals too (older runs stored a store's raw product type)
   const recategorized = [...singles, ...grouped].map(d => ({ ...d, category: classifyProductCategory({ title: d.title, category: d.category, brand: d.brand }) }));
-  const published = collapseSizes(recategorized).sort((a, b) => (b.score || 0) - (a.score || 0) || b.discountPercent - a.discountPercent);
+  const published = collapseTranslations(collapseSizes(recategorized)).sort((a, b) => (b.score || 0) - (a.score || 0) || b.discountPercent - a.discountPercent);
   const generatedAt = new Date(now).toISOString();
   // public facts only (what the site itself shows): lets a run be audited from its log alone
   const byStore = {}; for (const d of published) byStore[d.sourceKey || d.store] = (byStore[d.sourceKey || d.store] || 0) + 1;
@@ -340,7 +340,7 @@ async function main() {
   });
   const offerById = new Map();
   for (const d of [...offersRetained, ...offerQualified]) { if (dealIds.has(d.id)) continue; const o = offerById.get(d.id); if (!o || o.verifiedAt <= d.verifiedAt) offerById.set(d.id, d); }
-  const offersPublished = collapseSizes([...offerById.values()].map(d => ({ ...d, category: classifyProductCategory({ title: d.title, category: d.category, brand: d.brand }) })))
+  const offersPublished = collapseTranslations(collapseSizes([...offerById.values()].map(d => ({ ...d, category: classifyProductCategory({ title: d.title, category: d.category, brand: d.brand }) }))))
     .sort((a, b) => b.discountPercent - a.discountPercent || (b.score || 0) - (a.score || 0)).slice(0, OFFERS_MAX_PUBLISHED);
   const tierOf = p => (p >= 30 ? "30-49" : "10-29");
   const offerCounts = { total: offersPublished.length, "30-49": offersPublished.filter(d => tierOf(d.discountPercent) === "30-49").length, "10-29": offersPublished.filter(d => tierOf(d.discountPercent) === "10-29").length, gradeA: offersPublished.filter(d => d.evidenceGrade === "A").length, gradeB: offersPublished.filter(d => d.evidenceGrade === "B").length, newOrReverified: offerQualified.length, retained: offersRetained.length, expiredRemoved: offersExpired };
