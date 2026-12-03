@@ -1,0 +1,8 @@
+name = "saudi-deals-radar-trigger"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# Every hour at minute 7 (UTC). The Worker skips if a radar run is active or started < 50 min ago,
+# so it only fills gaps left by the GitHub-side cadence/watchdog chain.
+[triggers]
+crons = ["7 * * * *"]

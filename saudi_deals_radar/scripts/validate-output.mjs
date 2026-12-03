@@ -42,6 +42,36 @@ if (fs.existsSync(`${dir}/offers.json`)) {
   offersCount = (o.offers || []).length;
 }
 
+// coupons.json: only codes announced by a verified store on its own page; never "verified to work"
+let couponCount = 0;
+if (fs.existsSync(`${dir}/coupons.json`)) {
+  const c = JSON.parse(fs.readFileSync(`${dir}/coupons.json`, "utf8"));
+  if (!Array.isArray(c.coupons)) errs.push("coupons is not an array");
+  for (const x of c.coupons || []) {
+    if (!/^[A-Z0-9][A-Z0-9_-]{2,19}$/.test(x.code || "")) errs.push(`coupons: bad code ${x.id}`);
+    if (x.status !== "official_announcement") errs.push(`coupons: unsupported status ${x.status} ${x.id}`);
+    if (!/^VERIFIED_/.test(x.storeVerification || "")) errs.push(`coupons: unverified store ${x.id}`);
+    if (!/^https?:\/\//.test(x.sourceUrl || "")) errs.push(`coupons: bad sourceUrl ${x.id}`);
+    const t = Date.parse(x.lastVerified);
+    if (!Number.isFinite(t) || t > nowMs + 5 * 60_000 || nowMs - t > 49 * 3_600_000) errs.push(`coupons: stale ${x.id}`);
+    if (x.discountType === "percent" && !(x.discountValue > 0 && x.discountValue <= 90)) errs.push(`coupons: implausible value ${x.id}`);
+  }
+  couponCount = (c.coupons || []).length;
+}
+// catalog.json: comparison base (regular + discounted prices), compact rows matching the declared fields
+let catalogCount = 0;
+if (fs.existsSync(`${dir}/catalog.json`)) {
+  const k = JSON.parse(fs.readFileSync(`${dir}/catalog.json`, "utf8"));
+  const F = k.fields || [];
+  const iPrice = F.indexOf("price"), iUrl = F.indexOf("url"), iCur = F.indexOf("currency");
+  if (!Array.isArray(k.items) || iPrice < 0 || iUrl < 0) errs.push("catalog: bad shape");
+  for (const r of (k.items || []).slice(0, 50_000)) {
+    if (!Array.isArray(r) || r.length !== F.length) { errs.push("catalog: row/field mismatch"); break; }
+    if (!(typeof r[iPrice] === "number" && r[iPrice] > 0) || !/^https?:\/\//.test(r[iUrl] || "") || !/^[A-Z]{3}$/.test(r[iCur] || "")) { errs.push(`catalog: bad row ${r[0]}`); break; }
+  }
+  catalogCount = (k.items || []).length;
+}
+
 const ops = JSON.parse(fs.readFileSync(`${dir}/ops-status.json`, "utf8"));
 if (!ops.metrics || typeof ops.metrics !== "object") errs.push("ops-status has no metrics");
 for (const [k, v] of Object.entries(ops.metrics || {})) {
@@ -54,4 +84,4 @@ for (const [f, ok] of Object.entries(shapes)) {
   try { if (!ok(JSON.parse(fs.readFileSync(`${dir}/${f}`, "utf8")))) errs.push(`bad shape: ${f}`); } catch (e) { errs.push(`unreadable ${f}: ${String(e).slice(0, 80)}`); }
 }
 if (errs.length) { console.error("OUTPUT_INVALID\n" + errs.slice(0, 30).join("\n")); process.exit(1); }
-console.log("OUTPUT_OK", (d.deals || []).length, "deals", offersCount, "offers");
+console.log("OUTPUT_OK", (d.deals || []).length, "deals", offersCount, "offers", couponCount, "coupons", catalogCount, "catalog");
