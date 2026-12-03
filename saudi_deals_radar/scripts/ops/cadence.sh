@@ -27,5 +27,9 @@ if [ "$n" -gt 0 ]; then
   echo "a radar run is queued or running ($n); it re-arms the cadence when it ends"
   exit 0
 fi
-gh workflow run "$WF" -R "$REPO" --ref main
-echo "radar run dispatched at $(date -u +%FT%TZ)"
+for i in 1 2 3; do
+  if gh workflow run "$WF" -R "$REPO" --ref main; then echo "radar run dispatched at $(date -u +%FT%TZ)"; exit 0; fi
+  sleep $(( i * 20 ))
+done
+echo "::error::could not dispatch the radar after 3 attempts (the watchdog re-arms on this failure)"
+exit 1
