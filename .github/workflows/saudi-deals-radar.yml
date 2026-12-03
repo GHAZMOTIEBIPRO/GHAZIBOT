@@ -80,7 +80,7 @@ jobs:
             echo "$sha"
           }
           STATE_SHA=$(restore "$STATE_BRANCH" saudi_deals_radar/data/v5 price-memory.json.gz source-state.json discovery.json.gz)
-          DATA_SHA=$(restore "$DATA_BRANCH" saudi_deals_radar/public/data deals.json ops-status.json)
+          DATA_SHA=$(restore "$DATA_BRANCH" saudi_deals_radar/public/data deals.json offers.json ops-status.json)
           echo "state_sha=$STATE_SHA" >> "$GITHUB_OUTPUT"
           echo "data_sha=$DATA_SHA" >> "$GITHUB_OUTPUT"
           echo "restored=true" >> "$GITHUB_OUTPUT"
@@ -118,6 +118,7 @@ jobs:
           if-no-files-found: warn
           path: |
             saudi_deals_radar/public/data/deals.json
+            saudi_deals_radar/public/data/offers.json
             saudi_deals_radar/public/data/ops-status.json
             saudi_deals_radar/public/data/source-health.json
             saudi_deals_radar/public/data/review-queue.json

@@ -3,7 +3,7 @@ const TZ = "Asia/Riyadh";
 // The engine publishes to the deals-radar-data branch (raw GitHub serves it with CORS *, ~5 min cache).
 const LIVE_DATA = "https://raw.githubusercontent.com/GHAZMOTIEBIPRO/GHAZIBOT/deals-radar-data/";
 const DATA_BASES = [...new Set([globalThis.RADAR_DATA_BASE, LIVE_DATA, "./data/"].filter(Boolean))];
-let all = [], mode = "saudi", store = "الكل", category = "الكل", seasonalOnly = false;
+let all = [], offersAll = [], section = "main", mode = "saudi", store = "الكل", category = "الكل", seasonalOnly = false;
 
 const money = (n, c = "SAR") => { const cur = /^[A-Z]{3}$/.test(String(c || "")) ? c : "SAR"; try { return new Intl.NumberFormat("ar-SA", { style: "currency", currency: cur, maximumFractionDigits: 2 }).format(Number(n)); } catch { return `${Number(n)} ${cur}`; } };
 const num = v => (Number.isFinite(Number(v)) ? Number(v) : "—"); // numbers from data files are never trusted as markup
@@ -15,16 +15,20 @@ const channel = x => x.marketChannel || "saudi";
 const safeUrl = u => { try { const p = new URL(String(u || "")); return /^https?:$/.test(p.protocol) ? p.toString() : null; } catch { return null; } };
 const isOutlet = x => /outlet|clearance|أوتلت|اوتلت|تصفية/i.test(`${x.store} ${x.sourceKey} ${x.title}`);
 const qualified = x => Number(x.discountPercent) >= 50 && (x.evidenceGrade === "A" || x.evidenceGrade === "B") && !!safeUrl(x.productUrl);
+// separate sections below 50% (offers.json): never shown inside the main 50%+ section
+const offerOk = x => Number(x.discountPercent) >= 10 && Number(x.discountPercent) < 50 && (x.evidenceGrade === "A" || x.evidenceGrade === "B") && !!safeUrl(x.productUrl);
+const sectionRows = () => (section === "main" ? all : offersAll.filter(x => (x.tier || (x.discountPercent >= 30 ? "30-49" : "10-29")) === section));
 
 function modeRows() {
-  if (mode === "saudi") return all.filter(x => channel(x) === "saudi");
-  if (mode === "global") return all.filter(x => channel(x) === "global");
-  const rows = [...all].sort((a, b) => (b.score || 0) - (a.score || 0)); const sN = new Map(), cN = new Map(), out = [];
+  const src = sectionRows();
+  if (mode === "saudi") return src.filter(x => channel(x) === "saudi");
+  if (mode === "global") return src.filter(x => channel(x) === "global");
+  const rows = [...src].sort((a, b) => (b.score || 0) - (a.score || 0)); const sN = new Map(), cN = new Map(), out = [];
   for (const x of rows) { const s = sN.get(x.store) || 0, c = cN.get(x.category || "منوع") || 0; if (s >= 4 || c >= 10) continue; out.push(x); sN.set(x.store, s + 1); cN.set(x.category || "منوع", c + 1); }
   return out;
 }
 
-function inBand(x) { const b = $("#band").value; if (b === "all") return true; const lo = Number(b); const d = x.discountPercent || 0; return lo === 90 ? d >= 90 : d >= lo && d < lo + 10; }
+function inBand(x) { if (section !== "main") return true; const b = $("#band").value; if (b === "all") return true; const lo = Number(b); const d = x.discountPercent || 0; return lo === 90 ? d >= 90 : d >= lo && d < lo + 10; }
 function inView(x) {
   const v = $("#view").value;
   if (v === "strong") return (x.discountPercent || 0) >= 70;
@@ -96,6 +100,7 @@ $("#categoryChips").onclick = e => { const b = e.target.closest("[data-category]
 $("#storeChips").onclick = e => { const b = e.target.closest("[data-store]"); if (!b) return; store = b.dataset.store; render(); chips(); };
 for (const id of ["search", "band", "view", "sort"]) $("#" + id).addEventListener(id === "search" ? "input" : "change", render);
 document.querySelector(".mode-tabs").onclick = e => { const b = e.target.closest("[data-mode]"); if (!b) return; mode = b.dataset.mode; store = "الكل"; category = "الكل"; seasonalOnly = false; document.querySelectorAll(".mode").forEach(x => x.classList.toggle("active", x.dataset.mode === mode)); chips(); render(); };
+document.querySelector(".section-tabs").onclick = e => { const b = e.target.closest("[data-section]"); if (!b) return; section = b.dataset.section; store = "الكل"; category = "الكل"; seasonalOnly = false; $("#band").hidden = section !== "main"; document.querySelectorAll(".tier").forEach(x => x.classList.toggle("active", x.dataset.section === section)); chips(); render(); };
 $("#showSeasonal").onclick = () => { seasonalOnly = true; chips(); render(); window.scrollTo({ top: document.querySelector(".controls").offsetTop - 20, behavior: "smooth" }); };
 
 // ---- live data: engine data branch first, then the local copy, then the last good copy kept in this browser ----
@@ -137,4 +142,12 @@ try {
   if (seasonal.length) { $("#nationalDay").hidden = false; $("#seasonTitle").textContent = `${seasonal[0].seasonalLabel || "عروض موسمية"} — ${seasonal.length} عرض موثق`; }
   chips(); render();
 } catch { $("#empty").hidden = false; $("#empty").textContent = "تعذر تحميل بيانات الرادار."; }
+try {
+  const { json: o } = await loadData("offers.json");
+  offersAll = (Array.isArray(o.offers) ? o.offers : []).filter(offerOk);
+  const n = t => offersAll.filter(x => (x.tier || (x.discountPercent >= 30 ? "30-49" : "10-29")) === t).length;
+  $("#offers3049").textContent = `${n("30-49")} عرض • قسم منفصل`;
+  $("#offers1029").textContent = `${n("10-29")} عرض • قسم منفصل`;
+} catch { $("#offers3049").textContent = "غير متاح بعد"; $("#offers1029").textContent = "غير متاح بعد"; }
+$("#mainCount").textContent = `${all.length} عرض • القسم الأساسي`;
 try { renderOps((await loadData("ops-status.json")).json); } catch { $("#opsBody").textContent = "تعذر تحميل حالة الرادار."; }

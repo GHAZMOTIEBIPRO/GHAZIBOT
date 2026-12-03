@@ -22,8 +22,15 @@ const deals = [
   deal({ id: "c", store: "واجهة عالمية", title: "Coat", now: 20, prev: 230, g: "B", ch: "global", cat: "ملابس" }),
   { ...deal({ id: "d", store: "قديم", title: "Old v4 deal", now: 90, prev: 100, g: "B" }), evidenceGrade: undefined, discountPercent: 10 },
 ];
+// separate sections below 50%: 30–49% and 10–29% (offers.json) — never shown in the main section
+const offers = [
+  { ...deal({ id: "o1", store: "متجر البقالة", title: "قهوة عربية 500 غ", now: 60, prev: 100, g: "B", cat: "منوع" }), tier: "30-49" },
+  { ...deal({ id: "o2", store: "متجر البقالة", title: "تمر سكري 1 كغ", now: 80, prev: 100, g: "B", cat: "منوع" }), tier: "10-29" },
+  { ...deal({ id: "o3", store: "متجر الصيدلية", title: "واقي شمس 50 مل", now: 85, prev: 100, g: "B", cat: "عناية" }), tier: "10-29" },
+];
 const write = (gen) => Promise.all([
   fs.writeFile(path.join(root, "data/deals.json"), JSON.stringify({ engine: "v5", generatedAt: gen, deals })),
+  fs.writeFile(path.join(root, "data/offers.json"), JSON.stringify({ engine: "v6", generatedAt: gen, offers })),
   fs.writeFile(path.join(root, "data/ops-status.json"), JSON.stringify({ generatedAt: gen, metrics: { LAST_SUCCESSFUL_SCAN: gen, NEXT_SCHEDULED_SCAN: new Date(now + 3 * 3600e3).toISOString(), SOURCES_DISCOVERED: 167, SOURCES_CONNECTED: 20, SOURCES_WORKING: 12, SOURCES_PRODUCING_DEALS: 3, SOURCES_BLOCKED: 9, PRODUCTS_EXTRACTED: 2400, PRODUCTS_REJECTED: 2390, LIVE_VERIFIED_DEALS: 3, PRICE_HISTORY_UNITS: 2400, ERROR_RATE: 12.5 }, rejectionReasons: [{ labelAr: "خصم أقل من 50%", count: 2000 }] })),
 ]);
 const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json" };
@@ -54,6 +61,15 @@ try {
   await page.click('[data-mode="global"]');
   assert.equal(await page.locator(".card").count(), 1, "global tab");
   await page.click('[data-mode="saudi"]');
+  // separate sections: offers never appear in the main 50%+ section, and each tier shows only its band
+  await page.click('[data-section="30-49"]');
+  assert.equal(await page.locator(".card").count(), 1, "30–49% section");
+  assert.equal(await page.locator("#band").isHidden(), true, "the 50%+ band filter is hidden outside the main section");
+  await page.click('[data-section="10-29"]');
+  assert.equal(await page.locator(".card").count(), 2, "10–29% section");
+  await page.click('[data-section="main"]');
+  assert.equal(await page.locator(".card").count(), 2, "main section is unchanged by offers");
+  assert.match(await page.locator("#offers1029").innerText(), /2 عرض/);
   await page.locator("#ops summary").click();
   assert.match(await page.locator("#opsBody").innerText(), /مصادر تنتج عروضًا/);
   await page.screenshot({ path: path.join(outDir, "radar-mobile.png"), fullPage: true });
@@ -67,7 +83,7 @@ try {
   await desk.screenshot({ path: path.join(outDir, "radar-desktop.png"), fullPage: true });
   assert.deepEqual(errors.filter(e => !/net::ERR_FAILED|ERR_ABORTED|fonts/i.test(e)), []);
   // engine unreachable everywhere -> last good copy from this browser, clearly labelled (404s expected below)
-  await fs.rm(path.join(root, "data/deals.json")); await fs.rm(path.join(root, "data/ops-status.json"));
+  await fs.rm(path.join(root, "data/deals.json")); await fs.rm(path.join(root, "data/ops-status.json")); await fs.rm(path.join(root, "data/offers.json"));
   await page.reload(); await page.waitForSelector(".card");
   assert.match(await page.locator("#stale").innerText(), /آخر نسخة محفوظة/);
   // ---- standalone page for the original external host: live channel via raw GitHub, strict CSP ----
@@ -80,7 +96,8 @@ try {
   const saErrors = [];
   sa.on("pageerror", e => saErrors.push(String(e))); sa.on("console", m => { if (m.type() === "error") saErrors.push(m.text()); });
   await sa.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
-  await sa.route(/raw\.githubusercontent\.com\/GHAZMOTIEBIPRO\/GHAZIBOT\/deals-radar-data\/(deals|ops-status)\.json/, r => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: r.request().url().includes("ops-status") ? opsBody : liveBody }));
+  const offersBody = await fs.readFile(path.join(root, "data/offers.json"), "utf8");
+  await sa.route(/raw\.githubusercontent\.com\/GHAZMOTIEBIPRO\/GHAZIBOT\/deals-radar-data\/(deals|ops-status|offers)\.json/, r => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: r.request().url().includes("ops-status") ? opsBody : r.request().url().includes("offers") ? offersBody : liveBody }));
   await sa.goto(base + "standalone.html"); await sa.waitForSelector(".card");
   assert.equal(await sa.locator(".card").count(), 2, "standalone reads the live channel");
   assert.deepEqual(saErrors.filter(e => /Content Security Policy|Refused/i.test(e)), [], "CSP blocks nothing legitimate");

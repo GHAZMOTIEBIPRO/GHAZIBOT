@@ -21,6 +21,8 @@ import { auditSample, recheckDeal, auditVerdict } from "./v6/auditor.mjs";
 import { collapseSizes } from "./v6/collapse.mjs";
 
 const env = (k, d) => (process.env[k] !== undefined && process.env[k] !== "" ? Number(process.env[k]) : d);
+// Separate sections below the main 50% section (owner request 2026-12-03): 30–49% and 10–29%.
+const OFFER_MIN_PERCENT = 10, OFFERS_MAX_PUBLISHED = 1200;
 const CFG = {
   maxSources: env("RADAR_MAX_SOURCES", 36),
   concurrency: env("RADAR_CONCURRENCY", 4),
@@ -69,6 +71,7 @@ async function main() {
   const state = await readState(`${DATA}/source-state.json`, {});
   const memory = await readState(MEMORY_FILE, {});
   const previous = await readJson("public/data/deals.json", { deals: [] });
+  const previousOffers = await readJson("public/data/offers.json", { offers: [] });
   const opsPrev = await readJson("public/data/ops-status.json", { runs: [] });
   const discoveryState = await readState(DISCOVERY_FILE, {});
   const knownDomains = new Set(sources.map(s => String(s.domain || "").replace(/^www\./, "")));
@@ -91,6 +94,7 @@ async function main() {
   const seenThisRun = new Set(); // one observation per unit per run (no inflated confirmation counts)
 
   const qualified = [];
+  const offerQualified = []; // 10% <= exact discount < 50%: separate sections, separate file
   const rejections = {};
   const perSource = [];
   const totals = { observations: 0, verifiedChecks: 0, shippingChecked: 0, shippingVerified: 0, durations: [] };
@@ -103,7 +107,7 @@ async function main() {
     const origin = originFor(source);
     const channel = channelFor(source);
     let shippingEvidence = "unknown";
-    const out = { key: source.key, nameAr: source.nameAr, origin, channel, platform: null, adapter: null, primaryKind: null, observations: 0, verified: 0, deals: 0, rejected: {}, connected: false, failed: false, blocked: false, requests: 0, statePatch: {}, verification: null, reviewExamples: [], bigDeals: 0, gradeA: 0, okRequests: 0, priceChanges: 0, revisited: 0, seasonBoost: boost, consecutiveSuspend: 8, runStart: started };
+    const out = { key: source.key, nameAr: source.nameAr, origin, channel, platform: null, adapter: null, primaryKind: null, observations: 0, verified: 0, deals: 0, offers: 0, rejected: {}, connected: false, failed: false, blocked: false, requests: 0, statePatch: {}, verification: null, reviewExamples: [], bigDeals: 0, gradeA: 0, okRequests: 0, priceChanges: 0, revisited: 0, seasonBoost: boost, consecutiveSuspend: 8, runStart: started };
     const reqBefore = client.stats.requests;
     try {
       if (!origin) { out.primaryKind = "bad_url"; out.failed = true; return out; }
@@ -181,13 +185,7 @@ async function main() {
         const verdict = evaluate(obs, { entry, now, channel, shippingEvidence, fx, sourceIsOutlet: /outlet|أوتلت|اوتلت|clearance/i.test(`${source.key} ${source.nameAr}`) });
         if (!["no_title", "no_product_url", "no_price", "unknown_currency", "out_of_stock", "availability_unknown"].includes(verdict.reason)) out.verified++;
         if (verdict.rawPercent >= 50) { totals.shippingChecked++; if (!/shipping|availability_unverified/.test(verdict.reason)) totals.shippingVerified++; }
-        if (!verdict.publish) {
-          out.rejected[verdict.reason] = (out.rejected[verdict.reason] || 0) + 1;
-          // would-be deals held back only by an undecided store, or quarantined extremes -> review queue
-          if (["saudi_availability_unverified", "shipping_to_saudi_unverified", "extreme_needs_review"].includes(verdict.reason) && out.reviewExamples.length < 5)
-            out.reviewExamples.push({ reason: verdict.reason, title: obs.title.slice(0, 120), productUrl: obs.productUrl, rawPercent: Math.floor(verdict.rawPercent * 10) / 10, grade: verdict.grade });
-          continue;
-        }
+        const makeDeal = (verdict) => {
         const season = seasonalInfo(obs.title, obs.productUrl, source.nameAr, obs.discoveredVia === "sale_page" ? (out.statePatch.dealPages || []).join(" ") : "");
         const deal = {
           id: key, matchKey: matchKey(obs), sourceKey: source.key, store: source.nameAr, marketChannel: channel,
@@ -211,6 +209,22 @@ async function main() {
         deal.referenceWindow = verdict.referenceWindow;
         deal.storeVerification = out.verification?.status || null;
         deal.storeIdentity = out.verification?.identityLevel || null;
+        return deal;
+        };
+        if (!verdict.publish) {
+          out.rejected[verdict.reason] = (out.rejected[verdict.reason] || 0) + 1;
+          // Separate sections below 50%: the SAME evaluation (evidence, store, stock, extremes, currency)
+          // at the offers threshold. Never mixed into deals.json; the publication gate enforces the split.
+          if (verdict.reason === "below_threshold" && verdict.rawPercent >= OFFER_MIN_PERCENT) {
+            const v2 = evaluate(obs, { entry, now, channel, shippingEvidence, fx, minDiscount: OFFER_MIN_PERCENT, sourceIsOutlet: /outlet|أوتلت|اوتلت|clearance/i.test(`${source.key} ${source.nameAr}`) });
+            if (v2.publish && v2.rawPercent < 50) { offerQualified.push(makeDeal(v2)); out.offers++; }
+          }
+          // would-be deals held back only by an undecided store, or quarantined extremes -> review queue
+          if (["saudi_availability_unverified", "shipping_to_saudi_unverified", "extreme_needs_review"].includes(verdict.reason) && out.reviewExamples.length < 5)
+            out.reviewExamples.push({ reason: verdict.reason, title: obs.title.slice(0, 120), productUrl: obs.productUrl, rawPercent: Math.floor(verdict.rawPercent * 10) / 10, grade: verdict.grade });
+          continue;
+        }
+        const deal = makeDeal(verdict);
         qualified.push(deal);
         out.deals++;
         if (verdict.rawPercent >= 70) out.bigDeals++;
@@ -304,13 +318,33 @@ async function main() {
   const counts = { total: published.length, saudi: published.filter(d => d.marketChannel === "saudi").length, global: published.filter(d => d.marketChannel === "global").length, seasonal: published.filter(d => d.seasonal).length, gradeA: published.filter(d => d.evidenceGrade === "A").length, gradeB: published.filter(d => d.evidenceGrade === "B").length, newOrReverified: qualified.length, retained: retained.length };
 
   await checkpointChain;
-  prune(memory, now);
+  // measured 2026-12-03: ~43 B/unit gzip, ~300 B/unit raw JSON -> 250k units ~ 11 MB gz / ~75 MB raw,
+  // far below GitHub's 100 MB file limit and V8's ~512 MB string limit. Beyond that: shard by source.
+  prune(memory, now, 120, 60, Number(process.env.RADAR_MEMORY_MAX_UNITS || 250_000));
   await writeAtomicGz(MEMORY_FILE, memory);
   await writeAtomic(`${DATA}/source-state.json`, state);
   await writeAtomicGz(DISCOVERY_FILE, discoveryState);
   // freshness is only claimed when this run actually reached at least one store
   const lastSuccessfulScan = perSource.some(s => s.connected) ? generatedAt : opsPrev.metrics?.LAST_SUCCESSFUL_SCAN || previous.dataAsOf || null;
   await writeAtomic("public/data/deals.json", { engine: "v6", generatedAt, dataAsOf: lastSuccessfulScan, policy: { minDiscountPercent: 50, roundingToPass: false, publishedGrades: ["A", "B"], publishedStores: ["VERIFIED_LOCAL", "VERIFIED_INTERNATIONAL"] }, seasons, nationalDayActive, dealTtlHours: CFG.dealTtlHours, counts, deals: published });
+  // ---- separate sections below 50% (offers.json) — same retention/expiry rules as deals ----
+  const dealIds = new Set([...byId.keys()]);
+  const freshOfferIds = new Set(offerQualified.map(d => d.id));
+  let offersExpired = 0;
+  const offersRetained = (previousOffers.offers || []).filter(d => {
+    if (dealIds.has(d.id)) return false;                       // now a 50%+ deal: lives only in deals.json
+    if (scannedKeys.has(d.sourceKey)) { if (!freshOfferIds.has(d.id)) offersExpired++; return false; }
+    const vt = Date.parse(d.verifiedAt);
+    if (!Number.isFinite(vt) || vt > ttlCut + 5 * 60_000 || ttlCut - vt > CFG.dealTtlHours * 3_600_000) { offersExpired++; return false; }
+    return true;
+  });
+  const offerById = new Map();
+  for (const d of [...offersRetained, ...offerQualified]) { if (dealIds.has(d.id)) continue; const o = offerById.get(d.id); if (!o || o.verifiedAt <= d.verifiedAt) offerById.set(d.id, d); }
+  const offersPublished = collapseSizes([...offerById.values()].map(d => ({ ...d, category: classifyProductCategory({ title: d.title, category: d.category, brand: d.brand }) })))
+    .sort((a, b) => b.discountPercent - a.discountPercent || (b.score || 0) - (a.score || 0)).slice(0, OFFERS_MAX_PUBLISHED);
+  const tierOf = p => (p >= 30 ? "30-49" : "10-29");
+  const offerCounts = { total: offersPublished.length, "30-49": offersPublished.filter(d => tierOf(d.discountPercent) === "30-49").length, "10-29": offersPublished.filter(d => tierOf(d.discountPercent) === "10-29").length, gradeA: offersPublished.filter(d => d.evidenceGrade === "A").length, gradeB: offersPublished.filter(d => d.evidenceGrade === "B").length, newOrReverified: offerQualified.length, retained: offersRetained.length, expiredRemoved: offersExpired };
+  await writeAtomic("public/data/offers.json", { engine: "v6", generatedAt, dataAsOf: lastSuccessfulScan, policy: { minDiscountPercent: OFFER_MIN_PERCENT, maxDiscountPercentExclusive: 50, tiers: ["30-49", "10-29"], publishedGrades: ["A", "B"], publishedStores: ["VERIFIED_LOCAL", "VERIFIED_INTERNATIONAL"], note: "منفصلة عن قسم الخصومات 50% فأكثر" }, dealTtlHours: CFG.dealTtlHours, counts: offerCounts, offers: offersPublished.map(d => ({ ...d, tier: tierOf(d.discountPercent) })) });
   await writeAtomic("public/data/commerce-map.json", commerceMap(discoveryState.pool || {}, state, now));
 
   // ---- ops status (every number below comes from this run's execution) ----
@@ -375,6 +409,9 @@ async function main() {
   const tally = f => published.reduce((m, d) => { const k = f(d) || "—"; m[k] = (m[k] || 0) + 1; return m; }, {});
   metrics.DEALS_GRADE_A = published.filter(d => d.evidenceGrade === "A").length;
   metrics.DEALS_GRADE_B = published.filter(d => d.evidenceGrade === "B").length;
+  metrics.OFFERS_30_49 = offerCounts["30-49"];
+  metrics.OFFERS_10_29 = offerCounts["10-29"];
+  metrics.OFFERS_EXPIRED_REMOVED = offersExpired;
   metrics.DEALS_BY_CATEGORY = tally(d => d.category);
   metrics.DEALS_BY_STORE = tally(d => d.store);
   metrics.PRODUCTS_IN_STOCK = Math.max(0, totals.observations - (rejections.out_of_stock || 0) - (rejections.availability_unknown || 0));
