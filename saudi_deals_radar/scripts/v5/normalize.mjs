@@ -49,8 +49,15 @@ export function sizeToken(...texts) {
   return `${Number(m[1].replace(",", "."))}${unit}`;
 }
 
+// Store APIs (e.g. WooCommerce) return titles with HTML entities ("&#8211;"): decode them to text once.
+// The site always escapes text on output, so a decoded "<" can never become markup.
+const NAMED = { nbsp: " ", amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", ndash: "–", mdash: "—", lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", hellip: "…", times: "×", reg: "®", trade: "™", copy: "©" };
 export function cleanText(s = "") {
-  return String(s).replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&#39;/gi, "'").replace(/\s+/g, " ").trim();
+  return String(s).replace(/<[^>]*>/g, " ")
+    .replace(/&#x([0-9a-f]{1,6});/gi, (m, h) => { const c = parseInt(h, 16); return c > 0 && c <= 0x10ffff ? String.fromCodePoint(c) : " "; })
+    .replace(/&#(\d{1,7});/g, (m, d) => { const c = Number(d); return c > 0 && c <= 0x10ffff ? String.fromCodePoint(c) : " "; })
+    .replace(/&([a-z]+);/gi, (m, n) => NAMED[n.toLowerCase()] ?? m)
+    .replace(/\s+/g, " ").trim();
 }
 
 export function absoluteUrl(input, base) {

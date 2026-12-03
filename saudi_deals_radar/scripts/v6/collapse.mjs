@@ -6,6 +6,31 @@ function productPath(url) {
   try { const u = new URL(url); return `${u.host}${u.pathname.replace(/\/+$/, "")}`; } catch { return null; }
 }
 
+// Bilingual stores (e.g. WooCommerce + WPML) publish the same product twice: an Arabic and an English
+// page with different URLs and product ids. Two cards merge only when they are from the same store,
+// show the same image, have identical prices/currency/condition/grade, and are a translation pair
+// (one title in Arabic script, the other not). The Arabic card is kept. Placeholder images never merge.
+const ARABIC = /[؀-ۿ]/;
+export function collapseTranslations(deals) {
+  const byKey = new Map();
+  const out = [];
+  for (const d of deals) {
+    const img = String(d.imageUrl || "").split("?")[0];
+    if (!img || /placeholder|no[-_]?image|default/i.test(img)) { out.push(d); continue; }
+    const key = [d.sourceKey || d.store, img, d.currency, d.currentPrice, d.previousPrice, d.condition || "new", d.evidenceGrade].join("|");
+    const other = byKey.get(key);
+    if (!other) { byKey.set(key, d); out.push(d); continue; }
+    const pair = ARABIC.test(other.title || "") !== ARABIC.test(d.title || "");
+    if (!pair || other.altTitle) { out.push(d); continue; } // one translation partner per card, never more
+    const keepArabic = ARABIC.test(d.title || "") ? d : other;
+    const drop = keepArabic === d ? other : d;
+    const merged = { ...keepArabic, altTitle: drop.title, altProductUrl: drop.productUrl, score: Math.max(keepArabic.score || 0, drop.score || 0) };
+    out[out.indexOf(other)] = merged;
+    byKey.set(key, merged);
+  }
+  return out;
+}
+
 export function collapseSizes(deals) {
   const groups = new Map();
   const out = [];
