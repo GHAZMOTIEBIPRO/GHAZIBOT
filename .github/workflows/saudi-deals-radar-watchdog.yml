@@ -24,7 +24,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   watch:
-    if: ${{ vars.RADAR_AUTOCHAIN != 'false' }}
+    # same-repository, non-PR upstream runs only (repository rule for workflow_run consumers)
+    if: ${{ vars.RADAR_AUTOCHAIN != 'false' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.event != 'pull_request')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
