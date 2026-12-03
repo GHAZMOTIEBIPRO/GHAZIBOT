@@ -1,0 +1,51 @@
+name: Radar Deals Saudi Watchdog
+# Self-repair for the radar's hourly chain. GitHub schedules were never delivered to the radar or the
+# cadence after #472/#473 (0 in 23 h), and on 2026-12-02 22:52 UTC a hosted runner lost communication
+# during the cadence wait, which stopped the chain for 20 h. workflow_run events are delivered, so:
+#  - completion of the cadence or the radar wakes this watchdog (primary recovery);
+#  - completion of a few busy workflows of the repository is used ONLY as a passive daytime pulse:
+#    they are not read, changed or dispatched, and the watchdog acts only if the radar chain is dead.
+# Stop: repository variable RADAR_AUTOCHAIN=false.
+on:
+  workflow_run:
+    workflows:
+      - "Radar Deals Saudi Cadence"
+      - "Radar Deals Saudi V6"
+      - "GHAZI Telegram commands (owner only)"
+      - "BLACK BOX Company News Watch"
+      - "BLACK BOX Free Data Health"
+      - "BLACK BOX Free GEX Validation"
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: saudi-deals-radar-watchdog
+  cancel-in-progress: false
+jobs:
+  watch:
+    # same-repository, non-PR upstream runs only (repository rule for workflow_run consumers)
+    if: ${{ vars.RADAR_AUTOCHAIN != 'false' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.event != 'pull_request')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write   # dispatch saudi-deals-radar-cadence.yml only
+      issues: write    # the single radar alert issue
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      TRIGGER_NAME: ${{ github.event.workflow_run.name }}
+      TRIGGER_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            saudi_deals_radar/scripts/ops
+          sparse-checkout-cone-mode: false
+      - name: Re-arm the hourly chain if it broke
+        run: bash saudi_deals_radar/scripts/ops/watchdog.sh
+      - name: Health check (admin alert issue opens / closes itself)
+        run: bash saudi_deals_radar/scripts/ops/health-alert.sh
