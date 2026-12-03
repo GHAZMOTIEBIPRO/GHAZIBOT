@@ -1,8 +1,8 @@
 {
  "schema": "ghazi.source_log.v1",
- "generated_at": "2026-12-03T17:15:10.872219+00:00",
+ "generated_at": "2026-12-03T18:02:19.869401+00:00",
  "window_days": 14,
- "window_start": "2026-11-19T17:15:10.872219+00:00",
+ "window_start": "2026-11-19T18:02:19.869401+00:00",
  "method": "One run = one published version of the producer's file (distinct generated_at) on bot-state. NOT_ATTEMPTED (gate, key, terms) is excluded from the ratio; a run that never wrote its file is not seen here (see workflow reliability).",
  "method_ar": "كل تشغيل = نسخة منشورة من ملف المصدر على bot-state خلال النافذة. التشغيل الموقوف بسبب شرط أو مفتاح لا يُحسب فشلًا ولا نجاحًا. نجاح الجلب لا يعني صحة التحليل.",
  "sources": [
@@ -100,10 +100,10 @@
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2026-12-03T17:09:21.170997+00:00",
+   "last_run_at": "2026-12-03T17:56:24.948392+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "SOURCE_TERMS_BLOCKED",
-   "last_commit": "72cd100a8f"
+   "last_commit": "ccd6c1ed21"
   },
   {
    "key": "sec_edgar",
@@ -158,10 +158,10 @@
     ]
    },
    "rights_key": "company_ir_feeds",
-   "runs_seen": 55,
-   "attempted": 55,
-   "succeeded": 55,
-   "fully_ok": 54,
+   "runs_seen": 54,
+   "attempted": 54,
+   "succeeded": 54,
+   "fully_ok": 53,
    "success_ratio": 1.0,
    "last_success_at": "2026-12-03T16:02:17.467366+00:00",
    "last_run_at": "2026-12-03T16:02:17.467366+00:00",
@@ -254,16 +254,16 @@
     "unknown": []
    },
    "rights_key": "dol_eta539",
-   "runs_seen": 18,
-   "attempted": 18,
-   "succeeded": 18,
-   "fully_ok": 18,
+   "runs_seen": 19,
+   "attempted": 19,
+   "succeeded": 19,
+   "fully_ok": 19,
    "success_ratio": 1.0,
-   "last_success_at": "2026-12-02T18:26:03+00:00",
-   "last_run_at": "2026-12-02T18:26:03+00:00",
+   "last_success_at": "2026-12-03T17:19:32+00:00",
+   "last_run_at": "2026-12-03T17:19:32+00:00",
    "last_outcome": "OK",
    "last_detail": "as of 2026-11-21",
-   "last_commit": "e217062c9f"
+   "last_commit": "8eadb7dc16"
   },
   {
    "key": "nyfed_rates",
@@ -286,16 +286,16 @@
     "unknown": []
    },
    "rights_key": "nyfed_reference_rates",
-   "runs_seen": 18,
-   "attempted": 18,
-   "succeeded": 17,
-   "fully_ok": 17,
-   "success_ratio": 0.944,
-   "last_success_at": "2026-12-02T18:26:03+00:00",
-   "last_run_at": "2026-12-02T18:26:03+00:00",
+   "runs_seen": 19,
+   "attempted": 19,
+   "succeeded": 18,
+   "fully_ok": 18,
+   "success_ratio": 0.947,
+   "last_success_at": "2026-12-03T17:19:32+00:00",
+   "last_run_at": "2026-12-03T17:19:32+00:00",
    "last_outcome": "OK",
-   "last_detail": "as of 2026-12-01",
-   "last_commit": "e217062c9f"
+   "last_detail": "as of 2026-12-02",
+   "last_commit": "8eadb7dc16"
   },
   {
    "key": "ofr_repo",
@@ -318,16 +318,16 @@
     "unknown": []
    },
    "rights_key": "ofr_stfm",
-   "runs_seen": 18,
-   "attempted": 18,
-   "succeeded": 18,
-   "fully_ok": 18,
+   "runs_seen": 19,
+   "attempted": 19,
+   "succeeded": 19,
+   "fully_ok": 19,
    "success_ratio": 1.0,
-   "last_success_at": "2026-12-02T18:26:03+00:00",
-   "last_run_at": "2026-12-02T18:26:03+00:00",
+   "last_success_at": "2026-12-03T17:19:32+00:00",
+   "last_run_at": "2026-12-03T17:19:32+00:00",
    "last_outcome": "OK",
-   "last_detail": "as of 2026-11-27",
-   "last_commit": "e217062c9f"
+   "last_detail": "as of 2026-11-30",
+   "last_commit": "8eadb7dc16"
   },
   {
    "key": "usaspending",
@@ -350,10 +350,10 @@
     "unknown": []
    },
    "rights_key": "usaspending",
-   "runs_seen": 55,
-   "attempted": 55,
-   "succeeded": 55,
-   "fully_ok": 55,
+   "runs_seen": 54,
+   "attempted": 54,
+   "succeeded": 54,
+   "fully_ok": 54,
    "success_ratio": 1.0,
    "last_success_at": "2026-12-03T16:02:30.987948+00:00",
    "last_run_at": "2026-12-03T16:02:30.987948+00:00",
@@ -414,9 +414,9 @@
     ]
    },
    "rights_key": null,
-   "runs_seen": 55,
-   "attempted": 55,
-   "succeeded": 55,
+   "runs_seen": 54,
+   "attempted": 54,
+   "succeeded": 54,
    "fully_ok": 0,
    "success_ratio": 1.0,
    "last_success_at": "2026-12-03T16:01:32.320262+00:00",
@@ -446,10 +446,10 @@
     "unknown": []
    },
    "rights_key": "federal_register",
-   "runs_seen": 55,
-   "attempted": 55,
-   "succeeded": 55,
-   "fully_ok": 55,
+   "runs_seen": 54,
+   "attempted": 54,
+   "succeeded": 54,
+   "fully_ok": 54,
    "success_ratio": 1.0,
    "last_success_at": "2026-12-03T16:02:12.223523+00:00",
    "last_run_at": "2026-12-03T16:02:12.223523+00:00",
@@ -516,10 +516,10 @@
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2026-12-03T15:57:02.807489+00:00",
+   "last_run_at": "2026-12-03T17:50:17.794144+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "SOURCE_TERMS_BLOCKED",
-   "last_commit": "516c3bd835"
+   "last_commit": "40b3f61ce6"
   }
  ],
  "research_only": true
