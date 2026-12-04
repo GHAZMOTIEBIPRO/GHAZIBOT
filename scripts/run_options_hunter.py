@@ -52,23 +52,32 @@ def _get(url: str, params: dict[str, Any], headers: dict[str, str]) -> tuple[int
         return -1, None
 
 
-def chain(underlying: str, until: str, headers: dict[str, str]) -> tuple[dict[str, Any], int]:
+def chain(underlying: str, until: str, headers: dict[str, str], *, audit: dict | None = None) -> tuple[dict[str, Any], int]:
     snaps, token, pages = {}, None, 0
+    if audit is not None:
+        audit['snapshots_complete'] = False
     for _ in range(15):
         params = {"feed": "indicative", "limit": 1000, "expiration_date_lte": until, **({"page_token": token} if token else {})}
         code, body = _get(f"{DATA}/v1beta1/options/snapshots/{underlying}", params, headers)
         if code != 200 or not isinstance(body, dict):
             break
         pages += 1
-        snaps.update(body.get("snapshots") or {})
+        batch = body.get("snapshots")
+        if not isinstance(batch, dict):
+            break
+        snaps.update(batch)
         token = body.get("next_page_token")
         if not token:
+            if audit is not None:
+                audit["snapshots_complete"] = True
             break
     return snaps, pages
 
 
-def open_interest(underlying: str, until: str, headers: dict[str, str]) -> dict[str, dict[str, Any]]:
+def open_interest(underlying: str, until: str, headers: dict[str, str], *, audit: dict | None = None) -> dict[str, dict[str, Any]]:
     out: dict[str, dict[str, Any]] = {}
+    if audit is not None:
+        audit['contracts_complete'] = False
     for base in TRADING:
         token = None
         for _ in range(10):
@@ -77,13 +86,18 @@ def open_interest(underlying: str, until: str, headers: dict[str, str]) -> dict[
             code, body = _get(f"{base}/v2/options/contracts", params, headers)
             if code != 200 or not isinstance(body, dict):
                 break
-            for c in body.get("option_contracts") or []:
+            batch = body.get("option_contracts")
+            if not isinstance(batch, list):
+                break
+            for c in batch:
                 # The official contract fields (strike_price, type, expiration_date, size) win over the symbol.
                 out[str(c.get("symbol"))] = {k: c.get(k) for k in (
                     "open_interest", "open_interest_date", "strike_price", "type", "expiration_date", "size",
                     "multiplier", "root_symbol", "underlying_symbol")}
             token = body.get("next_page_token")
             if not token:
+                if audit is not None and out:
+                    audit["contracts_complete"] = True
                 break
         if out:
             return out
@@ -143,11 +157,18 @@ def hunt(env: dict[str, str], now: datetime) -> dict[str, Any]:
     snaps_by: dict[str, dict] = {}
     pages: dict[str, int] = {}
     rejects: dict[str, int] = {}
+    gamma_contexts = []
+    from options_radar import spx_runtime as gamma_runtime
+
     for underlying in (*INDEX_WEEKLIES, *UNDERLYINGS):
         until = (today + timedelta(days=7 if underlying in INDEX_WEEKLIES else 60)).isoformat()
-        snaps, pages[underlying] = chain(underlying, until, headers)
+        audit: dict = {}
+        snaps, pages[underlying] = chain(underlying, until, headers, audit=audit)
         snaps_by[underlying] = snaps
-        got = ac.rows(snaps, today=today, open_interest=open_interest(underlying, until, headers), rejects=rejects)
+        metadata = open_interest(underlying, until, headers, audit=audit)
+        got = ac.rows(snaps, today=today, open_interest=metadata, rejects=rejects)
+        if underlying in INDEX_WEEKLIES:
+            gamma_contexts.append(gamma_runtime.context(underlying, snaps, metadata, audit, datetime.now(timezone.utc)))
         rows.extend({**r, "underlying": underlying} for r in got)
     index_forwards = model_greeks(rows, snaps_by, now)
     cover = ac.coverage(snaps_by, rows, rejects, pages)
@@ -167,7 +188,8 @@ def hunt(env: dict[str, str], now: datetime) -> dict[str, Any]:
             r["class"], r["class_reasons"] = ac.classify(
                 r, bucket_median_volume=medians.get((r["root"], ac.bucket(r["dte"]), r["type"]), 0.0),
                 underlying_change_pct=changes.get(r["underlying"]), quote_age_s=age, in_session=in_session)
-    return {"ranked": ranked, "coverage": cover, "freshness": ac.freshness(rows, now), "in_session": in_session}
+    return {"ranked": ranked, "coverage": cover, "freshness": ac.freshness(rows, now), "in_session": in_session,
+            "gamma_contexts": gamma_contexts}
 
 
 MAX_CARDS = 5  # a scheduled digest shows the best five; /options shows more on demand
@@ -266,6 +288,10 @@ def render(result: dict[str, Any], now: datetime, only: tuple[str, ...] | None =
         blocks.append(ui.block(rtl_line(f"➕ و{len(chosen) - limit} عقود أخرى مؤهلة — اطلبها بالأمر /options")))
     if not blocks:
         blocks.append(ui.block(rtl_line("لا عقود مؤهلة بنشاط جوهري الآن.")))
+    if result.get("gamma_contexts"):
+        from options_radar.spx_runtime import compact_context
+
+        blocks.extend(ui.block(compact_context(c)) for c in result["gamma_contexts"])
     return ui.pack(blocks, head, ui.note("رصد لا توصية؛ أسعار Alpaca إرشادية غير تنفيذية وليست OPRA؛ "
                                          "OI من الجلسة السابقة؛ اتجاه الصفقة غير معروف."))
 
@@ -292,7 +318,8 @@ def main() -> int:
     from scripts.telegram_transport import get_chat, send_html_message
 
     env = dict(os.environ)
-    if not decide("alpaca_iex", "fetch", env).allowed or not env.get("ALPACA_API_KEY"):
+    if not all(decide(source, use, env).allowed for source in ("alpaca_iex", "alpaca_indicative_options")
+               for use in ("fetch", "compute")) or not env.get("ALPACA_API_KEY"):
         print("options hunter: NOT_AUTHORIZED_OR_NO_KEYS")
         return 0
     now = datetime.now(timezone.utc)
@@ -313,6 +340,8 @@ def main() -> int:
     # Public log: coverage and freshness only; classes describe the chain (indicative, Alpaca): Telegram only.
     print("options hunter:", json.dumps({"coverage": result["coverage"], "freshness": result["freshness"]}))
     if dry:
+        render(result, now, only=ALERT_CLASSES, compact=True)  # validate HTML, never print private values
+        print("options hunter: private render validated (dry run)")
         print("options hunter: run complete (dry run)")
         return 0
     statuses = rw.send_in_order(render(result, now, only=ALERT_CLASSES, compact=True), lambda text: deliver_private(

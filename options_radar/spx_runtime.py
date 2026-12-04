@@ -1,0 +1,131 @@
+"""Owner-private, 0DTE research context. No execution, persisted results or public values."""
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+from options_radar import black76, occ, parity_reference, spx_intelligence_shadow, tg_layout
+
+NY = ZoneInfo("America/New_York")
+ROOTS = {"SPX": "SPXW", "NDX": "NDXP"}
+MAX_AGE = 120
+
+
+def _session(now):
+    from scripts.build_daily_plan import calendar_facts
+
+    facts = calendar_facts(now)
+    day = facts.get("today") or {}
+    # Early-close settlement needs its own venue calendar verification.
+    if not day or day.get("early_close"):
+        return None
+    local = now.astimezone(NY)
+    if not day["open_new_york"] <= local.strftime("%H:%M") < day["close_new_york"]:
+        return None
+    prior = facts.get("last_closed_session")
+    if not prior or prior >= day["date"]:
+        return None
+    return local.date(), local.replace(hour=16, minute=0, second=0, microsecond=0), prior
+
+
+def context(root, snapshots, metadata, audit, now):
+    """All calculations are local to this call and the current root's expiry."""
+    base = {"root": root, "status": "INSUFFICIENT_EVIDENCE", "research_only": True,
+            "call_wall": None, "put_wall": None, "gamma_flip": None}
+    session = _session(now)
+    if session is None:
+        return {**base, "reason": "OUTSIDE_REGULAR_SESSION"}
+    expiry, close, expected = session
+    if root not in ROOTS.values() or not all(audit.get(k) for k in ("snapshots_complete", "contracts_complete")):
+        return {**base, "reason": "INCOMPLETE_PAGINATION"}
+    years = (close - now).total_seconds() / (365 * 86400)
+    if years <= 0:
+        return {**base, "reason": "OUTSIDE_REGULAR_SESSION"}
+    identities = {}
+    for symbol in set(snapshots) | set(metadata):
+        p = occ.parse(symbol)
+        if p and p["root"] == root and p["expiry"] == expiry and not p["adjusted"]:
+            identities[symbol] = p
+    if not identities:
+        return {**base, "reason": "NO_0DTE"}
+    fresh = {}
+    for symbol, p in identities.items():
+        snap = snapshots.get(symbol)
+        if not isinstance(snap, dict):
+            continue
+        q = parity_reference._quote(snap)
+        if q and 0 <= (now - q[2]).total_seconds() <= MAX_AGE:
+            fresh[symbol] = snap
+    forward = parity_reference.implied_forward(fresh, root=root, expiry=expiry, years_to_expiry=years)
+    if forward.get("status") != "OK" or not forward.get("forward"):
+        return {**base, "reason": "FORWARD_QUALITY"}
+    ref = forward["forward"]
+    rows = []
+    for symbol, p in identities.items():
+        if abs(p["strike"] / ref - 1) > 0.05 + 1e-12:
+            continue
+        api = metadata.get(symbol)
+        if not isinstance(api, dict):
+            return {**base, "reason": "INVENTORY_MISMATCH"}
+        ident = occ.resolve(symbol, api)
+        if not ident or ident.get("symbol_mismatch") or ident["adjusted"]:
+            return {**base, "reason": "INVENTORY_MISMATCH"}
+        gamma = None
+        q = parity_reference._quote(fresh.get(symbol, {}))
+        if q and q[1] <= 0.25:
+            g = black76.greeks(premium=q[0], forward=ref, strike=ident["strike"], years=years,
+                               rate=0.0, call=ident["type"] == "CALL")
+            gamma = g.get("gamma")
+        rows.append({"contract": symbol, "root": root, "expiry": expiry.isoformat(),
+                     "type": ident["type"], "strike": ident["strike"], "contract_size": ident["contract_size"],
+                     "open_interest": api.get("open_interest"), "open_interest_date": api.get("open_interest_date"),
+                     "gamma": gamma, "greeks_source": black76.SOURCE})
+    out = spx_intelligence_shadow.assess(rows, root=root, expiry=expiry.isoformat(), reference=ref,
+                                         reference_kind="implied_forward", expected_oi_date=expected,
+                                         complete_chain=True)
+    if out["status"] == "RESEARCH_ONLY":
+        out.update(reference=ref, quote_as_of=forward["quotes_as_of"])
+    return out
+
+
+REASONS = {"OUTSIDE_REGULAR_SESSION": "خارج الجلسة العادية",
+           "INCOMPLETE_PAGINATION": "لم تكتمل صفحات العقود",
+           "NO_0DTE": "لا عقود يومية",
+           "FORWARD_QUALITY": "جودة الآجل الضمني غير كافية",
+           "INVENTORY_MISMATCH": "هوية أو تغطية العقود غير متطابقة",
+           "CHAIN_OR_OI_QUALITY": "نقص غاما أو بيانات العقود المفتوحة",
+           "ONE_SIDED_OR_NO_EXPOSURE": "تغطية غير متوازنة"}
+
+
+def compact_context(c):
+    root = c["root"]
+    label = "SPX" if root == "SPXW" else "NDX"
+    if c["status"] != "RESEARCH_ONLY":
+        return tg_layout.field(f"{label} | غاما", REASONS.get(c.get("reason"), "بيانات غير كافية"))
+    return "\n".join([tg_layout.subject(f"{label} | غاما بحثية"),
+                      tg_layout.field("الآجل الضمني (ليس النقدي)", tg_layout.num(c["reference"])),
+                      tg_layout.line(f"Call Wall {c['call_wall']:,.0f}", f"Put Wall {c['put_wall']:,.0f}"),
+                      tg_layout.field("Gamma Flip", "غير محسوب"),
+                      tg_layout.field("التغطية المرصودة", f"{c['observed_coverage']:.1%}"),
+                      tg_layout.line("نموذج افتراضي؛ لا يثبت مراكز صناع السوق أو اتجاه الدخول.")])
+
+
+def report(symbol, now, env):
+    from options_radar.output_policy import decide
+    from scripts import run_options_hunter as hunter
+
+    root = ROOTS[symbol]
+    if not all(decide("alpaca_indicative_options", u, env).allowed for u in ("fetch", "compute", "telegram_private")):
+        return tg_layout.field("غاما", "لا صلاحية للبيانات الخاصة")
+    if not all(env.get(k) for k in ("ALPACA_API_KEY", "ALPACA_SECRET_KEY")):
+        return tg_layout.field("غاما", "مفاتيح Alpaca غير متاحة")
+    if _session(now) is None:
+        return compact_context({"root": root, "status": "INSUFFICIENT_EVIDENCE", "reason": "OUTSIDE_REGULAR_SESSION"})
+    headers = {"APCA-API-KEY-ID": env["ALPACA_API_KEY"].strip(), "APCA-API-SECRET-KEY": env["ALPACA_SECRET_KEY"].strip()}
+    until = (now.astimezone(NY).date() + timedelta(days=1)).isoformat()
+    audit = {}
+    snaps, _ = hunter.chain(root, until, headers, audit=audit)
+    meta = hunter.open_interest(root, until, headers, audit=audit)
+    result = context(root, snaps, meta, audit, datetime.now(now.tzinfo))
+    return "\n".join([tg_layout.title("📊", "غاما 0DTE"), compact_context(result),
+                      tg_layout.note("بحث فقط؛ بيانات إرشادية غير تنفيذية.")])

@@ -31,12 +31,12 @@ from pathlib import Path
 from typing import Any
 
 MAX_COMMANDS = 5
-COMMANDS = ("map", "stock", "levels", "market", "status", "confirm", "options", "smallcaps", "news", "help")
+COMMANDS = ("map", "stock", "levels", "market", "status", "confirm", "options", "smallcaps", "news", "gamma", "help")
 SYMBOL = re.compile(r"^[A-Z][A-Z0-9]{0,5}(?:[.-][A-Z])?$")
 HELP_AR = ("الأوامر المتاحة (للمالك فقط):\n/map رمز — الخريطة السعرية\n/stock رمز — البطاقة التفصيلية\n"
            "/levels رمز — المستويات\n/market — ملخص المؤشرات والقياديين\n/status — حالة تقارير اليوم\n"
            "/options — أفضل العقود المؤهلة مع سبب الترشيح والرفض\n/smallcaps — رصد الأسهم الصغيرة اليوم\n"
-           "/news — آخر إفصاحات SEC الرسمية للرموز المتابعة\n"
+           "/news — آخر إفصاحات SEC الرسمية للرموز المتابعة\n/gamma SPX أو NDX — غاما بحثية خاصة\n"
            "/confirm EARLY أو FINAL — تأكيد وصول رسائل سُجلت «غير مؤكدة» (لا إعادة إرسال تلقائية)\n"
            "الرد خلال دقائق (تشغيل مجدول كل ~5 دقائق)، والأسعار من شموع مكتملة متأخرة 16 دقيقة على الأقل.")
 
@@ -51,6 +51,8 @@ def parse(text: Any) -> tuple[str, str | None] | None:
         return ("help", None)
     arg = parts[1].upper() if len(parts) > 1 else None
     if name in ("map", "stock", "levels") and (not arg or not SYMBOL.fullmatch(arg)):
+        return ("help", None)
+    if name == "gamma" and arg not in ("SPX", "NDX"):
         return ("help", None)
     if name == "confirm" and arg not in ("EARLY", "FINAL"):
         return ("help", None)
@@ -146,8 +148,16 @@ def answer(command: str, arg: str | None, now, env, state_dir: Path) -> dict[str
             path.write_text(json.dumps(marker, indent=1), encoding="utf-8")
         return {"text": rtl_line(f"{arg}: أُكّد وصول {changed} رسالة بتأكيدك.") if changed
                 else rtl_line(f"{arg}: لا رسائل غير مؤكدة اليوم.")}
+    if command == "gamma":
+        from options_radar.spx_runtime import report as gamma_report
+
+        return {"text": gamma_report(str(arg), now, env)}
     if command == "options":
         from scripts import run_options_hunter as hunter
+        from options_radar.output_policy import decide
+
+        if not all(decide("alpaca_indicative_options", use, env).allowed for use in ("fetch", "compute", "telegram_private")):
+            return {"text": rtl_line("لا صلاحية لبيانات العقود الخاصة.")}
 
         texts = hunter.render(hunter.hunt(env, now), now, limit=8)
         return {"text": texts[0]}
@@ -237,7 +247,8 @@ def serve(env: dict[str, str], state_dir: Path) -> int:
         else:
             def send(_t, chat, r=reply):
                 return send_html_message(r["text"], chat_id=chat)
-        status = deliver_private(f"cmd:{update_id}", sources=["alpaca_iex"], env=env, get_chat=get_chat, send=send)
+        sources = ["alpaca_iex", "alpaca_indicative_options"] if command in ("options", "gamma") else ["alpaca_iex"]
+        status = deliver_private(f"cmd:{update_id}", sources=sources, env=env, get_chat=get_chat, send=send)
         results.append({"update_id": update_id, "command": command, "status": status})
     # consumed even when not owner commands: strangers' messages are never answered or re-read
     offset_file.parent.mkdir(parents=True, exist_ok=True)
