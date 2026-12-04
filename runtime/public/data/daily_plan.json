@@ -1,6 +1,6 @@
 {
  "schema": "ghazi.daily_plan_sheet.v1",
- "generated_at": "2026-12-03T18:49:23.868768+00:00",
+ "generated_at": "2026-12-04T13:35:13.983259+00:00",
  "title_ar": "موجز الجلسة والمحركات",
  "readiness": {
   "session_and_catalysts": "AVAILABLE",
@@ -52,7 +52,7 @@
  "session": {
   "today_is_session": true,
   "today": {
-   "date": "2026-12-03",
+   "date": "2026-12-04",
    "open_new_york": "09:30",
    "close_new_york": "16:00",
    "open_riyadh": "17:30",
@@ -69,7 +69,7 @@
    "early_close": false,
    "utc_offset_new_york": "-0500"
   },
-  "last_closed_session": "2026-12-02",
+  "last_closed_session": "2026-12-03",
   "last_closed_week_end": "2026-11-27",
   "calendar": "exchange_calendars XNYS",
   "timezone": "America/New_York"
@@ -113,7 +113,7 @@
    "date": "2026-12-01",
    "source": "SEC EDGAR",
    "source_url": "https://www.sec.gov/Archives/edgar/data/1838163/000149315226054790/form8-k.htm",
-   "score": 67.9,
+   "score": 66.3,
    "risk_flags": [
     "خطر تخفيف"
    ],
@@ -121,11 +121,11 @@
   },
   {
    "symbol": "BA",
-   "kind": "GOV_CONTRACT_ACTION",
-   "date": "2026-12-01",
-   "source": "USAspending",
-   "source_url": "https://www.usaspending.gov/award/CONT_AWD_80MSFC20C0052_8000_-NONE-_-NONE-",
-   "score": 49.9,
+   "kind": "FR_AIRWORTHINESS_DIRECTIVE",
+   "date": "2026-12-04",
+   "source": "Federal Register",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24634/airworthiness-directives-the-boeing-company-airplanes",
+   "score": 54.3,
    "risk_flags": [
     "توجيه صلاحية طيران إلزامي (FAA)"
    ],
@@ -137,7 +137,7 @@
    "date": "2026-12-03",
    "source": "ClinicalTrials.gov",
    "source_url": "https://clinicaltrials.gov/study/NCT04191135",
-   "score": 34.2,
+   "score": 33.5,
    "risk_flags": [],
    "size": "KNOWN_LARGE_ISSUER_LIST"
   },
@@ -147,7 +147,7 @@
    "date": "2026-12-01",
    "source": "ClinicalTrials.gov",
    "source_url": "https://clinicaltrials.gov/study/NCT06890416",
-   "score": 33.4,
+   "score": 32.7,
    "risk_flags": [],
    "size": "KNOWN_LARGE_ISSUER_LIST"
   },
@@ -157,7 +157,7 @@
    "date": "2026-12-01",
    "source": "Company IR",
    "source_url": "https://investor.exxonmobil.com/company-information/press-releases/detail/1218/exxonmobil-provides-2027-guidance-and-reaffirms-2030-plans",
-   "score": 32.8,
+   "score": 32.0,
    "risk_flags": [],
    "size": "MARKET_CAP_UNVERIFIED"
   },
@@ -167,17 +167,26 @@
    "date": "2026-12-02",
    "source": "Company IR",
    "source_url": "https://ir.amd.com/news-events/press-releases/detail/1308/amd-and-hpe-accelerate-ai-deployment-and-enterprise-modernization-for-customers",
-   "score": 31.2,
+   "score": 26.9,
    "risk_flags": [],
    "size": "KNOWN_LARGE_ISSUER_LIST"
   }
  ],
  "macro": {
-  "curve_date": null,
-  "spreads_bp": null,
-  "yields_pct": null,
+  "curve_date": "2026-12-03",
+  "spreads_bp": {
+   "10Y_2Y": 22.0,
+   "10Y_3M": 74.0
+  },
+  "yields_pct": {
+   "3M": 4.34,
+   "2Y": 4.86,
+   "5Y": 4.92,
+   "10Y": 5.08,
+   "30Y": 5.42
+  },
   "regime_series_with_breaks": 1,
-  "regime_series": 10
+  "regime_series": 12
  },
  "private_mode": {
   "enabled": true,
@@ -220,7 +229,13 @@
    "XOM"
   ],
   "published": false,
-  "delivery": "NOT_ATTEMPTED"
+  "delivery": "DELIVERED",
+  "report": {
+   "slot": "EARLY",
+   "status": "DELIVERED",
+   "late": false,
+   "late_minutes": 5
+  }
  },
  "public_price_plans": {},
  "notes_ar": [
