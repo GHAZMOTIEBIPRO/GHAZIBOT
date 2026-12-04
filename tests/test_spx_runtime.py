@@ -57,3 +57,12 @@ def test_context_with_complete_synthetic_inventory(monkeypatch):
     assert "ليس النقدي" in rt.compact_context(out)
     metadata.pop(next(iter(metadata)))
     assert rt.context("SPXW", snaps, metadata, audit, NOW)["reason"] == "INVENTORY_MISMATCH"
+
+
+def test_future_quotes_not_reported_as_fresh():
+    from options_radar.alpaca_chain import freshness
+
+    rows = [{"quote_time": (NOW + timedelta(seconds=10)).isoformat()},
+            {"quote_time": (NOW - timedelta(seconds=20)).isoformat()}]
+    assert freshness(rows, NOW)["age_s"] == 20
+    assert freshness(rows[:1], NOW)["age_s"] is None

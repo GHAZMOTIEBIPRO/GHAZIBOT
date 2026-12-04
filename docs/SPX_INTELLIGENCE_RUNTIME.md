@@ -22,3 +22,5 @@ lambdaclass/options_portfolio_backtester (MIT, public README): historical option
 
 ## Remaining priority gaps
 Historical 0DTE bid/ask series with lawful access; causal pre-expansion test and out-of-sample costs; scenario calibration (CALL/PUT/WAIT, targets, invalidation); strike candidates ranked by quality and budget after signal validation; verify actual Telegram receipt and mobile layout. PR #470 still separate and needs reconciliation, not blind merge.
+
+Runtime dry-run 47424121122 exposed negative quote age caused by measuring time before collection. Fix measures after collection and rejects future timestamps and stale model-parity inputs. This run was at session close, so it does not prove live gamma coverage or owner delivery.

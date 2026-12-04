@@ -137,8 +137,21 @@ def model_greeks(rows: list[dict[str, Any]], snaps_by: dict[str, dict], now: dat
             statuses[f"{root}:{expiry}"] = fwd.get("status")
             if fwd.get("status") != "OK":
                 continue
+            try:
+                age = (now - datetime.fromisoformat(fwd["quotes_as_of"])).total_seconds()
+            except (KeyError, TypeError, ValueError):
+                age = -1
+            if not 0 <= age <= pr.MAX_AGE_S:
+                statuses[f"{root}:{expiry}"] = "STALE_OR_FUTURE_PARITY"
+                continue
             for r in rows:
                 if r["root"] == root and r["expiry"] == expiry and r.get("delta") is None:
+                    try:
+                        quote_age = (now - datetime.fromisoformat(str(r["quote_time"]).replace("Z", "+00:00"))).total_seconds()
+                    except (KeyError, TypeError, ValueError):
+                        continue
+                    if not 0 <= quote_age <= pr.MAX_AGE_S:
+                        continue
                     g = b76.greeks(premium=r["mid"], forward=fwd["forward"], strike=r["strike"], years=years,
                                    rate=0.0, call=r["type"] == "CALL")
                     if g["status"] == "OK":
@@ -170,7 +183,9 @@ def hunt(env: dict[str, str], now: datetime) -> dict[str, Any]:
         if underlying in INDEX_WEEKLIES:
             gamma_contexts.append(gamma_runtime.context(underlying, snaps, metadata, audit, datetime.now(timezone.utc)))
         rows.extend({**r, "underlying": underlying} for r in got)
-    index_forwards = model_greeks(rows, snaps_by, now)
+    # Requests span many seconds; quote age is measured after collection, not at run start.
+    observed_at = max(now, datetime.now(timezone.utc))
+    index_forwards = model_greeks(rows, snaps_by, observed_at)
     cover = ac.coverage(snaps_by, rows, rejects, pages)
     cover["index_forwards"] = index_forwards
     changes = underlying_changes(headers)
@@ -182,13 +197,15 @@ def hunt(env: dict[str, str], now: datetime) -> dict[str, Any]:
     for items in ranked.values():
         for r in items:
             try:
-                age = (now - datetime.fromisoformat(str(r["quote_time"]).replace("Z", "+00:00"))).total_seconds()
-            except ValueError:
+                age = (observed_at - datetime.fromisoformat(str(r["quote_time"]).replace("Z", "+00:00"))).total_seconds()
+                if age < 0:
+                    age = None
+            except (TypeError, ValueError):
                 age = None
             r["class"], r["class_reasons"] = ac.classify(
                 r, bucket_median_volume=medians.get((r["root"], ac.bucket(r["dte"]), r["type"]), 0.0),
                 underlying_change_pct=changes.get(r["underlying"]), quote_age_s=age, in_session=in_session)
-    return {"ranked": ranked, "coverage": cover, "freshness": ac.freshness(rows, now), "in_session": in_session,
+    return {"ranked": ranked, "coverage": cover, "freshness": ac.freshness(rows, observed_at), "in_session": in_session,
             "gamma_contexts": gamma_contexts}
 
 
