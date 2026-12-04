@@ -131,35 +131,35 @@ def shadow_summary(symbols: list[str], bars: dict[str, list[dict[str, Any]]],
 
 
 def render_shadow_message(summary: dict[str, Any], *, session: str) -> str:
+    from options_radar import tg_layout as ui
+
     v = Counter(summary["outcomes"])
     decisions = sum(v[k] for k in ("WIN", "LOSS", "EXPIRED"))
     excluded = v["INCOMPLETE_BAR_COVERAGE"] + v["SOURCE_UNAVAILABLE"]
-    lines = [
-        f"🧪 <b>مراجعة فيبوناتشي بعد الإغلاق — جلسة {ar.date_ar(session)}</b>",
-        "<b>محاكاة على حركة السهم فقط — ليست أداء عقود خيارات، وليست صفقات تم تنفيذها.</b>",
-        "",
-        f"• أسهم فُحصت: {summary['scanned']} — منها {summary['complete_sip']} ببيانات جلسة كاملة",
-        f"• وصلت الهدف الثاني: {v['WIN']}",
-        f"• لمست مستوى إلغاء الفكرة: {v['LOSS']}",
-        f"• انتهت الجلسة دون هدف أو إلغاء: {v['EXPIRED']}",
-        f"• لم تظهر إشارة: {v['NO_TRADE']} · دخول متأخر: {v['SKIPPED_LATE_FILL']} · لم يتحقق سعر الدخول: {v['UNFILLED']}",
-        (f"• مستبعدة لنقص البيانات: {excluded} (شموع ناقصة {v['INCOMPLETE_BAR_COVERAGE']}"
-         f" · مصدر غير متاح {v['SOURCE_UNAVAILABLE']})"),
-        "",
-        f"الحالات الصالحة للمقارنة: {decisions}.",
-    ]
-    if decisions < 30:
-        lines.append("العينة أقل من 30 صفقة افتراضية؛ لا ننشر نسبة نجاح ولا نستنتج أفضلية.")
-    else:
-        lines.append("الأرقام وصفية، ولا تثبت أفضلية مستقلة أو ربحية خيارات.")
     delay = summary.get("notice_delay_minutes")
-    after_open = f" (بعد {delay} دقيقة من الافتتاح)" if isinstance(delay, int) else ""
-    lines += [
-        (f"<b>طريقة الحساب:</b> من لحظة وصول التنبيه إليك{after_open}، "
-         "مع تأخير SIP، والدخول من افتتاح الشمعة التالية، وتكلفة افتراضية 0.02 دولار للسهم."),
-        "لا تُحفظ الأسعار ولا نتائج الأسهم الفردية في GitHub؛ يستمر الاختبار على أيام لاحقة.",
+    after_open = f" (بعد {delay}د من الافتتاح)" if isinstance(delay, int) else ""
+    lines = [
+        ui.title("🧪", "مراجعة فيبوناتشي"),
+        ui.subject(ar.date_ar(session)),
+        "",
+        ui.line(f"فُحص {summary['scanned']}", f"بيانات كاملة {summary['complete_sip']}"),
+        ui.field("صالحة للمقارنة", str(decisions)),
+        "",
+        ui.line(f"الهدف الثاني {v['WIN']}", f"الإلغاء {v['LOSS']}"),
+        ui.field("بلا هدف أو إلغاء", str(v["EXPIRED"])),
+        ui.field("بلا إشارة", str(v["NO_TRADE"])),
+        ui.line(f"دخول متأخر {v['SKIPPED_LATE_FILL']}", f"لم يتحقق الدخول {v['UNFILLED']}"),
+        "",
+        ui.field("نقص البيانات", str(excluded)),
+        ui.line(f"شموع ناقصة {v['INCOMPLETE_BAR_COVERAGE']}", f"مصدر غير متاح {v['SOURCE_UNAVAILABLE']}"),
+        "",
+        ui.line("العينة أقل من 30؛ لا نسبة نجاح." if decisions < 30 else "نتائج وصفية؛ لا تثبت أفضلية."),
+        ui.line(f"الحساب من وصول التنبيه{after_open}؛ SIP متأخر."),
+        ui.line("دخول الشمعة التالية؛ تكلفة افتراضية 0.02$ للسهم."),
+        ui.line("لا تُحفظ الأسعار أو نتائج الأسهم الفردية في GitHub."),
+        ui.note("محاكاة على الأسهم فقط؛ ليست أداء خيارات أو صفقات فعلية."),
     ]
-    return ar.render(lines)
+    return "\n".join(lines)
 
 
 def run(*, now: datetime, sent_marker: Path, state_path: Path, universe: Path,

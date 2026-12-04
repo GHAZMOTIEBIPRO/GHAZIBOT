@@ -1,0 +1,3 @@
+# Mobile V3 — owner screenshot regression
+
+Reapplies the 18 files of PR #471 on current main (verified unchanged since its merge base) and adds compact scheduled options cards, material-news sender and Fibonacci shadow formatting. Full /options detail remains available. Exact screenshot contracts decode to NFLX 62 and 65, GOOG 380, GOOGL 370. Official metadata disagreements are excluded, not silently presented with another strike. No new source or trading strategy; no secret access, sending or live execution. The older before/after samples describe V2, not the new compact digest. CI and actual mobile delivery remain to be verified. PR #470 remains separate.

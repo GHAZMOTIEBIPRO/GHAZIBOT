@@ -20,10 +20,9 @@ from pathlib import Path
 from typing import Any
 
 from options_radar import premarket_map as pm
-from options_radar import premarket_report as report
 from options_radar import run_window as rw
 from options_radar import session_tracker as st
-from options_radar.telegram_ar import LRM, date_ar, rtl_line, when_ar
+from options_radar.telegram_ar import LRM, date_ar, rtl_line
 from scripts import build_daily_plan as bdp
 
 SYMBOLS = (*bdp.DETAIL_INDEX_FUNDS, *bdp.DETAIL_LEADERS)
@@ -43,39 +42,83 @@ def session_slot(now: datetime, open_at: datetime, close_at: datetime) -> str | 
     return None
 
 
+SLOT_ICON = {"OPENING": "🔔", "LASTHOUR": "⌛", "POSTCLOSE": "🏁", "INTRADAY": "⏱"}
+GROUPS = (("🚀 اختراق", ("BREAKOUT_WATCH", "EARLY_ALERT", "CONFIRMED")), ("🎯 أهداف", ("T1", "T2", "T3")),
+          ("❌ إبطال", ("INVALIDATED", "AMBIGUOUS")))
+NOTE = "شموع مكتملة متأخرة ≥16 دقيقة (ليست لحظية)؛ المستويات ثابتة من خريطة الصباح؛ ليست توصية."
+
+
 def _event_line(symbol: str, e: dict[str, Any]) -> str:
+    from options_radar import tg_layout as ui
+
     at = datetime.fromisoformat(e["at"])
-    return rtl_line(f"<b>{symbol}</b>{LRM} {e['side']} — {st.STAGE_AR[e['stage']]} عند {e['level']:,.2f} "
-                    f"(شمعة تنتهي {when_ar(at)})")
+    return ui.line(f"<b>{symbol}</b>{LRM} {e['side']}", f"{st.STAGE_AR[e['stage']]} {e['level']:,.2f}",
+                   ui.clock_ny(at))
+
+
+def _grouped(events: list[tuple[str, dict]]) -> list[str]:
+    from options_radar import tg_layout as ui
+
+    out = []
+    for label, stages in GROUPS:
+        lines = [_event_line(s, e) for s, e in events if e["stage"] in stages]
+        if lines:
+            out.append(ui.block(rtl_line(f"<b>{label}</b>"), *lines))
+    return out
+
+
+def _names(symbols: list[str]) -> str:
+    return "، ".join(f"{s}{LRM}" for s in symbols)
 
 
 def build_messages(slot: str, maps: dict[str, dict], tracked: dict[str, dict], new_events: list[tuple[str, dict]],
                    now: datetime, day: str, closes: dict[str, float]) -> list[str]:
-    head = [rtl_line(f"<b>{SLOT_AR[slot]} — {date_ar(day)}</b>"),
-            rtl_line(f"أُعدّ {when_ar(now)}؛ شموع مكتملة متأخرة 16 دقيقة على الأقل (ليست لحظية). المستويات ثابتة من خريطة ما قبل الافتتاح."),
-            rtl_line("المراحل للانتباه والمتابعة؛ لم يثبت لأي قاعدة اختراق عائد موجب خارج العينة. ليست توصية.")]
+    from options_radar import tg_layout as ui
+
+    head = "\n".join([ui.title(SLOT_ICON[slot], SLOT_AR[slot]),
+                      ui.line(date_ar(day), ui.clock_ny(now))])
     if slot == "INTRADAY":
         if not new_events:
             return []
-        return report._pack([_event_line(s, e) for s, e in new_events], "\n".join(head))
-    body = []
-    for symbol, m in maps.items():
-        if m.get("state") in (None, "NO_DATA"):
-            body.append(report.row(m))
-            continue
-        events = (tracked.get(symbol) or {}).get("events") or []
-        last = (tracked.get(symbol) or {}).get("last_close")
-        stages = "، ".join(f"{e['side']} {st.STAGE_AR[e['stage']]}" for e in events) or "لم يتجاوز أي محفز"
-        body.append(rtl_line(f"<b>{symbol}</b>{LRM} آخر إغلاق 5د {last:,.2f} — {stages}" if last else
-                             f"<b>{symbol}</b>{LRM} — لا شموع لليوم بعد"))
+        return ui.pack(_grouped(new_events), head, ui.note(NOTE))
+    no_data = [s for s, m in maps.items() if m.get("state") in (None, "NO_DATA")]
+    live = {s: (tracked.get(s) or {}) for s in maps if s not in no_data}
+    moved = [(s, e) for s, t in live.items() for e in t.get("events") or []]
+    quiet = [s for s, t in live.items() if not t.get("events") and t.get("last_close")]
+    no_data += [s for s, t in live.items() if not t.get("events") and not t.get("last_close")]  # no bars today yet
+    blocks = []
     if slot == "POSTCLOSE":
+        worked = [s for s, t in live.items() if {e["stage"] for e in t.get("events") or []} & {"T1", "T2", "T3"}]
+        failed = [s for s, t in live.items() if {e["stage"] for e in t.get("events") or []} & {"INVALIDATED", "AMBIGUOUS"}]
+        open_ = [s for s, t in live.items() if t.get("events") and s not in worked and s not in failed]
+
+        def summary(s: str) -> str:
+            t = live[s]
+            path = " ← ".join(f"{e['side']} {st.STAGE_AR[e['stage']]}" for e in t["events"])
+            last = f"{ui.DOT}إغلاق {t['last_close']:,.2f}" if t.get("last_close") else ""
+            return rtl_line(f"<b>{s}</b>{LRM}: {path}{last}")
+
+        for label, group in (("✅ ما نجح", worked), ("❌ ما لم ينجح", failed), ("⏳ اخترق بلا هدف بعد", open_)):
+            if group:
+                blocks.append(ui.block(rtl_line(f"<b>{label}</b>"), *(summary(s) for s in group)))
         card = st.scorecard(maps, tracked, closes)
-        body.append(rtl_line(
-            f"<b>المحاسبة:</b> خرائط {card['maps']}، تجاوز محفز {card['triggered']}، تأكيد {card['confirmed']}، "
-            f"T1 {card['t1']}، T2 {card['t2']}، T3 {card['t3']}، إبطال {card['invalidated']}، ملتبس {card['ambiguous']}؛ "
-            f"اتجاه رموز المراقبة: صحيح {card['watch_direction_right']} / خاطئ {card['watch_direction_wrong']} "
-            f"من {card['watch_calls']}. أرقام يوم واحد وليست احتمالًا."))
-    return report._pack(body, "\n".join(head))
+        blocks.append(ui.block(
+            rtl_line("<b>📊 الحصيلة</b>"),
+            ui.line(f"خرائط {card['maps']}", f"اختراق {card['triggered']}", f"تأكيد {card['confirmed']}"),
+            ui.line(f"T1 {card['t1']}", f"T2 {card['t2']}", f"T3 {card['t3']}"),
+            ui.line(f"إبطال {card['invalidated']}", f"ملتبس {card['ambiguous']}"),
+            rtl_line(f"اتجاه المراقبة: صحيح {card['watch_direction_right']} / خاطئ {card['watch_direction_wrong']} "
+                     f"من {card['watch_calls']}")))
+    else:
+        blocks += _grouped(moved)
+    tail = [ui.field("⏸ بلا تجاوز محفز", _names(quiet)) if quiet else "",
+            ui.field("⛔ لا بيانات", _names(no_data)) if no_data else ""]
+    if any(tail):
+        blocks.append(ui.block(*tail))
+    if not blocks:
+        blocks.append(ui.block(rtl_line("لا رموز في الخرائط اليوم.")))
+    note = NOTE + (" أرقام يوم واحد وليست احتمالاً." if slot == "POSTCLOSE" else "")
+    return ui.pack(blocks, head, ui.note(note))
 
 
 STEP = "Track the session (owner-private delivery)"  # the workflow step name read from the run history

@@ -22,7 +22,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from options_radar.analysis_card import scope_ar
-from options_radar.telegram_ar import LRM, check_html, date_ar, rtl_line, when_ar
+from options_radar.telegram_ar import LRM, check_html, date_ar, rtl_line
 
 NY = ZoneInfo("America/New_York")
 SLOTS = (("EARLY", (8, 30), (9, 0)), ("FINAL", (9, 0), (9, 30)))
@@ -34,8 +34,8 @@ FRAME_SHORT = (("daily", "يومي"), ("1h", "ساعة"), ("15m", "15د"))
 POSITION_AR = {"ABOVE_CALL_TRIGGER": "فوق محفز CALL قبل الافتتاح — يلزم تأكيد بعد الافتتاح",
                "BELOW_PUT_TRIGGER": "تحت محفز PUT قبل الافتتاح — يلزم تأكيد بعد الافتتاح",
                "INSIDE_WAIT_BAND": "داخل نطاق الانتظار"}
-INDEX_BLOCKED_AR = ("SPX / NDX: غير متاح — لا مصدر مرخص لقيم المؤشر النقدي في هذا المسار؛ "
-                    "SPY وQQQ صناديق مستقلة وليست بديلًا عن المؤشر.")
+DOT = " • "
+INDEX_BLOCKED_AR = "SPX / NDX: لا مصدر مرخص للقيمة النقدية؛ SPY وQQQ صناديق مستقلة وليست بديلًا عن المؤشر."
 
 
 def _at(day: datetime, hm: tuple[int, int]) -> datetime:
@@ -75,40 +75,48 @@ def _frames(m: dict[str, Any]) -> str:
 
 
 def row(m: dict[str, Any]) -> str:
-    """One line per symbol; an unavailable symbol keeps its row with the reason."""
+    """Two short lines per symbol; an unavailable symbol keeps its row with the reason."""
     if m.get("state") == "NO_DATA":
         return rtl_line(f"{_sym(m['symbol'])} — لا بيانات: {html.escape(str(m.get('reason') or 'غير معروف'))}")
     ref = m["reference"]
     gap = f" ({ref['gap_pct']:+.2f}%)" if isinstance(ref.get("gap_pct"), (int, float)) else ""
-    return rtl_line(f"{_sym(m['symbol'])} {_p(ref['price'])}{gap} — {_frames(m)} — {m['state_ar']} — "
-                    f"فوق {_p(m['call']['trigger'])} / تحت {_p(m['put']['trigger'])}")
+    return "\n".join([rtl_line(f"{_sym(m['symbol'])} {_p(ref['price'])}{gap}{DOT}{m['state_ar']}{DOT}{_frames(m)}"),
+                      rtl_line(f"   CALL فوق {_p(m['call']['trigger'])}{DOT}PUT تحت {_p(m['put']['trigger'])}")])
 
 
-def _targets(side: dict[str, Any]) -> str:
-    parts = [f"{t['name']} {_p(t['value'])} ({t['method_ar']})" for t in side.get("targets") or []]
-    return "، ".join(parts) if parts else "لا هدف مقاس بعد المحفز"
+def _targets(side: dict[str, Any], methods: bool = False) -> list[str]:
+    """Pushed cards: one line of targets. On demand (/map): one target per line with how it was measured."""
+    targets = side.get("targets") or []
+    if not targets:
+        return ["لا هدف مقاس بعد المحفز"]
+    if methods:
+        return [f"{t['name']} {_p(t['value'])} ({t['method_ar']})" for t in targets]
+    return [DOT.join(f"{t['name']} {_p(t['value'])}" for t in targets)]
 
 
-def card(m: dict[str, Any]) -> str:
+def card(m: dict[str, Any], methods: bool = False) -> str:
+    """The full map of one symbol, one fact group per line (mobile); methods=True names each target's method."""
     ref, pd, call, put = m["reference"], m["prior_day"], m["call"], m["put"]
     lines = [
-        f"{_sym(m['symbol'])} — {m['state_ar']} — {POSITION_AR[m['position']]}",
-        f"المرجع: {_p(ref['price'])} ({ref['type_ar']}، {html.escape(ref['time_ar'])})",
-        (f"الجلسة السابقة {html.escape(str(pd['date']))}: قمة {_p(pd['high'])}، قاع {_p(pd['low'])}، "
-        f"إغلاق {_p(pd['close'])}؛ المحور {_p(m['pivot'])}؛ ATR14 {_p(m['atr14'])}"),
-        (f"CALL: محفز {_p(call['trigger'])}، تنبيه مبكر: إغلاق 5د فوقه بحجم ≥1.5× المعتاد، وتأكيد بإغلاق 30د؛ {_targets(call)}؛ "
-        f"إبطال {_p(call['invalidation'])}"),
-        (f"PUT: محفز {_p(put['trigger'])}، تنبيه مبكر: إغلاق 5د تحته بحجم ≥1.5× المعتاد، وتأكيد بإغلاق 30د؛ {_targets(put)}؛ "
-        f"إبطال {_p(put['invalidation'])}"),
-        (f"انتظار بين {_p(m['wait_band']['low'])} و{_p(m['wait_band']['high'])}؛ الأفق: الجلسة الحالية؛ "
-        f"الأطر المتوافقة {m['aligned_frames']}/4."),
+        f"{_sym(m['symbol'])} — {m['state_ar']}",
+        POSITION_AR[m["position"]],
+        f"المرجع {_p(ref['price'])}{DOT}{ref['type_ar']}، {html.escape(ref['time_ar'])}",
+        f"أمس {html.escape(str(pd['date']))}: قمة {_p(pd['high'])}{DOT}قاع {_p(pd['low'])}{DOT}ATR14 {_p(m['atr14'])}",
+        f"🟢 CALL فوق {_p(call['trigger'])}{DOT}إبطال {_p(call['invalidation'])}",
+        *(f"   {x}" for x in _targets(call, methods)),
+        f"🔴 PUT تحت {_p(put['trigger'])}{DOT}إبطال {_p(put['invalidation'])}",
+        *(f"   {x}" for x in _targets(put, methods)),
+        f"⏸ انتظار {_p(m['wait_band']['low'])} – {_p(m['wait_band']['high'])}{DOT}الأطر المتوافقة {m['aligned_frames']}/4",
     ]
     sr = m.get("levels_sr") or {}
     parts = [f"{word} {_p(sr[key]['value'])} ({sr[key]['basis_ar']})"
              for key, word in (("resistance", "مقاومة"), ("support", "دعم")) if sr.get(key)]
     if parts:
-        lines.append("، ".join(parts))
+        lines.append(DOT.join(parts))
     return "\n".join(rtl_line(x) for x in lines)
+
+
+TRIGGER_RULE_AR = "التنبيه المبكر: إغلاق 5د خلف المحفز بحجم ≥1.5×؛ التأكيد بإغلاق 30د؛ طريقة كل هدف في /map."
 
 
 def pack_items(items: list[tuple[list[str], str]], header: str) -> list[tuple[str, list[str]]]:
@@ -160,47 +168,55 @@ def index_reference_lines(forwards: dict[str, dict[str, Any]] | None) -> list[st
         name = INDEX_NAME.get(root, root)
         status = f.get("status") or "UNAVAILABLE"
         if status == "OK" and f.get("forward"):
-            lines.append(f"{name}: سعر آجل ضمني ≈ {f['forward']:,.2f} من تكافؤ عقود {root} لاستحقاق {f['expiry']} "
-                         f"(قيس {when_ar(datetime.fromisoformat(f['quotes_as_of']))}، نصف السبريد {f['half_spread_bp']} نقطة أساس، "
-                         f"التشتت {f['dispersion_bp']} نقطة أساس، {f['strikes_used']} سترايك). مرجع مستقل وليس المؤشر النقدي؛ "
-                         "لا تُشتق منه مستويات نقدية.")
+            lines.append(f"{name}: آجل ضمني ≈ {f['forward']:,.2f} من تكافؤ {root} {f['expiry']} "
+                         f"(نصف السبريد {f['half_spread_bp']} نقطة أساس، {f['strikes_used']} سترايك) — "
+                         "ليس المؤشر النقدي ولا تُشتق منه مستويات نقدية")
         else:
-            lines.append(f"{name}: السعر الآجل الضمني — {FORWARD_STATUS_AR.get(status, status)}.")
+            lines.append(f"{name}: الآجل الضمني — {FORWARD_STATUS_AR.get(status, status)}")
     return lines
+
+
+MAIN_WATCHES = 5  # the main pre-open message carries the best five; the rest by name, details in message two
 
 
 def render(maps: dict[str, dict[str, Any]], *, slot: dict[str, Any], now: datetime, session_date: str,
            index_funds: tuple[str, ...], detail_symbols: list[str], fetched: int, attempted: int,
            changed_since_early: int | None = None, index_forwards: dict[str, dict[str, Any]] | None = None) -> list[str]:
-    late = f" — متأخر {slot['late_minutes']} دقيقة عن موعده" if slot.get("late") else ""
+    from options_radar import tg_layout as ui
+
     as_of = sorted({str(m.get("data_as_of")) for m in maps.values() if m.get("data_as_of")})
     scopes = sorted({scope_ar(m.get("feed_scope")) for m in maps.values() if m.get("feed_scope")})
-    head = [
-        f"<b>{SLOT_AR[slot['slot']]} — {date_ar(session_date)}</b>{late}",
-        (f"أُعدّ {when_ar(now)}. شموع مكتملة حتى جلسة {html.escape(', '.join(as_of) or 'غير متاح')}؛ "
-        f"لا شيء أحدث من 16 دقيقة."),
-        (f"المصدر: Alpaca ({html.escape('; '.join(scopes) or 'غير مسمى')})؛ استخدام شخصي فقط. "
-        f"التغطية: {fetched}/{attempted} رمزًا."),
-        "WATCH مراقبة مشروطة لا توصية؛ لا احتمال نجاح ولا أمر تنفيذ. CONFIRMED لا يُعلن قبل الافتتاح.",
-        "الخرائط المرسلة: صناديق المؤشرات وأفضل 3 شركات؛ اطلب أي خريطة أخرى بالأمر /map ثم الرمز.",
-        INDEX_BLOCKED_AR,
-        *index_reference_lines(index_forwards),
-    ]
-    header = "\n".join(rtl_line(x) for x in head)
-    rows = [rtl_line("<b>صناديق المؤشرات</b>")] + [row(maps[s]) for s in index_funds if s in maps]
-    rows += leadership(maps)
-    rows += [rtl_line("<b>الأسهم القيادية</b>")] + [row(m) for s, m in maps.items() if s not in index_funds]
-    summary = _pack(rows, header)
-    cards = [card(maps[s]) for s in detail_symbols if (maps.get(s) or {}).get("state") not in (None, "NO_DATA")]
+    head = "\n".join([ui.title("🌅", SLOT_AR[slot["slot"]]), rtl_line(f"{date_ar(session_date)}{DOT}{ui.clock_ny(now)}")]
+                     + ([rtl_line(f"⚠️ <b>متأخر {slot['late_minutes']} دقيقة عن موعده</b>")] if slot.get("late") else []))
+    blocks = [ui.block(rtl_line("<b>📊 المؤشرات</b>"), *(row(maps[s]) for s in index_funds if s in maps),
+                       *(rtl_line(x) for x in (index_reference_lines(index_forwards) or [INDEX_BLOCKED_AR])))]
+    lead = leadership(maps)
+    if lead:
+        blocks.append(ui.block(*lead))
+    leaders = [s for s in maps if s not in index_funds]
+    watch = [s for s in leaders if maps[s].get("state") in ("CALL_WATCH", "PUT_WATCH")]
+    order = sorted(leaders, key=lambda s: (s not in watch, detail_symbols.index(s) if s in detail_symbols else 999))
+    top, rest = order[:MAIN_WATCHES], order[MAIN_WATCHES:]
+    blocks.append(ui.block(rtl_line("<b>🎯 أبرز الرموز</b>"), *(row(maps[s]) for s in top)))
+    if rest:
+        by_state: dict[str, list[str]] = {}
+        for s in rest:
+            by_state.setdefault(maps[s].get("state_ar") or "لا بيانات", []).append(f"{s}{LRM}")
+        blocks.append(ui.block(*(rtl_line(f"{k}: {'، '.join(v)}") for k, v in by_state.items()),
+                               rtl_line("التفاصيل: /map ثم الرمز")))
+    footer = ui.note(f"مراقبة مشروطة، لا توصية ولا احتمال نجاح؛ شموع مكتملة حتى {html.escape(', '.join(as_of) or 'غير متاح')} "
+                     f"(Alpaca {html.escape('; '.join(scopes) or 'غير مسمى')})؛ التغطية {fetched}/{attempted}.")
+    summary = ui.pack(blocks, head, footer)
+    cards = [ui.block(card(maps[s])) for s in detail_symbols if (maps.get(s) or {}).get("state") not in (None, "NO_DATA")]
     watches = [s for s, m in maps.items() if m.get("state") in ("CALL_WATCH", "PUT_WATCH")]
     if changed_since_early is not None:
-        note = (f"بطاقات الرموز التي تغيّرت منذ التقرير المبكر فقط: {changed_since_early}."
-                if changed_since_early else "لا تغيير جوهري في الحالات والمستويات منذ التقرير المبكر.")
+        note = (f"تغيّرت منذ التقرير المبكر: {changed_since_early}"
+                if changed_since_early else "لا تغيير جوهري منذ التقرير المبكر")
     else:
-        note = (f"الرموز بتوافق كامل للأطر الأربعة: {len(watches)}؛ البقية انتظار ولا فرص مفروضة."
-                if watches else "لا رموز بتوافق كامل للأطر الأربعة اليوم؛ لا فرص مفروضة.")
-    detail_header = rtl_line(f"<b>البطاقات التفصيلية — {date_ar(session_date)}</b>") + "\n" + rtl_line(note)
-    details = _pack(cards, detail_header) if cards else []
+        note = (f"توافق كامل للأطر الأربعة: {len(watches)}؛ البقية انتظار ولا فرص مفروضة"
+                if watches else "لا توافق كامل للأطر الأربعة اليوم؛ لا فرص مفروضة")
+    detail_header = "\n".join([ui.title("📋", "البطاقات التفصيلية"), rtl_line(f"{date_ar(session_date)}{DOT}{note}")])
+    details = ui.pack(cards, detail_header, ui.note(TRIGGER_RULE_AR + " ليست توصية.")) if cards else []
     if changed_since_early == 0:
         details = [detail_header]
     return summary + details
@@ -235,8 +251,8 @@ def leadership(maps: dict[str, dict[str, Any]], benchmark: str = "QQQ", n: int =
     lead = "، ".join(f"{s} {c:+.2f}%" for s, c in rows[:n])
     lag = "، ".join(f"{s} {c:+.2f}%" for s, c in rows[-n:][::-1])
     against = [s for s, c in rows if (c > 0) != (bench > 0) and abs(c) >= 0.5]
-    lines = [f"<b>القيادة في الجلسة السابقة</b> (مقارنة بـ {benchmark} {bench:+.2f}%؛ قوة نسبية لا أوزان مؤشر):",
+    lines = [f"<b>🏆 القيادة أمس</b> (مقابل {benchmark} {bench:+.2f}%؛ قوة نسبية لا أوزان)",
              f"الأقوى: {lead}", f"الأضعف: {lag}"]
     if against:
-        lines.append("عكس اتجاه السوق: " + "، ".join(against[:6]))
+        lines.append("عكس السوق: " + "، ".join(against[:6]))
     return [rtl_line(html.escape(x) if "<b>" not in x else x) for x in lines]
