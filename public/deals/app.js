@@ -13,6 +13,7 @@ const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<":
 const channel = x => x.marketChannel || "saudi";
 // only http(s) links/images ever reach href/src (blocks javascript:, data: etc. from store data)
 const safeUrl = u => { try { const p = new URL(String(u || "")); return /^https?:$/.test(p.protocol) ? p.toString() : null; } catch { return null; } };
+const CONDITION_AR = { refurbished: "مجدَّد", used: "مستعمل", open_box: "مفتوح العلبة", damaged: "تالف التغليف" };
 const isOutlet = x => /outlet|clearance|أوتلت|اوتلت|تصفية/i.test(`${x.store} ${x.sourceKey} ${x.title}`);
 const qualified = x => Number(x.discountPercent) >= 50 && (x.evidenceGrade === "A" || x.evidenceGrade === "B") && !!safeUrl(x.productUrl);
 // separate sections below 50% (offers.json): never shown inside the main 50%+ section
@@ -70,7 +71,7 @@ function evidence(x) {
 
 function render() {
   const rows = filteredRows(); $("#empty").hidden = rows.length > 0;
-  $("#grid").innerHTML = rows.map(x => `<article class="card"><div class="img">${imageMarkup(x)}</div><div class="body"><div class="topline"><span class="store">${esc(x.store)}</span>${x.seasonal ? `<span class="season-tag">${esc(x.seasonalLabel || "عرض موسمي")}</span>` : ""}</div><div class="title">${esc(x.title)}</div><div class="category">${esc(x.category || "منوع")}${x.brand ? ` • ${esc(x.brand)}` : ""}</div><div class="price"><span class="now">${money(x.currentPrice, x.currency)}</span><span class="old">${money(x.previousPrice, x.currency)}</span><span class="discount">−${Number(x.discountPercent)}%</span></div><div class="meta"><span class="badge">توفير ${money(x.savings, x.currency)}</span>${x.lowestSinceMonitoring ? `<span class="badge good">أقل سعر مرصود</span>` : ""}<span class="badge">✓ متوفر</span><span class="badge">${ago(x.verifiedAt)}</span>${evidence(x)}</div><a class="buy" href="${esc(safeUrl(x.productUrl))}" target="_blank" rel="noopener noreferrer">فتح العرض في المتجر</a></div></article>`).join("");
+  $("#grid").innerHTML = rows.map(x => `<article class="card"><div class="img">${imageMarkup(x)}</div><div class="body"><div class="topline"><span class="store">${esc(x.store)}</span>${x.seasonal ? `<span class="season-tag">${esc(x.seasonalLabel || "عرض موسمي")}</span>` : ""}</div><div class="title">${esc(x.title)}</div><div class="category">${esc(x.category || "منوع")}${x.brand ? ` • ${esc(x.brand)}` : ""}</div><div class="price"><span class="now">${money(x.currentPrice, x.currency)}</span><span class="old">${money(x.previousPrice, x.currency)}</span><span class="discount">−${Number(x.discountPercent)}%</span></div><div class="meta"><span class="badge">توفير ${money(x.savings, x.currency)}</span>${x.lowestSinceMonitoring ? `<span class="badge good">أقل سعر مرصود</span>` : ""}${x.condition && x.condition !== "new" ? `<span class="badge">${esc(CONDITION_AR[x.condition] || x.condition)}</span>` : ""}<span class="badge">✓ متوفر</span><span class="badge">${ago(x.verifiedAt)}</span>${evidence(x)}</div><a class="buy" href="${esc(safeUrl(x.productUrl))}" target="_blank" rel="noopener noreferrer">فتح العرض في المتجر</a></div></article>`).join("");
 }
 
 function chips() {
@@ -100,7 +101,58 @@ $("#categoryChips").onclick = e => { const b = e.target.closest("[data-category]
 $("#storeChips").onclick = e => { const b = e.target.closest("[data-store]"); if (!b) return; store = b.dataset.store; render(); chips(); };
 for (const id of ["search", "band", "view", "sort"]) $("#" + id).addEventListener(id === "search" ? "input" : "change", render);
 document.querySelector(".mode-tabs").onclick = e => { const b = e.target.closest("[data-mode]"); if (!b) return; mode = b.dataset.mode; store = "الكل"; category = "الكل"; seasonalOnly = false; document.querySelectorAll(".mode").forEach(x => x.classList.toggle("active", x.dataset.mode === mode)); chips(); render(); };
-document.querySelector(".section-tabs").onclick = e => { const b = e.target.closest("[data-section]"); if (!b) return; section = b.dataset.section; store = "الكل"; category = "الكل"; seasonalOnly = false; $("#band").hidden = section !== "main"; document.querySelectorAll(".tier").forEach(x => x.classList.toggle("active", x.dataset.section === section)); chips(); render(); };
+// ---- discount codes (coupons.json) and price comparison (catalog.json): separate panels, loaded on demand ----
+let couponsLoaded = false, catalog = null;
+const PANEL_SECTIONS = new Set(["coupons", "compare"]);
+function showPanels() {
+  const panel = PANEL_SECTIONS.has(section);
+  for (const sel of [".controls", "#categoryChips", "#storeChips", "#grid", ".mode-tabs"]) { const el = $(sel); if (el) el.hidden = panel; }
+  if (panel) { $("#empty").hidden = true; $("#nationalDay").hidden = true; }
+  $("#couponsPanel").hidden = section !== "coupons";
+  $("#comparePanel").hidden = section !== "compare";
+}
+function couponLine(c) {
+  const v = c.discountType === "percent" ? `خصم ${num(c.discountValue)}%` : c.discountType === "amount" ? `خصم ${money(c.discountValue, c.currency || "SAR")}` : c.discountType === "free_shipping" ? "شحن مجاني" : "قيمة الخصم غير مذكورة بجانب الكود";
+  const cond = [c.minOrder ? `للطلبات فوق ${money(c.minOrder)}` : "", c.newCustomersOnly ? "للعملاء الجدد/أول طلب" : "", c.paymentRestriction ? `بشرط الدفع عبر ${esc(c.paymentRestriction)}` : "", c.expiryText ? `ينتهي: ${esc(c.expiryText)}` : ""].filter(Boolean).join(" • ");
+  const src = safeUrl(c.sourceUrl);
+  return `<article class="coupon"><div class="row"><b>${esc(c.store)}</b><span class="badge">${esc(c.statusAr || "معلن من المتجر")}</span></div><div class="row"><span class="code">${esc(c.code)}</span><button class="copy" data-code="${esc(c.code)}">نسخ الكود</button><span>${v}</span></div>${cond ? `<div class="note">${cond}</div>` : ""}<details class="proof"><summary>النص كما ظهر في المتجر</summary><p>${esc(c.evidenceText || "")}</p>${src ? `<a href="${esc(src)}" target="_blank" rel="noopener noreferrer">صفحة المتجر</a>` : ""} • آخر تحقق ${when(c.lastVerified)}</details></article>`;
+}
+async function openCoupons() {
+  if (couponsLoaded) return; couponsLoaded = true;
+  try {
+    const { json: c } = await loadData("coupons.json");
+    const list = (Array.isArray(c.coupons) ? c.coupons : []).filter(x => x && /^[A-Z0-9_-]{3,20}$/.test(x.code || ""));
+    $("#couponsPanel").innerHTML = `<p class="note">${esc(c.policy?.noteAr || "أكواد يعلنها المتجر نفسه على صفحته — لم تُجرَّب.")}</p>` + (list.length ? list.map(couponLine).join("") : `<p class="empty">لا توجد حاليًا أكواد معلنة على صفحات المتاجر المتحقق منها. يُحدَّث القسم تلقائيًا مع كل دورة.</p>`);
+  } catch { $("#couponsPanel").innerHTML = `<p class="empty">قسم الأكواد غير متاح بعد.</p>`; }
+}
+$("#couponsPanel").addEventListener("click", async e => {
+  const b = e.target.closest("[data-code]"); if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.code); b.textContent = "تم النسخ ✓"; } catch { b.textContent = b.dataset.code; }
+});
+const normTitle = s => String(s || "").toLowerCase().replace(/[—–|(),.\-_/]+/g, " ").replace(/\s+/g, " ").trim();
+async function openCompare() {
+  if (catalog) return;
+  $("#compareResults").innerHTML = `<p class="note">جارٍ تحميل قاعدة المقارنة…</p>`;
+  try {
+    const { json: k } = await loadData("catalog.json");
+    const F = Object.fromEntries((k.fields || []).map((f, i) => [f, i]));
+    catalog = (k.items || []).filter(r => Array.isArray(r) && safeUrl(r[F.url]) && Number(r[F.price]) > 0).map(r => ({ id: r[F.id], store: r[F.store], title: r[F.title], category: r[F.category], price: Number(r[F.price]), currency: r[F.currency], url: r[F.url], low30: r[F.low30], high30: r[F.high30], matchKey: r[F.matchKey], brand: r[F.brand], seenAt: r[F.seenAt] }));
+    $("#compareNote").textContent = `${catalog.length} منتجًا من ${new Set(catalog.map(x => x.store)).size} متجرًا — أسعار حالية (عادية أو مخفضة) للمقارنة فقط، وليست قسم الخصومات.`;
+    $("#compareResults").innerHTML = "";
+  } catch { catalog = []; $("#compareResults").innerHTML = `<p class="empty">قاعدة المقارنة غير متاحة بعد.</p>`; }
+}
+function renderCompare() {
+  const q = normTitle($("#compareSearch").value);
+  if (!catalog || q.length < 2) { $("#compareResults").innerHTML = ""; return; }
+  const words = q.split(" ");
+  const hits = catalog.filter(x => { const t = normTitle(`${x.title} ${x.brand || ""} ${x.store} ${x.category || ""}`); return words.every(w => t.includes(w)); });
+  const groups = new Map();
+  for (const x of hits) { const k = x.matchKey || `t:${normTitle(x.title)}`; (groups.get(k) || groups.set(k, []).get(k)).push(x); }
+  const list = [...groups.values()].map(g => g.sort((a, b) => a.price - b.price)).sort((a, b) => b.length - a.length || a[0].price - b[0].price).slice(0, 40);
+  $("#compareResults").innerHTML = list.length ? list.map(g => `<div class="cmp-group"><b>${esc(g[0].title)}</b>${g.map((x, i) => `<div class="cmp-row"><a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener noreferrer">${esc(x.store)}</a><span>${i === 0 && g.length > 1 ? `<span class="cheapest">الأرخص</span> ` : ""}${money(x.price, x.currency)}${x.low30 != null && x.high30 != null && x.high30 > x.low30 ? ` • 30 يومًا: ${money(x.low30, x.currency)}–${money(x.high30, x.currency)}` : ""}</span></div>`).join("")}</div>`).join("") + (hits.length > 0 ? `<p class="note">${hits.length} نتيجة. الشحن والرسوم غير محسوبة.</p>` : "") : `<p class="empty">لا نتائج في المتاجر المتحقق منها حاليًا.</p>`;
+}
+let cmpTimer; $("#compareSearch").addEventListener("input", () => { clearTimeout(cmpTimer); cmpTimer = setTimeout(renderCompare, 200); });
+document.querySelector(".section-tabs").onclick = async e => { const b = e.target.closest("[data-section]"); if (!b) return; section = b.dataset.section; store = "الكل"; category = "الكل"; seasonalOnly = false; $("#band").hidden = section !== "main"; document.querySelectorAll(".tier").forEach(x => x.classList.toggle("active", x.dataset.section === section)); showPanels(); if (section === "coupons") return openCoupons(); if (section === "compare") { await openCompare(); return renderCompare(); } chips(); render(); };
 $("#showSeasonal").onclick = () => { seasonalOnly = true; chips(); render(); window.scrollTo({ top: document.querySelector(".controls").offsetTop - 20, behavior: "smooth" }); };
 
 // ---- live data: engine data branch first, then the local copy, then the last good copy kept in this browser ----
@@ -150,4 +202,5 @@ try {
   $("#offers1029").textContent = `${n("10-29")} عرض • قسم منفصل`;
 } catch { $("#offers3049").textContent = "غير متاح بعد"; $("#offers1029").textContent = "غير متاح بعد"; }
 $("#mainCount").textContent = `${all.length} عرض • القسم الأساسي`;
+try { const { json: c } = await loadData("coupons.json"); const n = (c.coupons || []).length; $("#couponCount").textContent = n ? `${n} كود • من صفحات المتاجر` : "لا أكواد معلنة حاليًا"; } catch { $("#couponCount").textContent = "غير متاح بعد"; }
 try { renderOps((await loadData("ops-status.json")).json); } catch { $("#opsBody").textContent = "تعذر تحميل حالة الرادار."; }
