@@ -56,6 +56,18 @@ the same data. `free_gamma_engine` serves the gated public path; changing it is 
 - Samples: `docs/omega/TELEGRAM_SAMPLES_2026-12-05.md`, synthetic, with `/gamma` and the private scan added. No
   test message was sent in this batch.
 
+### Release evidence (batch 1)
+- PR #487 merged into main at `dc35e72`, with its CI checks green (test, hunt, scan, serve).
+- Options hunter run 47444278631 on main (push, 2026-12-04 23:08 UTC, dry run, after the close):
+  - 63,995 contracts seen, 39,268 eligible.
+  - The newest quote was 6885.6 s old.
+  - All 10 SPXW/NDXP forwards were `NO_PAIRED_QUOTES`, because `fresh_only` excluded every stale leg: a correct
+    refusal.
+  - The private message validated (dry run).
+- **This proves:** the new code runs in production, and it refuses stale data.
+- **It does not prove** a valid gamma level during a session, or that a message reached the owner. Both wait for
+  Monday 2026-12-07.
+
 ## Project register (fetched 2026-12-05; SHA = HEAD of the default branch)
 Status values: FETCHED, ORIGINAL_TESTED, COMPARED, INTEGRATED, RIGHTS_BLOCKED, NOT_RUN.
 
