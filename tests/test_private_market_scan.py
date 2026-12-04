@@ -118,8 +118,8 @@ def test_success_path_full_market_with_coverage_and_private_delivery_only():
     assert m["rvol_same_time"] == 4.0 and m["quality"]["duplicates_removed"] == 1
     assert m["quality"]["outside_session_excluded"] > 0  # pre-market bars were not counted
     body = sent[0][1]
-    assert sent[0][0] == "777" and "مسح السوق كامل: 3 رمز" in body and "STALE_LAST_BAR 1" in body
-    assert "حجم كل البورصات" in body and "محفز رسمي 2026-10-23" in body
+    assert sent[0][0] == "777" and "السوق كامل: 3" in body and "آخر شمعة قديمة 1" in body
+    assert "حجم كل البورصات" in body and "محفز رسمي: 2026-10-23" in body
     public = json.dumps({k: v for k, v in result.items() if k != "_private"})
     assert "ABCD" not in public and "WXYZ" not in public and "rvol" not in public.lower()
 

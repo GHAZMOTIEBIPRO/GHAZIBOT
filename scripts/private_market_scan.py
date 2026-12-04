@@ -260,30 +260,43 @@ def run(now: datetime, env: Mapping[str, str], catalysts: Any, *, session: Any =
                                                                                "message": text}}
 
 
+EXCLUDE_AR = {"NO_DAILY_BARS": "بلا شموع يومية", "SHORT_HISTORY": "تاريخ قصير", "STALE_LAST_BAR": "آخر شمعة قديمة",
+              "PRICE_BELOW_1": "سعر أقل من 1$", "LOW_LIQUIDITY": "سيولة منخفضة"}
+MAX_ROWS = 5  # the message carries the five strongest setups; the count of the rest is stated
+
+
 def message(rows: list[dict[str, Any]], coverage: dict[str, Any]) -> str:
-    excl = "، ".join(f"{k} {v}" for k, v in sorted(coverage["excluded"].items())) or "لا شيء"
-    scope = "مسح السوق كامل" if coverage["mode"] == "FULL_MARKET" else "قائمة محدودة (تعذر جلب قائمة السوق)"
-    pick = ("أكبر تغير مطلق صعودًا وهبوطًا" if coverage["pick_basis"].startswith("absolute")
+    from options_radar import tg_layout as ui
+    from options_radar.telegram_ar import LRM, rtl_line
+
+    excl = "، ".join(f"{EXCLUDE_AR.get(k, k.replace('_', ' ').lower())} {v}"
+                     for k, v in sorted(coverage["excluded"].items())) or "لا شيء"
+    scope = "السوق كامل" if coverage["mode"] == "FULL_MARKET" else "قائمة محدودة (تعذر جلب قائمة السوق)"
+    pick = ("أكبر تغير مطلق صعوداً وهبوطاً" if coverage["pick_basis"].startswith("absolute")
             else "السيولة فقط (لقطات اليوم غير متاحة)")
-    lines = ["<b>فحص السوق الخاص (Alpaca)</b>",
-             (f"{scope}: {coverage['universe']} رمز · بلقطة اليوم {coverage.get('with_snapshots', 0)} · "
-              f"تاريخ يومي {coverage['with_daily_bars']}/{coverage.get('history_requested', 0)} · سيولة كافية "
-              f"{coverage['liquid']} · مختصرة {coverage['shortlist']} · مقاسة {coverage['measured']}"),
-             f"الاستبعاد: {excl} · اختيار القائمة المختصرة: {pick}",
-             "شموع 5 دقائق مكتملة، أحدثها أقدم من 16 دقيقة · استخدام شخصي؛ لا يُعاد نشره."]
-    for r in rows[:10]:
-        m, s = r["momentum"], r["setup"]
-        met = [SETUP_AR.get(k, k) for k, v in s.items() if v]
-        vol = "كل البورصات" if r["feed"] == "sip" else "IEX فقط"
+    head = "\n".join([
+        ui.title("🛰", "فحص السوق الخاص"),
+        ui.line(f"📊 {scope}: {coverage['universe']:,}", f"بلقطة اليوم: {coverage.get('with_snapshots', 0):,}"),
+        ui.line(f"سيولة كافية: {coverage['liquid']:,}", f"مختصرة: {coverage['shortlist']}", f"مقاسة: {coverage['measured']}"),
+        ui.line(f"تاريخ يومي: {coverage['with_daily_bars']}/{coverage.get('history_requested', 0)}", f"الاختيار: {pick}"),
+        ui.field("الاستبعاد", excl)])
+    blocks = []
+    for r in rows[:MAX_ROWS]:
+        m, s_ = r["momentum"], r["setup"]
+        met = [SETUP_AR.get(k, k) for k, v in s_.items() if v]
         arrow = {"UP": "▲ صاعد", "DOWN": "▼ هابط"}.get(r.get("direction"), "—")
-        lines.append(f"<b>{r['symbol']}</b> · {arrow} · حجم {vol}" + (f" · محفز رسمي {r['official_catalyst']}"
-                                                                       if r.get("official_catalyst") else ""))
-        lines.append(f"  تغير {m['change_pct']}% · RVOL بنفس الوقت {m['rvol_same_time'] or 'غير كافٍ'}"
-                     f" · قمة أمس {m['prior_high']} / قاع أمس {m.get('prior_low', '—')}"
-                     f" · آخر شمعة {m['last_bar_end'][11:16]} UTC")
-        lines.append("  شروط الإعداد المتحققة: " + ("، ".join(met) if met else "لا شيء"))
-    lines.append("الشروط وصف لا احتمال نجاح ولا أمر تداول.")
-    return "\n".join(lines)[:3900]
+        blocks.append(ui.block(
+            ui.subject(f"{r['symbol']}{LRM} • {arrow} • {m['change_pct']}%"),
+            ui.line(f"RVOL بنفس الوقت: {m['rvol_same_time'] or 'غير كافٍ'}",
+                    "حجم كل البورصات" if r["feed"] == "sip" else "حجم IEX فقط"),
+            ui.line(f"قمة أمس: {m['prior_high']}", f"قاع أمس: {m.get('prior_low', '—')}",
+                    f"آخر شمعة {m['last_bar_end'][11:16]} UTC"),
+            ui.field("الشروط المتحققة", "، ".join(met) if met else "لا شيء"),
+            ui.field("محفز رسمي", str(r["official_catalyst"])) if r.get("official_catalyst") else ""))
+    if len(rows) > MAX_ROWS:
+        blocks.append(ui.block(rtl_line(f"➕ و{len(rows) - MAX_ROWS} رموز أخرى مقاسة")))
+    note = ui.note("شموع 5د مكتملة أقدم من 16 دقيقة؛ استخدام شخصي لا يُعاد نشره؛ الشروط وصف لا احتمال نجاح ولا أمر تداول.")
+    return ui.pack(blocks, head, note)[0]
 
 
 def main() -> int:

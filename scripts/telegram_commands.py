@@ -234,9 +234,13 @@ def serve(env: dict[str, str], state_dir: Path) -> int:
         print("commands: none")
         return 0
     next_offset = max(int(u.get("update_id") or 0) for u in updates) + 1
+    pending = sorted(owner_commands(updates, owner))
+    if len(pending) > MAX_COMMANDS:
+        # Owner commands beyond this run's cap stay unconsumed: the next run starts at the first one left.
+        next_offset = pending[MAX_COMMANDS][0]
     now = datetime.now(timezone.utc)
     results = []
-    for update_id, command, arg in owner_commands(updates, owner)[:MAX_COMMANDS]:
+    for update_id, command, arg in pending[:MAX_COMMANDS]:
         try:
             reply = answer(command, arg, now, env, state_dir)
         except Exception as exc:  # noqa: BLE001 - one failing command never blocks the others

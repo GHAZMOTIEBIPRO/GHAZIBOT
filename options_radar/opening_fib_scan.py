@@ -167,13 +167,13 @@ def render_private_digest(results: list[dict[str, Any]], *,
                    key=lambda x: (-float(x.get("rr2", 0)), x["symbol"]))[:limit]
     sip = sum(x.get("feed") == "sip" for x in results)
     lines = [
-        f"📊 <b>فيبوناتشي الافتتاح — {html.escape(ar.date_ar(session_date))}</b>",
-        "السوق الأمريكي · رسالة خاصة بك",
-        "🕘 النطاق المرجعي: أول 15 دقيقة من الجلسة (9:30–9:45 ص نيويورك = 5:30–5:45 م الرياض)",
-        (f"📋 النتيجة: فُحص {ar.stocks_ar(len(results))} — صعود (كول) {len(states['WATCH_CALL'])}"
-         f" · هبوط (بوت) {len(states['WATCH_PUT'])} · انتظار {len(states['WAIT'])}"
-         f" · بيانات ناقصة {len(states['NO_DATA'])}"),
-        f"مصدر الشموع: الشريط الموحد SIP لـ {sip} من {len(results)}"
+        "📊 <b>BLACK BOX — فيبوناتشي الافتتاح</b>",  # the plain-Arabic digest test forbids "|"
+        f"{html.escape(ar.date_ar(session_date))} • النطاق: 9:30–9:45 ص نيويورك (5:30–5:45 م الرياض)",
+        "",
+        f"📋 فُحص {ar.stocks_ar(len(results))}",
+        (f"صعود (CALL) {len(states['WATCH_CALL'])} • هبوط (PUT) {len(states['WATCH_PUT'])}"
+         f" • انتظار {len(states['WAIT'])} • ناقص {len(states['NO_DATA'])}"),
+        f"الشموع: SIP لـ {sip} من {len(results)}"
         + (f" (مصدر جزئي IEX لـ {sum(x.get('feed') == 'iex' for x in results)})"
            if any(x.get("feed") == "iex" for x in results) else ""),
         "",
@@ -206,10 +206,9 @@ def render_private_digest(results: list[dict[str, Any]], *,
             lines.append(f"{label} ({len(states[state])}): {names}")
     lines += [
         "",
-        ("<b>كيف تقرأ الرسالة:</b> إغلاق شمعتين متتاليتين (5 دقائق) فوق النطاق المرجعي = مراقبة صعود، "
-         "وتحته = مراقبة هبوط. الأهداف امتدادات فيبوناتشي للنطاق نفسه."),
-        ("⚠️ الأسعار متأخرة 16 دقيقة على الأقل وليست أسعار تنفيذ، والإشارة للسهم لا تثبت توفر عقد خيار مناسب. "
-         "لا توجد نسبة نجاح مثبتة؛ راجع السعر الحي وسيولة العقد قبل أي قرار."),
+        "القاعدة: إغلاق شمعتين 5د فوق النطاق = مراقبة صعود، وتحته = مراقبة هبوط؛ الأهداف امتدادات فيبوناتشي له.",
+        ("ℹ️ <i>أسعار متأخرة ≥16 دقيقة وليست للتنفيذ؛ لا نسبة نجاح مثبتة؛ "
+         "إشارة السهم لا تثبت توفر عقد خيار مناسب.</i>"),
     ]
     def size() -> int:
         return len("\n".join(lines)) + len(lines)  # at most one direction mark per line

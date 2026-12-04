@@ -51,6 +51,16 @@ def _quote(snap: dict[str, Any]) -> tuple[float, float, datetime] | None:
     return (mid, (ask - bid) / mid, stamp) if mid > 0 else None
 
 
+def fresh_only(snapshots: dict[str, dict[str, Any]], now: datetime, max_age_s: float) -> dict[str, dict[str, Any]]:
+    """Snapshots whose quote time is within max_age_s before `now` (absolute age; a future time is rejected)."""
+    out = {}
+    for symbol, snap in (snapshots or {}).items():
+        q = _quote(snap) if isinstance(snap, dict) else None
+        if q and 0 <= (now - q[2]).total_seconds() <= max_age_s:
+            out[symbol] = snap
+    return out
+
+
 def implied_forward(snapshots: dict[str, dict[str, Any]], *, root: str, expiry: date, years_to_expiry: float,
                     rate: float = 0.0) -> dict[str, Any]:
     """Implied forward for one root/expiry from a chain snapshot; statuses explain any refusal."""

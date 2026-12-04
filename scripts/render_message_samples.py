@@ -131,6 +131,35 @@ def iex():
     return rs.text_for(alert, {"NVDA": "a1b2c3d4e5f6"})
 
 
+def gamma():
+    from options_radar import spx_runtime as rt
+    from options_radar import tg_layout as ui
+
+    ctx = {"root": "SPXW", "status": "RESEARCH_ONLY", "reference": 6812.4, "call_wall": 6850.0, "put_wall": 6775.0,
+           "gamma_flip": 6805.9, "regime": "NEGATIVE", "observed_coverage": 0.97,
+           "flip": {"band": 0.05, "crossings": [6805.9], "nearest": 6805.9}}
+    refused = {"root": "NDXP", "status": "INSUFFICIENT_EVIDENCE", "reason": "CHAIN_OR_OI_QUALITY"}
+    return ["\n".join([ui.title("📊", "غاما 0DTE"), rt.compact_context(ctx), "",
+                       rt.compact_context(refused), "", ui.note("بحث فقط؛ بيانات إرشادية غير تنفيذية.")])]
+
+
+def private_scan():
+    from scripts import private_market_scan as pms
+
+    key = next(iter(pms.SETUP_AR))
+    rows = [{"symbol": sym, "direction": d, "feed": feed, "official_catalyst": cat,
+             "momentum": {"change_pct": chg, "rvol_same_time": rv, "prior_high": hi, "prior_low": lo,
+                          "last_bar_end": "2026-11-30T15:05:00Z"},
+             "setup": {key: True}}
+            for sym, d, feed, cat, chg, rv, hi, lo in (
+                ("ABCD", "UP", "sip", "2026-11-27", 12.4, 4.2, 5.1, 4.6),
+                ("WXYZ", "DOWN", "iex", None, -8.1, 2.9, 18.2, 16.9))]
+    cov = {"excluded": {"STALE_LAST_BAR": 1}, "mode": "FULL_MARKET", "pick_basis": "absolute_change",
+           "universe": 6095, "with_snapshots": 6094, "with_daily_bars": 118, "history_requested": 120,
+           "liquid": 420, "shortlist": 120, "measured": 2}
+    return [pms.message(rows, cov)]
+
+
 def build() -> list[tuple[str, list[str]]]:
     from scripts import run_options_hunter as h
     from scripts import run_smallcap_scan as small
@@ -145,7 +174,9 @@ def build() -> list[tuple[str, list[str]]]:
             ("D. تقرير ما قبل الافتتاح", pre),
             ("E1. تحديث أثناء الجلسة", intraday),
             ("E2. رصد لحظي IEX", [iex()]),
-            ("F. محاسبة ما بعد الإغلاق", post)]
+            ("F. محاسبة ما بعد الإغلاق", post),
+            ("G. غاما 0DTE (/gamma)", gamma()),
+            ("H. فحص السوق الخاص", private_scan())]
 
 
 def main() -> int:
