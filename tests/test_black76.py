@@ -1,5 +1,5 @@
 """Black-76 model Greeks on the parity forward: arbitrage-consistent, refused on bad inputs."""
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from options_radar import alpaca_chain as ac
 from options_radar import black76 as b
@@ -31,8 +31,10 @@ def test_model_greeks_fill_only_missing_index_rows_on_an_ok_forward(monkeypatch)
             {"root": "SPXW", "expiry": "2026-12-02", "type": "PUT", "strike": 6000.0, "mid": 28.0, "delta": -0.4,
              "greeks_source": "provider_indicative"},
             {"root": "NDXP", "expiry": "2026-12-02", "type": "CALL", "strike": 21000.0, "mid": 90.0, "delta": None}]
+    for row in rows:
+        row["quote_time"] = now.isoformat()
     monkeypatch.setattr(h.pr, "implied_forward", lambda snaps, root, **kw: (
-        {"status": "OK", "forward": 6002.0} if root == "SPXW" else {"status": "LOW_QUALITY"}))
+        {"status": "OK", "forward": 6002.0, "quotes_as_of": now.isoformat()} if root == "SPXW" else {"status": "LOW_QUALITY"}))
     status = h.model_greeks(rows, {"SPXW": {}, "NDXP": {}}, now)
     assert status == {"SPXW:2026-12-02": "OK", "NDXP:2026-12-02": "LOW_QUALITY"}
     assert rows[0]["greeks_source"] == b.SOURCE and rows[0]["forward_basis"] == "IMPLIED_FORWARD_NOT_CASH_INDEX"
@@ -49,3 +51,21 @@ def test_coverage_counts_eligible_and_dte_buckets_and_confirmed_wording():
     assert cov["eligible"] == 1 and cov["with_iv"] == 1 and cov["greeks_by_source"] == {"none": 1, "provider_indicative": 1}
     assert sum(cov["by_dte_bucket"].values()) == 2
     assert "ليس تأكيد دخول" in ac.CLASS_AR["CONFIRMED_BY_AVAILABLE_DATA"]
+
+
+def test_model_greeks_refuse_stale_parity_and_stale_contract(monkeypatch):
+    from scripts import run_options_hunter as h
+
+    now = datetime(2026, 11, 30, 15, 0, tzinfo=timezone.utc)
+    row = {"root": "SPXW", "expiry": "2026-12-02", "type": "CALL", "strike": 6000.0,
+           "mid": 30.0, "delta": None, "quote_time": now.isoformat()}
+    stale = (now - timedelta(minutes=10)).isoformat()
+    monkeypatch.setattr(h.pr, "implied_forward", lambda *a, **k: {
+        "status": "OK", "forward": 6002.0, "quotes_as_of": stale})
+    assert h.model_greeks([row], {}, now)["SPXW:2026-12-02"] == "STALE_OR_FUTURE_PARITY"
+    assert row["delta"] is None
+    monkeypatch.setattr(h.pr, "implied_forward", lambda *a, **k: {
+        "status": "OK", "forward": 6002.0, "quotes_as_of": now.isoformat()})
+    row["quote_time"] = stale
+    h.model_greeks([row], {}, now)
+    assert row["delta"] is None

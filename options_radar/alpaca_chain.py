@@ -121,8 +121,10 @@ def freshness(contract_rows: list[dict[str, Any]], now: datetime) -> dict[str, A
     stamps = []
     for r in contract_rows:
         try:
-            stamps.append(datetime.fromisoformat(str(r["quote_time"]).replace("Z", "+00:00")))
-        except ValueError:
+            stamp = datetime.fromisoformat(str(r["quote_time"]).replace("Z", "+00:00"))
+            if stamp.tzinfo is not None and stamp <= now:
+                stamps.append(stamp)
+        except (KeyError, TypeError, ValueError):
             continue
     newest = max(stamps) if stamps else None
     return {"newest_quote": newest.isoformat() if newest else None,
