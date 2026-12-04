@@ -1,33 +1,69 @@
 {
  "schema": "ghazi.federal_register_feed.v1",
- "generated_at": "2026-12-04T05:59:21.928628+00:00",
+ "generated_at": "2026-12-04T09:11:22.200571+00:00",
  "window_days": 30,
  "source": "Federal Register API (federalregister.gov), U.S. government publication",
  "rights": "U.S. government works are not subject to copyright (17 U.S.C. 105); no API key",
  "documents_by_agency": {
-  "FDA": 46,
-  "FAA": 107,
+  "FDA": 50,
+  "FAA": 113,
   "FTC": 5,
-  "FERC": 123,
-  "NRC": 43,
+  "FERC": 131,
+  "NRC": 46,
   "NHTSA": 7
  },
  "counts": {
-  "after_noise_filter": 242,
-  "linked": 14,
-  "company_unlinked": 115,
-  "general": 113,
+  "after_noise_filter": 260,
+  "linked": 15,
+  "company_unlinked": 122,
+  "general": 123,
   "by_kind": {
-   "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE": 33,
-   "FR_AIRWORTHINESS_DIRECTIVE": 23,
-   "FR_ENERGY_REGULATORY_FILING": 51,
-   "FR_NUCLEAR_LICENSE_ACTION": 20,
+   "FR_AIRWORTHINESS_DIRECTIVE": 27,
+   "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE": 34,
+   "FR_ENERGY_REGULATORY_FILING": 53,
+   "FR_NUCLEAR_LICENSE_ACTION": 21,
    "FR_APPROVAL_WITHDRAWN": 1,
    "FR_SPECIAL_CONDITIONS": 1
   }
  },
  "link_policy": "exact normalised name in data/issuer_links.json or data/fda_sponsor_aliases.json; no similarity matching; joint ventures, partly owned and private companies excluded",
  "linked": [
+  {
+   "document_number": "2026-24634",
+   "date": "2026-12-04",
+   "agency": "FAA",
+   "type": "Rule",
+   "title": "Airworthiness Directives; The Boeing Company Airplanes",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24634/airworthiness-directives-the-boeing-company-airplanes",
+   "effective_on": "2027-01-08",
+   "comments_close_on": null,
+   "status": "LINKED",
+   "kind": "FR_AIRWORTHINESS_DIRECTIVE",
+   "label_ar": "⚠ توجيه صلاحية طيران إلزامي (FAA)",
+   "document_type": "FR_AIRWORTHINESS_DIRECTIVE",
+   "importance": "MEDIUM",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "risk",
+   "companies": [
+    "The Boeing Company"
+   ],
+   "links": [
+    {
+     "name": "The Boeing Company",
+     "ticker": "BA",
+     "legal_entity": "The Boeing Company",
+     "relation": "SAME_ENTITY",
+     "listed_company": "The Boeing Company",
+     "exposure": "DIRECT",
+     "name_basis": "LEGAL_NAME",
+     "interpretation_confidence": "HIGH",
+     "confidence_basis": "company read from the title with the document type's fixed pattern; runner-verified reviewed row"
+    }
+   ],
+   "unmatched": []
+  },
   {
    "document_number": "2026-24099",
    "date": "2026-11-27",
@@ -564,6 +600,122 @@
     {
      "name": "Global Blood Therapeutics",
      "reason": "NOT_IN_REVIEWED_TABLE"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-24641",
+   "date": "2026-12-04",
+   "agency": "FAA",
+   "type": "Rule",
+   "title": "Airworthiness Directives; Airbus Canada Limited Partnership (Type Certificate Previously Held by C Series Aircraft Limited Partnership (CSALP); Bombardier, Inc.) Airplanes",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24641/airworthiness-directives-airbus-canada-limited-partnership-type-certificate-previously-held-by-c",
+   "effective_on": "2026-12-21",
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_AIRWORTHINESS_DIRECTIVE",
+   "label_ar": "⚠ توجيه صلاحية طيران إلزامي (FAA)",
+   "document_type": "FR_AIRWORTHINESS_DIRECTIVE",
+   "importance": "MEDIUM",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "risk",
+   "companies": [
+    "Airbus Canada Limited Partnership"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Airbus Canada Limited Partnership",
+     "reason": "LISTED_OUTSIDE_US"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-24629",
+   "date": "2026-12-04",
+   "agency": "FAA",
+   "type": "Rule",
+   "title": "Airworthiness Directives; Bombardier, Inc., Airplanes",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24629/airworthiness-directives-bombardier-inc-airplanes",
+   "effective_on": "2027-01-08",
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_AIRWORTHINESS_DIRECTIVE",
+   "label_ar": "⚠ توجيه صلاحية طيران إلزامي (FAA)",
+   "document_type": "FR_AIRWORTHINESS_DIRECTIVE",
+   "importance": "MEDIUM",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "risk",
+   "companies": [
+    "Bombardier, Inc."
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Bombardier, Inc.",
+     "reason": "LISTED_OUTSIDE_US"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-24627",
+   "date": "2026-12-04",
+   "agency": "FAA",
+   "type": "Rule",
+   "title": "Airworthiness Directives; Rolls-Royce Deutschland Ltd & Co KG Engines",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24627/airworthiness-directives-rolls-royce-deutschland-ltd-and-co-kg-engines",
+   "effective_on": "2027-01-08",
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_AIRWORTHINESS_DIRECTIVE",
+   "label_ar": "⚠ توجيه صلاحية طيران إلزامي (FAA)",
+   "document_type": "FR_AIRWORTHINESS_DIRECTIVE",
+   "importance": "MEDIUM",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "risk",
+   "companies": [
+    "Rolls-Royce Deutschland Ltd & Co KG"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Rolls-Royce Deutschland Ltd & Co KG",
+     "reason": "LISTED_OUTSIDE_US"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-24613",
+   "date": "2026-12-04",
+   "agency": "FAA",
+   "type": "Proposed Rule",
+   "title": "Airworthiness Directives; Airbus SAS Airplanes",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24613/airworthiness-directives-airbus-sas-airplanes",
+   "effective_on": null,
+   "comments_close_on": "2027-01-19",
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE",
+   "label_ar": "مقترح توجيه صلاحية طيران (FAA)",
+   "document_type": "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE",
+   "importance": "LOW",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "status",
+   "companies": [
+    "Airbus SAS"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Airbus SAS",
+     "reason": "LISTED_OUTSIDE_US"
     }
    ]
   },
@@ -1897,6 +2049,64 @@
    "unmatched": [
     {
      "name": "Costruzioni Aeronautiche Tecnam S.P.A.",
+     "reason": "NOT_IN_REVIEWED_TABLE"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-24652",
+   "date": "2026-12-04",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "BOST3 Hydroelectric LLC; Notice of Request for Extension of Time To Commence and Complete Construction Accepted for Filing, Soliciting Comments, Motions To Intervene, and Protests",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24652/bost3-hydroelectric-llc-notice-of-request-for-extension-of-time-to-commence-and-complete",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_ENERGY_REGULATORY_FILING",
+   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
+   "document_type": "FR_ENERGY_REGULATORY_FILING",
+   "importance": "LOW",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "status",
+   "companies": [
+    "BOST3 Hydroelectric LLC"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "BOST3 Hydroelectric LLC",
+     "reason": "NOT_IN_REVIEWED_TABLE"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-24646",
+   "date": "2026-12-04",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Black Hills Power, Inc.; Notice of Institution of Section 206 Proceeding and Refund Effective Date",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24646/black-hills-power-inc-notice-of-institution-of-section-206-proceeding-and-refund-effective-date",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_ENERGY_REGULATORY_FILING",
+   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
+   "document_type": "FR_ENERGY_REGULATORY_FILING",
+   "importance": "LOW",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "status",
+   "companies": [
+    "Black Hills Power, Inc."
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Black Hills Power, Inc.",
      "reason": "NOT_IN_REVIEWED_TABLE"
     }
    ]
@@ -3353,6 +3563,35 @@
    ]
   },
   {
+   "document_number": "2026-24582",
+   "date": "2026-12-04",
+   "agency": "NRC",
+   "type": "Notice",
+   "title": "Homestake Mining Company of California; Establishment of Atomic Safety and Licensing Board",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24582/homestake-mining-company-of-california-establishment-of-atomic-safety-and-licensing-board",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_NUCLEAR_LICENSE_ACTION",
+   "label_ar": "إجراء ترخيص نووي (NRC)",
+   "document_type": "FR_NUCLEAR_LICENSE_ACTION",
+   "importance": "LOW",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "status",
+   "companies": [
+    "Homestake Mining Company of California"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Homestake Mining Company of California",
+     "reason": "NOT_IN_REVIEWED_TABLE"
+    }
+   ]
+  },
+  {
    "document_number": "2026-24481",
    "date": "2026-12-03",
    "agency": "NRC",
@@ -3905,6 +4144,50 @@
   }
  ],
  "general": [
+  {
+   "document_number": "2026-24659",
+   "date": "2026-12-04",
+   "agency": "FDA",
+   "type": "Proposed Rule",
+   "title": "Administrative Detention of Tobacco Products",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24659/administrative-detention-of-tobacco-products",
+   "effective_on": null,
+   "comments_close_on": "2027-02-02",
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-24604",
+   "date": "2026-12-04",
+   "agency": "FDA",
+   "type": "Rule",
+   "title": "Medical Devices; Hematology and Pathology Devices; Classification of the Automated Cell-Locating Device for Bone Marrow Aspirate",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24604/medical-devices-hematology-and-pathology-devices-classification-of-the-automated-cell-locating",
+   "effective_on": "2026-12-04",
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-24603",
+   "date": "2026-12-04",
+   "agency": "FDA",
+   "type": "Notice",
+   "title": "AstraZeneca AB: Determination That the License for ANDEXXA (Coagulation Factor Xa (Recombinant), Inactivated-zhzo) Was Revoked for Reasons of Safety, Purity or Potency",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24603/astrazeneca-ab-determination-that-the-license-for-andexxa-coagulation-factor-xa-recombinant",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-24602",
+   "date": "2026-12-04",
+   "agency": "FDA",
+   "type": "Rule",
+   "title": "Medical Devices; General and Plastic Surgery Devices; Classification of the Table Mounted Miniaturized Electromechanical Surgical System",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24602/medical-devices-general-and-plastic-surgery-devices-classification-of-the-table-mounted-miniaturized",
+   "effective_on": "2026-12-04",
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
   {
    "document_number": "2026-24517",
    "date": "2026-12-03",
@@ -4643,6 +4926,50 @@
    "status": "GENERAL"
   },
   {
+   "document_number": "2026-24651",
+   "date": "2026-12-04",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Alaska Energy Authority; Notice Reopening Solicitation for Recommendations and Terms and Conditions for Application for Non-Capacity Amendment of License",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24651/alaska-energy-authority-notice-reopening-solicitation-for-recommendations-and-terms-and-conditions",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-24649",
+   "date": "2026-12-04",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Records Governing Off-the-Record Communications",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24649/records-governing-off-the-record-communications",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-24648",
+   "date": "2026-12-04",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Filing Process and Data Collection for the Electric Quarterly Report; Notice of Xbrl-Csv Instructional Webinar",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24648/filing-process-and-data-collection-for-the-electric-quarterly-report-notice-of-xbrl-csv",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-24647",
+   "date": "2026-12-04",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Montana-Dakota Utilities Co.; Notice of Institution of Section 206 Proceeding and Refund Effective Date",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24647/montana-dakota-utilities-co-notice-of-institution-of-section-206-proceeding-and-refund-effective",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
    "document_number": "2026-24412",
    "date": "2026-12-02",
    "agency": "FERC",
@@ -4695,94 +5022,6 @@
    "source_url": "https://www.federalregister.gov/documents/2026/11/25/2026-24005/commission-information-collection-activities-ferc-153-comment-request-extension",
    "effective_on": null,
    "comments_close_on": "2027-01-25",
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-23890",
-   "date": "2026-11-24",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Bonneville Power Administration; Notice of Filing",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/24/2026-23890/bonneville-power-administration-notice-of-filing",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-23889",
-   "date": "2026-11-24",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "The City of Columbus, Ohio; Notice of Intent To Prepare an Environmental Assessment",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/24/2026-23889/the-city-of-columbus-ohio-notice-of-intent-to-prepare-an-environmental-assessment",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-23884",
-   "date": "2026-11-24",
-   "agency": "FERC",
-   "type": "Rule",
-   "title": "Denial of Rehearing Requests by Operation of Law Under the Commission's Rules of Practice and Procedure",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/24/2026-23884/denial-of-rehearing-requests-by-operation-of-law-under-the-commissions-rules-of-practice-and",
-   "effective_on": "2026-12-24",
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-23833",
-   "date": "2026-11-24",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "FERC Form 580 Interrogatories on Fuel and Energy Purchase Practices; Notice of Request for Partial Waiver",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/24/2026-23833/ferc-form-580-interrogatories-on-fuel-and-energy-purchase-practices-notice-of-request-for-partial",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-23674",
-   "date": "2026-11-20",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Records Governing Off-the-Record Communications; Public Notice",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/20/2026-23674/records-governing-off-the-record-communications-public-notice",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-23673",
-   "date": "2026-11-20",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Nevada Irrigation District; Notice of Reasonable Period of Time for Water Quality Certification Application",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/20/2026-23673/nevada-irrigation-district-notice-of-reasonable-period-of-time-for-water-quality-certification",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-23447",
-   "date": "2026-11-18",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Village of Swanton, Vermont; Notice of Availability of Environmental Assessment",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/18/2026-23447/village-of-swanton-vermont-notice-of-availability-of-environmental-assessment",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-23443",
-   "date": "2026-11-18",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Commission Information Collection Activities (FERC-510); Comment Request; Extension",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/18/2026-23443/commission-information-collection-activities-ferc-510-comment-request-extension",
-   "effective_on": null,
-   "comments_close_on": "2026-12-18",
    "status": "GENERAL"
   }
  ],
