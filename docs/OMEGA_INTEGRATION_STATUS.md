@@ -1,0 +1,101 @@
+# OMEGA integration status (single progress log)
+
+Reference: `GHAZI_OMEGA_CLAUDE_MASTER.md` (owner, 2026-12-05). The base was main `640e6c9`, after #484–#486.
+Claude Code 2.1.337. External repos were fetched outside the tree to `/tmp/oss` as `--depth 1` clones. Blobs over
+1 MB were filtered out, checkout hooks were disabled, and nothing was installed from a README. Original tests ran
+under `unshare -rn` (no network) with no secrets present.
+
+## Batch 1 — 2026-12-05 (branch `claude/omega-integration`)
+
+### P0 data and operations (fixed, with regression tests in `tests/test_omega_p0.py`)
+| Defect | Effect | Fix |
+|---|---|---|
+| More than `MAX_COMMANDS` (5) owner commands in one poll | The extra commands were consumed without an answer (offset = max update + 1) | The offset stops at the first unanswered owner command; strangers' messages are still consumed |
+| Provider returns the same `next_page_token` | The loop ran to the page cap | It stops at once; the chain or inventory stays incomplete (`*_complete=False`) |
+| Model Greeks for SPXW/NDXP used parity legs judged against the newest leg only | A leg up to 120 s older than the newest (up to 240 s absolute) could enter the forward | `parity_reference.fresh_only()`: every leg must be ≤120 s by our clock, with no future time. The same helper serves `spx_runtime` |
+
+Re-verified and left unchanged:
+- `spx_runtime.context` refuses outside the session, on early closes, on incomplete pages, without 0DTE, on stale or
+  future quotes, and on identity mismatch.
+- OCC identity tests already include NFLX 62/65, GOOG/GOOGL and conflicting identities (#484). They were not
+  duplicated here.
+
+### Gamma flip by full revaluation (INTEGRATED, owner-private runtime only)
+- `options_radar/gamma_sweep.py`:
+  - Total signed exposure is recomputed at each level of a fixed grid (±5%, SPX 0.5 and NDX 1.0 points), and every
+    sign change is returned, so several roots are possible.
+  - Regime is MIXED when |net| is under 2% of gross.
+  - Each contract is weighted by its own contract size.
+- Wiring: `spx_runtime.context`. The flip is computed only after the quality gate passes, on the same rows (OI dated
+  the expected session), and is displayed by `/gamma SPX` and `/gamma NDX`.
+- When it fails it shows «غير محسوب» (not computed) or «لا تقاطع ضمن ±5%» (no crossing within ±5%), never a guess.
+- Tests: `tests/test_gamma_sweep.py`, 11 tests (several roots, no root, plateau, touch, MIXED, non-100 size, invalid
+  input, no flip when OI is stale).
+- **Comparison** (`research/omega/compare_gex.py`, result in `docs/omega/compare_gex_result.json`; same synthetic
+  SPXW chain of 114 contracts, reference 6800, 3 hours to expiry):
+
+| Engine | Call / Put wall | Flip | Regime |
+|---|---|---|---|
+| Ours (new) | 6810 / 6790 | 6805.9 | NEGATIVE |
+| Edge-GEX-Lab @cda0125537b0 | 6810 / 6790 | 6805.9 | negative |
+| traders-edge-mcp @22576f237187 (81 points over ±10%) | — | 6806.2 (r=0), 6806.1 (r=4.3%) | — |
+| Old static method `free_gamma_engine._gamma_flip` (cumulative over strikes) | — | **6680.0** | — |
+
+Result: the new method agrees with two independent sources to 0.3 points. The static method is 126 points off on
+the same data. `free_gamma_engine` serves the gated public path; changing it is a separate decision (next).
+
+### Telegram (live senders checked against logs since 2026-11-30)
+- **Senders that delivered with old templates, now on the unified format:**
+  - `private_market_scan` (8 DELIVERED): best 5 plus the count of the rest; exclusion reasons in Arabic.
+  - `send_catalyst_watchlist_alerts` (events sent): title, then the event, then 5 short lines.
+  - `opening_fib_scan.render_private_digest` (DELIVERED): compact header and footer. «|» stays out of this title
+    because an existing test forbids it.
+- **Already on `tg_layout` since #484:** options, small caps, news, pre-open, session, IEX, `/gamma`.
+- **No delivery markers in the last 8 runs (left unchanged):** classical-direction, fda-events, ops-digest,
+  options-radar, options-contract-radar, vcp-private, v10, auditor, radar-health, watchdog.
+- Samples: `docs/omega/TELEGRAM_SAMPLES_2026-12-05.md`, synthetic, with `/gamma` and the private scan added. No
+  test message was sent in this batch.
+
+## Project register (fetched 2026-12-05; SHA = HEAD of the default branch)
+Status values: FETCHED, ORIGINAL_TESTED, COMPARED, INTEGRATED, RIGHTS_BLOCKED, NOT_RUN.
+
+| # | Repository | SHA | Licence (LICENSE file) | Status | Decision and reason |
+|---|---|---|---|---|---|
+| A1 | simonro/Edge-GEX-Lab | cda0125537b0 | MIT | FETCHED, ORIGINAL_TESTED (`pytest`: 405 passed, 4 failed, 1 skipped, exit 1; the 4 failures are Schwab tests needing `schwabdev`, which was deliberately not installed), COMPARED, INTEGRATED | Flip and crossings adapted with the MIT notice in `gamma_sweep.py`. Their Cboe/Schwab sources were not used |
+| A2 | jsconiers/traders-edge-mcp | 22576f237187 | MIT | FETCHED, ORIGINAL_TESTED (selftest, freshness lint, SQLite and `test_traders_edge`: PASS; B26 fails without `robin_stocks`, a deliberately uninstalled broker library), COMPARED | Not integrated: the same flip method on a coarser grid, and the multiplier is a fixed 100. Max Pain matched (6805) but is not yet in our runtime (next) |
+| A3 | chris-c-thomas/chrd-tradingview-pine-scripts | 628b0c63bac1 | MIT | FETCHED, NOT_RUN (no TradingView environment) | 14 Pine v6 scripts. Static review: higher timeframes use `lookahead_off` or `[1]` + `lookahead_on` (no repainting). A methodology reference only, not integrated |
+| A4 | mrose105/apex-gamma | 3943dbf2152d | None | RIGHTS_BLOCKED | No licence: nothing imported. An independent implementation of the idea needs a causal test first |
+| A5 | emlama/gex-backtesting | ec501fc6b61b | None | RIGHTS_BLOCKED | No licence. Polygon data not downloaded. The 513/305-day claim was not verified (needs data) |
+| B1 | itsfabtrading/Gex-Multi | de5a27368a93 | Apache-2.0 | FETCHED | Already has a counterpart, `ghazi_gex_multi.py`. Its Cboe source stays gated |
+| B2 | nguyen-derrick/GammaBoard | 58dd6d0abd23 | None | RIGHTS_BLOCKED | Concept only; multi-root flip is now covered by `gamma_sweep` |
+| B3 | Alexduanran/spx-0dte-archive | 8e8aa5619b0d | None | RIGHTS_BLOCKED | Archive with Yahoo/Cboe provenance; not downloaded and not used |
+| B4 | EazyDuz1t/EzOptions-Schwab | cbbffabfd9a9 | GPL-3.0 | FETCHED | No integration: requires Schwab, and GPL obligations |
+| B5 | tony3641/spx_0dte_option_trading_framework_ib | a815aadb14c2 | None | RIGHTS_BLOCKED | IBKR, no licence |
+| B6 | TradingSignalBot/tradingview-strategies | 431040f88dd5 | MIT | FETCHED | ORB/retest definitions for comparison in a later batch |
+| B7 | jayadevrana/tradestation-0dte-options-bot | 33334210e1ea | MIT | FETCHED | ATM, multiplier and cost: we already have them (`occ.py`, `indicative_cost`). Execution excluded |
+| B8 | fineticlabs/spy-signal-platform | 926864f2acb5 | None | RIGHTS_BLOCKED | Concept only; README performance is not independent |
+| B9 | PineGen-AI/range-compression-expansion-strategy | 850450b28d09 | None | RIGHTS_BLOCKED | A single file, no licence; compression needs its own causal test |
+| B10 | toomanyforks/ema-vwap-0dte-study | be03a1fef235 | None | RIGHTS_BLOCKED | A negative study (per its author); not replicated without data |
+| + | M-man2591/0dte-research-platform | 2a6fecf1a088 | MIT | FETCHED | walk-forward/leakage reference for P2 |
+| + | lambdaclass/options_portfolio_backtester | 2cda1e7c1351 | MIT | FETCHED | Requires historical bid/ask data, which we do not have |
+| + | joaquinbejar/OptionStratLib | 0cf8223d1ec6 | MIT | FETCHED | Rust; computational reference, no dependency |
+| + | goldspanlabs/optopsy | e6b31379891d | AGPL-3.0 | FETCHED | No integration (AGPL) |
+
+The `gh api` licence endpoints were blocked by this session's permissions, so licences were read from the LICENSE
+file in each clone. «None» means no LICENSE file at HEAD.
+
+**New candidates.** Searched GitHub by the specified paths:
+- Two searches returned nothing: "0dte backtest bid" and "zero gamma sweep".
+- Three results were relevant: khalid-naami/CME-options-data (MIT), mdsohelmondal/Vectorized-Options-Backtester (MIT)
+  and joaquinbejar/Option-Chain-OrderBook (no licence).
+
+None was selected: no proven gap they solve without lawful historical data.
+
+## Blocked and next
+- **Real profitability: BLOCKED.** No lawful historical bid/ask series for 0DTE. P2 (preregistration, walk-forward,
+  ask/bid costs) has not started in this batch.
+- **Next:**
+  - Max Pain and the expected move (straddle) in `/gamma`, as descriptive measures.
+  - Decide on `free_gamma_engine._gamma_flip` (the static method) on the public path.
+  - ORB/retest comparison (B6) against causal replay.
+  - Verify `/gamma` during a real session (Monday 2026-12-07) and the owner's receipt.

@@ -66,7 +66,9 @@ def chain(underlying: str, until: str, headers: dict[str, str], *, audit: dict |
         if not isinstance(batch, dict):
             break
         snaps.update(batch)
-        token = body.get("next_page_token")
+        prior, token = token, body.get("next_page_token")
+        if token and token == prior:  # a provider token loop is an incomplete chain, never a complete one
+            break
         if not token:
             if audit is not None:
                 audit["snapshots_complete"] = True
@@ -89,12 +91,15 @@ def open_interest(underlying: str, until: str, headers: dict[str, str], *, audit
             batch = body.get("option_contracts")
             if not isinstance(batch, list):
                 break
+            prior = token
             for c in batch:
                 # The official contract fields (strike_price, type, expiration_date, size) win over the symbol.
                 out[str(c.get("symbol"))] = {k: c.get(k) for k in (
                     "open_interest", "open_interest_date", "strike_price", "type", "expiration_date", "size",
                     "multiplier", "root_symbol", "underlying_symbol")}
             token = body.get("next_page_token")
+            if token and token == prior:  # token loop: incomplete inventory
+                break
             if not token:
                 if audit is not None and out:
                     audit["contracts_complete"] = True
@@ -133,7 +138,9 @@ def model_greeks(rows: list[dict[str, Any]], snaps_by: dict[str, dict], now: dat
             years = (exp_close - now).total_seconds() / (365 * 86400)
             if years <= 0:
                 continue
-            fwd = pr.implied_forward(snaps, root=root, expiry=_date.fromisoformat(expiry), years_to_expiry=years)
+            # Every parity leg must itself be fresh by our clock (not only the newest leg of the pair set).
+            legs = pr.fresh_only(snaps, now, pr.MAX_AGE_S)
+            fwd = pr.implied_forward(legs, root=root, expiry=_date.fromisoformat(expiry), years_to_expiry=years)
             statuses[f"{root}:{expiry}"] = fwd.get("status")
             if fwd.get("status") != "OK":
                 continue

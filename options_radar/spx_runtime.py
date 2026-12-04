@@ -4,11 +4,19 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from options_radar import black76, occ, parity_reference, spx_intelligence_shadow, tg_layout
+from options_radar import (
+    black76,
+    gamma_sweep,
+    occ,
+    parity_reference,
+    spx_intelligence_shadow,
+    tg_layout,
+)
 
 NY = ZoneInfo("America/New_York")
 ROOTS = {"SPX": "SPXW", "NDX": "NDXP"}
 MAX_AGE = 120
+SWEEP_STEP = {"SPXW": 0.5, "NDXP": 1.0}  # index points per grid step (Edge-GEX-Lab SPEC steps)
 
 
 def _session(now):
@@ -48,14 +56,7 @@ def context(root, snapshots, metadata, audit, now):
             identities[symbol] = p
     if not identities:
         return {**base, "reason": "NO_0DTE"}
-    fresh = {}
-    for symbol, p in identities.items():
-        snap = snapshots.get(symbol)
-        if not isinstance(snap, dict):
-            continue
-        q = parity_reference._quote(snap)
-        if q and 0 <= (now - q[2]).total_seconds() <= MAX_AGE:
-            fresh[symbol] = snap
+    fresh = parity_reference.fresh_only({s: snapshots.get(s) for s in identities}, now, MAX_AGE)
     forward = parity_reference.implied_forward(fresh, root=root, expiry=expiry, years_to_expiry=years)
     if forward.get("status") != "OK" or not forward.get("forward"):
         return {**base, "reason": "FORWARD_QUALITY"}
@@ -70,22 +71,48 @@ def context(root, snapshots, metadata, audit, now):
         ident = occ.resolve(symbol, api)
         if not ident or ident.get("symbol_mismatch") or ident["adjusted"]:
             return {**base, "reason": "INVENTORY_MISMATCH"}
-        gamma = None
+        gamma = iv = None
         q = parity_reference._quote(fresh.get(symbol, {}))
         if q and q[1] <= 0.25:
             g = black76.greeks(premium=q[0], forward=ref, strike=ident["strike"], years=years,
                                rate=0.0, call=ident["type"] == "CALL")
-            gamma = g.get("gamma")
+            gamma, iv = g.get("gamma"), g.get("iv")
         rows.append({"contract": symbol, "root": root, "expiry": expiry.isoformat(),
                      "type": ident["type"], "strike": ident["strike"], "contract_size": ident["contract_size"],
                      "open_interest": api.get("open_interest"), "open_interest_date": api.get("open_interest_date"),
-                     "gamma": gamma, "greeks_source": black76.SOURCE})
+                     "gamma": gamma, "iv": iv, "years": years, "greeks_source": black76.SOURCE})
     out = spx_intelligence_shadow.assess(rows, root=root, expiry=expiry.isoformat(), reference=ref,
                                          reference_kind="implied_forward", expected_oi_date=expected,
                                          complete_chain=True)
     if out["status"] == "RESEARCH_ONLY":
         out.update(reference=ref, quote_as_of=forward["quotes_as_of"])
+        # Flip only after the quality gate passed; same rows, frozen IV/OI/time, full revaluation on a grid.
+        priced = [r for r in rows if r["gamma"] and r.get("open_interest_date") == expected]
+        flip = gamma_sweep.sweep([{**r, "open_interest": _num(r["open_interest"])} for r in priced], ref,
+                                 step=SWEEP_STEP[root], band=0.05)
+        out.update(gamma_flip=flip["nearest"], flip=flip, regime=flip["regime"])
     return out
+
+
+def _num(value):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+REGIME_AR = {"POSITIVE": "موجب (افتراضي)", "NEGATIVE": "سالب (افتراضي)", "MIXED": "مختلط"}
+
+
+def _flip_ar(c):
+    flip = c.get("flip") or {}
+    band = f"±{flip.get('band', 0.05):.0%}"
+    if flip.get("reason") or not flip:
+        return "غير محسوب (لا مدخلات IV صالحة)"
+    if c.get("gamma_flip") is None:
+        return f"لا تقاطع ضمن {band}"
+    extra = f" (+{len(flip['crossings']) - 1} تقاطع آخر)" if len(flip.get("crossings") or []) > 1 else ""
+    return f"{c['gamma_flip']:,.1f}{extra} — إعادة تسعير {band}"
 
 
 REASONS = {"OUTSIDE_REGULAR_SESSION": "خارج الجلسة العادية",
@@ -105,7 +132,8 @@ def compact_context(c):
     return "\n".join([tg_layout.subject(f"{label} | غاما بحثية"),
                       tg_layout.field("الآجل الضمني (ليس النقدي)", tg_layout.num(c["reference"])),
                       tg_layout.line(f"Call Wall {c['call_wall']:,.0f}", f"Put Wall {c['put_wall']:,.0f}"),
-                      tg_layout.field("Gamma Flip", "غير محسوب"),
+                      tg_layout.field("Gamma Flip", _flip_ar(c)),
+                      tg_layout.field("النظام", REGIME_AR.get(c.get("regime"), "غير محسوب")),
                       tg_layout.field("التغطية المرصودة", f"{c['observed_coverage']:.1%}"),
                       tg_layout.line("نموذج افتراضي؛ لا يثبت مراكز صناع السوق أو اتجاه الدخول.")])
 

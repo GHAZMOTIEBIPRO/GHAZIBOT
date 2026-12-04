@@ -144,22 +144,20 @@ def message(event: dict[str, Any]) -> str:
     name, why, watch = ar.event_kind(str(event["kind"]))
     source = ar.SOURCE_AR.get(str(event["source"]), e(event["source"]))
     lines = [
-        f"📌 <b>حدث رسمي جديد</b> — {ar.ticker(event['symbol'])}",
-        f"• نوع الحدث: {e(name)}" + (" ⚠️" if event["dilution_risk"] else ""),
-        f"• التفاصيل: {ar.ltr_tokens(e(event['label']))}",
-        f"• المصدر: {e(source)}",
-        f"• تاريخ الحدث: {_date_line(str(event['date']))}",
-        f"• أهميته للمتابعة: {ar.IMPORTANCE_AR.get(str(event['importance']), e(event['importance']))}",
+        f"📌 <b>BLACK BOX | حدث رسمي</b> • {ar.ticker(event['symbol'])}",
+        f"<b>{e(name)}</b>" + (" ⚠️ خطر تخفيف" if event["dilution_risk"] else ""),
         "",
-        f"<b>لماذا يهم:</b> {e(why)}",
-        f"<b>ماذا تراقب:</b> {e(watch)}",
-        "",
-        (f'🔗 <a href="{e(event["url"])}">الوثيقة الرسمية</a> · '
-         f'<a href="{SITE}?symbol={quote(event["symbol"], safe="")}">الشارت والقراءة الفنية</a>'),
+        f"🏷 التفاصيل: {ar.ltr_tokens(e(event['label']))}",
+        f"📡 {e(source)} • {_date_line(str(event['date']))}",
+        f"⭐ الأهمية: {ar.IMPORTANCE_AR.get(str(event['importance']), e(event['importance']))}",
+        f"🧭 لماذا يهم: {e(why)}",
+        f"👀 ماذا تراقب: {e(watch)}",
+        (f'🔗 <a href="{e(event["url"])}">الوثيقة الرسمية</a> • '
+         f'<a href="{SITE}?symbol={quote(event["symbol"], safe="")}">الشارت</a>'),
     ]
     if event["source"] == "ClinicalTrials.gov":
         lines.append(f"سجل يقدمه الراعي؛ لا يثبت نجاح العلاج أو فشله. {NLM_ATTRIBUTION}")
-    lines.append("⚠️ للمتابعة فقط — ليست توصية شراء أو بيع، والخبر وحده لا يحدد اتجاه CALL أو PUT ولا يعطي سعر تنفيذ.")
+    lines += ["", "ℹ️ <i>للمتابعة فقط، ليست توصية؛ الخبر وحده لا يحدد CALL أو PUT.</i>"]
     return ar.render(lines)
 
 

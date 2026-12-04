@@ -96,7 +96,7 @@ def test_daily_digest_shows_confirmed_upcoming_event_even_without_trade(tmp_path
     )
     assert "NVDA" in message
     assert "موعد رسمي مقبل" in message
-    assert "صعود (كول) 0" in message
+    assert "صعود (CALL) 0" in message
     assert len(message) <= 3900
 
 
