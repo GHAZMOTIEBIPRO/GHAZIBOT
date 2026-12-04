@@ -30,7 +30,7 @@ import requests
 from options_radar import iex_live_alerts as live
 from options_radar import premarket_map as pm
 from options_radar.output_policy import deliver_private
-from options_radar.telegram_ar import LRM, rtl_line, when_ar
+from options_radar.telegram_ar import LRM, rtl_line
 from scripts import build_daily_plan as bdp
 
 SYMBOLS = (*bdp.DETAIL_INDEX_FUNDS, *bdp.DETAIL_LEADERS)
@@ -81,20 +81,24 @@ def segment_plan(now: datetime, open_at: datetime, close_at: datetime, max_minut
 
 
 def text_for(alert: dict, map_ids: dict[str, str]) -> str:
-    side_ar = "فوق محفز CALL" if alert["side"] == "CALL" else "تحت محفز PUT"
+    from options_radar import tg_layout as ui
+
+    where = "فوق" if alert["side"] == "CALL" else "تحت"
     end = datetime.fromisoformat(alert["bucket_end"])
     late = alert.get("source") != "stream"
     age_min = round(alert["latency_s"] / 60)
-    title = (f"<b>استدراك متأخر IEX — {alert['symbol']}</b>{LRM} (بعد انقطاع؛ عمره {age_min} دقيقة — ليس فرصة لحظية)"
-             if late else f"<b>رصد أولي لحظي IEX — {alert['symbol']}</b>{LRM}")
     return "\n".join([
-        rtl_line(title),
-        rtl_line(f"إغلاق 5د {alert['close']:,.2f} {side_ar} {alert['trigger']:,.2f} بحجم IEX {alert['rvol_iex']}× المعتاد "
-                 f"(شمعة تنتهي {when_ar(end)}، رُصد بعد {alert['latency_s']} ث)."),
-        rtl_line(f"المستويات من خريطة ما قبل الافتتاح نفسها (رقم {map_ids.get(alert['symbol'], '—')})؛ لا تُغيَّر أثناء الجلسة."),
-        rtl_line("IEX منصة واحدة: تغطية جزئية وليست SIP. التأكيد على الشموع المجمّعة يصل لاحقًا من متتبع الجلسة."),
-        rtl_line("تنبيه انتباه لا إشارة دخول: لم يثبت لهذه القاعدة عائد موجب خارج العينة (ديسمبر–يونيو). ليست توصية."),
-    ])
+        ui.title("🕰" if late else "⚡", "استدراك متأخر IEX" if late else "رصد لحظي IEX"),
+        ui.subject(f"{alert['symbol']}{LRM} — {alert['side']} {where} {alert['trigger']:,.2f}"),
+        rtl_line(f"⚠️ <b>بعد انقطاع؛ عمره {age_min} دقيقة — ليس فرصة لحظية</b>") if late else "",
+        "",
+        ui.line(f"📍 إغلاق 5د: {alert['close']:,.2f}", f"حجم IEX {alert['rvol_iex']}× المعتاد"),
+        ui.line(f"🕒 شمعة {ui.clock_ny(end)}", f"رُصد بعد {alert['latency_s']} ث"),
+        ui.field("🗺 الخريطة", f"{map_ids.get(alert['symbol'], '—')} (مستويات ما قبل الافتتاح، لا تتغير)"),
+        "",
+        ui.note("IEX منصة واحدة وليس SIP؛ التأكيد يصل من متتبع الجلسة. تنبيه انتباه لا دخول — "
+                "لم يثبت للقاعدة عائد خارج العينة."),
+    ]).replace("\n\n\n", "\n\n")
 
 
 def main() -> int:

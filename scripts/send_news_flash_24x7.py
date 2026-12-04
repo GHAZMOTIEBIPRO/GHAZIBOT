@@ -370,42 +370,56 @@ def _action_ar(status: str) -> str:
     }.get(status, "راقب الشارت والفوليوم قبل القرار.")
 
 
+SHORT_ACTION_AR = {
+    "EARLY": "دخل الخبر مبكراً: راقب تأكيد 5د/15د والحجم قبل أي قرار.",
+    "RUNNING": "الحركة بدأت: لا تلحق؛ انتظر تثبيتاً أو إعادة اختبار.",
+    "EXTENDED": "لا مطاردة: معظم الحركة حدث.",
+    "FADED": "تراجع بعد اندفاعة: انتظر قاعاً أعلى أو استعادة VWAP بحجم.",
+    "DIVERGING": "السعر يخالف الخبر: الخبر وحده غير كافٍ.",
+    "NO_REACTION": "لا حركة بعد: ضعه تحت المراقبة.",
+    "UNPRICED": "لا تسعير بعد الخبر؛ تُحدَّث الرسالة نفسها لاحقاً.",
+}
+SOURCE_CLASS_AR = {"OFFICIAL": "رسمي", "WIRE": "وكالة", "MEDIA": "إعلام"}
+
+
 def format_message(record: dict[str, Any]) -> str:
+    from options_radar import tg_layout as ui
+    from options_radar.telegram_ar import clock_ar
+
     bias = str(record.get("bias") or "NEUTRAL")
     bias_icon = "🟢" if bias == "POSITIVE" else "🔴" if bias == "NEGATIVE" else "🟡"
-    bias_ar = "إيجابي" if bias == "POSITIVE" else "سلبي" if bias == "NEGATIVE" else "محايد/غير محسوم"
+    bias_ar = "إيجابي" if bias == "POSITIVE" else "سلبي" if bias == "NEGATIVE" else "غير محسوم"
     status = str(record.get("reaction_state") or "UNPRICED")
     status_icon, status_text = _status_ar(status)
     published = parse_published(str(record.get("published") or ""))
-    published_text = published.astimezone(RIYADH).strftime("%Y-%m-%d %H:%M") if published else "غير متاح"
+    when = (f"{published.astimezone(RIYADH).day} {ui.MONTHS_AR[published.astimezone(RIYADH).month - 1]} "
+            f"{clock_ar(published, RIYADH)} الرياض") if published else "وقت النشر غير متاح"
     age = _number(record.get("age_minutes"))
-
+    source = html.escape(str(record.get("source") or "")[:80])
+    klass = str(record.get("source_class") or "")
+    reasons = [html.escape(str(x)) for x in (record.get("material_reasons") or [])[:3]] \
+        if isinstance(record.get("material_reasons"), list) else []
     lines = [
-        f"⚡ <b>BLACK BOX NEWS FLASH | {html.escape(str(record.get('symbol') or ''))}</b>",
-        f"{bias_icon} الخبر: <b>{bias_ar}</b> | {status_icon} <b>{html.escape(status_text)}</b>",
-        f"📰 {html.escape(str(record.get('headline') or '')[:520])}",
-        f"⏱ النشر: {published_text} بتوقيت الرياض | العمر: {age:.0f}د",
-        f"📡 {html.escape(str(record.get('source') or '')[:120])} | {html.escape(str(record.get('source_class') or ''))}",
+        f"📰 <b>BLACK BOX | خبر جوهري • {html.escape(str(record.get('symbol') or ''))}</b>",
+        f"{bias_icon} {bias_ar}{ui.DOT}{status_icon} {html.escape(status_text)}",
+        "",
+        f"<b>{html.escape(str(record.get('headline') or '')[:300])}</b>",
+        "",
+        f"🏷 النوع: {'، '.join(reasons) or 'غير مصنف'}",
+        f"📡 {source}" + (f" ({SOURCE_CLASS_AR.get(klass, html.escape(klass))})" if klass else ""),
+        f"🕒 {when}{ui.DOT}وصل بعد {age:.0f}د",
     ]
     reaction = record.get("reaction")
     if isinstance(reaction, dict):
-        lines.append(
-            "💵 قبل الخبر "
-            f"{_number(reaction.get('baseline')):.2f} → الآن {_number(reaction.get('current')):.2f} "
-            f"({ _number(reaction.get('signed_move_pct')):+.2f}%)"
-        )
-        lines.append(
-            f"📈 أقصى حركة مع اتجاه الخبر: {_number(reaction.get('peak_aligned_pct')):.2f}%"
-            f" | تراجع عن أفضل حركة: {_number(reaction.get('fade_pct')):.0f}%"
-        )
-    reasons = record.get("material_reasons")
-    if isinstance(reasons, list) and reasons:
-        lines.append("🧩 سبب الأهمية: " + "، ".join(html.escape(str(item)) for item in reasons[:3]))
-    lines.append(f"🧭 <b>{html.escape(_action_ar(status))}</b>")
+        lines.append(f"💵 الأثر: {_number(reaction.get('baseline')):.2f} ← {_number(reaction.get('current')):.2f} "
+                     f"({_number(reaction.get('signed_move_pct')):+.2f}%)")
+        lines.append(f"📈 أقصى حركة مع الخبر: {_number(reaction.get('peak_aligned_pct')):.2f}%"
+                     f"{ui.DOT}تراجع: {_number(reaction.get('fade_pct')):.0f}%")
+    lines.append(f"🧭 {html.escape(SHORT_ACTION_AR.get(status, _action_ar(status)))}")
     url = str(record.get("url") or "").strip()
     if url.startswith("https://"):
-        lines.append(f'<a href="{html.escape(url, quote=True)}">فتح الخبر</a>')
-    lines.append("<i>Flash سريع للمعلومة وحركة السعر؛ ليس إثباتًا رسميًا ولا أمر شراء/بيع.</i>")
+        lines.append(f'🔗 <a href="{html.escape(url, quote=True)}">فتح المصدر</a>')
+    lines += ["", "ℹ️ <i>خبر للمتابعة، ليس إثباتاً رسمياً ولا أمر شراء/بيع.</i>"]
     return "\n".join(lines)
 
 

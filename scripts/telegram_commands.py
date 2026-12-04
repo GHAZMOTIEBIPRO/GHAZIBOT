@@ -149,7 +149,7 @@ def answer(command: str, arg: str | None, now, env, state_dir: Path) -> dict[str
     if command == "options":
         from scripts import run_options_hunter as hunter
 
-        texts = hunter.render(hunter.hunt(env, now), now)
+        texts = hunter.render(hunter.hunt(env, now), now, limit=8)
         return {"text": texts[0]}
     if command == "smallcaps":
         from scripts import run_smallcap_scan as small
@@ -175,8 +175,17 @@ def answer(command: str, arg: str | None, now, env, state_dir: Path) -> dict[str
         events = [e for e in scf.fetch(env) if e["symbol"] in watch][:10]
         if not events:
             return {"text": rtl_line("لا إفصاحات SEC جديدة للرموز المتابعة في آخر 100 قيد لكل نوع.")}
-        return {"text": "\n".join(rtl_line(f"<b>{e['symbol']}</b> {e['form']} — {'، '.join(e['items_ar']) or e['form_ar']} "
-                                             f"(نُشر {e['published'] or 'غير معروف'}) {e['url'] or ''}") for e in events)}
+        import html
+
+        from options_radar import tg_layout as ui
+
+        blocks = [ui.block(ui.subject(f"{e['symbol']} • {e['form']}"),
+                           ui.field("🏷 النوع", "، ".join(e["items_ar"]) or e["form_ar"]),
+                           ui.line(f"🕒 نُشر: {e['published'] or 'غير معروف'}",
+                                   f'<a href="{html.escape(e["url"], quote=True)}">المصدر</a>' if str(e.get("url") or "").startswith("https://")
+                                   else ""))
+                  for e in events]
+        return {"text": ui.pack(blocks, ui.title("📰", "إفصاحات SEC"), ui.note("إفصاح رسمي للمتابعة؛ ليس توصية."))[0]}
     if command == "market":
         from scripts import build_daily_plan as bdp
         facts = bdp.calendar_facts(now)
@@ -197,7 +206,7 @@ def answer(command: str, arg: str | None, now, env, state_dir: Path) -> dict[str
                                footer_ar=f"Alpaca SIP متأخر 16 دقيقة على الأقل — شموع حتى "
                                          f"{day_month_ar(str(m.get('data_as_of')))} — {clock_ar(now, NY)} نيويورك")
         return {"photo": (png, report.chart_caption(m))}
-    return {"text": report.card(m)}
+    return {"text": report.card(m, methods=True)}
 
 
 def serve(env: dict[str, str], state_dir: Path) -> int:
