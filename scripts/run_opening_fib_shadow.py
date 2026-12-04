@@ -153,11 +153,11 @@ def render_shadow_message(summary: dict[str, Any], *, session: str) -> str:
         ui.field("نقص البيانات", str(excluded)),
         ui.line(f"شموع ناقصة {v['INCOMPLETE_BAR_COVERAGE']}", f"مصدر غير متاح {v['SOURCE_UNAVAILABLE']}"),
         "",
-        ui.line("العينة أقل من 30؛ لا نسبة نجاح." if decisions < 30 else "نتائج وصفية؛ لا تثبت أفضلية."),
-        ui.line(f"الحساب من وصول التنبيه{after_open}؛ SIP متأخر."),
+        ui.line("العينة أقل من 30؛ لا ننشر نسبة نجاح." if decisions < 30 else "نتائج وصفية؛ لا تثبت أفضلية."),
+        ui.line(f"الحساب من وصول التنبيه{after_open}؛ مع تأخير SIP."),
         ui.line("دخول الشمعة التالية؛ تكلفة افتراضية 0.02$ للسهم."),
         ui.line("لا تُحفظ الأسعار أو نتائج الأسهم الفردية في GitHub."),
-        ui.note("محاكاة على الأسهم فقط؛ ليست أداء خيارات أو صفقات فعلية."),
+        ui.note("محاكاة على الأسهم فقط؛ ليست أداء عقود خيارات أو صفقات فعلية."),
     ]
     return "\n".join(lines)
 
