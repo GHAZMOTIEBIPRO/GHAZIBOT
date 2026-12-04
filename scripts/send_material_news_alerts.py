@@ -58,25 +58,40 @@ def _fingerprint(row: pd.Series) -> str:
 
 
 def _format(row: pd.Series) -> str:
+    from options_radar import tg_layout as ui
+
     score = _number(row.get("score"))
     icon = "🟢" if score > 0 else "🔴" if score < 0 else "🟡"
     direction = "إيجابي" if score > 0 else "سلبي" if score < 0 else "محايد"
+    category = str(row.get("category") or "").strip()
+    categories = {
+        "registered direct offering": "طرح مباشر مسجل",
+        "public offering": "طرح عام",
+        "merger agreement": "اتفاقية اندماج",
+        "fda approval": "موافقة دوائية",
+        "earnings": "نتائج مالية",
+    }
+    label = categories.get(category.casefold(), category)
     lines = [
-        f"{icon} <b>BLACK BOX | خبر جوهري | {_safe(row.get('symbol'), 20)}</b>",
-        f"📰 {_safe(row.get('headline'), 520)}",
-        f"التصنيف: <b>{_safe(row.get('category'), 140)}</b> | الأثر الخام: <b>{score:+.0f}</b> ({direction})",
-        f"المصدر: <b>{_safe(row.get('source'), 120)}</b> | التاريخ: {_safe(row.get('event_date'), 24)}",
+        ui.title("📰", "خبر جوهري"),
+        ui.subject(_safe(row.get("symbol"), 20)),
+        "",
+        ui.field("التصنيف الآلي", _safe(label, 100)),
+        ui.line(f"{icon} تقدير آلي {score:+.0f} ({direction})"),
+        "",
+        ui.field("المصدر", _safe(row.get("source"), 90)),
+        ui.field("تاريخ الحدث", _safe(row.get("event_date"), 24)),
     ]
     form = str(row.get("form") or "").strip()
-    evidence = str(row.get("evidence") or "").strip()
     if form:
-        lines.append(f"النموذج/النوع: {_safe(form, 60)}")
-    if evidence:
-        lines.append(f"الدليل: {_safe(evidence, 300)}")
+        lines.append(ui.field("النموذج", ui.code(form[:60])))
+    headline = _safe(row.get("headline"), 180)
+    if headline:
+        lines.extend(["", ui.field("عنوان المصدر", headline)])
     url = str(row.get("url") or "").strip()
     if url.startswith("https://"):
-        lines.append(f'<a href="{html.escape(url, quote=True)}">فتح المصدر</a>')
-    lines.append("<i>تنبيه معلوماتي؛ لا يغيّر أهلية إشارة السهم أو العقد بمفرده.</i>")
+        lines.append(f'<a href="{html.escape(url, quote=True)}">فتح الوثيقة الأصلية</a>')
+    lines.extend(["", ui.note("التصنيف آلي غير مؤكد؛ لا يثبت الأثر السعري ولا يعد توصية.")])
     return "\n".join(lines)
 
 
