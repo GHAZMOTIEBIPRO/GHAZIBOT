@@ -1,6 +1,6 @@
 {
  "schema": "ghazi.issuer_sizes.v2",
- "generated_at": "2026-12-04T09:10:48.558249+00:00",
+ "generated_at": "2026-12-04T10:43:29.494736+00:00",
  "source": "SEC XBRL company concepts (dei) + SEC submissions",
  "symbols": {
   "BNAI": {
@@ -1234,6 +1234,41 @@
     "reason": "no permitted source for share float"
    }
   },
+  "BAH": {
+   "cik": 1443646,
+   "public_float_value": {
+    "usd": 11488325864.0,
+    "as_of": "2025-09-30",
+    "form": "10-K",
+    "filed": "2026-05-22",
+    "source_url": "https://www.sec.gov/Archives/edgar/data/1443646/000162828026037521/"
+   },
+   "shares_outstanding": {
+    "shares": 118602638,
+    "as_of": "2026-10-19",
+    "form": "10-Q",
+    "filed": "2026-10-23",
+    "source_url": "https://www.sec.gov/Archives/edgar/data/1443646/000162828026066973/"
+   },
+   "sec_filer_status": {
+    "category": "Large accelerated filer",
+    "flags": [],
+    "smaller_reporting_company": false,
+    "emerging_growth_company": false,
+    "exchanges": [
+     "NYSE"
+    ],
+    "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=1443646"
+   },
+   "market_cap": {
+    "status": "UNVERIFIED",
+    "reason": "needs a current price from a permitted source; none configured"
+   },
+   "float_shares": {
+    "status": "UNAVAILABLE",
+    "reason": "no permitted source for share float"
+   }
+  },
   "AMRX": {
    "cik": 1723128,
    "public_float_value": {
@@ -1303,36 +1338,6 @@
     "status": "UNAVAILABLE",
     "reason": "no permitted source for share float"
    }
-  },
-  "SNY": {
-   "cik": 1121404,
-   "public_float_value": null,
-   "shares_outstanding": {
-    "shares": 1219427096,
-    "as_of": "2025-12-31",
-    "form": "20-F",
-    "filed": "2026-02-17",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/1121404/000162828026008403/"
-   },
-   "sec_filer_status": {
-    "category": "Large accelerated filer",
-    "flags": [],
-    "smaller_reporting_company": false,
-    "emerging_growth_company": false,
-    "exchanges": [
-     "Nasdaq",
-     "OTC"
-    ],
-    "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=1121404"
-   },
-   "market_cap": {
-    "status": "UNVERIFIED",
-    "reason": "needs a current price from a permitted source; none configured"
-   },
-   "float_shares": {
-    "status": "UNAVAILABLE",
-    "reason": "no permitted source for share float"
-   }
   }
  },
  "errors": {
@@ -1345,8 +1350,7 @@
   "AZN": "public_float_value:HTTP_404;shares_outstanding:HTTP_404",
   "HLN": "public_float_value:HTTP_404",
   "BNTX": "public_float_value:HTTP_404",
-  "PYPD": "public_float_value:HTTP_404",
-  "SNY": "public_float_value:HTTP_404"
+  "PYPD": "public_float_value:HTTP_404"
  },
  "research_only": true,
  "fields": {
