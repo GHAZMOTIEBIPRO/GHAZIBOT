@@ -5,12 +5,17 @@
     "silma"
   ],
   "asr": {
-    "asr": "faster-whisper large-v3-turbo int8",
+    "asr": "faster-whisper large-v3-turbo int8 beam5",
+    "normalisation": "diacritics removed; alef forms -> ا; ى -> ي; final ة -> ه; punctuation removed; digits mapped back to the reference number word; a final ة heard as ت accepted for critical words only",
     "n": 7,
+    "ref_words": 28,
+    "S": 0,
+    "D": 0,
+    "I": 0,
     "corpus_wer": 0.0,
     "corpus_cer": 0.0,
     "critical_missing": 0,
-    "seconds": 39.9
+    "seconds": 36.1
   },
   "findings": [],
   "lines": [
@@ -26,7 +31,7 @@
     {
       "id": "l02",
       "ref": "كم عربة ترى؟",
-      "hyp": "كم عربة ترى؟",
+      "hyp": "كم عربة ترى",
       "wer": 0.0,
       "cer": 0.0,
       "critical_missing": [],
@@ -81,5 +86,5 @@
   "human_listening": {
     "status": "pending"
   },
-  "checked_at": 1796491102.8255472
+  "checked_at": 1796512133.4836602
 }

@@ -13,7 +13,40 @@ def _scheduler(monkeypatch, tmp_path):
     monkeypatch.setattr(mod, "FAILS", tmp_path / "fails.json")
     monkeypatch.setattr(mod, "HEARTBEAT", tmp_path / "hb.json")
     monkeypatch.setattr(mod, "notify", lambda msg: None)
+    monkeypatch.setattr(mod, "STATE", tmp_path / "state.json")
+    monkeypatch.setattr(mod, "LOCK", tmp_path / "worker.lock")
+    monkeypatch.setattr(mod, "OUTPUTS", tmp_path / "outputs")
+    monkeypatch.setattr(mod, "MAX_NEW_PER_DAY", 100)
     return mod
+
+
+def test_daily_cap_and_restart_resumes_same_video(monkeypatch, tmp_path):
+    mod = _scheduler(monkeypatch, tmp_path)
+    monkeypatch.setattr(mod, "MAX_NEW_PER_DAY", 1)
+    calls = []
+
+    def crash(p):  # worker killed mid-render on the first new video
+        calls.append(p.stem)
+        raise KeyboardInterrupt
+    monkeypatch.setattr(mod, "produce", crash)
+    try:
+        mod.produce_queue()
+    except KeyboardInterrupt:
+        pass
+    first = calls[0]
+    calls.clear()
+    monkeypatch.setattr(mod, "produce", lambda p: calls.append(p.stem) or {"video_id": p.stem, "status": "awaiting_approval", "stages": {}})
+    mod.produce_queue()  # restarted: resumes the same video, starts no second new one today
+    assert calls == [first]
+
+
+def test_second_worker_refused(monkeypatch, tmp_path):
+    import pytest
+    mod = _scheduler(monkeypatch, tmp_path)
+    held = mod.single_instance()
+    with pytest.raises(SystemExit):
+        mod.single_instance()
+    held.close()
 
 
 def test_dead_letter_after_three_failures_then_skipped(monkeypatch, tmp_path):

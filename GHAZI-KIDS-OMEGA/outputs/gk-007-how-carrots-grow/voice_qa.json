@@ -5,12 +5,17 @@
     "silma"
   ],
   "asr": {
-    "asr": "faster-whisper large-v3-turbo int8",
+    "asr": "faster-whisper large-v3-turbo int8 beam5",
+    "normalisation": "diacritics removed; alef forms -> ا; ى -> ي; final ة -> ه; punctuation removed; digits mapped back to the reference number word; a final ة heard as ت accepted for critical words only",
     "n": 6,
+    "ref_words": 26,
+    "S": 0,
+    "D": 0,
+    "I": 0,
     "corpus_wer": 0.0,
     "corpus_cer": 0.0,
     "critical_missing": 0,
-    "seconds": 35.9
+    "seconds": 31.8
   },
   "findings": [],
   "lines": [
@@ -26,7 +31,7 @@
     {
       "id": "l02",
       "ref": "نزرع البذرة في التربة أولًا.",
-      "hyp": "نزرع البذرة في التربة أولا",
+      "hyp": "نزرع البذرة في التربة أولاً",
       "wer": 0.0,
       "cer": 0.0,
       "critical_missing": [],
@@ -72,5 +77,5 @@
   "human_listening": {
     "status": "pending"
   },
-  "checked_at": 1796490855.9842675
+  "checked_at": 1796511530.7223527
 }

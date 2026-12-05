@@ -1,0 +1,87 @@
+{
+ "engine": "SILMA TTS v1 (cross-lingual: Arabic commercial reference voice)",
+ "gen_seconds": 441.6,
+ "summary": {
+  "asr": "faster-whisper large-v3-turbo int8 beam5",
+  "normalisation": "diacritics removed; alef forms -> ا; ى -> ي; final ة -> ه; punctuation removed; digits mapped back to the reference number word; a final ة heard as ت accepted for critical words only",
+  "n": 8,
+  "ref_words": 48,
+  "S": 4,
+  "D": 15,
+  "I": 0,
+  "corpus_wer": 0.3958,
+  "corpus_cer": 0.3111,
+  "critical_missing": 6,
+  "seconds": 41.5
+ },
+ "rows": [
+  {
+   "id": "e01",
+   "ref": "Hello! I am Nuri.",
+   "hyp": "How",
+   "wer": 1.0,
+   "critical_missing": [
+    "nuri"
+   ]
+  },
+  {
+   "id": "e02",
+   "ref": "One, two, three, four, five.",
+   "hyp": "5.",
+   "wer": 0.8,
+   "critical_missing": [
+    "two",
+    "three"
+   ]
+  },
+  {
+   "id": "e03",
+   "ref": "The little bird wants to fly.",
+   "hyp": "The little bird wants.",
+   "wer": 0.333,
+   "critical_missing": [
+    "fly"
+   ]
+  },
+  {
+   "id": "e04",
+   "ref": "Look at the big red train!",
+   "hyp": "Look at the big game.",
+   "wer": 0.333,
+   "critical_missing": [
+    "train"
+   ]
+  },
+  {
+   "id": "e05",
+   "ref": "Carrots grow under the ground.",
+   "hyp": "Carrots grow under the grass",
+   "wer": 0.2,
+   "critical_missing": [
+    "ground"
+   ]
+  },
+  {
+   "id": "e06",
+   "ref": "Can you count the apples with me?",
+   "hyp": "Can you count the apples with?",
+   "wer": 0.143,
+   "critical_missing": []
+  },
+  {
+   "id": "e07",
+   "ref": "The rain cloud is sad, but the flowers are happy.",
+   "hyp": "The rain clouds but the flowers are happy.",
+   "wer": 0.3,
+   "critical_missing": []
+  },
+  {
+   "id": "e08",
+   "ref": "Thank you! See you tomorrow.",
+   "hyp": "See you tomorrow.",
+   "wer": 0.4,
+   "critical_missing": []
+  }
+ ],
+ "caveat": "ASR checks words only; accent and naturalness need a human ear. Not approved for English publishing."
+}

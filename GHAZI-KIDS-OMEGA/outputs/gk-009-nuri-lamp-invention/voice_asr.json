@@ -1,16 +1,21 @@
 {
  "summary": {
-  "asr": "faster-whisper large-v3-turbo int8",
+  "asr": "faster-whisper large-v3-turbo int8 beam5",
+  "normalisation": "diacritics removed; alef forms -> ا; ى -> ي; final ة -> ه; punctuation removed; digits mapped back to the reference number word; a final ة heard as ت accepted for critical words only",
   "n": 6,
+  "ref_words": 32,
+  "S": 0,
+  "D": 0,
+  "I": 0,
   "corpus_wer": 0.0,
   "corpus_cer": 0.0,
   "critical_missing": 0,
-  "seconds": 30.3
+  "seconds": 29.8
  },
  "rows": [
   {
    "id": "l01",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-009-nuri-lamp-invention/tts/silma_93df3e14eec07e6c4c192ac6.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-009-nuri-lamp-invention/tts/silma_79c0c47c1025df4383aa327f.wav",
    "ref": "الورشة مظلمة قليلًا. سأخترع شيئًا!",
    "critical": [
     "الورشة",
@@ -21,11 +26,15 @@
    "wer_raw": 0.4,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 5,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l02",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-009-nuri-lamp-invention/tts/silma_b25b41b45390b6e51a23850b.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-009-nuri-lamp-invention/tts/silma_1786b96412dfa57bc5aceb00.wav",
    "ref": "ماذا تصنع يا نوري؟",
    "critical": [
     "نوري"
@@ -35,11 +44,15 @@
    "wer_raw": 0.0,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 4,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l03",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-009-nuri-lamp-invention/tts/silma_c93f4c0bfc39595575a716ca.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-009-nuri-lamp-invention/tts/silma_feeeda48b2473b87d561c1f0.wav",
    "ref": "التروس تدير مولّدًا صغيرًا يصنع الكهرباء.",
    "critical": [
     "التروس",
@@ -50,11 +63,15 @@
    "wer_raw": 0.5,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 6,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l04",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-009-nuri-lamp-invention/tts/silma_e923e43d9d576f6763663d9c.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-009-nuri-lamp-invention/tts/silma_4c14003bc0fa8f604ee9e82b.wav",
    "ref": "واحد، اثنان، ثلاثة... أضاء المصباح!",
    "critical": [
     "واحد",
@@ -63,15 +80,19 @@
     "المصباح"
    ],
    "lang": "ar",
-   "hyp": "1-2-3 أضاء المصباح",
+   "hyp": "1، 2، 3، أضاء المصباح",
    "wer_raw": 0.8,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 5,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l05",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-009-nuri-lamp-invention/tts/silma_8980a8afb0b3b580c9609ad1.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-009-nuri-lamp-invention/tts/silma_660f255227a408a760bb93e3.wav",
    "ref": "رائع! الآن نرى كل شيء.",
    "critical": [],
    "lang": "ar",
@@ -79,11 +100,15 @@
    "wer_raw": 0.4,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 5,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l06",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-009-nuri-lamp-invention/tts/silma_7d354dcb6aa3f93b6e877213.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-009-nuri-lamp-invention/tts/silma_55555a74d6f42967e6549f09.wav",
    "ref": "نجرّب ونخطئ ونتعلّم، ومعنا شخص كبير دائمًا.",
    "critical": [
     "كبير"
@@ -93,7 +118,11 @@
    "wer_raw": 0.429,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 7,
+   "S": 0,
+   "D": 0,
+   "I": 0
   }
  ]
 }

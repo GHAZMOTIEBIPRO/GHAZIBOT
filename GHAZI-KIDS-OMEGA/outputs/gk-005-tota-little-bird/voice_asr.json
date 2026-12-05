@@ -1,16 +1,21 @@
 {
  "summary": {
-  "asr": "faster-whisper large-v3-turbo int8",
+  "asr": "faster-whisper large-v3-turbo int8 beam5",
+  "normalisation": "diacritics removed; alef forms -> ا; ى -> ي; final ة -> ه; punctuation removed; digits mapped back to the reference number word; a final ة heard as ت accepted for critical words only",
   "n": 7,
+  "ref_words": 33,
+  "S": 0,
+  "D": 0,
+  "I": 0,
   "corpus_wer": 0.0,
   "corpus_cer": 0.0,
   "critical_missing": 0,
-  "seconds": 62.9
+  "seconds": 37.2
  },
  "rows": [
   {
    "id": "l01",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-005-tota-little-bird/tts/silma_214969da2f34adfcca7995eb.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-005-tota-little-bird/tts/silma_bcd2587a87f393c7e5034cc8.wav",
    "ref": "ما هذا الصوت؟ عصفور صغير وحده.",
    "critical": [
     "عصفور"
@@ -20,11 +25,15 @@
    "wer_raw": 0.167,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 6,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l02",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-005-tota-little-bird/tts/silma_5f5fc9fe76087cc67e589a1d.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-005-tota-little-bird/tts/silma_559c0c71a9c85b2162b4a6b3.wav",
    "ref": "لا تحزن يا صغيري، سأساعدك.",
    "critical": [],
    "lang": "ar",
@@ -32,11 +41,15 @@
    "wer_raw": 0.4,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 5,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l03",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-005-tota-little-bird/tts/silma_329e1659f0a14e743ca6b82c.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-005-tota-little-bird/tts/silma_473abc5ee08ba3093f9bcbc0.wav",
    "ref": "أين بيتك؟",
    "critical": [],
    "lang": "ar",
@@ -44,11 +57,15 @@
    "wer_raw": 0.0,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 2,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l04",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-005-tota-little-bird/tts/silma_6dc3dcfd7925e585c2ceabee.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-005-tota-little-bird/tts/silma_f3e8d30261a3f0db9b24f7de.wav",
    "ref": "رأيت عشًّا فوق الشجرة الكبيرة!",
    "critical": [
     "عشا",
@@ -59,11 +76,15 @@
    "wer_raw": 0.4,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 5,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l05",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-005-tota-little-bird/tts/silma_ed2bf399a4112b98fde5c27e.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-005-tota-little-bird/tts/silma_513d7ee6c4678a31536f1760.wav",
    "ref": "هيّا نمشي معًا ببطء وهدوء.",
    "critical": [],
    "lang": "ar",
@@ -71,11 +92,15 @@
    "wer_raw": 0.6,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 5,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l06",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-005-tota-little-bird/tts/silma_891aab432f8d1859c40383d4.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-005-tota-little-bird/tts/silma_5f90b5e15c21e035c0f3ae5e.wav",
    "ref": "وصلنا! عاد العصفور إلى أمّه.",
    "critical": [
     "العصفور"
@@ -85,19 +110,27 @@
    "wer_raw": 0.4,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 5,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l07",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-005-tota-little-bird/tts/silma_3305f1315bd90940f7680719.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-005-tota-little-bird/tts/silma_6a8b549bc3e7763a97fb6e48.wav",
    "ref": "مساعدة الآخرين تجعل القلب سعيدًا.",
    "critical": [],
    "lang": "ar",
-   "hyp": "مساعدة الآخرين تجعل القلب سعيدا",
+   "hyp": "مساعدة الآخرين تجعل القلب سعيداً",
    "wer_raw": 0.2,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 5,
+   "S": 0,
+   "D": 0,
+   "I": 0
   }
  ]
 }

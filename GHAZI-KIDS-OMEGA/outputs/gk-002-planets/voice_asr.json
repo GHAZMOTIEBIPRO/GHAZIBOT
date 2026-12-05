@@ -1,16 +1,21 @@
 {
  "summary": {
-  "asr": "faster-whisper large-v3-turbo int8",
+  "asr": "faster-whisper large-v3-turbo int8 beam5",
+  "normalisation": "diacritics removed; alef forms -> ا; ى -> ي; final ة -> ه; punctuation removed; digits mapped back to the reference number word; a final ة heard as ت accepted for critical words only",
   "n": 8,
-  "corpus_wer": 0.0,
-  "corpus_cer": 0.0,
+  "ref_words": 53,
+  "S": 1,
+  "D": 1,
+  "I": 0,
+  "corpus_wer": 0.0377,
+  "corpus_cer": 0.0035,
   "critical_missing": 0,
-  "seconds": 46.3
+  "seconds": 41.8
  },
  "rows": [
   {
    "id": "l01",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-002-planets/tts/silma_f196caca755194c20fad7ccb.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-002-planets/tts/silma_c639c4cde4efe6f9a22d24f8.wav",
    "ref": "يا توتا، ما هذه الكُراتُ المُلَوَّنة في السَّماء؟",
    "critical": [
     "توتا"
@@ -20,11 +25,15 @@
    "wer_raw": 0.5,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 8,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l02",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-002-planets/tts/silma_4e98017b0bbfb0981b2eed8c.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-002-planets/tts/silma_0e685e3464ab9886eacc5be5.wav",
    "ref": "إنَّها كَواكِب يا نوري. تَعالَ نَتَعَرَّفُ على ثَلاثةٍ منها.",
    "critical": [
     "كواكب",
@@ -32,15 +41,19 @@
     "نوري"
    ],
    "lang": "ar",
-   "hyp": "إنها كواكب يا نوري تعال نتعرف على ثلاثة منها",
-   "wer_raw": 0.778,
-   "wer": 0.0,
-   "cer": 0.0,
-   "critical_missing": []
+   "hyp": "إنها كواكب يانوري تعال نتعرف على ثلاثة منها",
+   "wer_raw": 0.889,
+   "wer": 0.222,
+   "cer": 0.023,
+   "critical_missing": [],
+   "ref_words": 9,
+   "S": 1,
+   "D": 1,
+   "I": 0
   },
   {
    "id": "l03",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-002-planets/tts/silma_98480bf7259226ae971ceb03.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-002-planets/tts/silma_d459620cb0c1e90acd2ce7a9.wav",
    "ref": "عُطارِد هو أقْرَبُ كَوْكَبٍ إلى الشَّمْس.",
    "critical": [
     "عطارد",
@@ -51,11 +64,15 @@
    "wer_raw": 0.667,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 6,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l04",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-002-planets/tts/silma_9398ae3f3494b606277aa913.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-002-planets/tts/silma_01d02161d999f2c5df165724.wav",
    "ref": "والأرْضُ بَيْتُنا، فيها ماءٌ وهَواءٌ وحَياة.",
    "critical": [
     "الأرض",
@@ -67,11 +84,15 @@
    "wer_raw": 0.833,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 6,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l05",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-002-planets/tts/silma_277265ce20012a55c6f39a65.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-002-planets/tts/silma_41d3797214432ef7639d2c61.wav",
    "ref": "والمُشْتَري هو أكْبَرُ كَواكِبِ المَجْموعةِ الشَّمْسيّة.",
    "critical": [
     "المشتري",
@@ -82,11 +103,15 @@
    "wer_raw": 0.833,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 6,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l06",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-002-planets/tts/silma_9ca03cb77e799e3c2a5d9ccb.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-002-planets/tts/silma_a5b9b85347c9d1b9a7c164fd.wav",
    "ref": "واو! المُشْتَري كَبيرٌ جِدًّا!",
    "critical": [
     "المشتري"
@@ -96,11 +121,15 @@
    "wer_raw": 1.0,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 4,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l07",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-002-planets/tts/silma_b0e13cf63c14087651353a60.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-002-planets/tts/silma_a6eec96991b65918db3e88d0.wav",
    "ref": "تَذَكَّرْ: عُطارِدُ الأقْرَب، والأرْضُ بَيْتُنا، والمُشْتَري الأكْبَر.",
    "critical": [
     "عطارد",
@@ -111,21 +140,29 @@
    "wer_raw": 1.0,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 7,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l08",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-002-planets/tts/silma_5bcb6fda563b680f38f3bec5.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-002-planets/tts/silma_d316b9702e17924a9a81bea6.wav",
    "ref": "شُكْرًا يا توتا! تَعَلَّمْتُ شَيْئًا جَديدًا اليَوْم.",
    "critical": [
     "توتا"
    ],
    "lang": "ar",
-   "hyp": "شكرا يا توتا. تعلمت شيئا جديدا اليوم.",
+   "hyp": "شكرا يا توتا، تعلمت شيئا جديدا اليوم",
    "wer_raw": 0.857,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 7,
+   "S": 0,
+   "D": 0,
+   "I": 0
   }
  ]
 }

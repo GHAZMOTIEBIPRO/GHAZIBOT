@@ -1,3 +1,8 @@
+# Phase III (2026-12-05) — see `reports/PHASE3_REPORT.md`, decisions in `docs/PHASE3_DECISIONS.md`
+- «اثنان» fixed by removing the character pitch shift; 9/9 videos pass every automatic gate; final-MP4 WER 1.4 %.
+- Held-out sample WER 5.5 % (> 5 % threshold): **not met**. English: not usable yet. Market sample: 0 (no key).
+- Nothing approved, nothing uploaded. Human listening pending for 8 Arabic videos. Paid cost 0 SAR.
+
 # GHAZI KIDS Ω — status (Phase II: Arabic voice, 2026-12-05)
 
 | Item | State | Evidence |

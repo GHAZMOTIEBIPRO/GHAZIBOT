@@ -1,16 +1,21 @@
 {
  "summary": {
-  "asr": "faster-whisper large-v3-turbo int8",
+  "asr": "faster-whisper large-v3-turbo int8 beam5",
+  "normalisation": "diacritics removed; alef forms -> ا; ى -> ي; final ة -> ه; punctuation removed; digits mapped back to the reference number word; a final ة heard as ت accepted for critical words only",
   "n": 7,
+  "ref_words": 31,
+  "S": 0,
+  "D": 0,
+  "I": 0,
   "corpus_wer": 0.0,
   "corpus_cer": 0.0,
   "critical_missing": 0,
-  "seconds": 42.8
+  "seconds": 47.2
  },
  "rows": [
   {
    "id": "l01",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-006-balloon-sees-sea/tts/silma_a3239cb060a2dcfff5cdf567.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-006-balloon-sees-sea/tts/silma_d0a002ef07e7119f62dab0bc.wav",
    "ref": "بالوني أحمر، ويريد أن يطير!",
    "critical": [
     "بالوني"
@@ -20,11 +25,15 @@
    "wer_raw": 0.4,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 5,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l02",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-006-balloon-sees-sea/tts/silma_9aefa9f2cbe59a44d5d32428.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-006-balloon-sees-sea/tts/silma_57adbce8a2b803ccb2fc68ec.wav",
    "ref": "انظر! الريح تحمله بعيدًا.",
    "critical": [
     "الريح"
@@ -34,11 +43,15 @@
    "wer_raw": 0.5,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 4,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l03",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-006-balloon-sees-sea/tts/silma_62cd8f13012138e89a1ed127.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-006-balloon-sees-sea/tts/silma_89c3b9939d4945c7d1115219.wav",
    "ref": "طار البالون فوق البحر الأزرق.",
    "critical": [
     "البالون",
@@ -49,11 +62,15 @@
    "wer_raw": 0.2,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 5,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l04",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-006-balloon-sees-sea/tts/silma_82b46a54b91022573d940c0e.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-006-balloon-sees-sea/tts/silma_0e94e0e638c000728aab864d.wav",
    "ref": "السمكات تلوّح له: مرحبًا!",
    "critical": [
     "السمكات"
@@ -63,11 +80,15 @@
    "wer_raw": 0.75,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 4,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l05",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-006-balloon-sees-sea/tts/silma_2d7e6d0e90aa9ad1935a336e.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-006-balloon-sees-sea/tts/silma_40f1e423f50baed674fdae3e.wav",
    "ref": "هل سيعود بالوني؟",
    "critical": [],
    "lang": "ar",
@@ -75,25 +96,33 @@
    "wer_raw": 0.0,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 3,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l06",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-006-balloon-sees-sea/tts/silma_fd8cf7e3bb47b8807810fb32.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-006-balloon-sees-sea/tts/silma_c90ce9ca335e3dff51ddf4c8.wav",
    "ref": "نعم! غيّرت الريح اتجاهها.",
    "critical": [
     "الريح"
    ],
    "lang": "ar",
-   "hyp": "نعم غيرت الريح اتجاهها",
+   "hyp": "نعم، غيرت الريح اتجاهها",
    "wer_raw": 0.75,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 4,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l07",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-006-balloon-sees-sea/tts/silma_a0a775e864edc037b8cbbbfd.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-006-balloon-sees-sea/tts/silma_8ed1901b3774f217038cb45a.wav",
    "ref": "شكرًا أيتها الريح! رأى بالوني البحر.",
    "critical": [
     "البحر"
@@ -103,7 +132,11 @@
    "wer_raw": 0.5,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 6,
+   "S": 0,
+   "D": 0,
+   "I": 0
   }
  ]
 }

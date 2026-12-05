@@ -1,0 +1,48 @@
+{
+ "at": "2026-12-05T23:24:11Z",
+ "weights_sha256": "f43256d0b78b8803c638aed0875da5a4b372b4a784690a0156e5baff14f7336c",
+ "reference_sha256": "1c2e349fe42bf562932c00a51001e94970d3c210128e6a1ade89bb18148bd6ec",
+ "f5_tts": [
+  "1.1.7"
+ ],
+ "faster_whisper": [
+  "1.2.1"
+ ],
+ "torch": [
+  "2.15.0"
+ ],
+ "cpu": "x86_64",
+ "threads": 4,
+ "device": "cpu",
+ "tts_seconds_incl_model_load": 88.0,
+ "asr": {
+  "asr": "faster-whisper large-v3-turbo int8 beam5",
+  "normalisation": "diacritics removed; alef forms -> ا; ى -> ي; final ة -> ه; punctuation removed; digits mapped back to the reference number word; a final ة heard as ت accepted for critical words only",
+  "n": 2,
+  "ref_words": 4,
+  "S": 0,
+  "D": 0,
+  "I": 0,
+  "corpus_wer": 0.0,
+  "corpus_cer": 0.0,
+  "critical_missing": 0,
+  "seconds": 11.4
+ },
+ "rows": [
+  {
+   "id": "t1",
+   "ref": "وَاحِدٌ، اثْنَانِ، ثَلَاثَةٌ.",
+   "hyp": "واحد اثنان ثلاثة",
+   "wer": 0.0,
+   "critical_missing": []
+  },
+  {
+   "id": "t2",
+   "ref": "اثْنَانِ.",
+   "hyp": "اثنان",
+   "wer": 0.0,
+   "critical_missing": []
+  }
+ ],
+ "cost": "0 SAR: local CPU, no paid API"
+}

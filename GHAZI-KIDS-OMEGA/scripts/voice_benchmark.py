@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from engines.voice.arabic_text import clean, prepare, strip_diacritics  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-FIX = ROOT / "tests" / "fixtures" / "ar_voice_benchmark.jsonl"
+FIX = Path(os.environ.get("GK_BENCH_FIXTURE", ROOT / "tests" / "fixtures" / "ar_voice_benchmark.jsonl"))
 WORK = Path(os.environ.get("GK_VOICE_WORK", "/tmp/claude-0/s/712228182385/voicebench"))
 MODELS = Path(os.environ.get("GK_TTS_MODELS", "/tmp/claude-0/s/712228182385/models"))
 VENV_PY = MODELS / "venv" / "bin" / "python"
@@ -63,6 +63,9 @@ def gen(variant):
     texts = {"plain": lambda t: strip_diacritics(clean(t)), "prod": lambda t: prepare(t, "silma")["tts_text"]}
     jobs = [{"text": texts.get(mode, clean)(r["text"]), "out": str(d / f"{r['id']}.wav")}
             for r in rows if not (d / f"{r['id']}.wav").exists()]
+    if mode == "prod":  # same short-line speed rule as engines/voice/engine.py::_speed
+        for j in jobs:
+            j["speed"] = 0.8 if len(j["text"].split()) <= 2 else 1.0
     cfg = {"model": "silma" if model == "silma" else "habibi_msa", "threads": 4, "models_dir": str(MODELS), "ref_wav": REF["wav"],
            "ref_text": REF["text"], "nfe": 32, "speed": 1.0, "jobs": jobs}
     (d / "jobs.json").write_text(json.dumps(cfg, ensure_ascii=False))

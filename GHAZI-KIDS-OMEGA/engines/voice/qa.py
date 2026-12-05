@@ -14,7 +14,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from engines.common import ROOT, load_json, save_json
+from engines.common import ROOT, load_json, save_json, sha256_file
 from engines.voice.arabic_text import strip_diacritics
 from engines.voice.engine import config, models_dir
 
@@ -115,6 +115,8 @@ def record_listening(out_dir: Path, reviewer: str, verdict: str, notes: str = ""
         raise PermissionError("listening review must be recorded by a human reviewer")
     if verdict not in ("pass", "fail"):
         raise ValueError("verdict must be pass or fail")
-    rec = {"status": verdict, "reviewer": reviewer, "notes": notes, "at": time.time()}
+    mp4 = out_dir / f"{out_dir.name}.mp4"  # the verdict covers this exact file; any re-render voids it
+    rec = {"status": verdict, "reviewer": reviewer, "notes": notes, "at": time.time(),
+           "mp4_sha256": sha256_file(mp4) if mp4.exists() else None}
     save_json(out_dir / "voice_listening.json", rec)
     return rec

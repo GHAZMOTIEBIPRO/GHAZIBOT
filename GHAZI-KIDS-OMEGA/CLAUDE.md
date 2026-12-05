@@ -42,6 +42,9 @@ NODE_PATH=$(npm root -g) node tests/e2e_dashboard.cjs http://127.0.0.1:8080 repo
 ## Engineering notes
 - Rendering: HyperFrames (SVG rig + GSAP → Chrome, ≈3.3 s CPU per video second) with raster Pillow fallback;
   choose via `configs/engine.json` or `GK_ENGINE`. Evidence: `reports/ENGINE_BENCHMARK.md`. TTS is cached.
+- Character voices: NO pitch shift / signal processing (`character_voice: none`); it corrupted ث (اثنان → إذنان).
+  Evidence `reports/voice/character_ab.json`. Measure on the final MP4 too: `scripts/voice_final_metrics.py`.
+  Held-out set `tests/fixtures/ar_voice_heldout_v1.jsonl` is never used for tuning. MP4s are not tracked in git.
 - Voice: SILMA TTS (Apache-2.0, commercial reference voice) via `engines/voice/`, eSpeak fallback (not approved
   for publishing). Models live outside git (`GK_TTS_MODELS`); tests force `GK_VOICE=espeak`. Every spoken Arabic
   line needs a fully vocalised `tts` + `critical` words. Gate `ARABIC_VOICE_QA` (ASR + human listening) blocks

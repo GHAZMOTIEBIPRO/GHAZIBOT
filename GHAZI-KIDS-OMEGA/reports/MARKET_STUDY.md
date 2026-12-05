@@ -1,5 +1,51 @@
 # Market study
 
+## Phase III (2026-12-05) — sample status, launch candidates, 14-day test
+**Actual sample: 0 channels / 0 Shorts of the 30 / 150 targeted.** Reasons, in order:
+1. No YouTube Data API key reached this environment: the secure key request (host www.googleapis.com, injected by
+   the proxy, never in chat or git) was **declined** in this session; no `YOUTUBE_API_KEY` in env.
+2. youtube.com is not reachable from this build environment, and scraping it would break YouTube's terms.
+3. Articles and third-party trackers are not video samples (kept above as desk research only).
+
+Ready to run the moment a key exists (≈1,000 quota units of the free 10,000/day, 0 SAR):
+`python studio.py market-sample` → `data/research/phase3_sample_<date>.csv/.json` with link, id, publish date,
+observation date, views, likes, comments, duration, channel, subscribers (if public), segment, market,
+`views_per_day_hist_avg` (views ÷ age — a historical average, **not live velocity**) and `vs_channel_median`
+(views ÷ median of the channel's 20 latest uploads; blank when < 5 uploads). No retention, search volume or
+earnings are collected or estimated; nothing about viewers or children. Unit-tested on a fake API.
+
+### 10 production opportunities (hypotheses; evidence = our production data + desk research above, NOT the sample)
+| # | Opportunity | Evidence we actually have | Main risk | Cost / video |
+|---|---|---|---|---|
+| 1 | Silent visual comedy (no dialogue) | gk-004 passes every gate; no pronunciation risk; travels across markets | crowded; needs strong gags | ≈2 min CPU render, 0 SAR |
+| 2 | Animal mini-stories in simple MSA | gk-005 passes; SILMA Arabic WER 0.067 on dev set | voice naturalness unproven by a human | ≈5 min CPU, 0 SAR |
+| 3 | Counting/numbers 1–10 | gk-001 built; numbers are critical words in QA | «اثنان» shows the risk: every number must pass ASR + ear | ≈5 min CPU |
+| 4 | "How does it grow" nature facts | gk-007 passes | fact accuracy (needs a fact check per video) | ≈4 min CPU |
+| 5 | Teamwork / feelings stories | gk-003 passes | message can feel preachy | ≈5 min CPU |
+| 6 | Space facts for 7–9 | gk-002 passes | older band, longer runtime (43 s) | ≈6 min CPU |
+| 7 | Vehicles and sounds | gk-008 passes | sound design is simple today | ≈4 min CPU |
+| 8 | Invention / problem-solving (Nuri) | gk-009 passes | plot clarity in < 30 s | ≈5 min CPU |
+| 9 | Arabic letters (one letter per Short) | text pipeline + lexicon exist | letter names need perfect vocalisation; untested | ≈4 min CPU |
+| 10 | English versions of silent/visual stories | SILMA is bilingual; test pending | English voice not yet measured | ≈4 min CPU |
+
+### 3 launch candidates (from the 9, not all of them)
+| Candidate | Why | Gate state now |
+|---|---|---|
+| **gk-004 silent rain cloud** (silent comedy) | no speech → no pronunciation risk; universal | all automatic gates PASS; needs your viewing + approval |
+| **gk-005 Tota little bird** (animal story) | warm character story, 28 s, voice gate PASS | needs your listening + approval |
+| **gk-007 how carrots grow** (early learning) | short (21.5 s), one clear fact, voice gate PASS | needs your listening + approval |
+gk-001 (numbers) is held back until «اثنان» is fixed and heard by you.
+
+### 14-day staged test (starts only after channel + OAuth + your approval of each file)
+| Day | Action | Read at 24 h / 72 h / 7 d |
+|---|---|---|
+| 1 | gk-004 private upload → verify id, processing, made-for-kids → your check → public (if policy approved) | views, engaged views, viewed-vs-swiped-away %, avg view duration, likes (Studio/Analytics API: ACTUAL) |
+| 4 | gk-005 same flow | same metrics; compare with gk-004 at equal age |
+| 7 | gk-007 same flow | same |
+| 8–13 | no new uploads unless one candidate shows clearly better 72 h numbers; fix what reviews show | 7-day reads for all three |
+| 14 | decision: keep/stop each segment, choose next 3 from data | report with raw numbers, no projections |
+Rules: ≤ 1 video/day (worker cap), no paid promotion, no fake views/engagement, no earnings promises.
+
 ## Phase II update (2026-12-05) — public secondary sources only
 Actual sample: **0 videos measured by us** (no YouTube Data API key yet; youtube.com is not scraped).
 What follows is desk research; numbers are third-party claims, labelled with their source and not used for scoring.

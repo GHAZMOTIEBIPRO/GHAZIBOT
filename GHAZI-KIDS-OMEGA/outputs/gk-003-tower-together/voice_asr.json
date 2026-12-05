@@ -1,16 +1,21 @@
 {
  "summary": {
-  "asr": "faster-whisper large-v3-turbo int8",
+  "asr": "faster-whisper large-v3-turbo int8 beam5",
+  "normalisation": "diacritics removed; alef forms -> ا; ى -> ي; final ة -> ه; punctuation removed; digits mapped back to the reference number word; a final ة heard as ت accepted for critical words only",
   "n": 9,
+  "ref_words": 43,
+  "S": 0,
+  "D": 0,
+  "I": 0,
   "corpus_wer": 0.0,
   "corpus_cer": 0.0,
   "critical_missing": 0,
-  "seconds": 72.8
+  "seconds": 50.0
  },
  "rows": [
   {
    "id": "l01",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-003-tower-together/tts/silma_8c16881facebef2eba87d74b.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-003-tower-together/tts/silma_c943323da4ddbef9c0048ee4.wav",
    "ref": "أُريدُ أنْ أبْنِيَ بُرْجًا عالِيًا.",
    "critical": [
     "برجا"
@@ -20,11 +25,15 @@
    "wer_raw": 1.0,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 5,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l02",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-003-tower-together/tts/silma_7006a4f7baacad7a5692c2f8.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-003-tower-together/tts/silma_f0fcc751f3d7ad46df709574.wav",
    "ref": "لكِنَّ المُكَعَّباتِ كَثيرة، وأنا وَحْدي.",
    "critical": [
     "المكعبات"
@@ -34,25 +43,33 @@
    "wer_raw": 0.8,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 5,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l03",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-003-tower-together/tts/silma_7ee7f19b4cd8f423a2e01ca7.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-003-tower-together/tts/silma_ea9750278c1143c4007ae995.wav",
    "ref": "نَحْنُ هُنا يا زيزو! هَلْ نُساعِدُك؟",
    "critical": [
     "زيزو"
    ],
    "lang": "ar",
-   "hyp": "نحن هنا يا زيزو، هل نساعدك؟",
+   "hyp": "نحن هنا يا زيزو هل نساعدك؟",
    "wer_raw": 0.833,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 6,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l04",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-003-tower-together/tts/silma_1c31d1635ab9c821fbffc5da.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-003-tower-together/tts/silma_cf1eb9a40209d01d5d76f28c.wav",
    "ref": "نَعَم، مِنْ فَضْلِكُم!",
    "critical": [],
    "lang": "ar",
@@ -60,11 +77,15 @@
    "wer_raw": 1.0,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 3,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l05",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-003-tower-together/tts/silma_a2404fb6ff7d0ab30303b8ff.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-003-tower-together/tts/silma_f5dc999f4309e67414afe79b.wav",
    "ref": "نَتَناوَبُ: أنا أضَعُ مُكَعَّبًا هُنا.",
    "critical": [
     "مكعبا"
@@ -74,11 +95,15 @@
    "wer_raw": 0.8,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 5,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l06",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-003-tower-together/tts/silma_0b04b24104ff5aeb33acd113.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-003-tower-together/tts/silma_0c0bba5146d841df2fe6df31.wav",
    "ref": "وأنا أضَعُ مُكَعَّبًا هُنا.",
    "critical": [
     "مكعبا"
@@ -88,11 +113,15 @@
    "wer_raw": 0.75,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 4,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l07",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-003-tower-together/tts/silma_cb401cb836cc91253ffcd03e.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-003-tower-together/tts/silma_56988ef570ee3a802255de72.wav",
    "ref": "وأنا أضَعُ الأخير!",
    "critical": [],
    "lang": "ar",
@@ -100,11 +129,15 @@
    "wer_raw": 0.667,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 3,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l08",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-003-tower-together/tts/silma_3f089d962e3a1ddf0234940d.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-003-tower-together/tts/silma_f734ec456fa6fabce17e95d1.wav",
    "ref": "بُرْجُنا عالٍ! مَعًا نَصْنَعُ أشْياءَ أكْبَر.",
    "critical": [],
    "lang": "ar",
@@ -112,11 +145,15 @@
    "wer_raw": 1.0,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 6,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l09",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-003-tower-together/tts/silma_44e5cfed502fc0b296cf32ef.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-003-tower-together/tts/silma_a747d47318511bd759ee4530.wav",
    "ref": "عِنْدَما نَتَعاوَن، يَصيرُ العَمَلُ أسْهَلَ وأجْمَل.",
    "critical": [
     "نتعاون"
@@ -126,7 +163,11 @@
    "wer_raw": 1.0,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 6,
+   "S": 0,
+   "D": 0,
+   "I": 0
   }
  ]
 }

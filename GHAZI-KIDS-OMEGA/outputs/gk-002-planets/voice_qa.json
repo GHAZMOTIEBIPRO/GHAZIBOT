@@ -5,12 +5,17 @@
     "silma"
   ],
   "asr": {
-    "asr": "faster-whisper large-v3-turbo int8",
+    "asr": "faster-whisper large-v3-turbo int8 beam5",
+    "normalisation": "diacritics removed; alef forms -> ا; ى -> ي; final ة -> ه; punctuation removed; digits mapped back to the reference number word; a final ة heard as ت accepted for critical words only",
     "n": 8,
-    "corpus_wer": 0.0,
-    "corpus_cer": 0.0,
+    "ref_words": 53,
+    "S": 1,
+    "D": 1,
+    "I": 0,
+    "corpus_wer": 0.0377,
+    "corpus_cer": 0.0035,
     "critical_missing": 0,
-    "seconds": 46.3
+    "seconds": 41.8
   },
   "findings": [],
   "lines": [
@@ -26,9 +31,9 @@
     {
       "id": "l02",
       "ref": "إنَّها كَواكِب يا نوري. تَعالَ نَتَعَرَّفُ على ثَلاثةٍ منها.",
-      "hyp": "إنها كواكب يا نوري تعال نتعرف على ثلاثة منها",
-      "wer": 0.0,
-      "cer": 0.0,
+      "hyp": "إنها كواكب يانوري تعال نتعرف على ثلاثة منها",
+      "wer": 0.222,
+      "cer": 0.023,
       "critical_missing": [],
       "ok": true
     },
@@ -80,7 +85,7 @@
     {
       "id": "l08",
       "ref": "شُكْرًا يا توتا! تَعَلَّمْتُ شَيْئًا جَديدًا اليَوْم.",
-      "hyp": "شكرا يا توتا. تعلمت شيئا جديدا اليوم.",
+      "hyp": "شكرا يا توتا، تعلمت شيئا جديدا اليوم",
       "wer": 0.0,
       "cer": 0.0,
       "critical_missing": [],
@@ -90,5 +95,5 @@
   "human_listening": {
     "status": "pending"
   },
-  "checked_at": 1796484346.702338
+  "checked_at": 1796509278.495677
 }

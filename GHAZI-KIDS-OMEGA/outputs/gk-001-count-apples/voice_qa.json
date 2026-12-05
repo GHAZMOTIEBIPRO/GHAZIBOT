@@ -1,26 +1,28 @@
 {
   "gate": "ARABIC_VOICE_QA",
-  "verdict": "FAIL",
+  "verdict": "PASS",
   "engines": [
     "silma"
   ],
   "asr": {
-    "asr": "faster-whisper large-v3-turbo int8",
+    "asr": "faster-whisper large-v3-turbo int8 beam5",
+    "normalisation": "diacritics removed; alef forms -> ا; ى -> ي; final ة -> ه; punctuation removed; digits mapped back to the reference number word; a final ة heard as ت accepted for critical words only",
     "n": 10,
-    "corpus_wer": 0.0645,
-    "corpus_cer": 0.0204,
-    "critical_missing": 1,
-    "seconds": 54.0
+    "ref_words": 31,
+    "S": 0,
+    "D": 0,
+    "I": 0,
+    "corpus_wer": 0.0,
+    "corpus_cer": 0.0,
+    "critical_missing": 0,
+    "seconds": 50.8
   },
-  "findings": [
-    "l04: wer 1.0 missing ['اثنان'] heard 'إذنان'",
-    "corpus WER 0.0645 > 0.05"
-  ],
+  "findings": [],
   "lines": [
     {
       "id": "l01",
       "ref": "مَرْحَبًا! أنا نوري.",
-      "hyp": "مرحبا أنا نوري",
+      "hyp": "مرحبا، أنا نوري",
       "wer": 0.0,
       "cer": 0.0,
       "critical_missing": [],
@@ -29,9 +31,9 @@
     {
       "id": "l02",
       "ref": "وأنا زيزو! هيّا نَعُدُّ التُّفّاحَ معًا.",
-      "hyp": "وأنا زيزو هيا نعدوا التفاح معا",
-      "wer": 0.167,
-      "cer": 0.071,
+      "hyp": "وأنا زيزو هيا نعد التفاح معا",
+      "wer": 0.0,
+      "cer": 0.0,
       "critical_missing": [],
       "ok": true
     },
@@ -47,13 +49,11 @@
     {
       "id": "l04",
       "ref": "اثْنان.",
-      "hyp": "إذنان",
-      "wer": 1.0,
-      "cer": 0.2,
-      "critical_missing": [
-        "اثنان"
-      ],
-      "ok": false
+      "hyp": "اثنان",
+      "wer": 0.0,
+      "cer": 0.0,
+      "critical_missing": [],
+      "ok": true
     },
     {
       "id": "l05",
@@ -113,5 +113,5 @@
   "human_listening": {
     "status": "pending"
   },
-  "checked_at": 1796489516.707693
+  "checked_at": 1796508534.245972
 }

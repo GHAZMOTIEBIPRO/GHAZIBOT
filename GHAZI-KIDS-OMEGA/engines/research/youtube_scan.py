@@ -24,8 +24,14 @@ MARKETS = [  # (region, relevanceLanguage, query)
 ]
 
 
+def _key_available() -> bool:
+    # GK_YT_KEY_VIA_PROXY=1: the session's network proxy injects X-Goog-Api-Key; the key never enters the process
+    return bool(os.environ.get("YOUTUBE_API_KEY")) or os.environ.get("GK_YT_KEY_VIA_PROXY") == "1"
+
+
 def _get(session, path, **params):
-    params["key"] = os.environ["YOUTUBE_API_KEY"]
+    if os.environ.get("YOUTUBE_API_KEY"):
+        params["key"] = os.environ["YOUTUBE_API_KEY"]
     r = session.get(f"{API}/{path}", params=params, timeout=30)
     if r.status_code in (401, 403):
         raise PermissionError(f"YouTube API refused {path}: {r.status_code}")  # never retried around
@@ -34,7 +40,7 @@ def _get(session, path, **params):
 
 
 def run_scan(max_channels: int = 200, session=requests, days: int = 90, per_query: int = 50) -> dict:
-    if not os.environ.get("YOUTUBE_API_KEY"):
+    if not _key_available():
         return {"ok": False, "reason": "YOUTUBE_API_KEY not set; no market data collected (nothing invented)"}
     since = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
     vids = {}
@@ -82,3 +88,91 @@ def run_scan(max_channels: int = 200, session=requests, days: int = 90, per_quer
     out = DATA / "research" / f"scan_{now:%Y%m%d}.json"
     save_json(out, {"summary": summary, "rows": rows})
     return {"ok": True, "file": str(out), **{k: summary[k] for k in ("videos", "channels", "median_views_to_subs")}}
+
+
+# Phase III sample: 3 segments x (Arabic, global), target 30 channels / 150 public Shorts.
+SEGMENTS = {
+    "silent_comedy": [("SA", "ar", "كرتون صامت اطفال مضحك"), ("US", "en", "silent cartoon for kids funny")],
+    "animal_stories": [("SA", "ar", "قصة حيوانات للاطفال"), ("US", "en", "animal story for kids animation")],
+    "early_learning": [("SA", "ar", "تعليم الاطفال الارقام الالوان"), ("US", "en", "learn numbers colors toddlers")],
+}
+CSV_FIELDS = ["segment", "market", "video_id", "url", "title", "channel_id", "channel_title", "published_at", "observed_at",
+              "duration_s", "views", "likes", "comments", "age_days", "views_per_day_hist_avg", "channel_subs",
+              "channel_median_recent_views", "vs_channel_median", "made_for_kids", "lang"]
+
+
+def _iso_seconds(d: str) -> int:
+    import re
+    m = re.fullmatch(r"P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", d or "")
+    if not m:
+        return 0
+    dd, h, mi, s = (int(x or 0) for x in m.groups())
+    return dd * 86400 + h * 3600 + mi * 60 + s
+
+
+def segment_scan(session=requests, days: int = 180, per_query: int = 50, target_videos: int = 150, target_channels: int = 30) -> dict:
+    """Public metadata only. views_per_day_hist_avg = views / age: a historical average, NOT live velocity.
+    No retention, search volume or earnings are collected or estimated; no data about viewers or children."""
+    import csv
+    if not _key_available():
+        return {"ok": False, "videos": 0, "channels": 0,
+                "reason": "no YouTube Data API key available to this environment; sample not collected (nothing invented)"}
+    now = dt.datetime.now(dt.timezone.utc)
+    since = (now - dt.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    found = {}
+    for seg, qs in SEGMENTS.items():
+        for region, lang, q in qs:
+            res = _get(session, "search", part="id", q=q, type="video", videoDuration="short", order="viewCount", regionCode=region,
+                       relevanceLanguage=lang, publishedAfter=since, maxResults=per_query, safeSearch="strict")
+            for it in res.get("items", []):
+                found.setdefault(it["id"]["videoId"], (seg, "arabic" if lang == "ar" else "global"))
+    ids, videos = list(found), []
+    for i in range(0, len(ids), 50):
+        videos += _get(session, "videos", part="snippet,statistics,contentDetails,status", id=",".join(ids[i:i + 50])).get("items", [])
+    videos = [v for v in videos if 0 < _iso_seconds(v["contentDetails"]["duration"]) <= 180]  # Shorts length
+    chans, base = {}, {}
+    ch_ids = list(dict.fromkeys(v["snippet"]["channelId"] for v in videos))
+    for i in range(0, len(ch_ids), 50):
+        for c in _get(session, "channels", part="statistics,snippet,contentDetails", id=",".join(ch_ids[i:i + 50])).get("items", []):
+            chans[c["id"]] = c
+    for cid, c in list(chans.items())[:max(target_channels, 30) * 2]:  # channel baseline: median views of its 20 latest uploads
+        up = c["contentDetails"]["relatedPlaylists"]["uploads"]
+        vids = [x["contentDetails"]["videoId"] for x in _get(session, "playlistItems", part="contentDetails", playlistId=up,
+                                                             maxResults=20).get("items", [])]
+        st = _get(session, "videos", part="statistics", id=",".join(vids)).get("items", []) if vids else []
+        vv = [int(x["statistics"].get("viewCount", 0)) for x in st]
+        base[cid] = statistics.median(vv) if len(vv) >= 5 else None  # too few uploads -> no baseline
+    rows = []
+    for v in videos:
+        c = chans.get(v["snippet"]["channelId"])
+        if not c:
+            continue
+        pub = dt.datetime.fromisoformat(v["snippet"]["publishedAt"].replace("Z", "+00:00"))
+        age = max(1.0, (now - pub).total_seconds() / 86400)
+        views = int(v["statistics"].get("viewCount", 0))
+        b = base.get(c["id"])
+        seg, market = found[v["id"]]
+        rows.append({"segment": seg, "market": market, "video_id": v["id"], "url": f"https://www.youtube.com/shorts/{v['id']}",
+                     "title": v["snippet"]["title"], "channel_id": c["id"], "channel_title": c["snippet"]["title"],
+                     "published_at": v["snippet"]["publishedAt"], "observed_at": now.isoformat(timespec="seconds"),
+                     "duration_s": _iso_seconds(v["contentDetails"]["duration"]), "views": views,
+                     "likes": v["statistics"].get("likeCount"), "comments": v["statistics"].get("commentCount"),
+                     "age_days": round(age, 1), "views_per_day_hist_avg": round(views / age),
+                     "channel_subs": None if c["statistics"].get("hiddenSubscriberCount")
+                     else int(c["statistics"].get("subscriberCount", 0)),
+                     "channel_median_recent_views": b, "vs_channel_median": round(views / b, 2) if b else None,
+                     "made_for_kids": v.get("status", {}).get("madeForKids"), "lang": v["snippet"].get("defaultAudioLanguage")})
+    rows.sort(key=lambda r: (r["segment"], -r["views"]))
+    out = DATA / "research" / f"phase3_sample_{now:%Y%m%d}"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    summary = {"observed_at": now.isoformat(timespec="seconds"), "videos": len(rows), "channels": len({r["channel_id"] for r in rows}),
+               "target": {"videos": target_videos, "channels": target_channels},
+               "by_segment": {s: sum(1 for r in rows if r["segment"] == s) for s in SEGMENTS},
+               "method": "search.list order=viewCount, safeSearch=strict, last %d days, Shorts <= 180 s" % days,
+               "caveat": "views_per_day_hist_avg is views/age (historical average), not live velocity; no retention/CTR/earnings"}
+    save_json(out.with_suffix(".json"), {"summary": summary, "rows": rows})
+    with open(out.with_suffix(".csv"), "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=CSV_FIELDS)
+        w.writeheader()
+        w.writerows(rows)
+    return {"ok": True, "file": str(out.with_suffix(".csv")), **summary}

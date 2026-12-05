@@ -1,0 +1,124 @@
+{
+ "fixture": "tests/fixtures/ar_voice_heldout_v1.jsonl",
+ "fixture_sha256": "499c58ebb5dabc781db913f19782033df5f3ebaa9e3ab73ebf8398b939cc7fa5",
+ "variants": {
+  "espeak_base": {
+   "evaluator_v1_at_run": {
+    "ref_words": 127,
+    "S": 107,
+    "D": 11,
+    "I": 16,
+    "corpus_wer": 1.0551,
+    "corpus_cer": 0.6445,
+    "critical_missing": 32
+   },
+   "evaluator_v2": {
+    "ref_words": 127,
+    "S": 107,
+    "D": 11,
+    "I": 16,
+    "corpus_wer": 1.0551,
+    "corpus_cer": 0.6445,
+    "critical_missing": 32
+   },
+   "lines_wer0": 1,
+   "lines": 32,
+   "asr": "faster-whisper large-v3-turbo int8 beam5",
+   "errors": 31
+  },
+  "espeak_fixed": {
+   "evaluator_v1_at_run": {
+    "ref_words": 127,
+    "S": 105,
+    "D": 11,
+    "I": 17,
+    "corpus_wer": 1.0472,
+    "corpus_cer": 0.6127,
+    "critical_missing": 32
+   },
+   "evaluator_v2": {
+    "ref_words": 127,
+    "S": 105,
+    "D": 11,
+    "I": 17,
+    "corpus_wer": 1.0472,
+    "corpus_cer": 0.6127,
+    "critical_missing": 32
+   },
+   "lines_wer0": 1,
+   "lines": 32,
+   "asr": "faster-whisper large-v3-turbo int8 beam5",
+   "errors": 31
+  },
+  "silma_prod": {
+   "evaluator_v1_at_run": {
+    "ref_words": 127,
+    "S": 7,
+    "D": 1,
+    "I": 0,
+    "corpus_wer": 0.063,
+    "corpus_cer": 0.0257,
+    "critical_missing": 1
+   },
+   "evaluator_v2": {
+    "ref_words": 127,
+    "S": 6,
+    "D": 1,
+    "I": 0,
+    "corpus_wer": 0.0551,
+    "corpus_cer": 0.0182,
+    "critical_missing": 1
+   },
+   "lines_wer0": 26,
+   "lines": 32,
+   "asr": "faster-whisper large-v3-turbo int8 beam5",
+   "errors": [
+    {
+     "id": "ho01",
+     "ref": "صَبَاحُ الْخَيْرِ يَا أَصْدِقَائِي!",
+     "heard": "صباح الخير أصدقائي",
+     "wer": 0.25,
+     "critical_missing": []
+    },
+    {
+     "id": "ho13",
+     "ref": "الْفِيلُ حَيَوَانٌ ضَخْمٌ لَهُ خُرْطُومٌ طَوِيلٌ.",
+     "heard": "الفيلو حيوان ضخم له خرطوم طويل",
+     "wer": 0.167,
+     "critical_missing": []
+    },
+    {
+     "id": "ho17",
+     "ref": "السُّلَحْفَاةُ بَطِيئَةٌ، لَكِنَّهَا لَا تَسْتَسْلِمُ.",
+     "heard": "السلحفات بطيئة لكنها لا تستسلم",
+     "wer": 0.2,
+     "critical_missing": []
+    },
+    {
+     "id": "ho23",
+     "ref": "ثَلَاثُ قِطَعٍ مِنَ الْكَعْكِ عَلَى الطَّبَقِ.",
+     "heard": "ثلاث قطع من الكعكي على للطبق",
+     "wer": 0.333,
+     "critical_missing": []
+    },
+    {
+     "id": "ho25",
+     "ref": "الزَّرَافَةُ تَأْكُلُ أَوْرَاقَ الشَّجَرِ الْعَالِيَةَ.",
+     "heard": "الزرافة كل أوراق الشجر العالية",
+     "wer": 0.2,
+     "critical_missing": []
+    },
+    {
+     "id": "ho27",
+     "ref": "هَذِهِ لُعْبَةُ زِيزُو الْجَدِيدَةُ.",
+     "heard": "هذه لعبة الزيز الجديدة",
+     "wer": 0.25,
+     "critical_missing": [
+      "زيزو"
+     ]
+    }
+   ]
+  }
+ },
+ "evaluator_change": "v2 maps a digit with an attached conjunction ('و2') back to the reference word; nothing else changed"
+}

@@ -47,6 +47,7 @@ def main(argv=None) -> int:
     va.add_argument("--note", default="")
     r = sub.add_parser("research", help="YouTube market scan (needs YOUTUBE_API_KEY)")
     r.add_argument("--max-channels", type=int, default=200)
+    sub.add_parser("market-sample", help="Phase III sample: 3 segments, Arabic+global Shorts -> data/research/*.csv/json")
     args = ap.parse_args(argv)
 
     if args.cmd == "sheets":
@@ -85,6 +86,9 @@ def main(argv=None) -> int:
     elif args.cmd == "research":
         from engines.research.youtube_scan import run_scan
         print(json.dumps(run_scan(max_channels=args.max_channels), ensure_ascii=False, indent=1))
+    elif args.cmd == "market-sample":
+        from engines.research.youtube_scan import segment_scan
+        print(json.dumps(segment_scan(), ensure_ascii=False, indent=1))
     elif args.cmd == "listen":
         from engines.common import OUTPUTS
         from engines.voice.qa import record_listening

@@ -234,7 +234,7 @@ class FakeYT:
     def channels(self):
         class C:
             def list(self, **k):
-                return FakeReq(result={"items": [{"contentDetails": {"relatedPlaylists": {"uploads": "UU1"}}}]})
+                return FakeReq(result={"items": [{"id": "UCkidsTEST", "contentDetails": {"relatedPlaylists": {"uploads": "UU1"}}}]})
         return C()
 
     def playlistItems(self):
@@ -248,7 +248,7 @@ class FakeYT:
 
 
 def _approved_video(tmp_state, decision="approve_private"):
-    from engines.common import db
+    from engines.common import db, sha256_file
     from engines.publishing.approvals import record_decision
     vid = "gk-001-count-apples"
     d = tmp_state / "outputs" / vid
@@ -256,12 +256,13 @@ def _approved_video(tmp_state, decision="approve_private"):
     for g in ("qc", "safety", "manifest", "duplicates"):
         (d / f"{g}.json").write_text("{}")
     (d / "voice_qa.json").write_text('{"verdict": "PASS"}')
-    (d / "voice_listening.json").write_text('{"status": "pass", "reviewer": "Ghazi"}')
     mp4 = d / "v.mp4"
     mp4.write_bytes(b"fake")
+    h = sha256_file(mp4)
+    (d / "voice_listening.json").write_text(json.dumps({"status": "pass", "reviewer": "Ghazi", "mp4_sha256": h}))
     with db() as con:
         con.execute("INSERT INTO videos (id, title_ar, status, path, video_hash, created_at) VALUES (?,?,?,?,?,0)",
-                    (vid, "نعدّ التفاح", "awaiting_approval", str(mp4), "hash1"))
+                    (vid, "نعدّ التفاح", "awaiting_approval", str(mp4), h))
     record_decision(vid, decision, "Ghazi")
     return vid
 
@@ -274,6 +275,26 @@ def test_13_private_upload_made_for_kids_and_verified(tmp_state):
     assert r["privacy"] == "private" and r["verified"] and r["madeForKids"] is True
     assert fake.inserted[0]["status"]["selfDeclaredMadeForKids"] is True
     assert r["url"].endswith(r["youtube_id"])
+
+
+def test_13_rerender_voids_approval_and_listening(tmp_state):
+    from engines.publishing.youtube import upload_video
+    vid = _approved_video(tmp_state)
+    (tmp_state / "outputs" / vid / "v.mp4").write_bytes(b"re-rendered")
+    fake = FakeYT()
+    with pytest.raises(PermissionError, match="does not match the current file"):
+        upload_video(vid, service=fake, media_factory=lambda p: object())
+    assert fake.inserted == []
+
+
+def test_13_wrong_channel_refused(tmp_state):
+    from engines.publishing.youtube import upload_video
+    vid = _approved_video(tmp_state)
+    (tmp_state / "configs" / "youtube_channel.json").write_text('{"expected_channel_id": "UCotherChannel"}')
+    fake = FakeYT()
+    with pytest.raises(PermissionError, match="do not include the expected"):
+        upload_video(vid, service=fake, media_factory=lambda p: object())
+    assert fake.inserted == []
 
 
 def test_13_no_upload_without_human_approval(tmp_state):

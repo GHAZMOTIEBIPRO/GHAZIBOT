@@ -11,7 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from engines.analytics.report import write_daily_report  # noqa: E402
-from engines.common import DATA, get_logger, load_json, save_json  # noqa: E402
+from engines.common import DATA, OUTPUTS, get_logger, load_json, save_json  # noqa: E402
 from engines.control import Halted, get_control  # noqa: E402
 from engines.pipeline import produce  # noqa: E402
 from engines.publishing.notify import notify  # noqa: E402
@@ -22,18 +22,45 @@ log = get_logger("scheduler")
 DLQ = DATA / "dead_letter.json"
 FAILS = DATA / "worker_failures.json"
 HEARTBEAT = DATA / "worker_heartbeat.json"
+STATE = DATA / "worker_state.json"
+LOCK = DATA / "worker.lock"
 MAX_FAILS = 3
+MAX_NEW_PER_DAY = int(os.environ.get("GK_MAX_NEW_PER_DAY", "1"))
+
+
+def single_instance():
+    """One worker per machine: a second copy exits instead of rendering the same video twice."""
+    import fcntl
+    LOCK.parent.mkdir(parents=True, exist_ok=True)
+    f = open(LOCK, "w")
+    try:
+        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        raise SystemExit("another worker holds data/worker.lock; exiting")
+    f.write(str(os.getpid()))
+    f.flush()
+    return f
 
 
 def produce_queue() -> list:
     """produce() every script not in the dead-letter queue; 3 consecutive failed/blocked ticks -> dead letter."""
     dlq = load_json(DLQ, {}) or {}
     fails = load_json(FAILS, {}) or {}
+    st = load_json(STATE, {}) or {}
+    today = time.strftime("%Y-%m-%d")
+    if st.get("date") != today:
+        st = {"date": today, "new_today": []}
     out = []
     for p in sorted((DATA / "scripts").glob("*.json")):
         vid = p.stem
         if vid in dlq:
             continue
+        new = not (OUTPUTS / vid / f"{vid}.mp4").exists()
+        if new and vid not in st["new_today"] and len(st["new_today"]) >= MAX_NEW_PER_DAY:
+            continue  # growth cap: at most N new videos a day until results justify more
+        if new and vid not in st["new_today"]:
+            st["new_today"].append(vid)
+            save_json(STATE, st)  # saved before work: a restart mid-render resumes this one, it does not start another
         r = produce(p)
         out.append(r)
         if r.get("status") in ("error", "rejected"):
@@ -81,6 +108,7 @@ def tick() -> None:
 if __name__ == "__main__":
     interval = int(os.environ.get("GK_INTERVAL_MIN", "60")) * 60
     once = "--once" in sys.argv
+    _lock = single_instance()
     while True:
         tick()
         if once:

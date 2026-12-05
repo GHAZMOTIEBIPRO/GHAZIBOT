@@ -94,6 +94,9 @@ def test_asr_digits_map_to_reference_number_words():
     assert ae.spell_digits(ae.norm("1-2-3 أضاء المصباح"), ref) == ref
     assert ae.spell_digits("5 تفاحات", ae.norm("خمس تفاحات")) == "خمس تفاحات"  # gender form taken from the reference
     assert ae.spell_digits("7", ae.norm("ثلاثة")) == "سبعه"  # a wrong number stays wrong
+    ref2 = ae.norm("اثْنَانِ وَاثْنَانِ يُسَاوِيَانِ أَرْبَعَةً.")
+    assert ae.spell_digits(ae.norm("2 و2 يساويان أربعة"), ref2) == ref2  # conjunction attached to a digit
+    assert ae.spell_digits("two", "one two three") == "two" and ae.spell_digits("2", "one two three") == "two"
 
 
 def test_asr_critical_taa_marbuta_in_connected_speech_only():
@@ -234,3 +237,30 @@ def test_voice_fix_updates_lexicon_and_lists_affected_lines(tmp_state, monkeypat
     with pytest.raises(PermissionError):
         fix.fix_word("gk-002-planets", "عطارد", "عُطارِد", "auto-bot")
     arabic_text.lexicon.cache_clear()
+
+
+def test_native_rate_character_voice_no_pitch_shift(monkeypatch, tmp_path):
+    """Phase III: characters differ by the model's own speaking rate; the take is never pitch-shifted afterwards."""
+    from engines.voice import engine as eng
+    cfg = eng.config()
+    cfg["character_voice"] = "native_rate"
+    monkeypatch.setattr(eng, "config", lambda: cfg)
+    calls = []
+
+    def fake_run(cmd, **k):
+        calls.append(" ".join(map(str, cmd)))
+        if str(cmd[-1]).endswith("jobs.json"):
+            for j in json.loads(open(cmd[-1], encoding="utf-8").read())["jobs"]:
+                open(j["out"], "wb").write(b"RIFF")
+            return type("R", (), {"returncode": 0, "stderr": ""})()
+        open(cmd[-1], "wb").write(b"RIFF")
+
+    def no_shift(*a):
+        raise AssertionError("pitch shift used")
+    monkeypatch.setattr(eng.subprocess, "run", fake_run)
+    monkeypatch.setattr(eng, "_shift", no_shift)
+    out = eng.speak([{"who": "zizo", "say": "اثنان.", "tts": "اثْنَانِ."},
+                     {"who": "tota", "say": "ذهب الثعلب إلى الظل.", "tts": "ذَهَبَ الثَّعْلَبُ إِلَى الظِّلِّ."}], tmp_path, engine="silma")
+    assert out[0]["speed"] == round(0.8 * cfg["characters"]["zizo"]["tempo"], 3)
+    assert out[1]["speed"] == cfg["characters"]["tota"]["tempo"]
+    assert not any("rubberband" in c for c in calls)

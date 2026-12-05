@@ -22,4 +22,10 @@ def tmp_state(tmp_path, monkeypatch):
     out = tmp_path / "outputs"
     out.mkdir()
     monkeypatch.setattr(yt, "OUTPUTS", out)
+    import engines.publishing.approvals as ap
+    monkeypatch.setattr(ap, "OUTPUTS", out)
+    cfg = tmp_path / "configs"
+    cfg.mkdir()
+    (cfg / "youtube_channel.json").write_text('{"expected_channel_id": "UCkidsTEST"}')
+    monkeypatch.setattr(yt, "CONFIGS", cfg)
     return tmp_path

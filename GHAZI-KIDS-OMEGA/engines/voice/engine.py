@@ -70,7 +70,13 @@ def speak(lines: list[dict], cache_dir: Path, engine: str | None = None) -> list
         texts = prepare(ln["say"], engine, counted=ln.get("counted", "m"), vocalised=ln.get("tts"))
         ch = _character(ln["who"], cfg)
         speed = _speed(texts["tts_text"], engine, cfg)
-        parts = [engine, texts["tts_text"], ch, cfg["engines"][engine].get("nfe")] + ([speed] if speed != 1.0 else [])
+        mode = cfg.get("character_voice", "pitch_shift") if engine != "espeak" else "pitch_shift"
+        if mode == "native_rate":  # characters differ by the model's speaking rate only
+            speed = round(speed * float(ch.get("tempo", 1.0)), 3)
+        # Phase III A/B (reports/voice/character_ab.json): pitch shifting corrupted ث/ظ (اثنان -> إذنان) and a faster
+        # rate dropped words; "none" = the licensed voice as generated, the only method with 6/6 lines correct.
+        parts = [engine, texts["tts_text"], ch if mode == "pitch_shift" else mode, cfg["engines"][engine].get("nfe")] + \
+            ([speed] if speed != 1.0 else []) + (["native_rate"] if mode == "native_rate" else [])
         key = sha256_text(json.dumps(parts, ensure_ascii=False))[:24]
         wav = cache_dir / f"{engine}_{key}.wav"
         rec = {**texts, "who": ln["who"], "engine": engine, "wav": str(wav), "cache": wav.exists(),
@@ -99,5 +105,9 @@ def speak(lines: list[dict], cache_dir: Path, engine: str | None = None) -> list
         if r.returncode != 0:
             raise RuntimeError(f"{engine} worker failed: {r.stderr[-400:]}")
         for (rec, ch), job in zip(todo, jobs):
-            _shift(Path(job["out"]), Path(rec["wav"]), ch)
+            if cfg.get("character_voice") in ("native_rate", "none"):  # no post-processing: the model's own take, resampled only
+                subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", job["out"], "-af", "aresample=44100", "-ac", "1",
+                                "-c:a", "pcm_s16le", rec["wav"]], check=True)
+            else:
+                _shift(Path(job["out"]), Path(rec["wav"]), ch)
     return out

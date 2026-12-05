@@ -1,44 +1,57 @@
 {
  "summary": {
-  "asr": "faster-whisper large-v3-turbo int8",
+  "asr": "faster-whisper large-v3-turbo int8 beam5",
+  "normalisation": "diacritics removed; alef forms -> ا; ى -> ي; final ة -> ه; punctuation removed; digits mapped back to the reference number word; a final ة heard as ت accepted for critical words only",
   "n": 10,
-  "corpus_wer": 0.0645,
-  "corpus_cer": 0.0204,
-  "critical_missing": 1,
-  "seconds": 54.0
+  "ref_words": 31,
+  "S": 0,
+  "D": 0,
+  "I": 0,
+  "corpus_wer": 0.0,
+  "corpus_cer": 0.0,
+  "critical_missing": 0,
+  "seconds": 50.8
  },
  "rows": [
   {
    "id": "l01",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-001-count-apples/tts/silma_f5dc6e85d0ce05c64bee78bd.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-001-count-apples/tts/silma_50e32fd4353dea63cdf9a19c.wav",
    "ref": "مَرْحَبًا! أنا نوري.",
    "critical": [
     "نوري"
    ],
    "lang": "ar",
-   "hyp": "مرحبا أنا نوري",
+   "hyp": "مرحبا، أنا نوري",
    "wer_raw": 0.667,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 3,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l02",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-001-count-apples/tts/silma_5183b5c38232f49aa5a6f887.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-001-count-apples/tts/silma_7ac9bcb9e65da80b2c4ae194.wav",
    "ref": "وأنا زيزو! هيّا نَعُدُّ التُّفّاحَ معًا.",
    "critical": [
     "زيزو"
    ],
    "lang": "ar",
-   "hyp": "وأنا زيزو هيا نعدوا التفاح معا",
+   "hyp": "وأنا زيزو هيا نعد التفاح معا",
    "wer_raw": 0.833,
-   "wer": 0.167,
-   "cer": 0.071,
-   "critical_missing": []
+   "wer": 0.0,
+   "cer": 0.0,
+   "critical_missing": [],
+   "ref_words": 6,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l03",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-001-count-apples/tts/silma_8652fc937c9707964f0829aa.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-001-count-apples/tts/silma_de6f018911ffbfde3d74447b.wav",
    "ref": "واحِد.",
    "critical": [
     "واحد"
@@ -48,27 +61,33 @@
    "wer_raw": 1.0,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 1,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l04",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-001-count-apples/tts/silma_403260fd4a6dbf343d183ffa.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-001-count-apples/tts/silma_3704b0c5bd0c8de255702542.wav",
    "ref": "اثْنان.",
    "critical": [
     "اثنان"
    ],
    "lang": "ar",
-   "hyp": "إذنان",
+   "hyp": "اثنان",
    "wer_raw": 1.0,
-   "wer": 1.0,
-   "cer": 0.2,
-   "critical_missing": [
-    "اثنان"
-   ]
+   "wer": 0.0,
+   "cer": 0.0,
+   "critical_missing": [],
+   "ref_words": 1,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l05",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-001-count-apples/tts/silma_a4e1d43658d67ae477dfb92e.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-001-count-apples/tts/silma_269fd250a2986119302e7c91.wav",
    "ref": "ثَلاثة.",
    "critical": [
     "ثلاثة"
@@ -78,11 +97,15 @@
    "wer_raw": 1.0,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 1,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l06",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-001-count-apples/tts/silma_30bb7cdb6ff35c0be0e5646c.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-001-count-apples/tts/silma_f25e3a02a0faa2fc596c6681.wav",
    "ref": "أرْبَعة.",
    "critical": [
     "أربعة"
@@ -92,11 +115,15 @@
    "wer_raw": 1.0,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 1,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l07",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-001-count-apples/tts/silma_a1d4f6013bf24079529490a7.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-001-count-apples/tts/silma_eb5f80e2cfc9d3fa7671b37a.wav",
    "ref": "خَمْسة!",
    "critical": [
     "خمسة"
@@ -106,11 +133,15 @@
    "wer_raw": 1.0,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 1,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l08",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-001-count-apples/tts/silma_853577cd04680253707d1157.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-001-count-apples/tts/silma_bd9162f09ba305e1da00c35b.wav",
    "ref": "كَمْ تُفّاحَةً عَدَدْنا؟",
    "critical": [
     "تفاحة"
@@ -120,11 +151,15 @@
    "wer_raw": 1.0,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 3,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l09",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-001-count-apples/tts/silma_4260ef34899ba4d6095907c1.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-001-count-apples/tts/silma_879925c0e1f2fa0f35509f8e.wav",
    "ref": "خَمْسُ تُفّاحات! أَحْسَنْتَ يا زيزو.",
    "critical": [
     "خمس",
@@ -135,11 +170,15 @@
    "wer_raw": 0.8,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 5,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l10",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-001-count-apples/tts/silma_e13f3884889ba89dc0266f52.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-001-count-apples/tts/silma_598c9b15c345a051d873dbe1.wav",
    "ref": "عُدَّ مَعَنا مَرَّةً أُخْرى: واحِد، اثْنان، ثَلاثة، أرْبَعة، خَمْسة.",
    "critical": [
     "واحد",
@@ -153,7 +192,11 @@
    "wer_raw": 1.0,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 9,
+   "S": 0,
+   "D": 0,
+   "I": 0
   }
  ]
 }

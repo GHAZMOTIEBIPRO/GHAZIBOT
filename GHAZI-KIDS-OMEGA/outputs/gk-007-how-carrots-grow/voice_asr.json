@@ -1,16 +1,21 @@
 {
  "summary": {
-  "asr": "faster-whisper large-v3-turbo int8",
+  "asr": "faster-whisper large-v3-turbo int8 beam5",
+  "normalisation": "diacritics removed; alef forms -> ا; ى -> ي; final ة -> ه; punctuation removed; digits mapped back to the reference number word; a final ة heard as ت accepted for critical words only",
   "n": 6,
+  "ref_words": 26,
+  "S": 0,
+  "D": 0,
+  "I": 0,
   "corpus_wer": 0.0,
   "corpus_cer": 0.0,
   "critical_missing": 0,
-  "seconds": 35.9
+  "seconds": 31.8
  },
  "rows": [
   {
    "id": "l01",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-007-how-carrots-grow/tts/silma_2cb4acbc04514b7941ca0d3a.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-007-how-carrots-grow/tts/silma_eb17e1ad60bf2c7a054dff6a.wav",
    "ref": "أحبّ الجزر! كيف ينمو؟",
    "critical": [
     "الجزر"
@@ -20,26 +25,34 @@
    "wer_raw": 0.75,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 4,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l02",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-007-how-carrots-grow/tts/silma_f37996f130996e7d6ee679dc.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-007-how-carrots-grow/tts/silma_7133a9327f87f9bf189b1c78.wav",
    "ref": "نزرع البذرة في التربة أولًا.",
    "critical": [
     "البذرة",
     "التربة"
    ],
    "lang": "ar",
-   "hyp": "نزرع البذرة في التربة أولا",
+   "hyp": "نزرع البذرة في التربة أولاً",
    "wer_raw": 0.2,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 5,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l03",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-007-how-carrots-grow/tts/silma_a2792663ea2c634926da55a8.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-007-how-carrots-grow/tts/silma_55671b5daa251ecec4aa2a6a.wav",
    "ref": "ثم نسقيها بالماء.",
    "critical": [
     "بالماء"
@@ -49,11 +62,15 @@
    "wer_raw": 0.333,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 3,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l04",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-007-how-carrots-grow/tts/silma_cc5cca4d4535af5d0717755b.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-007-how-carrots-grow/tts/silma_4c44be1476efe0679d485c3f.wav",
    "ref": "وتحتاج إلى ضوء الشمس.",
    "critical": [
     "الشمس"
@@ -63,11 +80,15 @@
    "wer_raw": 0.25,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 4,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l05",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-007-how-carrots-grow/tts/silma_3db43ed2bbe94ee703eb50fa.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-007-how-carrots-grow/tts/silma_6e2f52ed7ead60ecc5e17dd9.wav",
    "ref": "وتحتاج إلى وقت وصبر.",
    "critical": [
     "وصبر"
@@ -77,11 +98,15 @@
    "wer_raw": 0.25,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 4,
+   "S": 0,
+   "D": 0,
+   "I": 0
   },
   {
    "id": "l06",
-   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-007-how-carrots-grow/tts/silma_0536c3c3aab09d92a26b809e.wav",
+   "wav": "/home/user/GHAZIBOT/GHAZI-KIDS-OMEGA/outputs/gk-007-how-carrots-grow/tts/silma_982ac679b9a6a6c16325ec2c.wav",
    "ref": "ماء وشمس ووقت، ثم جزرة لذيذة!",
    "critical": [
     "جزرة"
@@ -91,7 +116,11 @@
    "wer_raw": 0.333,
    "wer": 0.0,
    "cer": 0.0,
-   "critical_missing": []
+   "critical_missing": [],
+   "ref_words": 6,
+   "S": 0,
+   "D": 0,
+   "I": 0
   }
  ]
 }

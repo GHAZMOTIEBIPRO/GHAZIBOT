@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import random
 import time
+from pathlib import Path
 
-from engines.common import DATA, OUTPUTS, db, get_logger, load_json, log_event
+from engines.common import CONFIGS, DATA, OUTPUTS, db, get_logger, load_json, log_event, sha256_file
 from engines.control import ensure_running, get_control, spend
 from engines.publishing.approvals import latest_decision
 
@@ -38,6 +39,35 @@ def decide_privacy(video_id: str) -> str:
             raise PermissionError("public publishing needs mode APPROVED_PUBLICATION (python studio.py control APPROVED_PUBLICATION)")
         return "public"
     return "private"
+
+
+def check_bindings(video_id: str, v: dict, listening: dict) -> None:
+    """Approval and listening cover one exact file. A re-render (new hash) voids both."""
+    p = Path(v["path"] or "")
+    if not p.is_file():
+        raise PermissionError("video file missing")
+    now = sha256_file(p)
+    bind = load_json(OUTPUTS / video_id / "approval_binding.json") or {}
+    for name, h in (("recorded video", v.get("video_hash")), ("approval", bind.get("mp4_sha256")),
+                    ("listening sign-off", listening.get("mp4_sha256"))):
+        if h != now:
+            raise PermissionError(f"the {name} does not match the current file (sha256 {now[:12]}…); review it again")
+
+
+def expected_channel() -> str | None:
+    return (load_json(CONFIGS / "youtube_channel.json") or {}).get("expected_channel_id")
+
+
+def verify_channel(service) -> str:
+    """Upload only to the channel the owner named by ID (the separate kids channel, never @uinquegm by accident)."""
+    want = expected_channel()
+    if not want:
+        raise PermissionError("configs/youtube_channel.json has no expected_channel_id; the owner must confirm the channel ID")
+    items = service.channels().list(part="id,snippet", mine=True).execute().get("items", [])
+    got = [c["id"] for c in items]
+    if want not in got:
+        raise PermissionError(f"authorised account's channel(s) {got} do not include the expected {want}")
+    return want
 
 
 def youtube_service():
@@ -105,9 +135,10 @@ def upload_video(video_id: str, dry_run: bool = False, service=None, media_facto
     if vq.get("verdict") != "PASS" or listening.get("status") != "pass":
         raise PermissionError("Arabic voice QA has not passed (needs the automated gate and a human listening sign-off)")
     privacy = decide_privacy(video_id)
+    check_bindings(video_id, v, listening)
     body = build_body(v, script, privacy)
     if dry_run or get_control()["mode"] == "DRY_RUN":
-        return {"dry_run": True, "would_upload": v["path"], "body": body}
+        return {"dry_run": True, "would_upload": v["path"], "body": body, "expected_channel": expected_channel()}
     with db() as con:  # idempotency lock on the content hash
         row = con.execute("SELECT * FROM uploads WHERE content_hash=?", (v["video_hash"],)).fetchone()
         if row and row["youtube_id"]:
@@ -117,6 +148,7 @@ def upload_video(video_id: str, dry_run: bool = False, service=None, media_facto
         con.execute("INSERT OR REPLACE INTO uploads (content_hash, video_id, privacy, status, ts) VALUES (?,?,?,?,?)",
                     (v["video_hash"], video_id, privacy, "uploading", time.time()))
     service = service or youtube_service()
+    verify_channel(service)
     existing = find_existing(service, body["snippet"]["title"])
     if existing:
         yt_id = existing
