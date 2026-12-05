@@ -1,7 +1,6 @@
 """One row per produced video: measured QC + every gate verdict (reads outputs/<id>/*.json, nothing invented)."""
 from __future__ import annotations
 
-import json
 import sys
 from pathlib import Path
 
