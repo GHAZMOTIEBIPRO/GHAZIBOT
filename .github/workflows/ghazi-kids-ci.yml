@@ -27,6 +27,8 @@ jobs:
       - name: Dependency audit
         run: pip-audit -r requirements.txt || echo "::warning::pip-audit reported issues"
       - name: Render all scripts (dry run, no upload)
+        env:
+          GK_ENGINE: raster
         run: python studio.py control DRY_RUN && python studio.py produce-all
       - name: Acceptance tests
         run: python -m pytest -q tests

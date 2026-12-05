@@ -40,3 +40,4 @@ YouTube Data API free quota (10k units/day); Google Trends web UI manually.
 
 ## Safety controls
 Public statistics only; no personal data, no data about child viewers; label ACTUAL vs ESTIMATE.
+- Pack guidance (skills pack v1): see PACK_GUIDANCE.md in this folder.

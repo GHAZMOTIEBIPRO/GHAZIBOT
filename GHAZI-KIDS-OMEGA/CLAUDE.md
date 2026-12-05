@@ -35,5 +35,7 @@ NODE_PATH=$(npm root -g) node tests/e2e_dashboard.cjs http://127.0.0.1:8080 repo
 - Hook: `.claude/hooks/guard.py` blocks public-publish commands without approval and staging of secrets/media.
 
 ## Engineering notes
-- Rendering is CPU-only Pillow → FFmpeg (≈45 s per 30–45 s Short on 4 cores). Sprites/backgrounds/TTS are cached.
+- Rendering: HyperFrames (SVG rig + GSAP → Chrome, ≈3.3 s CPU per video second) with raster Pillow fallback;
+  choose via `configs/engine.json` or `GK_ENGINE`. Evidence: `reports/ENGINE_BENCHMARK.md`. TTS is cached.
+- External skills are pinned in `skills.lock.json`; install only via `scripts/install_vendor_skills.py` (copy-only).
 - Shell hook in this environment: no heredocs, ≤10 command separators; write scripts to files.

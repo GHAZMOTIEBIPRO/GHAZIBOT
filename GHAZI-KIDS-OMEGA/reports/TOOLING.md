@@ -17,3 +17,4 @@
 | google-api-python-client, google-auth-oauthlib | installed, used | Official upload/OAuth path. |
 | FastAPI + uvicorn, Playwright | used | Dashboard + E2E tests. |
 | Docker | Dockerfile/compose written | Not built here: no Docker daemon in this container. |
+- 2026-12-05: HyperFrames 0.10.15 (pinned npx, Apache-2.0) + GSAP 3.15.0 vendored = primary engine; Blender 4.0.2 benchmarked only; Remotion not adopted (licence).

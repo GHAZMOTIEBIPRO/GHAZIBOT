@@ -1,3 +1,4 @@
+extend-exclude = [".claude/skills", "engines_lab"]
 line-length = 140
 target-version = "py310"
 
@@ -8,3 +9,5 @@ ignore = ["E731"]
 [lint.per-file-ignores]
 "tests/*" = ["E501"]
 "scripts/gen_claude_config.py" = ["E501"]
+"engines/character_design/svg.py" = ["E501"]
+"engines/rendering/hyperframes.py" = ["E501"]

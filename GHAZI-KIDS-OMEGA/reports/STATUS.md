@@ -1,4 +1,9 @@
-# GHAZI KIDS Ω — status after execution cycle 1 (2026-12-05)
+# GHAZI KIDS Ω — status (cycle 2: skills upgrade, 2026-12-05)
+
+Cycle 2: primary engine is now **HyperFrames** (vector rig + GSAP, raster fallback) → `reports/ENGINE_BENCHMARK.md`;
+skills pack + 9 pinned external skills → `reports/SKILLS_UPGRADE.md`, `skills.lock.json`. Tests: 45 passed.
+
+## Cycle 1 (below)
 
 ## Delivered and verified here
 | Deliverable | Evidence |

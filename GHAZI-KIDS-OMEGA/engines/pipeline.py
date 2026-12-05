@@ -161,12 +161,36 @@ def s_sound(ctx):
     return out
 
 
+def _engine_choice() -> tuple[str, str]:
+    """Primary engine from GK_ENGINE or configs/engine.json (decided by the engine benchmark)."""
+    import os
+
+    cfg = load_json(ROOT / "configs" / "engine.json", {}) or {}
+    return os.environ.get("GK_ENGINE") or cfg.get("primary", "raster"), cfg.get("quality", "standard")
+
+
+def _render_with_engine(ctx, tl, tmp):
+    engine, quality = _engine_choice()
+    if engine == "hyperframes":
+        try:
+            from engines.rendering.hyperframes import render as hf_render
+
+            info = hf_render(tl, ctx["script"], ctx["dir"] / "mix.wav", tmp, quality=quality)
+            info.pop("lint", None)
+            return info
+        except Exception as e:  # Chrome/npx missing or render failure -> local raster engine
+            log_event(ctx["script"]["id"], "WARN", "render", f"hyperframes failed, raster fallback: {str(e)[:300]}")
+    info = render(tl, tmp, ctx["dir"] / "mix.wav", preview_dir=ctx["dir"] / "previews")
+    info["engine"] = "raster-pillow"
+    return info
+
+
 def s_render(ctx):
     tl = load_json(ctx["dir"] / "storyboard.json")
     out = ctx["dir"] / f"{ctx['script']['id']}.mp4"
     tmp = out.with_suffix(".part.mp4")
     t = time.time()
-    info = render(tl, tmp, ctx["dir"] / "mix.wav", preview_dir=ctx["dir"] / "previews")
+    info = _render_with_engine(ctx, tl, tmp)
     tmp.replace(out)
     thumbnail(tl, ctx["dir"] / "thumbnail.jpg")
     info["render_seconds"] = round(time.time() - t, 1)

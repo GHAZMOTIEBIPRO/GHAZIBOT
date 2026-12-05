@@ -1,0 +1,182 @@
+{
+  "generated": "by scripts/install_vendor_skills.py",
+  "policy": "copy-only; no hooks/MCP/settings; pinned commits",
+  "skills": [
+    {
+      "skill": "hyperframes",
+      "dir": ".claude/skills/hyperframes",
+      "source": "https://github.com/heygen-com/hyperframes",
+      "path": "skills/hyperframes",
+      "commit": "4c3e43137c66826647601e057e772455cbc94473 2026-12-05",
+      "licence": "Apache-2.0",
+      "purpose": "primary render engine (benchmarked)",
+      "smoke": {
+        "frontmatter_ok": true,
+        "name": "hyperframes",
+        "files": 87,
+        "scripts": [
+          "scripts/locate.test.mjs",
+          "scripts/literal-media-paths.test.mjs",
+          "scripts/plugin-cli.test.mjs",
+          "scripts/plugin-cli.mjs",
+          "scripts/bake-basemap.mjs",
+          "scripts/bake-basemap.test.mjs",
+          "scripts/locate.mjs",
+          "scripts/lib/windows-exe-search.test.mjs",
+          "scripts/lib/trusted-package.mjs",
+          "scripts/lib/main-module.mjs",
+          "scripts/lib/link-safe-write.mjs",
+          "scripts/lib/literal-media-input.mjs",
+          "scripts/lib/link-safe-write.test.mjs",
+          "scripts/lib/main-module.test.mjs",
+          "scripts/lib/windows-exe-search.mjs"
+        ],
+        "scripts_with_network_or_rm": []
+      }
+    },
+    {
+      "skill": "hyperframes-cli",
+      "dir": ".claude/skills/hyperframes-cli",
+      "source": "https://github.com/heygen-com/hyperframes",
+      "path": "skills/hyperframes-cli",
+      "commit": "4c3e43137c66826647601e057e772455cbc94473 2026-12-05",
+      "licence": "Apache-2.0",
+      "purpose": "primary render engine (benchmarked)",
+      "smoke": {
+        "frontmatter_ok": true,
+        "name": "hyperframes-cli",
+        "files": 14,
+        "scripts": [],
+        "scripts_with_network_or_rm": []
+      }
+    },
+    {
+      "skill": "remotion-license",
+      "dir": ".claude/skills/remotion-license",
+      "source": "https://github.com/remotion-dev/skills",
+      "path": "skills/remotion-license",
+      "commit": "10b5cd071dbddba63e0cf14f651a0dea529eae53 2026-11-30",
+      "licence": "skills repo: no LICENSE file; Remotion itself: Free License <=3 employees, else Company License",
+      "purpose": "reference only, engine not adopted",
+      "smoke": {
+        "frontmatter_ok": true,
+        "name": "remotion-license",
+        "files": 3,
+        "scripts": [],
+        "scripts_with_network_or_rm": []
+      }
+    },
+    {
+      "skill": "remotion-best-practices",
+      "dir": ".claude/skills/remotion-best-practices",
+      "source": "https://github.com/remotion-dev/skills",
+      "path": "skills/remotion-best-practices",
+      "commit": "10b5cd071dbddba63e0cf14f651a0dea529eae53 2026-11-30",
+      "licence": "skills repo: no LICENSE file; Remotion itself: Free License <=3 employees, else Company License",
+      "purpose": "reference only, engine not adopted",
+      "smoke": {
+        "frontmatter_ok": true,
+        "name": "remotion-best-practices",
+        "files": 133,
+        "scripts": [
+          "remotion-maps/techniques/cesium/assets/flight-path.ts",
+          "remotion-maps/techniques/cesium/scripts/prep-cesium-path.mjs",
+          "remotion-maps/techniques/maptiler/assets/MapTilerVectorElement.ts",
+          "remotion-markup/remotion-maps/techniques/cesium/assets/flight-path.ts",
+          "remotion-markup/remotion-maps/techniques/cesium/scripts/prep-cesium-path.mjs",
+          "remotion-markup/remotion-maps/techniques/maptiler/assets/MapTilerVectorElement.ts"
+        ],
+        "scripts_with_network_or_rm": []
+      }
+    },
+    {
+      "skill": "blender-animation",
+      "dir": ".claude/skills/blender-animation",
+      "source": "https://github.com/aminghaseminia/blender-animation-skill",
+      "path": "skills/blender-animation",
+      "commit": "a49faba42745e4ea89f1496f8156f4b82c266f32 2026-11-11",
+      "licence": "MIT",
+      "purpose": "reference; Cycles CPU benchmark only",
+      "smoke": {
+        "frontmatter_ok": true,
+        "name": "blender-animation",
+        "files": 5,
+        "scripts": [
+          "scripts/scene_template.py",
+          "scripts/render.sh"
+        ],
+        "scripts_with_network_or_rm": []
+      }
+    },
+    {
+      "skill": "youtube-topic-researcher",
+      "dir": ".claude/skills/youtube-topic-researcher",
+      "source": "https://github.com/nikhilbhansali/youtube-data-skills",
+      "path": "skills/youtube-topic-researcher",
+      "commit": "efd8a46da51bf7929b81569db414b91356457e2d 2026-08-18",
+      "licence": "MIT",
+      "purpose": "read-only research (official Data API)",
+      "smoke": {
+        "frontmatter_ok": true,
+        "name": "youtube-topic-researcher",
+        "files": 3,
+        "scripts": [
+          "scripts/research_topic.py"
+        ],
+        "scripts_with_network_or_rm": []
+      }
+    },
+    {
+      "skill": "youtube-trending-scanner",
+      "dir": ".claude/skills/youtube-trending-scanner",
+      "source": "https://github.com/nikhilbhansali/youtube-data-skills",
+      "path": "skills/youtube-trending-scanner",
+      "commit": "efd8a46da51bf7929b81569db414b91356457e2d 2026-08-18",
+      "licence": "MIT",
+      "purpose": "read-only research (official Data API)",
+      "smoke": {
+        "frontmatter_ok": true,
+        "name": "youtube-trending-scanner",
+        "files": 3,
+        "scripts": [
+          "scripts/scan_trending.py"
+        ],
+        "scripts_with_network_or_rm": []
+      }
+    },
+    {
+      "skill": "youtube-competitor-analyzer",
+      "dir": ".claude/skills/youtube-competitor-analyzer",
+      "source": "https://github.com/nikhilbhansali/youtube-data-skills",
+      "path": "skills/youtube-competitor-analyzer",
+      "commit": "efd8a46da51bf7929b81569db414b91356457e2d 2026-08-18",
+      "licence": "MIT",
+      "purpose": "read-only research (official Data API)",
+      "smoke": {
+        "frontmatter_ok": true,
+        "name": "youtube-competitor-analyzer",
+        "files": 3,
+        "scripts": [
+          "scripts/analyze_competitors.py"
+        ],
+        "scripts_with_network_or_rm": []
+      }
+    },
+    {
+      "skill": "using-n8n-skills-official",
+      "dir": ".claude/skills/using-n8n-skills-official",
+      "source": "https://github.com/n8n-io/skills",
+      "path": "skills/using-n8n-skills-official",
+      "commit": "626f50fdf2934116eea2c5469339e03d2d524e83 2026-11-11",
+      "licence": "Apache-2.0",
+      "purpose": "text only; n8n not deployed, repo hooks not copied",
+      "smoke": {
+        "frontmatter_ok": true,
+        "name": "using-n8n-skills-official",
+        "files": 1,
+        "scripts": [],
+        "scripts_with_network_or_rm": []
+      }
+    }
+  ]
+}
