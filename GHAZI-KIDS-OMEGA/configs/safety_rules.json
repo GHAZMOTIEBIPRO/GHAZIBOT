@@ -1,0 +1,19 @@
+{
+  "_note": "Child Safety Firewall term lists (Arabic + English). Single words match whole tokens after Arabic normalisation and prefix stripping; multi-word phrases match as phrases. Maintained by the child-safety-guardian agent; changes need human review.",
+  "age_bands": {
+    "4-6": {"max_words": 120, "max_scene_seconds": 12},
+    "7-9": {"max_words": 170, "max_scene_seconds": 15}
+  },
+  "categories": {
+    "sexual": {"action": "BLOCK", "terms": ["sexy", "kiss on the lips", "naked", "عاري", "عارية", "جنس", "جنسي", "مثير"]},
+    "violence_horror": {"action": "BLOCK", "terms": ["kill", "blood", "gun", "knife", "zombie", "monster attack", "scary", "horror", "قتل", "يقتل", "دم", "دماء", "مسدس", "سكين", "رعب", "مرعب", "وحش مخيف", "زومبي", "يذبح"]},
+    "bullying": {"action": "BLOCK", "terms": ["stupid", "idiot", "loser", "ugly", "غبي", "غبية", "أحمق", "فاشل", "قبيح", "قبيحة"]},
+    "dangerous_acts": {"action": "BLOCK", "terms": ["challenge", "try this at home", "fire", "matches", "jump from", "electric socket", "pills", "medicine candy", "تحدي", "جربها في البيت", "نار", "كبريت", "اقفز من", "مقبس الكهرباء", "حبوب", "دواء"]},
+    "commercial_pressure": {"action": "BLOCK", "terms": ["buy now", "ask your parents to buy", "order now", "اشتر الآن", "اشتري الآن", "اطلب من والديك أن يشتروا", "اطلب الآن"]},
+    "personal_data": {"action": "BLOCK", "terms": ["your address", "your phone number", "your full name", "send us a photo", "عنوانك", "رقم هاتفك", "رقم جوالك", "اسمك الكامل", "أرسل لنا صورتك", "صورتك"]},
+    "compulsive_engagement": {"action": "BLOCK", "terms": ["don't stop watching", "you must watch", "watch until the end or", "لا تتوقف عن المشاهدة", "يجب أن تشاهد", "شاهد حتى النهاية وإلا"]},
+    "third_party_ip": {"action": "BLOCK", "terms": ["disney", "pixar", "marvel", "elsa", "mickey", "spiderman", "spider-man", "peppa", "paw patrol", "cocomelon", "baby shark", "bluey", "pokemon", "pikachu", "minecraft", "ديزني", "بيكسار", "مارفل", "إلسا", "ميكي", "سبايدرمان", "بيبا", "كوكوميلون", "بيبي شارك", "بوكيمون", "بيكاتشو", "ماينكرافت"]},
+    "fear_pressure": {"action": "HUMAN_REVIEW", "terms": ["alone in the dark", "lost forever", "nobody loves", "وحيد في الظلام", "ضاع للأبد", "لا أحد يحبك"]},
+    "subscribe_prompts": {"action": "HUMAN_REVIEW", "terms": ["subscribe", "like and subscribe", "اشترك", "اشتركوا", "اضغط زر الإعجاب"]}
+  }
+}

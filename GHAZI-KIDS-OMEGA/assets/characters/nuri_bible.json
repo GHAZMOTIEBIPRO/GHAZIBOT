@@ -1,0 +1,54 @@
+{
+  "name_ar": "نوري",
+  "name_en": "Nuri",
+  "species": "small curious robot",
+  "personality": [
+    "curious",
+    "kind",
+    "asks good questions",
+    "never gives up"
+  ],
+  "palette": {
+    "body": "#2EC4B6",
+    "outline": "#1A8F84",
+    "screen": "#FFF8E7",
+    "accent": "#FF9F1C",
+    "bulb": "#FFD23F",
+    "ink": "#2B2D42"
+  },
+  "proportions": "2.2 heads tall; rounded-square body = head; antenna 0.25 body height",
+  "face": "big oval eyes with one white highlight on a cream screen; simple arc mouth",
+  "clothing": "none; orange heart button on belly",
+  "voice": {
+    "engine": "espeak-ng",
+    "voice": "ar",
+    "pitch": 72,
+    "speed": 150
+  },
+  "movement": "bouncy, quick hops, antenna bulb follows through after stops",
+  "environment": "garden, workshop, space",
+  "age_rules": "models curiosity and asking adults for help; never does risky stunts",
+  "consistency_rules": [
+    "Use only the palette hex values in the bible; no recolouring per video.",
+    "Sprites come only from draw_character(); never redraw a character by hand.",
+    "Eyes stay level and the same size; expressions change eyes/mouth only.",
+    "Squash/stretch keeps volume: sx * sy stays within 0.95..1.05.",
+    "Characters never appear smaller than 300 px tall on a 1080x1920 frame (mobile legibility)."
+  ],
+  "sprite_api": "draw_character(name, pose, eyes, mouth)",
+  "poses": [
+    "idle",
+    "wave",
+    "cheer"
+  ],
+  "eyes": [
+    "open",
+    "closed",
+    "happy"
+  ],
+  "mouths": [
+    "smile",
+    "open",
+    "wide"
+  ]
+}

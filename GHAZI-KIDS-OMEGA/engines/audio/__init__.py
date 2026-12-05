@@ -1,0 +1,104 @@
+"""Original procedural music, sound effects and the final mix (all generated here: we own them)."""
+from __future__ import annotations
+
+import wave
+from pathlib import Path
+
+import numpy as np
+
+from engines.common import SAMPLE_RATE as SR
+
+PENTA = [0, 2, 4, 7, 9]  # major pentatonic: no harsh intervals
+
+
+def _note(freq: float, dur: float, vol=0.2, decay=3.0) -> np.ndarray:
+    t = np.arange(int(dur * SR)) / SR
+    env = np.exp(-decay * t) * np.minimum(1, t / 0.01)  # soft attack, no clicks
+    tone = np.sin(2 * np.pi * freq * t) + 0.3 * np.sin(4 * np.pi * freq * t) + 0.1 * np.sin(6 * np.pi * freq * t)
+    return (vol * env * tone).astype(np.float32)
+
+
+def compose_music(seconds: float, seed: int, bpm: int = 96, root_midi: int = 60) -> np.ndarray:
+    """A gentle looping tune: melody on pentatonic, bass on I-V-vi-IV. Seeded = reproducible."""
+    rng = np.random.default_rng(seed)
+    beat = 60 / bpm
+    out = np.zeros(int((seconds + 2) * SR), dtype=np.float32)
+    motif = [PENTA[i] + 12 * o for i, o in zip(rng.integers(0, 5, 8), rng.integers(0, 2, 8))]
+    prog = [0, 7, 9, 5]
+    t, step = 0.0, 0
+    while t < seconds:
+        bar, pos = divmod(step, 8)
+        semis = motif[(pos + bar * 3) % 8]
+        if pos % 2 == 0 or rng.random() < 0.5:
+            f = 440 * 2 ** ((root_midi + semis - 69) / 12)
+            n = _note(f, beat * 1.5, 0.11, 2.5)
+            i = int(t * SR)
+            out[i:i + len(n)] += n[: len(out) - i]
+        if pos == 0:
+            fb = 440 * 2 ** ((root_midi - 24 + prog[bar % 4] - 69) / 12)
+            n = _note(fb, beat * 4, 0.13, 0.8)
+            i = int(t * SR)
+            out[i:i + len(n)] += n[: len(out) - i]
+        t += beat / 2
+        step += 1
+    return out[: int(seconds * SR)]
+
+
+def sfx(kind: str) -> np.ndarray:
+    t = np.arange(int(0.35 * SR)) / SR
+    if kind == "pop":
+        f = 500 + 900 * np.exp(-25 * t)
+        y = 0.35 * np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-14 * t)
+    elif kind == "chime":
+        y = sum(_note(f, 0.9, 0.12, 3.0) for f in (1046.5, 1318.5, 1568.0))
+        return y
+    elif kind == "whoosh":
+        rng = np.random.default_rng(1)
+        n = rng.standard_normal(len(t))
+        k = np.ones(40) / 40
+        y = 0.15 * np.convolve(n, k, "same") * np.sin(np.pi * t / t[-1])
+    elif kind == "sparkle":
+        y = np.zeros(int(0.8 * SR), dtype=np.float32)
+        for j, f in enumerate((1568, 2093, 2637, 3136)):
+            n = _note(f, 0.4, 0.06, 6)
+            i = int(j * 0.08 * SR)
+            y[i:i + len(n)] += n
+        return y
+    else:
+        raise ValueError(kind)
+    return y.astype(np.float32)
+
+
+def mix(total_s: float, music: np.ndarray, voices: list[tuple[float, np.ndarray]],
+        effects: list[tuple[float, np.ndarray]]) -> np.ndarray:
+    """Voice on top; music ducked under speech (sidechain) so dialogue stays clear."""
+    n = int(total_s * SR)
+    voice_bus = np.zeros(n, dtype=np.float32)
+    for start, clip in voices:
+        i = int(start * SR)
+        voice_bus[i:i + len(clip)] += clip[: max(0, n - i)]
+    fx_bus = np.zeros(n, dtype=np.float32)
+    for start, clip in effects:
+        i = int(start * SR)
+        fx_bus[i:i + len(clip)] += clip[: max(0, n - i)]
+    m = np.zeros(n, dtype=np.float32)
+    m[: min(n, len(music))] = music[:n]
+    # envelope follower for ducking
+    env = np.abs(voice_bus)
+    win = int(0.15 * SR)
+    env = np.convolve(env, np.ones(win) / win, "same")
+    duck = 1.0 - 0.65 * np.clip(env / (env.max() + 1e-9) * 4, 0, 1)
+    fade = np.minimum(1, np.minimum(np.arange(n) / SR / 1.0, (n - np.arange(n)) / SR / 1.5))
+    out = voice_bus * 0.9 + m * 0.55 * duck * fade + fx_bus * 0.6
+    peak = np.max(np.abs(out)) + 1e-9
+    return (out / peak * 0.7).astype(np.float32)  # headroom; final loudness set by ffmpeg loudnorm
+
+
+def write_wav(path: Path, x: np.ndarray) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    pcm = (np.clip(x, -1, 1) * 32767).astype(np.int16)
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes(pcm.tobytes())

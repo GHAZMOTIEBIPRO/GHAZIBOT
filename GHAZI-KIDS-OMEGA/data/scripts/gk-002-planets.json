@@ -1,0 +1,42 @@
+{
+  "id": "gk-002-planets",
+  "title_ar": "توتا ونوري في رحلة إلى الكواكب",
+  "title_en": "Tota and Nuri visit the planets",
+  "description_ar": "توتا الحكيمة تشرح لنوري ثلاث حقائق عن الكواكب: عطارد الأقرب إلى الشمس، والأرض بيتنا، والمشتري أكبر الكواكب. للأطفال من ٧ إلى ٩ سنوات.",
+  "description_en": "Tota the wise turtle explains three planet facts to Nuri. Original educational short for ages 7-9.",
+  "tags": ["الفضاء", "الكواكب", "علوم للأطفال", "planets for kids", "space"],
+  "topic": "space",
+  "age_band": "7-9",
+  "language": "ar",
+  "made_for_kids": true,
+  "learning_goal": "Three verified facts: Mercury is closest to the Sun, Earth is the only known planet with life, Jupiter is the largest planet.",
+  "music_seed": 21,
+  "sources": [
+    {"fact": "Mercury is the closest planet to the Sun", "url": "https://science.nasa.gov/mercury/"},
+    {"fact": "Jupiter is the largest planet in the solar system", "url": "https://science.nasa.gov/jupiter/"},
+    {"fact": "Earth is the only place known to have life", "url": "https://science.nasa.gov/earth/"}
+  ],
+  "scenes": [
+    {"bg": "space", "cast": ["tota", "nuri"], "visual": {"type": "title"},
+     "lines": [
+       {"who": "nuri", "say": "يا توتا، ما هذه الكُراتُ المُلَوَّنة في السَّماء؟", "caption": "يا توتا، ما هذه الكرات الملونة؟", "pose": "wave"},
+       {"who": "tota", "say": "إنَّها كَواكِب يا نوري. تَعالَ نَتَعَرَّفُ على ثَلاثةٍ منها.", "caption": "إنها كواكب! تعال نتعرف على ثلاثة منها", "emotion": "happy", "sfx": "chime"}
+     ]},
+    {"bg": "space", "cast": ["tota", "nuri"],
+     "visual": {"type": "planets", "items": [
+       {"label": "عطارد", "color": [176, 160, 150], "size": 120},
+       {"label": "الأرض", "color": [64, 145, 230], "size": 170},
+       {"label": "المشتري", "color": [222, 160, 100], "size": 250}]},
+     "lines": [
+       {"who": "tota", "say": "عُطارِد هو أقْرَبُ كَوْكَبٍ إلى الشَّمْس.", "caption": "عطارد أقرب كوكب إلى الشمس", "reveal": 1},
+       {"who": "tota", "say": "والأرْضُ بَيْتُنا، فيها ماءٌ وهَواءٌ وحَياة.", "caption": "الأرض بيتنا: ماء وهواء وحياة", "reveal": 2},
+       {"who": "tota", "say": "والمُشْتَري هو أكْبَرُ كَواكِبِ المَجْموعةِ الشَّمْسيّة.", "caption": "المشتري أكبر كواكب المجموعة الشمسية", "reveal": 3},
+       {"who": "nuri", "say": "واو! المُشْتَري كَبيرٌ جِدًّا!", "caption": "واو! المشتري كبير جدًا", "pose": "cheer", "emotion": "happy", "action": "jump"}
+     ]},
+    {"bg": "space", "cast": ["tota", "nuri"], "visual": {"type": "title"},
+     "lines": [
+       {"who": "tota", "say": "تَذَكَّرْ: عُطارِدُ الأقْرَب، والأرْضُ بَيْتُنا، والمُشْتَري الأكْبَر.", "caption": "عطارد الأقرب • الأرض بيتنا • المشتري الأكبر", "emotion": "happy"},
+       {"who": "nuri", "say": "شُكْرًا يا توتا! تَعَلَّمْتُ شَيْئًا جَديدًا اليَوْم.", "caption": "شكرًا يا توتا! تعلمت شيئًا جديدًا", "pose": "wave", "emotion": "happy", "sfx": "sparkle"}
+     ], "hold": 1.2}
+  ]
+}

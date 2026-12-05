@@ -1,0 +1,37 @@
+name: ghazi-kids-ci
+# Tests + one real render of every script for GHAZI KIDS Ω. Never uploads anything.
+on:
+  push:
+    paths: ["GHAZI-KIDS-OMEGA/**", ".github/workflows/ghazi-kids-ci.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: {group: ghazi-kids-${{ github.ref }}, cancel-in-progress: true}
+jobs:
+  test-and-render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults: {run: {working-directory: GHAZI-KIDS-OMEGA}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip, cache-dependency-path: GHAZI-KIDS-OMEGA/requirements.txt}
+      - name: System packages
+        run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg espeak-ng fonts-noto-core libraqm0
+      - name: Python packages
+        run: pip install -r requirements.txt ruff pip-audit
+      - name: Lint
+        run: ruff check .
+      - name: Dependency audit
+        run: pip-audit -r requirements.txt || echo "::warning::pip-audit reported issues"
+      - name: Render all scripts (dry run, no upload)
+        run: python studio.py control DRY_RUN && python studio.py produce-all
+      - name: Acceptance tests
+        run: python -m pytest -q tests
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ghazi-kids-shorts
+          path: |
+            GHAZI-KIDS-OMEGA/outputs/*/*.mp4
+            GHAZI-KIDS-OMEGA/outputs/*/qc.json
+          retention-days: 14

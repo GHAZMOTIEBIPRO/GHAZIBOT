@@ -1,0 +1,14 @@
+# Dashboard and worker run separately: heavy rendering never blocks the dashboard.
+services:
+  dashboard:
+    build: {context: ., dockerfile: infrastructure/Dockerfile}
+    ports: ["127.0.0.1:8080:8080"]
+    env_file: .env
+    volumes: ["./data:/app/data", "./outputs:/app/outputs:ro", "./assets:/app/assets:ro"]
+    restart: unless-stopped
+  worker:
+    build: {context: ., dockerfile: infrastructure/Dockerfile}
+    command: ["python", "scripts/scheduler.py"]
+    env_file: .env
+    volumes: ["./data:/app/data", "./outputs:/app/outputs", "${HOME}/.config/ghazi-kids:/home/studio/.config/ghazi-kids:ro"]
+    restart: unless-stopped

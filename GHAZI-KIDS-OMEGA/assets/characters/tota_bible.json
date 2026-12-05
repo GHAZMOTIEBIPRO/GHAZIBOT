@@ -1,0 +1,54 @@
+{
+  "name_ar": "توتا",
+  "name_en": "Tota",
+  "species": "wise gentle turtle",
+  "personality": [
+    "calm",
+    "patient",
+    "explains simply",
+    "encouraging"
+  ],
+  "palette": {
+    "skin": "#A8E6A1",
+    "shell": "#3D8B37",
+    "shell_light": "#6BBF59",
+    "outline": "#2E6B2A",
+    "glasses": "#8B5E3C",
+    "ink": "#2B2D42"
+  },
+  "proportions": "wide and low; head 0.45 of shell width",
+  "face": "round eyes behind round brown glasses; soft smile",
+  "clothing": "round glasses",
+  "voice": {
+    "engine": "espeak-ng",
+    "voice": "ar",
+    "pitch": 35,
+    "speed": 125
+  },
+  "movement": "slow, smooth, small nods; anticipation before every move",
+  "environment": "ocean, meadow, space",
+  "age_rules": "calm role model; resolves conflicts with words",
+  "consistency_rules": [
+    "Use only the palette hex values in the bible; no recolouring per video.",
+    "Sprites come only from draw_character(); never redraw a character by hand.",
+    "Eyes stay level and the same size; expressions change eyes/mouth only.",
+    "Squash/stretch keeps volume: sx * sy stays within 0.95..1.05.",
+    "Characters never appear smaller than 300 px tall on a 1080x1920 frame (mobile legibility)."
+  ],
+  "sprite_api": "draw_character(name, pose, eyes, mouth)",
+  "poses": [
+    "idle",
+    "wave",
+    "cheer"
+  ],
+  "eyes": [
+    "open",
+    "closed",
+    "happy"
+  ],
+  "mouths": [
+    "smile",
+    "open",
+    "wide"
+  ]
+}

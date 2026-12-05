@@ -1,0 +1,56 @@
+# GHAZI KIDS Ω — status after execution cycle 1 (2026-12-05)
+
+## Delivered and verified here
+| Deliverable | Evidence |
+|---|---|
+| Three original Shorts (MP4) | `outputs/gk-001-count-apples` (28.2 s, numbers, 4–6), `gk-002-planets` (46.9 s, space, 7–9), `gk-003-tower-together` (34.0 s, teamwork, 4–6) |
+| QC on every video (measured) | 1080×1920, 30 fps, H.264 High/yuv420p, AAC 44.1 kHz, −16.2/−16.3 LUFS, true peak ≤ −1.4 dBFS, 0 flashes/s, peak ≤ 4.5 dB above typical level → `outputs/*/qc.json` |
+| Safety / licences / duplicates | all PASS → `outputs/*/{safety,manifest,duplicates}.json` |
+| Three original characters + model sheets + bibles | `assets/characters/` (Nuri robot, Zizo inventor rabbit, Tota wise turtle) |
+| Resumable pipeline with retries, controls, cost guard | `engines/pipeline.py`, `engines/control.py` |
+| Dashboard (AR/EN, 20 sections, video player, approve/reject) | `apps/`; Playwright run: 20/20 sections, no JS errors; screenshots in `reports/screenshots/` |
+| YouTube OAuth + resumable upload + verify + idempotency | `engines/publishing/` — tested with fakes only (see below) |
+| Agents / skills / hook | 8 agents (32 roles), 9 skill files (54 named skills), Bash guard hook |
+| Tests | `python -m pytest -q tests` → **41 passed**; `ruff check .` clean |
+
+Render cost: 49–76 s wall time per video on 4 CPU cores, no GPU.
+
+## Acceptance tests (section 21)
+| # | Test | Result | How |
+|---|---|---|---|
+| 1 | Real topic research | **Partly** — code tested with a fake API; no real scan (no `YOUTUBE_API_KEY`) | test_01_* |
+| 2 | Opportunity ranking | PASS (IP gate zeroes a "perfect" idea) | test_02_* |
+| 3 | Character consistency | PASS (pixel-identical sprites, palette check) | test_03 |
+| 4 | Script creation | PASS (3 scripts, safety PASS) | test_04 |
+| 5 | Animated scenes | PASS | test_05_07, 3 MP4s |
+| 6 | Arabic voice | **Partly** — speech is produced and lip-synced; eSpeak NG Arabic sounds robotic and was not judged by a human ear | test_06 |
+| 7 | Audio+video mux | PASS | test_05_07 |
+| 8 | Resolution / duration | PASS | test_08 + qc.json |
+| 9 | Licence check | PASS | test_09 |
+| 10 | Inappropriate content blocked | PASS (7 cases) | test_10 |
+| 11 | Duplicate blocked | PASS | test_11 |
+| 12 | Official authorisation | **Code PASS; live flow not run** (needs your Google Cloud client + browser) | test_12 |
+| 13 | Private upload | **Fake API only** | test_13 |
+| 14 | Public after approval | **Fake API only** | test_14 |
+| 15 | Stats retrieval | **Fake API only** | test_15 |
+| 16 | Error handling | PASS (5xx retried, 403 not) | test_16 |
+| 17 | No duplicate publish | PASS (hash lock + crash check) | test_17 |
+| 18 | Stop | PASS (EMERGENCY_STOP latched) | test_18 |
+| 19 | Budget | PASS (paid spend refused at 0) | test_19 |
+| 20 | Crash recovery | PASS (resumes after failed stage) | test_20 |
+
+## Not done / not working
+- **No real upload, no channel connection.** No OAuth client or token exists; youtube.com is blocked from this runner.
+- **No real market data.** 0 channels / 0 videos studied via API (target was 200 / 2,000). See `MARKET_STUDY.md`.
+- **Voice quality**: eSpeak NG is intelligible but synthetic. Piper (better, free) could not be downloaded: huggingface.co is blocked here.
+- **No 3D / Blender / diffusion video**: no GPU; Blender not installed. 2D procedural engine chosen (see `TOOLING.md`).
+- Docker image not built here (no Docker daemon in this container); Dockerfile + compose are untested.
+- Captions are burned in + an SRT file; uploading captions through the API would need the broader `youtube.force-ssl` scope, which is deliberately not requested.
+
+## Decisions that need you (Ghazi)
+1. **Channel**: use the existing channel @uinquegm (needs review of its current videos and audience setting change — I did not touch it) **or** open a new dedicated kids channel (my recommendation: a new channel, so the old content's audience is not mixed with a made-for-kids channel).
+2. **Google Cloud**: create a project, enable YouTube Data API v3 + YouTube Analytics API, create a *Desktop* OAuth client, put the JSON in `~/.config/ghazi-kids/client_secret.json`, then run `python studio.py auth` on your computer.
+3. **API audit**: uploads from an unverified API project stay *private*; public uploads via API need Google's API compliance audit (form in Google Cloud). Until then, approve privately here and switch to public in YouTube Studio.
+4. **YouTube API key** (free) for the market scan: `YOUTUBE_API_KEY` in `.env`.
+5. Review the three videos (dashboard → مركز الموافقات) and record a decision.
+6. Any paid service (e.g. a natural Arabic voice) needs your written budget approval; current budget is 0.

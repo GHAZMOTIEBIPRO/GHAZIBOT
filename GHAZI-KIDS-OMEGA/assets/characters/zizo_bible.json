@@ -1,0 +1,54 @@
+{
+  "name_ar": "زيزو",
+  "name_en": "Zizo",
+  "species": "inventor rabbit",
+  "personality": [
+    "inventive",
+    "energetic",
+    "shares ideas",
+    "learns from mistakes"
+  ],
+  "palette": {
+    "head": "#F3EEFF",
+    "body": "#B8A1E3",
+    "outline": "#7E6BB8",
+    "inner_ear": "#FFB3C6",
+    "goggles": "#FFB703",
+    "ink": "#2B2D42"
+  },
+  "proportions": "2.5 heads tall with ears; ears 0.8 head height",
+  "face": "big oval eyes, pink nose, pink cheeks; amber goggles on forehead",
+  "clothing": "lavender overalls, goggles",
+  "voice": {
+    "engine": "espeak-ng",
+    "voice": "ar",
+    "pitch": 60,
+    "speed": 165
+  },
+  "movement": "fast, springy; ears lag behind head turns (follow-through)",
+  "environment": "workshop, meadow",
+  "age_rules": "builds safe things with blocks/paper; tools only with an adult",
+  "consistency_rules": [
+    "Use only the palette hex values in the bible; no recolouring per video.",
+    "Sprites come only from draw_character(); never redraw a character by hand.",
+    "Eyes stay level and the same size; expressions change eyes/mouth only.",
+    "Squash/stretch keeps volume: sx * sy stays within 0.95..1.05.",
+    "Characters never appear smaller than 300 px tall on a 1080x1920 frame (mobile legibility)."
+  ],
+  "sprite_api": "draw_character(name, pose, eyes, mouth)",
+  "poses": [
+    "idle",
+    "wave",
+    "cheer"
+  ],
+  "eyes": [
+    "open",
+    "closed",
+    "happy"
+  ],
+  "mouths": [
+    "smile",
+    "open",
+    "wide"
+  ]
+}
