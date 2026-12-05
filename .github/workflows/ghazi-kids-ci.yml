@@ -6,7 +6,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-concurrency: {group: ghazi-kids-${{ github.ref }}, cancel-in-progress: true}
+concurrency:
+  group: ghazi-kids-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test-and-render:
     runs-on: ubuntu-24.04
