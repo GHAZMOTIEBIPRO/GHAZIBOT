@@ -1,36 +1,177 @@
 {
-  "id": "gk-001-count-apples",
-  "title_ar": "نعدّ التفاح مع نوري وزيزو",
-  "title_en": "Counting apples with Nuri and Zizo",
-  "description_ar": "نوري وزيزو يعدّان التفاح من واحد إلى خمسة في الحديقة. فيديو تعليمي أصلي للأطفال من ٤ إلى ٦ سنوات.",
-  "description_en": "Nuri the robot and Zizo the rabbit count apples from one to five. Original educational short for ages 4-6.",
-  "tags": ["أرقام", "عد", "تعليم الأطفال", "counting", "numbers for kids"],
-  "topic": "numbers",
-  "age_band": "4-6",
-  "language": "ar",
-  "made_for_kids": true,
-  "learning_goal": "Count objects 1 to 5 and link each count to its numeral (Arabic-Indic and Western digits).",
-  "music_seed": 7,
-  "sources": [],
-  "scenes": [
-    {"bg": "meadow", "cast": ["nuri", "zizo"], "visual": {"type": "title"},
-     "lines": [
-       {"who": "nuri", "say": "مَرْحَبًا! أنا نوري.", "caption": "مرحبًا! أنا نوري", "pose": "wave", "emotion": "happy", "sfx": "chime"},
-       {"who": "zizo", "say": "وأنا زيزو! هيّا نَعُدُّ التُّفّاحَ معًا.", "caption": "وأنا زيزو! هيا نعد التفاح معًا", "pose": "cheer", "action": "jump"}
-     ]},
-    {"bg": "meadow", "cast": ["nuri", "zizo"], "visual": {"type": "count", "item": "apple", "n": 5},
-     "lines": [
-       {"who": "nuri", "say": "واحِد.", "caption": "واحد ١", "reveal": 1},
-       {"who": "zizo", "say": "اثْنان.", "caption": "اثنان ٢", "reveal": 2},
-       {"who": "nuri", "say": "ثَلاثة.", "caption": "ثلاثة ٣", "reveal": 3},
-       {"who": "zizo", "say": "أرْبَعة.", "caption": "أربعة ٤", "reveal": 4},
-       {"who": "nuri", "say": "خَمْسة!", "caption": "خمسة ٥", "reveal": 5, "pose": "cheer", "emotion": "happy"}
-     ]},
-    {"bg": "meadow", "cast": ["nuri", "zizo"], "visual": {"type": "count", "item": "apple", "n": 5},
-     "lines": [
-       {"who": "zizo", "say": "كَمْ تُفّاحَةً عَدَدْنا؟", "caption": "كم تفاحة عددنا؟"},
-       {"who": "nuri", "say": "خَمْسُ تُفّاحات! أَحْسَنْتَ يا زيزو.", "caption": "خمس تفاحات! أحسنت يا زيزو", "pose": "cheer", "emotion": "happy", "action": "jump", "sfx": "sparkle"},
-       {"who": "zizo", "say": "عُدَّ مَعَنا مَرَّةً أُخْرى: واحِد، اثْنان، ثَلاثة، أرْبَعة، خَمْسة.", "caption": "عدّ معنا: ١ ٢ ٣ ٤ ٥", "pose": "wave", "emotion": "happy"}
-     ], "hold": 1.2}
-  ]
+ "id": "gk-001-count-apples",
+ "title_ar": "نعدّ التفاح مع نوري وزيزو",
+ "title_en": "Counting apples with Nuri and Zizo",
+ "description_ar": "نوري وزيزو يعدّان التفاح من واحد إلى خمسة في الحديقة. فيديو تعليمي أصلي للأطفال من ٤ إلى ٦ سنوات.",
+ "description_en": "Nuri the robot and Zizo the rabbit count apples from one to five. Original educational short for ages 4-6.",
+ "tags": [
+  "أرقام",
+  "عد",
+  "تعليم الأطفال",
+  "counting",
+  "numbers for kids"
+ ],
+ "topic": "numbers",
+ "age_band": "4-6",
+ "language": "ar",
+ "made_for_kids": true,
+ "learning_goal": "Count objects 1 to 5 and link each count to its numeral (Arabic-Indic and Western digits).",
+ "music_seed": 7,
+ "sources": [],
+ "scenes": [
+  {
+   "bg": "meadow",
+   "cast": [
+    "nuri",
+    "zizo"
+   ],
+   "visual": {
+    "type": "title"
+   },
+   "lines": [
+    {
+     "who": "nuri",
+     "say": "مَرْحَبًا! أنا نوري.",
+     "caption": "مرحبًا! أنا نوري",
+     "pose": "wave",
+     "emotion": "happy",
+     "sfx": "chime",
+     "tts": "مَرْحَبًا! أَنَا نُورِي.",
+     "critical": [
+      "نوري"
+     ]
+    },
+    {
+     "who": "zizo",
+     "say": "وأنا زيزو! هيّا نَعُدُّ التُّفّاحَ معًا.",
+     "caption": "وأنا زيزو! هيا نعد التفاح معًا",
+     "pose": "cheer",
+     "action": "jump",
+     "tts": "وَأَنَا زِيزُو! هَيَّا نَعُدُّ التُّفَّاحَ مَعًا.",
+     "critical": [
+      "زيزو"
+     ]
+    }
+   ]
+  },
+  {
+   "bg": "meadow",
+   "cast": [
+    "nuri",
+    "zizo"
+   ],
+   "visual": {
+    "type": "count",
+    "item": "apple",
+    "n": 5
+   },
+   "lines": [
+    {
+     "who": "nuri",
+     "say": "واحِد.",
+     "caption": "واحد ١",
+     "reveal": 1,
+     "tts": "وَاحِدٌ.",
+     "critical": [
+      "واحد"
+     ]
+    },
+    {
+     "who": "zizo",
+     "say": "اثْنان.",
+     "caption": "اثنان ٢",
+     "reveal": 2,
+     "tts": "اثْنَانِ.",
+     "critical": [
+      "اثنان"
+     ]
+    },
+    {
+     "who": "nuri",
+     "say": "ثَلاثة.",
+     "caption": "ثلاثة ٣",
+     "reveal": 3,
+     "tts": "ثَلَاثَةٌ.",
+     "critical": [
+      "ثلاثة"
+     ]
+    },
+    {
+     "who": "zizo",
+     "say": "أرْبَعة.",
+     "caption": "أربعة ٤",
+     "reveal": 4,
+     "tts": "أَرْبَعَةٌ.",
+     "critical": [
+      "أربعة"
+     ]
+    },
+    {
+     "who": "nuri",
+     "say": "خَمْسة!",
+     "caption": "خمسة ٥",
+     "reveal": 5,
+     "pose": "cheer",
+     "emotion": "happy",
+     "tts": "خَمْسَةٌ!",
+     "critical": [
+      "خمسة"
+     ]
+    }
+   ]
+  },
+  {
+   "bg": "meadow",
+   "cast": [
+    "nuri",
+    "zizo"
+   ],
+   "visual": {
+    "type": "count",
+    "item": "apple",
+    "n": 5
+   },
+   "lines": [
+    {
+     "who": "zizo",
+     "say": "كَمْ تُفّاحَةً عَدَدْنا؟",
+     "caption": "كم تفاحة عددنا؟",
+     "tts": "كَمْ تُفَّاحَةً عَدَدْنَا؟",
+     "critical": [
+      "تفاحة"
+     ]
+    },
+    {
+     "who": "nuri",
+     "say": "خَمْسُ تُفّاحات! أَحْسَنْتَ يا زيزو.",
+     "caption": "خمس تفاحات! أحسنت يا زيزو",
+     "pose": "cheer",
+     "emotion": "happy",
+     "action": "jump",
+     "sfx": "sparkle",
+     "tts": "خَمْسُ تُفَّاحَاتٍ! أَحْسَنْتَ يَا زِيزُو.",
+     "critical": [
+      "خمس",
+      "زيزو"
+     ]
+    },
+    {
+     "who": "zizo",
+     "say": "عُدَّ مَعَنا مَرَّةً أُخْرى: واحِد، اثْنان، ثَلاثة، أرْبَعة، خَمْسة.",
+     "caption": "عدّ معنا: ١ ٢ ٣ ٤ ٥",
+     "pose": "wave",
+     "emotion": "happy",
+     "tts": "عُدَّ مَعَنَا مَرَّةً أُخْرَى: وَاحِدٌ، اثْنَانِ، ثَلَاثَةٌ، أَرْبَعَةٌ، خَمْسَةٌ.",
+     "critical": [
+      "واحد",
+      "اثنان",
+      "ثلاثة",
+      "أربعة",
+      "خمسة"
+     ]
+    }
+   ],
+   "hold": 1.2
+  }
+ ]
 }

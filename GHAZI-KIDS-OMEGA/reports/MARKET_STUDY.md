@@ -1,3 +1,28 @@
+# Market study
+
+## Phase II update (2026-12-05) — public secondary sources only
+Actual sample: **0 videos measured by us** (no YouTube Data API key yet; youtube.com is not scraped).
+What follows is desk research; numbers are third-party claims, labelled with their source and not used for scoring.
+
+| Evidence | Value as reported | Source (accessed 2026-12-05) | Reliability |
+|---|---|---|---|
+| Shorts revenue needs YPP + accepted Shorts Monetization Module | rule | support.google.com/youtube/answer/12504220 | official |
+| Inauthentic content: generic/repetitive, templated mass production not monetisable; channel-level enforcement | clarification 2026-07-16 | tubefilter.com 2026-07-13; techcrunch.com 2026-07-20 | press on official update |
+| YouTube removed hyper-realistic AI kids videos, suspended 5 channels from YPP | March 2026 | thestar.com.my 2026-03-11 | press |
+| Kids & Teens Shorts monetized-playback rate 45.7% vs 12.1% long-form | 274-channel sample | air.io (AIR Media-Tech) | vendor dataset, unverified |
+| New-channel YPP threshold rising Feb 2027 (8,000 h or 20M Shorts views) | claim | air.io (Oct 2026) | unverified — check YouTube Help before planning |
+| Kids CPM range | $1–7 | vidiq.com blog | vendor estimate |
+| Arabic kids channels: Arabic Fairy Tales ~5.5M subs (+30K/30d); Moonbug Kids Arabic +4K subs, 3.54M views/30d | snapshots | vidiq.com stats pages | third-party tracker, dates vary |
+
+Implications (hypotheses, to test on our own channel):
+1. Quality and originality are the only defensible path: the July 2026 policy targets templated AI kids content
+   at channel level, so every video needs a distinct story; our duplicate gate stays mandatory.
+2. Arabic MSA kids Shorts with clear, correct pronunciation are a gap versus dubbed global brands; silent visual
+   comedy travels across markets and has no pronunciation risk — both are in the 6 experiments.
+3. Revenue will be small early (kids CPMs, no personalised ads, YPP thresholds); costs must stay at 0 SAR + local CPU.
+Gaps: no view-velocity, no competitor list, no retention (never public). Next step: run
+`python studio.py research` once the owner adds a YouTube Data API key (free quota).
+
 # Market study — cycle 1
 
 ## Sample size (stated honestly)

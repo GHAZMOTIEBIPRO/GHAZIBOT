@@ -1,0 +1,34 @@
+{
+  "version": "2026-12-05",
+  "primary": "silma",
+  "fallback": "espeak",
+  "note": "GK_VOICE overrides the primary. A fallback must pass the same ARABIC_VOICE_QA gate; eSpeak is not approved for publishing.",
+  "engines": {
+    "silma": {
+      "approved_for_publishing": true,
+      "pending_human_listening_review": true,
+      "runtime": "f5-tts 1.1.7 (MIT) in an isolated venv; engines/voice/f5_worker.py",
+      "weights": {"repo": "huggingface.co/silma-ai/silma-tts", "file": "model.pt", "licence": "Apache-2.0",
+                  "sha256": "f43256d0b78b8803c638aed0875da5a4b372b4a784690a0156e5baff14f7336c"},
+      "vocoder": {"repo": "huggingface.co/charactr/vocos-mel-24khz", "licence": "MIT"},
+      "reference_voice": {"file": "assets/voices/silma-ref-voice-commercial.wav", "licence": "SILMA: commercial use permitted for this file",
+                          "text": "ويدقق النظر في القرآن الكريم وسائر الكتب السماوية ويتبع مسالك الرسل العظام عليهم الصلاة والسلام."},
+      "nfe": 32,
+      "short_line_words": 2,
+      "short_line_speed": 0.8,
+      "text": "full"
+    },
+    "espeak": {
+      "approved_for_publishing": false,
+      "runtime": "espeak-ng 1.51 (GPL-3.0 program; output is not a derivative)",
+      "text": "espeak"
+    }
+  },
+  "characters": {
+    "narrator": {"pitch_semitones": 0, "tempo": 1.0},
+    "nuri": {"pitch_semitones": 3, "tempo": 1.03},
+    "zizo": {"pitch_semitones": 5, "tempo": 1.06},
+    "tota": {"pitch_semitones": -2, "tempo": 0.94}
+  },
+  "qa": {"max_line_wer": 0.25, "max_corpus_wer": 0.05, "critical_words_must_match": true, "max_attempts": 2}
+}

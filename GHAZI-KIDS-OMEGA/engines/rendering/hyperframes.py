@@ -142,6 +142,9 @@ def build_project(tl: dict, script: dict, mix_wav: Path, out_dir: Path) -> Path:
                 js.append(f'tl.fromTo("#{S}-st{j}",{{scale:0,rotation:-90}},{{scale:1,rotation:0,duration:.7,ease:"back.out(2)"}},{_f(t0 + .1 * j)});'
                           f'tl.fromTo("#{S}-st{j}",{{rotation:0}},{{rotation:12,duration:1.1,yoyo:true,repeat:{max(1, int(dur / 1.1) // 2 * 2 - 1)},'
                           f'ease:"sine.inOut"}},{_f(t0 + .8)});')
+        front = []
+        if vis.get("props"):
+            _props(S, vis["props"], sc, t0, dur, parts, front, js)
         # ---- characters
         speaker_lines = sc["lines"]
         for i, name in enumerate(cast):
@@ -176,6 +179,7 @@ def build_project(tl: dict, script: dict, mix_wav: Path, out_dir: Path) -> Path:
                 pose = ln.get("pose", "idle")
                 if pose in ("wave", "cheer"):
                     js.append(f'pose("{P}","{pose}",{_f(s)},{_f(e)});')
+        parts.extend(front)
         if si > 0:
             js.append(f'tl.fromTo("#{S}",{{opacity:0}},{{opacity:1,duration:.3,ease:"none"}},{_f(t0)});')
         js.append(f'tl.fromTo("#{S}-cam",{{scale:1}},{{scale:1.035,duration:{_f(dur)},ease:"sine.inOut"}},{_f(t0)});')
@@ -184,17 +188,95 @@ def build_project(tl: dict, script: dict, mix_wav: Path, out_dir: Path) -> Path:
     # ---- captions + title (not affected by camera)
     for si, sc in enumerate(tl["scenes"]):
         for li, ln in enumerate(sc["lines"]):
+            if not (ln.get("caption") or ln.get("say")):
+                continue  # silent beat: no caption
             cid = f"c{si}_{li}"
             html.append(f'<div id="{cid}" class="cap clip" data-start="{_f(ln["_start"])}" data-duration="{_f(ln["_end"] - ln["_start"])}" '
                         f'data-track-index="2"><span>{ln.get("caption") or ln["say"]}</span></div>')
             js.append(f'tl.fromTo("#{cid}",{{opacity:0,y:10}},{{opacity:1,y:0,duration:.2}},{_f(ln["_start"])});')
+            js.append(f'tl.set("#{cid}",{{opacity:0}},{_f(ln["_end"])});')  # explicit hide: no two captions on screen at once
     html.append(f'<div id="title" class="titlebar"><span>{tl["title"]}</span></div>')
     html.append(f'<audio id="mix" src="assets/mix.wav" data-start="0" data-duration="{_f(D)}" data-track-index="3"></audio>')
     page = PAGE.replace("{{W}}", str(W)).replace("{{H}}", str(H)).replace("{{D}}", _f(D)) \
-        .replace("{{BODY}}", "\n".join(html)).replace("{{JS}}", "\n".join(js)).replace("{{TITLE}}", script.get("title_en", "GHAZI KIDS"))
+        .replace("{{BODY}}", "\n".join(html)).replace("{{JS}}", "\n".join(js)).replace("{{TITLE}}", script.get("title_en", "GHAZI KIDS")).replace("{{DIR}}", "ltr" if script.get("language") == "en" else "rtl")
     (out_dir / "index.html").write_text(page, encoding="utf-8")
     (out_dir / "timeline.json").write_text(json.dumps(tl, ensure_ascii=False), encoding="utf-8")
     return out_dir
+
+
+def _reps(span, period):
+    """Odd repeat count for a yoyo loop that fills `span` seconds (GSAP repeat semantics)."""
+    return max(1, int(span / period) // 2 * 2 - 1)
+
+
+def _props(S, props, sc, t0, dur, back, front, js):
+    """Vector props with motion. Each prop: kind, x, y (centre, px), w (px), at (line index anchor) / t (s offset),
+    motion: list of pop|drive_in|drive_out|drive_across|bob|float_up|flap|sway|spin|glow|fall|wag|flicker|fly_across|hide_at."""
+    from engines.rendering.props import prop_svg
+    for k, p in enumerate(props):
+        pid = f"{S}p{k}"
+        svg, aspect = prop_svg(p["kind"], f"{pid}s", p.get("color"))
+        w = p.get("w", 220)
+        h = w * aspect
+        el = (f'<div id="{pid}" class="prop" style="left:{p["x"] - w / 2:.0f}px;top:{p["y"] - h / 2:.0f}px;width:{w:.0f}px;'
+              f'height:{h:.0f}px;z-index:{p.get("zi", 1)}">{svg}</div>')
+        (front if p.get("front") else back).append(el)
+        anchor = t0 + p.get("t", 0.0)
+        if "at" in p and p["at"] < len(sc["lines"]):
+            anchor = sc["lines"][p["at"]]["_start"] + p.get("t", 0.0)
+        end = t0 + dur
+        span = max(0.5, end - anchor)
+        mo = p.get("motion", ["pop"])
+        hidden_until_anchor = anchor > t0 + 0.05
+        if hidden_until_anchor:
+            js.append(f'gsap.set("#{pid}",{{autoAlpha:0}});tl.set("#{pid}",{{autoAlpha:1}},{_f(anchor)});')
+        for m in mo:
+            if m == "pop":
+                js.append(f'tl.fromTo("#{pid}",{{scale:0}},{{scale:1,duration:.5,ease:"back.out(2)",immediateRender:false}},{_f(anchor)});')
+            elif m in ("drive_in", "drive_across", "drive_out", "fly_across"):
+                d = p.get("dir", 1)  # 1 = moves left->right
+                travel = p.get("dur", 2.2 if m == "drive_in" else 4.0)
+                x0, x1 = {"drive_in": (-d * 1300, 0), "drive_across": (-d * 1300, d * 1300), "fly_across": (-d * 1300, d * 1300),
+                          "drive_out": (0, d * 1400)}[m]
+                ease = "power2.out" if m == "drive_in" else ("power2.in" if m == "drive_out" else "none")
+                js.append(f'tl.fromTo("#{pid}",{{x:{x0}}},{{x:{x1},duration:{_f(travel)},ease:"{ease}",immediateRender:{str(m != "drive_out").lower()}}},'
+                          f'{_f(anchor)});')
+                spins = travel * 1.6 * d
+                js.append(f'tl.to("#{pid} [id^={pid}s-wheel]",{{rotation:"+={360 * spins:.0f}",transformOrigin:"50% 50%",duration:{_f(travel)},ease:"{ease}"}},{_f(anchor)});')
+                if m == "fly_across":
+                    js.append(f'tl.fromTo("#{pid}",{{y:0}},{{y:-40,duration:.5,yoyo:true,repeat:{_reps(travel, .5)},ease:"sine.inOut"}},{_f(anchor)});')
+            elif m == "bob":
+                js.append(f'tl.fromTo("#{pid}",{{y:0}},{{y:-18,duration:1.1,yoyo:true,repeat:{_reps(span, 1.1)},ease:"sine.inOut"}},{_f(anchor)});')
+            elif m == "float_up":
+                js.append(f'tl.to("#{pid}",{{y:-1500,duration:{_f(p.get("dur", 5))},ease:"power1.in"}},{_f(anchor + p.get("delay", 0))});')
+            elif m == "flap":
+                js.append(f'tl.fromTo("#{pid}s-wingL",{{rotation:0}},{{rotation:-35,duration:.18,yoyo:true,repeat:{_reps(span, .18)},ease:"sine.inOut"}},{_f(anchor)});'
+                          f'tl.fromTo("#{pid}s-wingR",{{rotation:0}},{{rotation:35,duration:.18,yoyo:true,repeat:{_reps(span, .18)},ease:"sine.inOut"}},{_f(anchor)});')
+            elif m == "sway":
+                for part in ("head", "string"):
+                    js.append(f'tl.fromTo("#{pid}s-{part}",{{rotation:-6}},{{rotation:6,duration:1.3,yoyo:true,repeat:{_reps(span, 1.3)},'
+                              f'ease:"sine.inOut"}},{_f(anchor)});')
+            elif m == "spin":
+                js.append(f'tl.to("#{pid}s-spin",{{rotation:{360 * span / 3:.0f},duration:{_f(span)},ease:"none"}},{_f(anchor)});')
+            elif m == "glow":
+                js.append(f'tl.fromTo("#{pid}s-glow",{{opacity:0}},{{opacity:.9,duration:.35,yoyo:true,repeat:{_reps(span, .7)},ease:"sine.inOut"}},'
+                          f'{_f(anchor)});')
+            elif m == "wag":
+                js.append(f'tl.fromTo("#{pid}s-tail",{{rotation:-15}},{{rotation:15,duration:.3,yoyo:true,repeat:{_reps(span, .3)},ease:"sine.inOut"}},'
+                          f'{_f(anchor)});')
+            elif m == "flicker":
+                js.append(f'tl.fromTo("#{pid}s-flame",{{scaleY:.7}},{{scaleY:1.25,duration:.12,yoyo:true,repeat:{_reps(span, .12)},ease:"none"}},'
+                          f'{_f(anchor)});')
+            elif m == "fall":
+                fall = p.get("fall", 380)  # drop starts at its own y (under the cloud) and falls `fall` px, fading out
+                js.append(f'tl.fromTo("#{pid}",{{y:0,opacity:1}},{{y:{fall},opacity:0,duration:.8,repeat:{int(span / .8)},ease:"power1.in"}},'
+                          f'{_f(anchor + (k % 5) * .17)});')
+            elif m == "smoke":
+                for i in range(3):
+                    js.append(f'tl.fromTo("#{pid}s-smoke{i}",{{scale:.4,opacity:.9,y:0}},{{scale:1.4,opacity:0,y:-60,duration:1,repeat:{int(span)},'
+                              f'ease:"power1.out"}},{_f(anchor + i * .33)});')
+        if "hide_at" in p:
+            js.append(f'tl.to("#{pid}",{{autoAlpha:0,duration:.3}},{_f(t0 + p["hide_at"])});')
 
 
 def _hf(args, cwd, timeout=1800):
@@ -246,9 +328,10 @@ html,body{width:{{W}}px;height:{{H}}px;overflow:hidden;background:#FDF6EC}
 .titlebar span{display:inline-block;padding:14px 40px;border-radius:36px;background:rgba(255,255,255,.9);color:#2B2D42;font-size:58px;direction:rtl}
 .cap{position:absolute;top:340px;left:90px;right:90px;text-align:center;z-index:51}
 .cap span{display:inline-block;padding:16px 40px;border-radius:36px;background:rgba(43,45,66,.9);color:#fff;font-size:62px;line-height:1.5;direction:rtl}
+.ltr .cap span,.ltr .titlebar span{direction:ltr}
 </style>
 </head>
-<body>
+<body class="{{DIR}}">
 <div id="root" data-composition-id="main" data-start="0" data-duration="{{D}}" data-width="{{W}}" data-height="{{H}}">
 {{BODY}}
 </div>

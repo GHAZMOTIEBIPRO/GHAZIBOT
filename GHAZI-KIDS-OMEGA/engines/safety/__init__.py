@@ -59,7 +59,7 @@ def check_script(script: dict) -> dict:
              script.get("description_en", ""), " ".join(script.get("tags", []))]
     for sc in script.get("scenes", []):
         for ln in sc.get("lines", []):
-            texts += [ln.get("say", ""), ln.get("caption", "")]
+            texts += [ln.get("say", ""), ln.get("caption", ""), ln.get("beat", "")]
     for t in texts:
         findings += check_text(t, rules)
     # structural rules

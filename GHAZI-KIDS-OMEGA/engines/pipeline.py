@@ -37,6 +37,10 @@ from engines.copyright import check_manifest
 from engines.safety import BLOCK, check_script
 from engines.safety.duplicates import check_duplicates, frame_hashes
 from engines.safety.video_qc import check_video
+from engines.voice import qa as voice_qa
+from engines.voice.engine import speak
+
+TTS_ASSETS = {"espeak": "tts:espeak-ng-1.51", "silma": "tts:silma-tts-v1"}
 
 log = get_logger("pipeline")
 STAGES = [
@@ -49,6 +53,7 @@ STAGES = [
     "SAFETY_CHECK",
     "COPYRIGHT_CHECK",
     "DUPLICATE_CHECK",
+    "ARABIC_VOICE_QA",
     "APPROVAL",
 ]
 MAX_ATTEMPTS = 3
@@ -108,7 +113,10 @@ def s_script(ctx):
 def s_storyboard(ctx):
     """Synthesise every line, then lay out the timeline (scene timings, lip-sync, reveals)."""
     sc = ctx["script"]
-    cache = ctx["dir"] / "tts"
+    # every line through the Arabic text pipeline + voice engine in one batch (model loaded once, per-line cache)
+    spoken = [ln for scene in sc["scenes"] for ln in scene["lines"] if ln.get("say")]
+    recs = iter(speak(spoken, ctx["dir"] / "tts") if spoken else [])
+    voice_lines = []
     t = 0.0
     scenes, prev_cast = [], []
     for i, scene in enumerate(sc["scenes"]):
@@ -117,7 +125,22 @@ def s_storyboard(ctx):
         lines, sfx_events = [], []
         reveal = [0.0] * int(scene.get("visual", {}).get("carry", 0))
         for ln in scene["lines"]:
-            wav = voice.synthesize(ln["say"], BIBLE[ln["who"]]["voice"], cache)
+            if not ln.get("say"):  # silent beat: action only, timing from the script
+                start, end = t, t + float(ln.get("dur", 2.0))
+                if "reveal" in ln:
+                    k_from = len(reveal)
+                    for k in range(k_from, int(ln["reveal"])):
+                        reveal.append(round(start - t0 + 0.35 * (k - k_from), 3))
+                if ln.get("sfx"):
+                    sfx_events.append((round(start + float(ln.get("sfx_at", 0)), 3), ln["sfx"]))
+                lines.append({**ln, "say": "", "caption": ln.get("caption", ""), "_start": round(start, 3), "_end": round(end, 3),
+                              "wav": None, "mouths": []})
+                t = end + scene.get("gap", 0.2)
+                continue
+            rec = next(recs)
+            voice_lines.append(rec)
+            wav = Path(rec["wav"])
+            ln = {**ln, "caption": ln.get("caption") or rec["display_text"]}
             clip = voice.trim_silence(voice.read_wav(wav))
             start, end = t, t + len(clip) / SAMPLE_RATE
             if "reveal" in ln:
@@ -145,7 +168,8 @@ def s_storyboard(ctx):
             }
         )
         prev_cast = scene["cast"]
-    tl = {"title": sc["title_ar"], "duration": round(t, 3), "scenes": scenes}
+    tl = {"title": sc.get("title_en") if sc.get("language") == "en" else sc["title_ar"], "duration": round(t, 3), "scenes": scenes}
+    save_json(ctx["dir"] / "voice_lines.json", voice_lines)
     out = ctx["dir"] / "storyboard.json"
     save_json(out, tl)
     return out
@@ -153,7 +177,8 @@ def s_storyboard(ctx):
 
 def s_sound(ctx):
     tl = load_json(ctx["dir"] / "storyboard.json")
-    voices = [(ln["_start"], voice.trim_silence(voice.read_wav(Path(ln["wav"])))) for s in tl["scenes"] for ln in s["lines"]]
+    voices = [(ln["_start"], voice.trim_silence(voice.read_wav(Path(ln["wav"]))))
+              for s in tl["scenes"] for ln in s["lines"] if ln.get("wav")]
     fx = [(ts, audio.sfx(kind)) for s in tl["scenes"] for ts, kind in s["sfx"]]
     music = audio.compose_music(tl["duration"], seed=int(ctx["script"].get("music_seed", 1)))
     out = ctx["dir"] / "mix.wav"
@@ -210,8 +235,10 @@ def s_captions(ctx):
     rows = []
     for s in tl["scenes"]:
         for ln in s["lines"]:
-            rows.append(f"{len(rows) + 1}\n{_srt_time(ln['_start'])} --> {_srt_time(ln['_end'])}\n{ln.get('caption') or ln['say']}\n")
-    out = ctx["dir"] / "captions.ar.srt"
+            text = ln.get("caption") or ln.get("say")
+            if text:
+                rows.append(f"{len(rows) + 1}\n{_srt_time(ln['_start'])} --> {_srt_time(ln['_end'])}\n{text}\n")
+    out = ctx["dir"] / f"captions.{ctx['script'].get('language', 'ar')}.srt"
     out.write_text("\n".join(rows), encoding="utf-8")
     return out
 
@@ -237,6 +264,11 @@ def s_safety(ctx):
     return out
 
 
+def _voice_assets(ctx) -> list[str]:
+    used = {r["engine"] for r in load_json(ctx["dir"] / "voice_lines.json", []) or []}
+    return sorted({TTS_ASSETS[e] for e in used} | ({"voice:silma-ref-commercial"} if "silma" in used else set()))
+
+
 def s_copyright(ctx):
     sc = ctx["script"]
     bgs = {s["bg"] for s in sc["scenes"]}
@@ -246,7 +278,8 @@ def s_copyright(ctx):
         "assets": sorted(
             [f"char:{c}" for c in cast]
             + [f"bg:{b}" for b in bgs]
-            + ["music:procedural", "sfx:procedural", "font:noto-naskh-arabic", "tts:espeak-ng-1.51"]
+            + ["music:procedural", "sfx:procedural", "font:noto-naskh-arabic"]
+            + _voice_assets(ctx)
         ),
         "names": [BIBLE[c]["name_en"] for c in cast] + [BIBLE[c]["name_ar"] for c in cast] + [sc["title_ar"], sc.get("title_en", "")],
         "facts_sources": sc.get("sources", []),
@@ -273,12 +306,29 @@ def s_duplicates(ctx):
     return out
 
 
+def s_voice_qa(ctx):
+    """ARABIC_VOICE_QA: blocks the video unless every spoken line has positive evidence (engines/voice/qa.py)."""
+    recs = load_json(ctx["dir"] / "voice_lines.json", []) or []
+    if not recs:  # a silent video has nothing to check
+        save_json(ctx["dir"] / "voice_qa.json", {"gate": "ARABIC_VOICE_QA", "verdict": "PASS", "silent": True,
+                                                  "human_listening": {"status": "not_applicable"}})
+        return ctx["dir"] / "voice_qa.json"
+    v = voice_qa.check(recs, ctx["dir"], ctx["script"].get("language", "ar"))
+    if v["verdict"] != "PASS":
+        raise StageBlocked(f"Arabic voice QA failed: {v['findings'][:4]}")
+    return ctx["dir"] / "voice_qa.json"
+
+
 def s_approval(ctx):
     """Never approves by itself: marks the video as waiting for a human decision."""
     vid = ctx["script"]["id"]
     dup = load_json(ctx["dir"] / "duplicates.json")
     saf = load_json(ctx["dir"] / "safety.json")
     flags = [f for f in saf["findings"]] + ([{"category": "near_duplicate_visual"}] if dup["verdict"] != "PASS" else [])
+    vq = load_json(ctx["dir"] / "voice_qa.json", {}) or {}
+    if vq.get("human_listening", {}).get("status") == "pending":
+        flags.append({"category": "arabic_listening_review_pending",
+                      "how": f"python studio.py listen {vid} pass|fail --by <name>"})
     _set_video(vid, status="awaiting_approval")
     out = ctx["dir"] / "approval_request.json"
     save_json(
@@ -294,7 +344,8 @@ def s_approval(ctx):
     return out
 
 
-FUNCS = dict(zip(STAGES, [s_script, s_storyboard, s_sound, s_render, s_captions, s_qc, s_safety, s_copyright, s_duplicates, s_approval]))
+FUNCS = dict(zip(STAGES, [s_script, s_storyboard, s_sound, s_render, s_captions, s_qc, s_safety, s_copyright, s_duplicates,
+                          s_voice_qa, s_approval]))
 
 
 def produce(script_path, force: bool = False) -> dict:

@@ -11,6 +11,7 @@ import os
 import re
 import time
 from collections import defaultdict, deque
+from pathlib import Path
 
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse
@@ -59,7 +60,15 @@ def index():
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "time": time.time()}
+    """API liveness + worker heartbeat age + engines actually available on this machine."""
+    from engines.common import DATA, load_json
+    from engines.pipeline import _engine_choice
+    from engines.voice.engine import choose_engine
+    hb = load_json(DATA / "worker_heartbeat.json", {}) or {}
+    age = time.time() - hb["at"] if hb.get("at") else None
+    return {"ok": True, "time": time.time(), "worker": {"last_seen_s": round(age) if age is not None else None,
+            "status": hb.get("status", "never_ran"), "dead_letter": hb.get("dead_letter", [])},
+            "render_engine": _engine_choice()[0], "voice_engine": choose_engine(), "control": get_control()}
 
 
 @app.get("/api/overview")
@@ -81,7 +90,7 @@ def videos():
     out = []
     for v in _rows("SELECT * FROM videos ORDER BY created_at DESC"):
         d = OUTPUTS / v["id"]
-        v["gates"] = {g: load_json(d / f"{g}.json") for g in ("qc", "safety", "manifest", "duplicates")}
+        v["gates"] = {g: load_json(d / f"{g}.json") for g in ("qc", "safety", "manifest", "duplicates", "voice_qa")}
         v["decision"] = (
             _rows("SELECT decision, approver, ts FROM approvals WHERE video_id=? ORDER BY ts DESC LIMIT 1", v["id"]) or [None]
         )[0]
@@ -104,7 +113,12 @@ def storyboard(video_id: str):
 
 @app.get("/media/{video_id}/{name}")
 def media(video_id: str, name: str):
-    allowed = {"video.mp4": f"{_vid(video_id)}.mp4", "thumbnail.jpg": "thumbnail.jpg", "captions.srt": "captions.ar.srt"}
+    allowed = {"video.mp4": f"{_vid(video_id)}.mp4", "thumbnail.jpg": "thumbnail.jpg"}
+    if name == "captions.srt":
+        found = sorted((OUTPUTS / video_id).glob("captions.*.srt"))
+        if not found:
+            raise HTTPException(404)
+        return FileResponse(found[0])
     if name not in allowed:
         raise HTTPException(404)
     p = OUTPUTS / video_id / allowed[name]
@@ -137,6 +151,102 @@ def decide(video_id: str, body: Decision, request: Request, x_admin_token: str |
 
     try:
         return record_decision(_vid(video_id), body.decision, body.approver, body.note)
+    except (ValueError, PermissionError, KeyError) as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/videos/{video_id}/voice")
+def voice(video_id: str):
+    """Per line: the three texts, engine, ASR evidence and the human listening record. No audio paths leak."""
+    d = OUTPUTS / _vid(video_id)
+    lines = load_json(d / "voice_lines.json", []) or []
+    qa = load_json(d / "voice_qa.json", {}) or {}
+    asr = {r["id"]: r for r in qa.get("lines", [])}
+    out = [{k: ln.get(k) for k in ("who", "engine", "original_script", "display_text", "tts_text")}
+           | {"n": i, "asr": asr.get(f"l{i + 1:02d}")} for i, ln in enumerate(lines)]
+    return {"lines": out, "verdict": qa.get("verdict"), "findings": qa.get("findings", []), "asr": qa.get("asr"),
+            "listening": load_json(d / "voice_listening.json", {"status": "pending"})}
+
+
+@app.get("/media/{video_id}/voice/{n}.wav")
+def voice_line(video_id: str, n: int):
+    lines = load_json(OUTPUTS / _vid(video_id) / "voice_lines.json", []) or []
+    if not 0 <= n < len(lines) or not lines[n].get("wav"):
+        raise HTTPException(404)
+    p = Path(lines[n]["wav"]).resolve()
+    if not p.is_relative_to(OUTPUTS.resolve()) or not p.exists():
+        raise HTTPException(404)
+    return FileResponse(p, media_type="audio/wav")
+
+
+@app.get("/api/voice/benchmark")
+def voice_benchmark():
+    """Benchmark numbers + blind samples (labels only; the key stays on disk for after the listening test)."""
+    b = ROOT / "reports" / "voice" / "benchmark"
+    res = load_json(b / "results.json", {}) or {}
+    samples = {lab.name: sorted(f.name for f in lab.glob("*.ogg")) for lab in sorted((b / "samples").glob("*")) if lab.is_dir()}
+    return {"results": res.get("summary", res), "samples": samples}
+
+
+@app.get("/media/bench/{label}/{name}")
+def bench_sample(label: str, name: str):
+    if not re.match(r"^[A-E]$", label) or not re.match(r"^[a-z0-9]{2,4}\.ogg$", name):
+        raise HTTPException(404)
+    p = ROOT / "reports" / "voice" / "benchmark" / "samples" / label / name
+    if not p.exists():
+        raise HTTPException(404)
+    return FileResponse(p, media_type="audio/ogg")
+
+
+class Listening(BaseModel):
+    verdict: str
+    reviewer: str
+    note: str = ""
+
+
+@app.post("/api/videos/{video_id}/listen")
+def listen(video_id: str, body: Listening, request: Request, x_admin_token: str | None = Header(None)):
+    _rate_limit(request.client.host if request.client else "?")
+    _admin(x_admin_token)
+    from engines.voice.qa import record_listening
+    try:
+        return record_listening(OUTPUTS / _vid(video_id), body.reviewer, body.verdict, body.note)
+    except (ValueError, PermissionError) as e:
+        raise HTTPException(400, str(e))
+
+
+class LineAccept(BaseModel):
+    line: int
+    reviewer: str
+    note: str = ""
+
+
+@app.post("/api/videos/{video_id}/voice-accept")
+def voice_accept(video_id: str, body: LineAccept, request: Request, x_admin_token: str | None = Header(None)):
+    """A human listener confirms one ASR-flagged line; bound to that exact audio (re-run produce to re-gate)."""
+    _rate_limit(request.client.host if request.client else "?")
+    _admin(x_admin_token)
+    from engines.voice.qa import accept_line
+    try:
+        return accept_line(OUTPUTS / _vid(video_id), body.line, body.reviewer, body.note)
+    except (ValueError, PermissionError, FileNotFoundError) as e:
+        raise HTTPException(400, str(e))
+
+
+class WordFix(BaseModel):
+    word: str
+    tts: str
+    by: str
+
+
+@app.post("/api/videos/{video_id}/voice-fix")
+def voice_fix(video_id: str, body: WordFix, request: Request, x_admin_token: str | None = Header(None)):
+    """Fix one word in the lexicon; only the affected lines are re-synthesised on the next produce."""
+    _rate_limit(request.client.host if request.client else "?")
+    _admin(x_admin_token)
+    from engines.voice.fix import fix_word
+    try:
+        return fix_word(_vid(video_id), body.word.strip(), body.tts.strip(), body.by)
     except (ValueError, PermissionError, KeyError) as e:
         raise HTTPException(400, str(e))
 

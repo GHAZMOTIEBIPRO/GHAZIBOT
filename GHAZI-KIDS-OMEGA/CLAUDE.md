@@ -24,6 +24,11 @@ python studio.py rank                               # opportunity engine
 python studio.py approve <id> approve_private --by <human>
 python studio.py upload <id> [--dry-run]            # private unless approved public
 python studio.py control EMERGENCY_STOP|PAUSE|START|DRY_RUN|MANUAL_REVIEW
+python studio.py listen <id> pass|fail --by <human> # Arabic listening sign-off (needed before any upload)
+python studio.py voice-fix <id> <word> <vocalised> --by <human>  # fix one word; only that line re-synthesises
+python scripts/voice_benchmark.py gen|asr <variant>; python scripts/voice_benchmark.py report
+python scripts/preview_frames.py <id> out.png t1 t2 # layout stills before a render (no audio/encode)
+python scripts/review_sheet.py outputs/<id>/<id>.mp4 out.png   # frames of the real MP4 + QC
 uvicorn apps.api.main:app --port 8080               # dashboard
 python -m pytest -q tests && ruff check .           # verification
 NODE_PATH=$(npm root -g) node tests/e2e_dashboard.cjs http://127.0.0.1:8080 reports/screenshots
@@ -37,5 +42,10 @@ NODE_PATH=$(npm root -g) node tests/e2e_dashboard.cjs http://127.0.0.1:8080 repo
 ## Engineering notes
 - Rendering: HyperFrames (SVG rig + GSAP → Chrome, ≈3.3 s CPU per video second) with raster Pillow fallback;
   choose via `configs/engine.json` or `GK_ENGINE`. Evidence: `reports/ENGINE_BENCHMARK.md`. TTS is cached.
+- Voice: SILMA TTS (Apache-2.0, commercial reference voice) via `engines/voice/`, eSpeak fallback (not approved
+  for publishing). Models live outside git (`GK_TTS_MODELS`); tests force `GK_VOICE=espeak`. Every spoken Arabic
+  line needs a fully vocalised `tts` + `critical` words. Gate `ARABIC_VOICE_QA` (ASR + human listening) blocks
+  upload. Evidence: `reports/ARABIC_VOICE_BENCHMARK.md`; skill: `kids-audio-arabic`, `arabic-tts-benchmark`.
+- Run heavy CPU jobs (TTS worker, ASR, renders) one at a time: two 4-thread jobs on 4 cores ran ~5× slower.
 - External skills are pinned in `skills.lock.json`; install only via `scripts/install_vendor_skills.py` (copy-only).
 - Shell hook in this environment: no heredocs, ≤10 command separators; write scripts to files.

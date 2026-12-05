@@ -11,21 +11,58 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from engines.analytics.report import write_daily_report  # noqa: E402
-from engines.common import get_logger  # noqa: E402
+from engines.common import DATA, get_logger, load_json, save_json  # noqa: E402
 from engines.control import Halted, get_control  # noqa: E402
-from engines.pipeline import produce_all  # noqa: E402
+from engines.pipeline import produce  # noqa: E402
 from engines.publishing.notify import notify  # noqa: E402
 
 log = get_logger("scheduler")
 
 
+DLQ = DATA / "dead_letter.json"
+FAILS = DATA / "worker_failures.json"
+HEARTBEAT = DATA / "worker_heartbeat.json"
+MAX_FAILS = 3
+
+
+def produce_queue() -> list:
+    """produce() every script not in the dead-letter queue; 3 consecutive failed/blocked ticks -> dead letter."""
+    dlq = load_json(DLQ, {}) or {}
+    fails = load_json(FAILS, {}) or {}
+    out = []
+    for p in sorted((DATA / "scripts").glob("*.json")):
+        vid = p.stem
+        if vid in dlq:
+            continue
+        r = produce(p)
+        out.append(r)
+        if r.get("status") in ("error", "rejected"):
+            fails[vid] = fails.get(vid, 0) + 1
+            if fails[vid] >= MAX_FAILS:
+                dlq[vid] = {"at": time.time(), "last": {k: v for k, v in r["stages"].items() if not v.startswith(("done", "skipped"))}}
+                notify(f"GHAZI KIDS: {vid} moved to the dead-letter queue after {MAX_FAILS} failed runs")
+        else:
+            fails.pop(vid, None)
+    save_json(FAILS, fails)
+    save_json(DLQ, dlq)
+    return out
+
+
+def heartbeat(status: str, extra: dict | None = None) -> None:
+    from engines.pipeline import _engine_choice
+    from engines.voice.engine import choose_engine
+    save_json(HEARTBEAT, {"at": time.time(), "status": status, "render_engine": _engine_choice()[0],
+                          "voice_engine": choose_engine(), "pid": os.getpid(), **(extra or {})})
+
+
 def tick() -> None:
+    heartbeat("tick_start")
     c = get_control()
     if c["state"] != "RUNNING":
         log.info("state=%s, skipping", c["state"])
         return
     try:
-        res = produce_all()
+        res = produce_queue()
         waiting = [r["video_id"] for r in res if r.get("status") == "awaiting_approval" and
                    any(not v.startswith("skipped") for v in r["stages"].values())]
         if waiting:
@@ -38,6 +75,7 @@ def tick() -> None:
     except Exception as e:  # not authorised yet, or API down: logged, not fatal
         log.info("analytics skipped: %s", str(e)[:120])
     log.info("report: %s", write_daily_report())
+    heartbeat("idle", {"dead_letter": sorted((load_json(DLQ, {}) or {}).keys())})
 
 
 if __name__ == "__main__":

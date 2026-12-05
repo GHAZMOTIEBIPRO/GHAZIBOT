@@ -30,6 +30,21 @@ def main(argv=None) -> int:
     sub.add_parser("auth", help="run the official Google OAuth flow (opens a browser on your machine)")
     sub.add_parser("analytics", help="pull stats for uploaded videos")
     sub.add_parser("report", help="write the daily report")
+    lst = sub.add_parser("listen", help="record a human Arabic listening review for a video")
+    lst.add_argument("video_id")
+    lst.add_argument("verdict", choices=["pass", "fail"])
+    lst.add_argument("--by", required=True)
+    lst.add_argument("--note", default="")
+    vf = sub.add_parser("voice-fix", help="correct one word's pronunciation; only affected lines are regenerated")
+    vf.add_argument("video_id")
+    vf.add_argument("word")
+    vf.add_argument("tts", help="vocalised spelling the engine should read")
+    vf.add_argument("--by", required=True)
+    va = sub.add_parser("voice-accept", help="a human heard an ASR-flagged line and confirms it is correct")
+    va.add_argument("video_id")
+    va.add_argument("line", type=int, help="line number as in voice_qa.json (l04 -> 4)")
+    va.add_argument("--by", required=True)
+    va.add_argument("--note", default="")
     r = sub.add_parser("research", help="YouTube market scan (needs YOUTUBE_API_KEY)")
     r.add_argument("--max-channels", type=int, default=200)
     args = ap.parse_args(argv)
@@ -70,6 +85,18 @@ def main(argv=None) -> int:
     elif args.cmd == "research":
         from engines.research.youtube_scan import run_scan
         print(json.dumps(run_scan(max_channels=args.max_channels), ensure_ascii=False, indent=1))
+    elif args.cmd == "listen":
+        from engines.common import OUTPUTS
+        from engines.voice.qa import record_listening
+        print(json.dumps(record_listening(OUTPUTS / args.video_id, args.by, args.verdict, args.note), ensure_ascii=False))
+    elif args.cmd == "voice-fix":
+        from engines.voice.fix import fix_word
+        print(json.dumps(fix_word(args.video_id, args.word, args.tts, args.by), ensure_ascii=False, indent=1))
+    elif args.cmd == "voice-accept":
+        from engines.common import OUTPUTS
+        from engines.voice.qa import accept_line
+        print(json.dumps(accept_line(OUTPUTS / args.video_id, args.line, args.by, args.note), ensure_ascii=False))
+        print(f"now re-run the gate: python studio.py produce data/scripts/{args.video_id}.json")
     return 0
 
 

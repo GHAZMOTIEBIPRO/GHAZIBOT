@@ -56,3 +56,6 @@
 | secure-oauth | [youtube-publishing](youtube-publishing/SKILL.md) |
 | automated-publishing | [youtube-publishing](youtube-publishing/SKILL.md) |
 | cost-optimization | [cost-optimization](cost-optimization/SKILL.md) |
+| arabic-text-normalization | [kids-audio-arabic](kids-audio-arabic/SKILL.md) |
+| arabic-pronunciation-qa | [kids-audio-arabic](kids-audio-arabic/SKILL.md) |
+| arabic-tts-benchmark | [arabic-tts-benchmark](arabic-tts-benchmark/SKILL.md) |

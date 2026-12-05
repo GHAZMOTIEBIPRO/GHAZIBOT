@@ -20,8 +20,9 @@ def build_body(video: dict, script: dict, privacy: str) -> dict:
                                     "قيمة تعليمية: " + script.get("learning_goal", ""),
                                     "رسوم وشخصيات وموسيقى أصلية من GHAZI KIDS."] if x)
     return {
-        "snippet": {"title": video["title_ar"][:100], "description": desc[:4900], "tags": script.get("tags", [])[:15],
-                    "categoryId": "27", "defaultLanguage": script.get("language", "ar"),
+        "snippet": {"title": (script.get("title_en") if script.get("language") == "en" else video["title_ar"])[:100],
+                    "description": desc[:4900], "tags": script.get("tags", [])[:15],
+                    "categoryId": "27", "defaultLanguage": "ar" if script.get("language", "ar") == "zxx" else script.get("language", "ar"),
                     "defaultAudioLanguage": script.get("language", "ar")},
         "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": True, "embeddable": True,
                    "license": "youtube", "containsSyntheticMedia": False},
@@ -96,9 +97,13 @@ def upload_video(video_id: str, dry_run: bool = False, service=None, media_facto
     if v["status"] not in ("approved_private", "approved_public", "uploaded"):
         raise PermissionError(f"video status is {v['status']}; approve it first")
     script = load_json(DATA / "scripts" / f"{video_id}.json") or {}
-    for gate in ("qc.json", "safety.json", "manifest.json", "duplicates.json"):
+    for gate in ("qc.json", "safety.json", "manifest.json", "duplicates.json", "voice_qa.json"):
         if not (OUTPUTS / video_id / gate).exists():
             raise PermissionError(f"missing gate result {gate}")
+    vq = load_json(OUTPUTS / video_id / "voice_qa.json") or {}
+    listening = load_json(OUTPUTS / video_id / "voice_listening.json") or {}
+    if vq.get("verdict") != "PASS" or listening.get("status") != "pass":
+        raise PermissionError("Arabic voice QA has not passed (needs the automated gate and a human listening sign-off)")
     privacy = decide_privacy(video_id)
     body = build_body(v, script, privacy)
     if dry_run or get_control()["mode"] == "DRY_RUN":

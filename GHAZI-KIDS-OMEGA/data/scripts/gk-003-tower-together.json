@@ -1,38 +1,170 @@
 {
-  "id": "gk-003-tower-together",
-  "title_ar": "نبني البرج معًا",
-  "title_en": "We build the tower together",
-  "description_ar": "زيزو يحاول بناء برج وحده، ثم يساعده نوري وتوتا فيصبح البرج أعلى. قصة أصلية عن التعاون للأطفال من ٤ إلى ٦ سنوات.",
-  "description_en": "Zizo tries to build a tower alone; with Nuri and Tota it grows taller. An original story about teamwork for ages 4-6.",
-  "tags": ["التعاون", "الصداقة", "قصص أطفال", "teamwork", "friendship"],
-  "topic": "friendship",
-  "age_band": "4-6",
-  "language": "ar",
-  "made_for_kids": true,
-  "learning_goal": "Social-emotional: asking for help and working together; taking turns.",
-  "music_seed": 33,
-  "sources": [],
-  "scenes": [
-    {"bg": "workshop", "cast": ["zizo"], "visual": {"type": "tower", "n": 2},
-     "lines": [
-       {"who": "zizo", "say": "أُريدُ أنْ أبْنِيَ بُرْجًا عالِيًا.", "caption": "أريد أن أبني برجًا عاليًا", "pose": "wave", "reveal": 1},
-       {"who": "zizo", "say": "لكِنَّ المُكَعَّباتِ كَثيرة، وأنا وَحْدي.", "caption": "لكن المكعبات كثيرة، وأنا وحدي", "reveal": 2}
-     ]},
-    {"bg": "workshop", "cast": ["nuri", "zizo", "tota"], "visual": {"type": "tower", "n": 2},
-     "lines": [
-       {"who": "nuri", "say": "نَحْنُ هُنا يا زيزو! هَلْ نُساعِدُك؟", "caption": "نحن هنا يا زيزو! هل نساعدك؟", "pose": "wave", "sfx": "chime"},
-       {"who": "zizo", "say": "نَعَم، مِنْ فَضْلِكُم!", "caption": "نعم، من فضلكم!", "emotion": "happy", "action": "jump"}
-     ]},
-    {"bg": "workshop", "cast": ["nuri", "zizo", "tota"], "visual": {"type": "tower", "n": 5, "carry": 2},
-     "lines": [
-       {"who": "tota", "say": "نَتَناوَبُ: أنا أضَعُ مُكَعَّبًا.", "caption": "نتناوب: أنا أضع مكعبًا", "reveal": 3},
-       {"who": "nuri", "say": "وأنا أضَعُ مُكَعَّبًا.", "caption": "وأنا أضع مكعبًا", "reveal": 4},
-       {"who": "zizo", "say": "وأنا أضَعُ الأخير!", "caption": "وأنا أضع الأخير!", "reveal": 5, "pose": "cheer"}
-     ]},
-    {"bg": "workshop", "cast": ["nuri", "zizo", "tota"], "visual": {"type": "tower", "n": 5},
-     "lines": [
-       {"who": "zizo", "say": "بُرْجُنا عالٍ! مَعًا نَصْنَعُ أشْياءَ أكْبَر.", "caption": "برجنا عالٍ! معًا نصنع أشياء أكبر", "pose": "cheer", "emotion": "happy", "action": "jump", "sfx": "sparkle"},
-       {"who": "tota", "say": "عِنْدَما نَتَعاوَن، يَصيرُ العَمَلُ أسْهَلَ وأجْمَل.", "caption": "عندما نتعاون يصير العمل أسهل وأجمل", "emotion": "happy"}
-     ], "hold": 1.2}
-  ]
+ "id": "gk-003-tower-together",
+ "title_ar": "نبني البرج معًا",
+ "title_en": "We build the tower together",
+ "description_ar": "زيزو يحاول بناء برج وحده، ثم يساعده نوري وتوتا فيصبح البرج أعلى. قصة أصلية عن التعاون للأطفال من ٤ إلى ٦ سنوات.",
+ "description_en": "Zizo tries to build a tower alone; with Nuri and Tota it grows taller. An original story about teamwork for ages 4-6.",
+ "tags": [
+  "التعاون",
+  "الصداقة",
+  "قصص أطفال",
+  "teamwork",
+  "friendship"
+ ],
+ "topic": "friendship",
+ "age_band": "4-6",
+ "language": "ar",
+ "made_for_kids": true,
+ "learning_goal": "Social-emotional: asking for help and working together; taking turns.",
+ "music_seed": 33,
+ "sources": [],
+ "scenes": [
+  {
+   "bg": "workshop",
+   "cast": [
+    "zizo"
+   ],
+   "visual": {
+    "type": "tower",
+    "n": 2
+   },
+   "lines": [
+    {
+     "who": "zizo",
+     "say": "أُريدُ أنْ أبْنِيَ بُرْجًا عالِيًا.",
+     "caption": "أريد أن أبني برجًا عاليًا",
+     "pose": "wave",
+     "reveal": 1,
+     "tts": "أُرِيدُ أَنْ أَبْنِيَ بُرْجًا عَالِيًا.",
+     "critical": [
+      "برجا"
+     ]
+    },
+    {
+     "who": "zizo",
+     "say": "لكِنَّ المُكَعَّباتِ كَثيرة، وأنا وَحْدي.",
+     "caption": "لكن المكعبات كثيرة، وأنا وحدي",
+     "reveal": 2,
+     "tts": "لٰكِنَّ الْمُكَعَّبَاتِ كَثِيرَةٌ، وَأَنَا وَحْدِي.",
+     "critical": [
+      "المكعبات"
+     ]
+    }
+   ]
+  },
+  {
+   "bg": "workshop",
+   "cast": [
+    "nuri",
+    "zizo",
+    "tota"
+   ],
+   "visual": {
+    "type": "tower",
+    "n": 2
+   },
+   "lines": [
+    {
+     "who": "nuri",
+     "say": "نَحْنُ هُنا يا زيزو! هَلْ نُساعِدُك؟",
+     "caption": "نحن هنا يا زيزو! هل نساعدك؟",
+     "pose": "wave",
+     "sfx": "chime",
+     "tts": "نَحْنُ هُنَا يَا زِيزُو! هَلْ نُسَاعِدُكَ؟",
+     "critical": [
+      "زيزو"
+     ]
+    },
+    {
+     "who": "zizo",
+     "say": "نَعَم، مِنْ فَضْلِكُم!",
+     "caption": "نعم، من فضلكم!",
+     "emotion": "happy",
+     "action": "jump",
+     "tts": "نَعَمْ، مِنْ فَضْلِكُمْ!",
+     "critical": []
+    }
+   ]
+  },
+  {
+   "bg": "workshop",
+   "cast": [
+    "nuri",
+    "zizo",
+    "tota"
+   ],
+   "visual": {
+    "type": "tower",
+    "n": 5,
+    "carry": 2
+   },
+   "lines": [
+    {
+     "who": "tota",
+     "say": "نَتَناوَبُ: أنا أضَعُ مُكَعَّبًا هُنا.",
+     "caption": "نتناوب: أنا أضع مكعبًا هنا",
+     "reveal": 3,
+     "tts": "نَتَنَاوَبُ: أَنَا أَضَعُ مُكَعَّبًا هُنَا.",
+     "critical": [
+      "مكعبا"
+     ]
+    },
+    {
+     "who": "nuri",
+     "say": "وأنا أضَعُ مُكَعَّبًا هُنا.",
+     "caption": "وأنا أضع مكعبًا هنا",
+     "reveal": 4,
+     "tts": "وَأَنَا أَضَعُ مُكَعَّبًا هُنَا.",
+     "critical": [
+      "مكعبا"
+     ]
+    },
+    {
+     "who": "zizo",
+     "say": "وأنا أضَعُ الأخير!",
+     "caption": "وأنا أضع الأخير!",
+     "reveal": 5,
+     "pose": "cheer",
+     "tts": "وَأَنَا أَضَعُ الْأَخِيرَ!",
+     "critical": []
+    }
+   ]
+  },
+  {
+   "bg": "workshop",
+   "cast": [
+    "nuri",
+    "zizo",
+    "tota"
+   ],
+   "visual": {
+    "type": "tower",
+    "n": 5
+   },
+   "lines": [
+    {
+     "who": "zizo",
+     "say": "بُرْجُنا عالٍ! مَعًا نَصْنَعُ أشْياءَ أكْبَر.",
+     "caption": "برجنا عالٍ! معًا نصنع أشياء أكبر",
+     "pose": "cheer",
+     "emotion": "happy",
+     "action": "jump",
+     "sfx": "sparkle",
+     "tts": "بُرْجُنَا عَالٍ! مَعًا نَصْنَعُ أَشْيَاءَ أَكْبَرَ.",
+     "critical": []
+    },
+    {
+     "who": "tota",
+     "say": "عِنْدَما نَتَعاوَن، يَصيرُ العَمَلُ أسْهَلَ وأجْمَل.",
+     "caption": "عندما نتعاون يصير العمل أسهل وأجمل",
+     "emotion": "happy",
+     "tts": "عِنْدَمَا نَتَعَاوَنُ، يَصِيرُ الْعَمَلُ أَسْهَلَ وَأَجْمَلَ.",
+     "critical": [
+      "نتعاون"
+     ]
+    }
+   ],
+   "hold": 1.2
+  }
+ ]
 }

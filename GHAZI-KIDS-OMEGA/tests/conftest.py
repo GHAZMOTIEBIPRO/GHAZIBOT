@@ -1,3 +1,4 @@
+import os
 import sys
 from pathlib import Path
 
@@ -5,6 +6,9 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+# Tests use the fast local engines; the neural voice and HyperFrames have their own benchmarks.
+os.environ.setdefault("GK_VOICE", "espeak")
+os.environ.setdefault("GK_ENGINE", "raster")
 
 
 @pytest.fixture()

@@ -29,6 +29,9 @@ jobs:
       - name: Render all scripts (dry run, no upload)
         env:
           GK_ENGINE: raster
+          # CI has no TTS model (models stay out of git), so the eSpeak fallback runs and the
+          # ARABIC_VOICE_QA gate is expected to block the Arabic videos here. CI is not a render farm.
+          GK_VOICE: espeak
         run: python studio.py control DRY_RUN && python studio.py produce-all
       - name: Acceptance tests
         run: python -m pytest -q tests

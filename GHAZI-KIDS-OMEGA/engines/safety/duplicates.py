@@ -18,7 +18,8 @@ VISUAL_REVIEW_BITS = 5
 
 
 def script_text(script: dict) -> str:
-    return " ".join(ln.get("say", "") for sc in script.get("scenes", []) for ln in sc.get("lines", []))
+    """Story text for similarity: spoken lines plus the `beat` notes of silent action, so silent videos compare too."""
+    return " ".join(f'{ln.get("say", "")} {ln.get("beat", "")}' for sc in script.get("scenes", []) for ln in sc.get("lines", []))
 
 
 def shingles(text: str, k: int = 3) -> set:

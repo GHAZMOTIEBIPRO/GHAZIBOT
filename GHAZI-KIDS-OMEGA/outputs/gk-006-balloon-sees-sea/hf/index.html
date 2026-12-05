@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=1080, height=1920">
+<title>The balloon that wanted to see the sea</title>
+<script src="assets/gsap.min.js"></script>
+<style>
+@font-face{font-family:"Noto Naskh Arabic";src:url("assets/NotoNaskhArabic-Bold.ttf") format("truetype");font-weight:700;}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#FDF6EC}
+#root{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:"Noto Naskh Arabic";font-weight:700}
+.scene{position:absolute;inset:0;overflow:hidden}
+.cam{position:absolute;inset:0;transform-origin:50% 62%}
+.bg{position:absolute;left:-43px;top:-77px;width:1166px;height:2074px}
+.prop{position:absolute;height:auto}
+.char{position:absolute}.flip{width:100%;height:100%}.char svg{width:100%;height:100%;overflow:visible}
+.shadow{position:absolute;left:10%;bottom:-14px;width:80%;height:34px;border-radius:50%;background:rgba(0,0,0,.2)}
+.num{position:absolute;left:0;right:0;margin:auto;width:280px;text-align:center;font-size:96px;line-height:140px;color:#2B2D42;
+ background:#FFD23F;border-radius:36px;direction:rtl}
+.label{position:absolute;width:260px;text-align:center;font-size:44px;line-height:70px;color:#2B2D42;background:rgba(255,255,255,.88);
+ border-radius:26px;direction:rtl}
+.table{position:absolute;width:350px;height:34px;border-radius:12px;background:#B07850;border:4px solid #785032}
+.leg{position:absolute;width:24px;height:400px;background:#96623E}
+.titlebar{position:absolute;top:175px;left:0;right:0;text-align:center;z-index:50}
+.titlebar span{display:inline-block;padding:14px 40px;border-radius:36px;background:rgba(255,255,255,.9);color:#2B2D42;font-size:58px;direction:rtl}
+.cap{position:absolute;top:340px;left:90px;right:90px;text-align:center;z-index:51}
+.cap span{display:inline-block;padding:16px 40px;border-radius:36px;background:rgba(43,45,66,.9);color:#fff;font-size:62px;line-height:1.5;direction:rtl}
+.ltr .cap span,.ltr .titlebar span{direction:ltr}
+</style>
+</head>
+<body class="rtl">
+<div id="root" data-composition-id="main" data-start="0" data-duration="24.819" data-width="1080" data-height="1920">
+<div id="s0" class="scene clip" data-start="0.000" data-duration="7.661" data-track-index="1" style="z-index:10"><div id="s0-cam" class="cam"><img class="bg" src="assets/bg_meadow.png" alt=""><div id="s0p0" class="prop" style="left:440px;top:540px;width:200px;height:300px;z-index:1"><svg id="s0p0s" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg" overflow="visible" style="width:100%;height:100%"><path id="s0p0s-string" d="M100 175 Q85 220 105 260 Q118 285 100 300" fill="none" stroke="#2B2D42" stroke-width="4" style="transform-origin:100px 175px"/><ellipse cx="100" cy="95" rx="72" ry="85" fill="#E63946" stroke="#2B2D42" stroke-width="5" stroke-linejoin="round"/><polygon points="90,178 110,178 100,165" fill="#E63946" stroke="#2B2D42" stroke-width="5" stroke-linejoin="round"/><ellipse cx="72" cy="62" rx="16" ry="26" fill="#FFFFFF" opacity=".55"/></svg></div><div id="s0zizo" class="char" style="left:26px;top:888px;width:528px;height:672px"><div class="shadow"></div><div class="flip" style="transform:scaleX(1)"><svg id="s0zizo-svg" viewBox="0 0 440 560" width="440" height="560" xmlns="http://www.w3.org/2000/svg" overflow="visible"><g id="s0zizo-rig" style="transform-origin:220px 520px"><g id="s0zizo-sec" style="transform-origin:220px 200px"><ellipse cx="165" cy="102" rx="32" ry="97" fill="#F3EEFF" stroke="#7E6BB8" stroke-width="5"/><ellipse cx="275" cy="102" rx="32" ry="97" fill="#F3EEFF" stroke="#7E6BB8" stroke-width="5"/><ellipse cx="165" cy="100" rx="15" ry="70" fill="#FFB3C6"/><ellipse cx="275" cy="100" rx="15" ry="70" fill="#FFB3C6"/></g><line x1="180" y1="465" x2="170" y2="515" stroke="#7E6BB8" stroke-width="33" stroke-linecap="round"/><line x1="260" y1="465" x2="270" y2="515" stroke="#7E6BB8" stroke-width="33" stroke-linecap="round"/><g transform="translate(150,350)"><g id="s0zizo-armL" data-rest="30" transform="rotate(30)"><line x1="0" y1="0" x2="0" y2="78" stroke="#B8A1E3" stroke-width="23" stroke-linecap="round"/><circle cx="0" cy="78" r="17" fill="#F3EEFF"/></g></g><g transform="translate(290,350)"><g id="s0zizo-armR" data-rest="-30" transform="rotate(-30)"><line x1="0" y1="0" x2="0" y2="78" stroke="#B8A1E3" stroke-width="23" stroke-linecap="round"/><circle cx="0" cy="78" r="17" fill="#F3EEFF"/></g></g><ellipse cx="220" cy="397" rx="90" ry="97" fill="#B8A1E3" stroke="#7E6BB8" stroke-width="6"/><circle cx="220" cy="405" r="45" fill="#F3EEFF"/><ellipse cx="220" cy="227" rx="115" ry="102" fill="#F3EEFF" stroke="#7E6BB8" stroke-width="6"/><line x1="110" y1="165" x2="330" y2="165" stroke="#5C4D99" stroke-width="9"/><circle cx="175" cy="166" r="26" fill="#FFB703" stroke="#5C4D99" stroke-width="5"/><circle cx="265" cy="166" r="26" fill="#FFB703" stroke="#5C4D99" stroke-width="5"/><g id="s0zizo-eyes-open"><ellipse cx="185" cy="232" rx="15" ry="19" fill="#2B2D42"/><ellipse cx="187.7" cy="224.78" rx="4.2" ry="4.94" fill="#fff"/><ellipse cx="255" cy="232" rx="15" ry="19" fill="#2B2D42"/><ellipse cx="257.7" cy="224.78" rx="4.2" ry="4.94" fill="#fff"/></g><g id="s0zizo-eyes-closed" opacity="0"><path d="M170,234 Q185,242.45 200,234" stroke="#2B2D42" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M240,234 Q255,242.45 270,234" stroke="#2B2D42" stroke-width="6" fill="none" stroke-linecap="round"/></g><g id="s0zizo-eyes-happy" opacity="0"><path d="M170,238 Q185,214.9 200,238" stroke="#2B2D42" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M240,238 Q255,214.9 270,238" stroke="#2B2D42" stroke-width="7" fill="none" stroke-linecap="round"/></g><g id="s0zizo-mouth-smile"><path d="M200.45,283.6 Q220,304.0 239.55,283.6" stroke="#2B2D42" stroke-width="5.1" fill="none" stroke-linecap="round"/></g><g id="s0zizo-mouth-open" opacity="0"><ellipse cx="220" cy="293.8" rx="11.9" ry="9.35" fill="#7A1F2B"/><ellipse cx="220" cy="298.9" rx="6.8" ry="3.8249999999999997" fill="#FF8FA3"/></g><g id="s0zizo-mouth-wide" opacity="0"><ellipse cx="220" cy="296.35" rx="17.849999999999998" ry="13.6" fill="#7A1F2B"/><ellipse cx="220" cy="304.0" rx="10.2" ry="5.1" fill="#FF8FA3"/></g><ellipse cx="165" cy="267" rx="10" ry="7" fill="#FFB3C6"/><ellipse cx="275" cy="267" rx="10" ry="7" fill="#FFB3C6"/><polygon points="210,257 230,257 220,269" fill="#FF6F91"/></g></svg></div></div><div id="s0nuri" class="char" style="left:526px;top:888px;width:528px;height:672px"><div class="shadow"></div><div class="flip" style="transform:scaleX(-1)"><svg id="s0nuri-svg" viewBox="0 0 440 560" width="440" height="560" xmlns="http://www.w3.org/2000/svg" overflow="visible"><g id="s0nuri-rig" style="transform-origin:220px 520px"><line x1="175" y1="450" x2="175" y2="505" stroke="#1A8F84" stroke-width="35" stroke-linecap="round"/><line x1="265" y1="450" x2="265" y2="505" stroke="#1A8F84" stroke-width="35" stroke-linecap="round"/><g transform="translate(95,320)"><g id="s0nuri-armL" data-rest="30" transform="rotate(30)"><line x1="0" y1="0" x2="0" y2="78" stroke="#1A8F84" stroke-width="23" stroke-linecap="round"/><circle cx="0" cy="78" r="17" fill="#FF9F1C"/></g></g><g transform="translate(345,320)"><g id="s0nuri-armR" data-rest="-30" transform="rotate(-30)"><line x1="0" y1="0" x2="0" y2="78" stroke="#1A8F84" stroke-width="23" stroke-linecap="round"/><circle cx="0" cy="78" r="17" fill="#FF9F1C"/></g></g><g id="s0nuri-sec" style="transform-origin:220px 105px"><line x1="220" y1="105" x2="220" y2="55" stroke="#1A8F84" stroke-width="8"/><circle cx="220" cy="40" r="20" fill="#FFD23F" stroke="#FF9F1C" stroke-width="4"/></g><rect x="80" y="100" width="280" height="360" rx="75" fill="#2EC4B6" stroke="#1A8F84" stroke-width="6"/><rect x="115" y="145" width="210" height="170" rx="50" fill="#FFF8E7" stroke="#1A8F84" stroke-width="4"/><g id="s0nuri-eyes-open"><ellipse cx="180" cy="215" rx="17" ry="22" fill="#2B2D42"/><ellipse cx="183.06" cy="206.64" rx="4.760000000000001" ry="5.720000000000001" fill="#fff"/><ellipse cx="260" cy="215" rx="17" ry="22" fill="#2B2D42"/><ellipse cx="263.06" cy="206.64" rx="4.760000000000001" ry="5.720000000000001" fill="#fff"/></g><g id="s0nuri-eyes-closed" opacity="0"><path d="M163,217 Q180,227.1 197,217" stroke="#2B2D42" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M243,217 Q260,227.1 277,217" stroke="#2B2D42" stroke-width="6" fill="none" stroke-linecap="round"/></g><g id="s0nuri-eyes-happy" opacity="0"><path d="M163,221 Q180,195.2 197,221" stroke="#2B2D42" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M243,221 Q260,195.2 277,221" stroke="#2B2D42" stroke-width="7" fill="none" stroke-linecap="round"/></g><g id="s0nuri-mouth-smile"><path d="M197.0,268.0 Q220,292.0 243.0,268.0" stroke="#2B2D42" stroke-width="6.0" fill="none" stroke-linecap="round"/></g><g id="s0nuri-mouth-open" opacity="0"><ellipse cx="220" cy="280.0" rx="14.0" ry="11.0" fill="#7A1F2B"/><ellipse cx="220" cy="286.0" rx="8.0" ry="4.5" fill="#FF8FA3"/></g><g id="s0nuri-mouth-wide" opacity="0"><ellipse cx="220" cy="283.0" rx="21.0" ry="16.0" fill="#7A1F2B"/><ellipse cx="220" cy="292.0" rx="12.0" ry="6.0" fill="#FF8FA3"/></g><circle cx="220" cy="382" r="22" fill="#FF9F1C" stroke="#1A8F84" stroke-width="3"/></g></svg></div></div></div></div>
+<div id="s1" class="scene clip" data-start="7.361" data-duration="7.587" data-track-index="1" style="z-index:11"><div id="s1-cam" class="cam"><img class="bg" src="assets/bg_ocean.png" alt=""><div id="s1p0" class="prop" style="left:455px;top:512px;width:170px;height:255px;z-index:1"><svg id="s1p0s" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg" overflow="visible" style="width:100%;height:100%"><path id="s1p0s-string" d="M100 175 Q85 220 105 260 Q118 285 100 300" fill="none" stroke="#2B2D42" stroke-width="4" style="transform-origin:100px 175px"/><ellipse cx="100" cy="95" rx="72" ry="85" fill="#E63946" stroke="#2B2D42" stroke-width="5" stroke-linejoin="round"/><polygon points="90,178 110,178 100,165" fill="#E63946" stroke="#2B2D42" stroke-width="5" stroke-linejoin="round"/><ellipse cx="72" cy="62" rx="16" ry="26" fill="#FFFFFF" opacity=".55"/></svg></div><div id="s1p1" class="prop" style="left:120px;top:1313px;width:200px;height:133px;z-index:1"><svg id="s1p1s" viewBox="0 0 240 160" xmlns="http://www.w3.org/2000/svg" overflow="visible" style="width:100%;height:100%"><path id="s1p1s-tail" d="M60 80 L10 40 L20 80 L10 120 Z" fill="#FB8500" stroke="#2B2D42" stroke-width="5" stroke-linejoin="round" style="transform-origin:60px 80px"/><ellipse cx="130" cy="80" rx="85" ry="55" fill="#FFB703" stroke="#2B2D42" stroke-width="5" stroke-linejoin="round"/><path d="M110 30 Q130 5 160 30" fill="#FB8500" stroke="#2B2D42" stroke-width="5" stroke-linejoin="round"/><circle cx="175" cy="68" r="12" fill="#2B2D42"/><circle cx="178" cy="64" r="4" fill="#FFF"/><path d="M95 60 Q105 80 95 100" fill="none" stroke="#2B2D42" stroke-width="4"/></svg></div><div id="s1p2" class="prop" style="left:795px;top:1243px;width:170px;height:113px;z-index:1"><svg id="s1p2s" viewBox="0 0 240 160" xmlns="http://www.w3.org/2000/svg" overflow="visible" style="width:100%;height:100%"><path id="s1p2s-tail" d="M60 80 L10 40 L20 80 L10 120 Z" fill="#FB8500" stroke="#2B2D42" stroke-width="5" stroke-linejoin="round" style="transform-origin:60px 80px"/><ellipse cx="130" cy="80" rx="85" ry="55" fill="#FFB703" stroke="#2B2D42" stroke-width="5" stroke-linejoin="round"/><path d="M110 30 Q130 5 160 30" fill="#FB8500" stroke="#2B2D42" stroke-width="5" stroke-linejoin="round"/><circle cx="175" cy="68" r="12" fill="#2B2D42"/><circle cx="178" cy="64" r="4" fill="#FFF"/><path d="M95 60 Q105 80 95 100" fill="none" stroke="#2B2D42" stroke-width="4"/></svg></div><div id="s1nuri" class="char" style="left:276px;top:888px;width:528px;height:672px"><div class="shadow"></div><div class="flip" style="transform:scaleX(1)"><svg id="s1nuri-svg" viewBox="0 0 440 560" width="440" height="560" xmlns="http://www.w3.org/2000/svg" overflow="visible"><g id="s1nuri-rig" style="transform-origin:220px 520px"><line x1="175" y1="450" x2="175" y2="505" stroke="#1A8F84" stroke-width="35" stroke-linecap="round"/><line x1="265" y1="450" x2="265" y2="505" stroke="#1A8F84" stroke-width="35" stroke-linecap="round"/><g transform="translate(95,320)"><g id="s1nuri-armL" data-rest="30" transform="rotate(30)"><line x1="0" y1="0" x2="0" y2="78" stroke="#1A8F84" stroke-width="23" stroke-linecap="round"/><circle cx="0" cy="78" r="17" fill="#FF9F1C"/></g></g><g transform="translate(345,320)"><g id="s1nuri-armR" data-rest="-30" transform="rotate(-30)"><line x1="0" y1="0" x2="0" y2="78" stroke="#1A8F84" stroke-width="23" stroke-linecap="round"/><circle cx="0" cy="78" r="17" fill="#FF9F1C"/></g></g><g id="s1nuri-sec" style="transform-origin:220px 105px"><line x1="220" y1="105" x2="220" y2="55" stroke="#1A8F84" stroke-width="8"/><circle cx="220" cy="40" r="20" fill="#FFD23F" stroke="#FF9F1C" stroke-width="4"/></g><rect x="80" y="100" width="280" height="360" rx="75" fill="#2EC4B6" stroke="#1A8F84" stroke-width="6"/><rect x="115" y="145" width="210" height="170" rx="50" fill="#FFF8E7" stroke="#1A8F84" stroke-width="4"/><g id="s1nuri-eyes-open"><ellipse cx="180" cy="215" rx="17" ry="22" fill="#2B2D42"/><ellipse cx="183.06" cy="206.64" rx="4.760000000000001" ry="5.720000000000001" fill="#fff"/><ellipse cx="260" cy="215" rx="17" ry="22" fill="#2B2D42"/><ellipse cx="263.06" cy="206.64" rx="4.760000000000001" ry="5.720000000000001" fill="#fff"/></g><g id="s1nuri-eyes-closed" opacity="0"><path d="M163,217 Q180,227.1 197,217" stroke="#2B2D42" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M243,217 Q260,227.1 277,217" stroke="#2B2D42" stroke-width="6" fill="none" stroke-linecap="round"/></g><g id="s1nuri-eyes-happy" opacity="0"><path d="M163,221 Q180,195.2 197,221" stroke="#2B2D42" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M243,221 Q260,195.2 277,221" stroke="#2B2D42" stroke-width="7" fill="none" stroke-linecap="round"/></g><g id="s1nuri-mouth-smile"><path d="M197.0,268.0 Q220,292.0 243.0,268.0" stroke="#2B2D42" stroke-width="6.0" fill="none" stroke-linecap="round"/></g><g id="s1nuri-mouth-open" opacity="0"><ellipse cx="220" cy="280.0" rx="14.0" ry="11.0" fill="#7A1F2B"/><ellipse cx="220" cy="286.0" rx="8.0" ry="4.5" fill="#FF8FA3"/></g><g id="s1nuri-mouth-wide" opacity="0"><ellipse cx="220" cy="283.0" rx="21.0" ry="16.0" fill="#7A1F2B"/><ellipse cx="220" cy="292.0" rx="12.0" ry="6.0" fill="#FF8FA3"/></g><circle cx="220" cy="382" r="22" fill="#FF9F1C" stroke="#1A8F84" stroke-width="3"/></g></svg></div></div></div></div>
+<div id="s2" class="scene clip" data-start="14.648" data-duration="10.171" data-track-index="1" style="z-index:12"><div id="s2-cam" class="cam"><img class="bg" src="assets/bg_meadow.png" alt=""><div id="s2p0" class="prop" style="left:440px;top:540px;width:200px;height:300px;z-index:1"><svg id="s2p0s" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg" overflow="visible" style="width:100%;height:100%"><path id="s2p0s-string" d="M100 175 Q85 220 105 260 Q118 285 100 300" fill="none" stroke="#2B2D42" stroke-width="4" style="transform-origin:100px 175px"/><ellipse cx="100" cy="95" rx="72" ry="85" fill="#E63946" stroke="#2B2D42" stroke-width="5" stroke-linejoin="round"/><polygon points="90,178 110,178 100,165" fill="#E63946" stroke="#2B2D42" stroke-width="5" stroke-linejoin="round"/><ellipse cx="72" cy="62" rx="16" ry="26" fill="#FFFFFF" opacity=".55"/></svg></div><div id="s2zizo" class="char" style="left:26px;top:888px;width:528px;height:672px"><div class="shadow"></div><div class="flip" style="transform:scaleX(1)"><svg id="s2zizo-svg" viewBox="0 0 440 560" width="440" height="560" xmlns="http://www.w3.org/2000/svg" overflow="visible"><g id="s2zizo-rig" style="transform-origin:220px 520px"><g id="s2zizo-sec" style="transform-origin:220px 200px"><ellipse cx="165" cy="102" rx="32" ry="97" fill="#F3EEFF" stroke="#7E6BB8" stroke-width="5"/><ellipse cx="275" cy="102" rx="32" ry="97" fill="#F3EEFF" stroke="#7E6BB8" stroke-width="5"/><ellipse cx="165" cy="100" rx="15" ry="70" fill="#FFB3C6"/><ellipse cx="275" cy="100" rx="15" ry="70" fill="#FFB3C6"/></g><line x1="180" y1="465" x2="170" y2="515" stroke="#7E6BB8" stroke-width="33" stroke-linecap="round"/><line x1="260" y1="465" x2="270" y2="515" stroke="#7E6BB8" stroke-width="33" stroke-linecap="round"/><g transform="translate(150,350)"><g id="s2zizo-armL" data-rest="30" transform="rotate(30)"><line x1="0" y1="0" x2="0" y2="78" stroke="#B8A1E3" stroke-width="23" stroke-linecap="round"/><circle cx="0" cy="78" r="17" fill="#F3EEFF"/></g></g><g transform="translate(290,350)"><g id="s2zizo-armR" data-rest="-30" transform="rotate(-30)"><line x1="0" y1="0" x2="0" y2="78" stroke="#B8A1E3" stroke-width="23" stroke-linecap="round"/><circle cx="0" cy="78" r="17" fill="#F3EEFF"/></g></g><ellipse cx="220" cy="397" rx="90" ry="97" fill="#B8A1E3" stroke="#7E6BB8" stroke-width="6"/><circle cx="220" cy="405" r="45" fill="#F3EEFF"/><ellipse cx="220" cy="227" rx="115" ry="102" fill="#F3EEFF" stroke="#7E6BB8" stroke-width="6"/><line x1="110" y1="165" x2="330" y2="165" stroke="#5C4D99" stroke-width="9"/><circle cx="175" cy="166" r="26" fill="#FFB703" stroke="#5C4D99" stroke-width="5"/><circle cx="265" cy="166" r="26" fill="#FFB703" stroke="#5C4D99" stroke-width="5"/><g id="s2zizo-eyes-open"><ellipse cx="185" cy="232" rx="15" ry="19" fill="#2B2D42"/><ellipse cx="187.7" cy="224.78" rx="4.2" ry="4.94" fill="#fff"/><ellipse cx="255" cy="232" rx="15" ry="19" fill="#2B2D42"/><ellipse cx="257.7" cy="224.78" rx="4.2" ry="4.94" fill="#fff"/></g><g id="s2zizo-eyes-closed" opacity="0"><path d="M170,234 Q185,242.45 200,234" stroke="#2B2D42" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M240,234 Q255,242.45 270,234" stroke="#2B2D42" stroke-width="6" fill="none" stroke-linecap="round"/></g><g id="s2zizo-eyes-happy" opacity="0"><path d="M170,238 Q185,214.9 200,238" stroke="#2B2D42" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M240,238 Q255,214.9 270,238" stroke="#2B2D42" stroke-width="7" fill="none" stroke-linecap="round"/></g><g id="s2zizo-mouth-smile"><path d="M200.45,283.6 Q220,304.0 239.55,283.6" stroke="#2B2D42" stroke-width="5.1" fill="none" stroke-linecap="round"/></g><g id="s2zizo-mouth-open" opacity="0"><ellipse cx="220" cy="293.8" rx="11.9" ry="9.35" fill="#7A1F2B"/><ellipse cx="220" cy="298.9" rx="6.8" ry="3.8249999999999997" fill="#FF8FA3"/></g><g id="s2zizo-mouth-wide" opacity="0"><ellipse cx="220" cy="296.35" rx="17.849999999999998" ry="13.6" fill="#7A1F2B"/><ellipse cx="220" cy="304.0" rx="10.2" ry="5.1" fill="#FF8FA3"/></g><ellipse cx="165" cy="267" rx="10" ry="7" fill="#FFB3C6"/><ellipse cx="275" cy="267" rx="10" ry="7" fill="#FFB3C6"/><polygon points="210,257 230,257 220,269" fill="#FF6F91"/></g></svg></div></div><div id="s2nuri" class="char" style="left:526px;top:888px;width:528px;height:672px"><div class="shadow"></div><div class="flip" style="transform:scaleX(-1)"><svg id="s2nuri-svg" viewBox="0 0 440 560" width="440" height="560" xmlns="http://www.w3.org/2000/svg" overflow="visible"><g id="s2nuri-rig" style="transform-origin:220px 520px"><line x1="175" y1="450" x2="175" y2="505" stroke="#1A8F84" stroke-width="35" stroke-linecap="round"/><line x1="265" y1="450" x2="265" y2="505" stroke="#1A8F84" stroke-width="35" stroke-linecap="round"/><g transform="translate(95,320)"><g id="s2nuri-armL" data-rest="30" transform="rotate(30)"><line x1="0" y1="0" x2="0" y2="78" stroke="#1A8F84" stroke-width="23" stroke-linecap="round"/><circle cx="0" cy="78" r="17" fill="#FF9F1C"/></g></g><g transform="translate(345,320)"><g id="s2nuri-armR" data-rest="-30" transform="rotate(-30)"><line x1="0" y1="0" x2="0" y2="78" stroke="#1A8F84" stroke-width="23" stroke-linecap="round"/><circle cx="0" cy="78" r="17" fill="#FF9F1C"/></g></g><g id="s2nuri-sec" style="transform-origin:220px 105px"><line x1="220" y1="105" x2="220" y2="55" stroke="#1A8F84" stroke-width="8"/><circle cx="220" cy="40" r="20" fill="#FFD23F" stroke="#FF9F1C" stroke-width="4"/></g><rect x="80" y="100" width="280" height="360" rx="75" fill="#2EC4B6" stroke="#1A8F84" stroke-width="6"/><rect x="115" y="145" width="210" height="170" rx="50" fill="#FFF8E7" stroke="#1A8F84" stroke-width="4"/><g id="s2nuri-eyes-open"><ellipse cx="180" cy="215" rx="17" ry="22" fill="#2B2D42"/><ellipse cx="183.06" cy="206.64" rx="4.760000000000001" ry="5.720000000000001" fill="#fff"/><ellipse cx="260" cy="215" rx="17" ry="22" fill="#2B2D42"/><ellipse cx="263.06" cy="206.64" rx="4.760000000000001" ry="5.720000000000001" fill="#fff"/></g><g id="s2nuri-eyes-closed" opacity="0"><path d="M163,217 Q180,227.1 197,217" stroke="#2B2D42" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M243,217 Q260,227.1 277,217" stroke="#2B2D42" stroke-width="6" fill="none" stroke-linecap="round"/></g><g id="s2nuri-eyes-happy" opacity="0"><path d="M163,221 Q180,195.2 197,221" stroke="#2B2D42" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M243,221 Q260,195.2 277,221" stroke="#2B2D42" stroke-width="7" fill="none" stroke-linecap="round"/></g><g id="s2nuri-mouth-smile"><path d="M197.0,268.0 Q220,292.0 243.0,268.0" stroke="#2B2D42" stroke-width="6.0" fill="none" stroke-linecap="round"/></g><g id="s2nuri-mouth-open" opacity="0"><ellipse cx="220" cy="280.0" rx="14.0" ry="11.0" fill="#7A1F2B"/><ellipse cx="220" cy="286.0" rx="8.0" ry="4.5" fill="#FF8FA3"/></g><g id="s2nuri-mouth-wide" opacity="0"><ellipse cx="220" cy="283.0" rx="21.0" ry="16.0" fill="#7A1F2B"/><ellipse cx="220" cy="292.0" rx="12.0" ry="6.0" fill="#FF8FA3"/></g><circle cx="220" cy="382" r="22" fill="#FF9F1C" stroke="#1A8F84" stroke-width="3"/></g></svg></div></div></div></div>
+<div id="c0_0" class="cap clip" data-start="0.500" data-duration="2.703" data-track-index="2"><span>بالوني أحمر، ويريد أن يطير!</span></div>
+<div id="c0_1" class="cap clip" data-start="3.553" data-duration="2.858" data-track-index="2"><span>انظر! الريح تحمله بعيدًا</span></div>
+<div id="c1_0" class="cap clip" data-start="7.861" data-duration="2.654" data-track-index="2"><span>طار البالون فوق البحر الأزرق</span></div>
+<div id="c1_1" class="cap clip" data-start="10.865" data-duration="2.833" data-track-index="2"><span>السمكات تلوّح له: مرحبًا!</span></div>
+<div id="c2_0" class="cap clip" data-start="15.148" data-duration="1.366" data-track-index="2"><span>هل سيعود بالوني؟</span></div>
+<div id="c2_1" class="cap clip" data-start="16.864" data-duration="2.923" data-track-index="2"><span>نعم! غيّرت الريح اتجاهها</span></div>
+<div id="c2_2" class="cap clip" data-start="20.137" data-duration="3.732" data-track-index="2"><span>شكرًا أيتها الريح! رأى بالوني البحر</span></div>
+<div id="title" class="titlebar"><span>البالون الذي أراد رؤية البحر</span></div>
+<audio id="mix" src="assets/mix.wav" data-start="0" data-duration="24.819" data-track-index="3"></audio>
+</div>
+<script>
+const tl = gsap.timeline({paused:true});
+const VAR = {eyes:["open","closed","happy"], mouth:["smile","open","wide"]};
+function setState(P, part, st, t){ for (const v of VAR[part]) tl.set(`#${P}-${part}-${v}`, {opacity: v===st?1:0}, t); }
+function eye(P, st, t){ setState(P, "eyes", st, t); }
+function mouth(P, st, t){ setState(P, "mouth", st, t); }
+function jump(P, s){
+  const el = `#${P}`;
+  tl.to(el,{scaleY:.86,scaleX:1.12,duration:.09,ease:"power1.out"},s);                 // anticipation
+  tl.to(el,{y:-150,scaleY:1.1,scaleX:.92,duration:.26,ease:"power2.out"},s+.09);       // stretch up
+  tl.to(el,{y:0,scaleY:1.04,scaleX:.97,duration:.24,ease:"power2.in"},s+.35);
+  tl.to(el,{scaleY:.9,scaleX:1.1,duration:.07},s+.59);                                  // land squash
+  tl.to(el,{scaleY:1,scaleX:1,duration:.45,ease:"elastic.out(1,0.4)"},s+.66);           // settle
+  tl.fromTo(`#${P}-sec`,{rotation:10},{rotation:0,duration:.9,ease:"elastic.out(1,0.3)"},s+.59); // follow-through
+}
+function pose(P, kind, s, e){
+  const R = `#${P}-armR`, L = `#${P}-armL`;
+  tl.to(R,{rotation:-150,duration:.28,ease:"back.out(2)"},s);
+  const n = Math.max(1, Math.floor((e-s-.3)/.44));
+  tl.fromTo(R,{rotation:-150},{rotation:-122,duration:.22,yoyo:true,repeat:2*n-1,ease:"sine.inOut",immediateRender:false},s+.28);
+  if (kind==="cheer"){ tl.to(L,{rotation:150,duration:.28,ease:"back.out(2)"},s);
+    tl.fromTo(L,{rotation:150},{rotation:122,duration:.22,yoyo:true,repeat:2*n-1,ease:"sine.inOut",immediateRender:false},s+.28);
+    tl.to(L,{rotation:30,duration:.3,ease:"power2.inOut"},e); }
+  tl.to(R,{rotation:-30,duration:.3,ease:"power2.inOut"},e);
+}
+gsap.set("#s0p0",{autoAlpha:0});tl.set("#s0p0",{autoAlpha:1},4.553);
+tl.fromTo("#s0p0",{y:0},{y:-18,duration:1.1,yoyo:true,repeat:1,ease:"sine.inOut"},4.553);
+tl.fromTo("#s0p0s-head",{rotation:-6},{rotation:6,duration:1.3,yoyo:true,repeat:1,ease:"sine.inOut"},4.553);
+tl.fromTo("#s0p0s-string",{rotation:-6},{rotation:6,duration:1.3,yoyo:true,repeat:1,ease:"sine.inOut"},4.553);
+tl.to("#s0p0",{y:-1500,duration:3.000,ease:"power1.in"},4.553);
+gsap.set("#s0zizo",{transformOrigin:"50% 100%"});gsap.set("#s0zizo-armL",{rotation:30,transformOrigin:"50% 0%"});gsap.set("#s0zizo-armR",{rotation:-30,transformOrigin:"50% 0%"});gsap.set("#s0zizo-rig",{transformOrigin:"50% 100%"});
+tl.fromTo("#s0zizo-rig",{scaleY:1,scaleX:1},{scaleY:1.02,scaleX:.985,duration:.75,yoyo:true,repeat:9,ease:"sine.inOut"},0.200);
+tl.fromTo("#s0zizo",{x:-700},{x:0,duration:.75,ease:"back.out(1.5)"},0.000);tl.fromTo("#s0zizo-sec",{rotation:14},{rotation:0,duration:1.1,ease:"elastic.out(1,0.35)"},0.600);
+eye("s0zizo","closed",2.100);
+eye("s0zizo","open",2.220);
+eye("s0zizo","closed",5.500);
+eye("s0zizo","open",5.620);
+mouth("s0zizo","smile",0.500);
+mouth("s0zizo","open",0.567);
+mouth("s0zizo","wide",0.633);
+mouth("s0zizo","open",0.833);
+mouth("s0zizo","wide",0.867);
+mouth("s0zizo","open",1.000);
+mouth("s0zizo","smile",1.033);
+mouth("s0zizo","open",1.100);
+mouth("s0zizo","smile",1.167);
+mouth("s0zizo","open",1.300);
+mouth("s0zizo","smile",1.433);
+mouth("s0zizo","open",1.933);
+mouth("s0zizo","wide",2.000);
+mouth("s0zizo","open",2.067);
+mouth("s0zizo","smile",2.467);
+mouth("s0zizo","open",2.533);
+mouth("s0zizo","wide",2.600);
+mouth("s0zizo","open",2.633);
+mouth("s0zizo","wide",2.667);
+mouth("s0zizo","open",2.733);
+mouth("s0zizo","smile",2.800);
+mouth("s0zizo","smile",3.203);
+tl.fromTo("#s0zizo",{y:0},{y:-12,duration:.3,yoyo:true,repeat:7,ease:"sine.inOut"},0.500);
+pose("s0zizo","cheer",0.500,3.203);
+tl.fromTo("#s0zizo-sec",{rotation:0},{rotation:4,duration:.45,yoyo:true,repeat:1,ease:"sine.inOut"},3.703);
+gsap.set("#s0nuri",{transformOrigin:"50% 100%"});gsap.set("#s0nuri-armL",{rotation:30,transformOrigin:"50% 0%"});gsap.set("#s0nuri-armR",{rotation:-30,transformOrigin:"50% 0%"});gsap.set("#s0nuri-rig",{transformOrigin:"50% 100%"});
+tl.fromTo("#s0nuri-rig",{scaleY:1,scaleX:1},{scaleY:1.02,scaleX:.985,duration:.75,yoyo:true,repeat:9,ease:"sine.inOut"},0.000);
+tl.fromTo("#s0nuri",{x:700},{x:0,duration:.75,ease:"back.out(1.5)"},0.000);tl.fromTo("#s0nuri-sec",{rotation:-14},{rotation:0,duration:1.1,ease:"elastic.out(1,0.35)"},0.600);
+eye("s0nuri","closed",0.400);
+eye("s0nuri","open",0.520);
+eye("s0nuri","closed",3.800);
+eye("s0nuri","open",3.920);
+tl.fromTo("#s0nuri-sec",{rotation:0},{rotation:-4,duration:.45,yoyo:true,repeat:1,ease:"sine.inOut"},0.650);
+mouth("s0nuri","smile",3.553);
+mouth("s0nuri","open",3.586);
+mouth("s0nuri","wide",3.620);
+mouth("s0nuri","open",3.686);
+mouth("s0nuri","smile",3.753);
+mouth("s0nuri","open",3.820);
+mouth("s0nuri","smile",3.920);
+mouth("s0nuri","open",4.586);
+mouth("s0nuri","wide",4.620);
+mouth("s0nuri","open",4.653);
+mouth("s0nuri","smile",4.820);
+mouth("s0nuri","open",4.986);
+mouth("s0nuri","smile",5.053);
+mouth("s0nuri","open",5.153);
+mouth("s0nuri","smile",5.186);
+mouth("s0nuri","wide",5.320);
+mouth("s0nuri","open",5.453);
+mouth("s0nuri","smile",5.553);
+mouth("s0nuri","open",5.620);
+mouth("s0nuri","smile",5.720);
+mouth("s0nuri","open",5.786);
+mouth("s0nuri","smile",6.020);
+mouth("s0nuri","open",6.120);
+mouth("s0nuri","smile",6.286);
+mouth("s0nuri","smile",6.411);
+tl.fromTo("#s0nuri",{y:0},{y:-12,duration:.3,yoyo:true,repeat:7,ease:"sine.inOut"},3.553);
+tl.fromTo("#s0-cam",{scale:1},{scale:1.035,duration:7.661,ease:"sine.inOut"},0.000);
+tl.fromTo("#s1p0",{x:-1300},{x:1300,duration:7.000,ease:"none",immediateRender:true},7.361);
+tl.to("#s1p0 [id^=s1p0s-wheel]",{rotation:"+=4032",transformOrigin:"50% 50%",duration:7.000,ease:"none"},7.361);
+tl.fromTo("#s1p0",{y:0},{y:-40,duration:.5,yoyo:true,repeat:13,ease:"sine.inOut"},7.361);
+tl.fromTo("#s1p0s-head",{rotation:-6},{rotation:6,duration:1.3,yoyo:true,repeat:3,ease:"sine.inOut"},7.361);
+tl.fromTo("#s1p0s-string",{rotation:-6},{rotation:6,duration:1.3,yoyo:true,repeat:3,ease:"sine.inOut"},7.361);
+gsap.set("#s1p1",{autoAlpha:0});tl.set("#s1p1",{autoAlpha:1},10.865);
+tl.fromTo("#s1p1",{scale:0},{scale:1,duration:.5,ease:"back.out(2)",immediateRender:false},10.865);
+tl.fromTo("#s1p1",{y:0},{y:-18,duration:1.1,yoyo:true,repeat:1,ease:"sine.inOut"},10.865);
+tl.fromTo("#s1p1s-tail",{rotation:-15},{rotation:15,duration:.3,yoyo:true,repeat:11,ease:"sine.inOut"},10.865);
+gsap.set("#s1p2",{autoAlpha:0});tl.set("#s1p2",{autoAlpha:1},11.265);
+tl.fromTo("#s1p2",{scale:0},{scale:1,duration:.5,ease:"back.out(2)",immediateRender:false},11.265);
+tl.fromTo("#s1p2",{y:0},{y:-18,duration:1.1,yoyo:true,repeat:1,ease:"sine.inOut"},11.265);
+tl.fromTo("#s1p2s-tail",{rotation:-15},{rotation:15,duration:.3,yoyo:true,repeat:11,ease:"sine.inOut"},11.265);
+gsap.set("#s1nuri",{transformOrigin:"50% 100%"});gsap.set("#s1nuri-armL",{rotation:30,transformOrigin:"50% 0%"});gsap.set("#s1nuri-armR",{rotation:-30,transformOrigin:"50% 0%"});gsap.set("#s1nuri-rig",{transformOrigin:"50% 100%"});
+tl.fromTo("#s1nuri-rig",{scaleY:1,scaleX:1},{scaleY:1.02,scaleX:.985,duration:.75,yoyo:true,repeat:9,ease:"sine.inOut"},7.361);
+eye("s1nuri","closed",7.761);
+eye("s1nuri","open",7.881);
+eye("s1nuri","closed",11.161);
+eye("s1nuri","open",11.281);
+mouth("s1nuri","smile",7.861);
+mouth("s1nuri","open",7.894);
+mouth("s1nuri","wide",7.928);
+mouth("s1nuri","open",7.961);
+mouth("s1nuri","smile",8.261);
+mouth("s1nuri","open",8.328);
+mouth("s1nuri","wide",8.528);
+mouth("s1nuri","open",8.761);
+mouth("s1nuri","smile",8.794);
+mouth("s1nuri","open",9.194);
+mouth("s1nuri","wide",9.228);
+mouth("s1nuri","open",9.294);
+mouth("s1nuri","smile",9.328);
+mouth("s1nuri","open",9.428);
+mouth("s1nuri","smile",9.528);
+mouth("s1nuri","open",9.594);
+mouth("s1nuri","smile",9.661);
+mouth("s1nuri","open",9.861);
+mouth("s1nuri","smile",9.961);
+mouth("s1nuri","open",10.061);
+mouth("s1nuri","smile",10.128);
+mouth("s1nuri","open",10.194);
+mouth("s1nuri","smile",10.261);
+mouth("s1nuri","open",10.294);
+mouth("s1nuri","smile",10.328);
+mouth("s1nuri","smile",10.515);
+tl.fromTo("#s1nuri",{y:0},{y:-12,duration:.3,yoyo:true,repeat:7,ease:"sine.inOut"},7.861);
+mouth("s1nuri","smile",10.865);
+mouth("s1nuri","open",10.932);
+mouth("s1nuri","smile",10.965);
+mouth("s1nuri","open",11.098);
+mouth("s1nuri","wide",11.165);
+mouth("s1nuri","open",11.232);
+mouth("s1nuri","smile",11.298);
+mouth("s1nuri","open",11.398);
+mouth("s1nuri","smile",11.532);
+mouth("s1nuri","open",11.632);
+mouth("s1nuri","smile",11.732);
+mouth("s1nuri","open",11.832);
+mouth("s1nuri","smile",12.032);
+mouth("s1nuri","open",12.098);
+mouth("s1nuri","wide",12.132);
+mouth("s1nuri","open",12.165);
+mouth("s1nuri","smile",12.198);
+mouth("s1nuri","open",12.365);
+mouth("s1nuri","smile",12.632);
+mouth("s1nuri","open",13.032);
+mouth("s1nuri","wide",13.065);
+mouth("s1nuri","open",13.165);
+mouth("s1nuri","smile",13.198);
+mouth("s1nuri","open",13.332);
+mouth("s1nuri","smile",13.398);
+mouth("s1nuri","open",13.432);
+mouth("s1nuri","smile",13.632);
+mouth("s1nuri","smile",13.698);
+tl.fromTo("#s1nuri",{y:0},{y:-12,duration:.3,yoyo:true,repeat:7,ease:"sine.inOut"},10.865);
+pose("s1nuri","wave",10.865,13.698);
+tl.fromTo("#s1",{opacity:0},{opacity:1,duration:.3,ease:"none"},7.361);
+tl.fromTo("#s1-cam",{scale:1},{scale:1.035,duration:7.587,ease:"sine.inOut"},7.361);
+gsap.set("#s2p0",{autoAlpha:0});tl.set("#s2p0",{autoAlpha:1},17.164);
+tl.fromTo("#s2p0",{x:1300},{x:0,duration:2.500,ease:"power2.out",immediateRender:true},17.164);
+tl.to("#s2p0 [id^=s2p0s-wheel]",{rotation:"+=-1440",transformOrigin:"50% 50%",duration:2.500,ease:"power2.out"},17.164);
+tl.fromTo("#s2p0",{y:0},{y:-18,duration:1.1,yoyo:true,repeat:5,ease:"sine.inOut"},17.164);
+gsap.set("#s2zizo",{transformOrigin:"50% 100%"});gsap.set("#s2zizo-armL",{rotation:30,transformOrigin:"50% 0%"});gsap.set("#s2zizo-armR",{rotation:-30,transformOrigin:"50% 0%"});gsap.set("#s2zizo-rig",{transformOrigin:"50% 100%"});
+tl.fromTo("#s2zizo-rig",{scaleY:1,scaleX:1},{scaleY:1.02,scaleX:.985,duration:.75,yoyo:true,repeat:11,ease:"sine.inOut"},14.848);
+tl.fromTo("#s2zizo",{x:-700},{x:0,duration:.75,ease:"back.out(1.5)"},14.648);tl.fromTo("#s2zizo-sec",{rotation:14},{rotation:0,duration:1.1,ease:"elastic.out(1,0.35)"},15.248);
+eye("s2zizo","closed",16.748);
+eye("s2zizo","open",16.868);
+eye("s2zizo","closed",20.148);
+eye("s2zizo","open",20.268);
+eye("s2zizo","closed",23.548);
+eye("s2zizo","open",23.668);
+mouth("s2zizo","smile",15.148);
+mouth("s2zizo","open",15.215);
+mouth("s2zizo","smile",15.281);
+mouth("s2zizo","open",15.415);
+mouth("s2zizo","wide",15.448);
+mouth("s2zizo","open",15.581);
+mouth("s2zizo","smile",15.681);
+mouth("s2zizo","open",15.715);
+mouth("s2zizo","wide",15.748);
+mouth("s2zizo","open",15.815);
+mouth("s2zizo","wide",15.848);
+mouth("s2zizo","smile",15.915);
+mouth("s2zizo","open",15.948);
+mouth("s2zizo","wide",16.115);
+mouth("s2zizo","open",16.248);
+mouth("s2zizo","smile",16.448);
+mouth("s2zizo","smile",16.514);
+tl.fromTo("#s2zizo",{y:0},{y:-12,duration:.3,yoyo:true,repeat:3,ease:"sine.inOut"},15.148);
+tl.fromTo("#s2zizo-sec",{rotation:0},{rotation:4,duration:.45,yoyo:true,repeat:1,ease:"sine.inOut"},17.014);
+mouth("s2zizo","smile",20.137);
+mouth("s2zizo","open",20.270);
+mouth("s2zizo","smile",20.304);
+mouth("s2zizo","open",20.470);
+mouth("s2zizo","wide",20.537);
+mouth("s2zizo","open",20.637);
+mouth("s2zizo","smile",20.670);
+mouth("s2zizo","open",20.970);
+mouth("s2zizo","wide",21.004);
+mouth("s2zizo","open",21.037);
+mouth("s2zizo","smile",21.070);
+mouth("s2zizo","open",21.104);
+mouth("s2zizo","smile",21.204);
+mouth("s2zizo","open",21.304);
+mouth("s2zizo","smile",21.504);
+mouth("s2zizo","open",21.570);
+mouth("s2zizo","wide",21.637);
+mouth("s2zizo","open",21.670);
+mouth("s2zizo","smile",21.737);
+mouth("s2zizo","open",22.537);
+mouth("s2zizo","smile",22.637);
+mouth("s2zizo","open",22.704);
+mouth("s2zizo","smile",22.837);
+mouth("s2zizo","open",22.937);
+mouth("s2zizo","smile",22.970);
+mouth("s2zizo","open",23.004);
+mouth("s2zizo","wide",23.104);
+mouth("s2zizo","smile",23.270);
+mouth("s2zizo","open",23.404);
+mouth("s2zizo","smile",23.437);
+mouth("s2zizo","open",23.570);
+mouth("s2zizo","smile",23.604);
+mouth("s2zizo","smile",23.869);
+jump("s2zizo",20.137);
+gsap.set("#s2nuri",{transformOrigin:"50% 100%"});gsap.set("#s2nuri-armL",{rotation:30,transformOrigin:"50% 0%"});gsap.set("#s2nuri-armR",{rotation:-30,transformOrigin:"50% 0%"});gsap.set("#s2nuri-rig",{transformOrigin:"50% 100%"});
+tl.fromTo("#s2nuri-rig",{scaleY:1,scaleX:1},{scaleY:1.02,scaleX:.985,duration:.75,yoyo:true,repeat:11,ease:"sine.inOut"},14.648);
+eye("s2nuri","closed",15.048);
+eye("s2nuri","open",15.168);
+eye("s2nuri","closed",18.448);
+eye("s2nuri","open",18.568);
+eye("s2nuri","closed",21.848);
+eye("s2nuri","open",21.968);
+tl.fromTo("#s2nuri-sec",{rotation:0},{rotation:-4,duration:.45,yoyo:true,repeat:1,ease:"sine.inOut"},15.298);
+mouth("s2nuri","smile",16.864);
+mouth("s2nuri","open",16.897);
+mouth("s2nuri","wide",16.931);
+mouth("s2nuri","open",17.031);
+mouth("s2nuri","wide",17.097);
+mouth("s2nuri","open",17.197);
+mouth("s2nuri","wide",17.231);
+mouth("s2nuri","open",17.264);
+mouth("s2nuri","smile",17.297);
+mouth("s2nuri","open",17.831);
+mouth("s2nuri","smile",17.897);
+mouth("s2nuri","wide",17.931);
+mouth("s2nuri","open",18.064);
+mouth("s2nuri","wide",18.097);
+mouth("s2nuri","open",18.164);
+mouth("s2nuri","smile",18.297);
+mouth("s2nuri","open",18.397);
+mouth("s2nuri","wide",18.431);
+mouth("s2nuri","open",18.464);
+mouth("s2nuri","smile",18.664);
+mouth("s2nuri","open",18.764);
+mouth("s2nuri","smile",18.831);
+mouth("s2nuri","open",18.897);
+mouth("s2nuri","wide",18.931);
+mouth("s2nuri","smile",18.964);
+mouth("s2nuri","open",19.097);
+mouth("s2nuri","wide",19.131);
+mouth("s2nuri","open",19.197);
+mouth("s2nuri","smile",19.564);
+mouth("s2nuri","open",19.631);
+mouth("s2nuri","smile",19.697);
+mouth("s2nuri","smile",19.787);
+tl.fromTo("#s2nuri",{y:0},{y:-12,duration:.3,yoyo:true,repeat:7,ease:"sine.inOut"},16.864);
+pose("s2nuri","cheer",16.864,19.787);
+tl.fromTo("#s2nuri-sec",{rotation:0},{rotation:-4,duration:.45,yoyo:true,repeat:1,ease:"sine.inOut"},20.287);
+tl.fromTo("#s2",{opacity:0},{opacity:1,duration:.3,ease:"none"},14.648);
+tl.fromTo("#s2-cam",{scale:1},{scale:1.035,duration:10.171,ease:"sine.inOut"},14.648);
+tl.fromTo("#c0_0",{opacity:0,y:10},{opacity:1,y:0,duration:.2},0.500);
+tl.set("#c0_0",{opacity:0},3.203);
+tl.fromTo("#c0_1",{opacity:0,y:10},{opacity:1,y:0,duration:.2},3.553);
+tl.set("#c0_1",{opacity:0},6.411);
+tl.fromTo("#c1_0",{opacity:0,y:10},{opacity:1,y:0,duration:.2},7.861);
+tl.set("#c1_0",{opacity:0},10.515);
+tl.fromTo("#c1_1",{opacity:0,y:10},{opacity:1,y:0,duration:.2},10.865);
+tl.set("#c1_1",{opacity:0},13.698);
+tl.fromTo("#c2_0",{opacity:0,y:10},{opacity:1,y:0,duration:.2},15.148);
+tl.set("#c2_0",{opacity:0},16.514);
+tl.fromTo("#c2_1",{opacity:0,y:10},{opacity:1,y:0,duration:.2},16.864);
+tl.set("#c2_1",{opacity:0},19.787);
+tl.fromTo("#c2_2",{opacity:0,y:10},{opacity:1,y:0,duration:.2},20.137);
+tl.set("#c2_2",{opacity:0},23.869);
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+tl.seek(0);
+</script>
+</body>
+</html>

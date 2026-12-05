@@ -255,6 +255,8 @@ def _approved_video(tmp_state, decision="approve_private"):
     d.mkdir(parents=True)
     for g in ("qc", "safety", "manifest", "duplicates"):
         (d / f"{g}.json").write_text("{}")
+    (d / "voice_qa.json").write_text('{"verdict": "PASS"}')
+    (d / "voice_listening.json").write_text('{"status": "pass", "reviewer": "Ghazi"}')
     mp4 = d / "v.mp4"
     mp4.write_bytes(b"fake")
     with db() as con:

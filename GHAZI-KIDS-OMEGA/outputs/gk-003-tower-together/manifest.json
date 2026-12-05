@@ -8,15 +8,16 @@
     "font:noto-naskh-arabic",
     "music:procedural",
     "sfx:procedural",
-    "tts:espeak-ng-1.51"
+    "tts:silma-tts-v1",
+    "voice:silma-ref-commercial"
   ],
   "names": [
     "Nuri",
-    "Tota",
     "Zizo",
+    "Tota",
     "نوري",
-    "توتا",
     "زيزو",
+    "توتا",
     "نبني البرج معًا",
     "We build the tower together"
   ],
@@ -84,12 +85,20 @@
         "evidence": "engines/audio sfx()"
       },
       {
-        "id": "tts:espeak-ng-1.51",
+        "id": "tts:silma-tts-v1",
         "type": "voice_engine",
-        "license": "GPL-3.0-or-later (program); generated audio is program output, not a derivative work",
+        "license": "weights Apache-2.0 (huggingface.co/silma-ai/silma-tts, sha256 f43256d0…); code MIT; runtime F5-TTS 1.1.7 MIT; vocoder Vocos MIT",
         "commercial_use": true,
         "verified": true,
-        "evidence": "/usr/share/doc/espeak-ng/copyright; synthetic voice, not a clone of any person"
+        "evidence": "silma-tts README License section + HF model card license:apache-2.0; configs/voice_engines.json"
+      },
+      {
+        "id": "voice:silma-ref-commercial",
+        "type": "reference_voice",
+        "license": "SILMA: 'For commercial use cases, you may use silma-ref-voice-commercial.wav'",
+        "commercial_use": true,
+        "verified": true,
+        "evidence": "github.com/SILMA-AI/silma-tts README License item 3; assets/voices/silma-ref-voice-commercial.wav (adult synthetic reference, not a child, not cloned from our own recordings)"
       }
     ]
   }

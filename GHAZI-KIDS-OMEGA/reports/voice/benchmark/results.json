@@ -1,0 +1,522 @@
+{
+ "fixture": "tests/fixtures/ar_voice_benchmark.jsonl",
+ "reference_voice": "SILMA silma-ref-voice-commercial.wav (commercial use permitted by SILMA)",
+ "blind_key_file": "reports/voice/benchmark/blind_key.json",
+ "variants": {
+  "A": {
+   "asr": {
+    "asr": "faster-whisper large-v3-turbo int8",
+    "n": 50,
+    "corpus_wer": 0.9828,
+    "corpus_cer": 0.5925,
+    "critical_missing": 58,
+    "seconds": 337.6
+   },
+   "gen_seconds": 0.5,
+   "audio_seconds": 191.8,
+   "rtf": 0.0,
+   "max_rss_mb": 0,
+   "worst": [
+    {
+     "id": "s05",
+     "ref": "ثَلَاثَةٌ.",
+     "hyp": "سالا ساتون",
+     "wer": 2.0,
+     "critical_missing": [
+      "ثلاثة"
+     ]
+    },
+    {
+     "id": "s06",
+     "ref": "أَرْبَعَةٌ.",
+     "hyp": "عبارة جون",
+     "wer": 2.0,
+     "critical_missing": [
+      "أربعة"
+     ]
+    },
+    {
+     "id": "s07",
+     "ref": "خَمْسَةٌ!",
+     "hyp": "ام ساتون",
+     "wer": 2.0,
+     "critical_missing": [
+      "خمسة"
+     ]
+    },
+    {
+     "id": "p02",
+     "ref": "النُّجُومُ تَلْمَعُ، وَالْكَوَاكِبُ تَدُورُ.",
+     "hyp": "انو دوبو تالمانو والكواكي بو تدورو",
+     "wer": 1.5,
+     "critical_missing": [
+      "النجوم",
+      "الكواكب"
+     ]
+    },
+    {
+     "id": "s24",
+     "ref": "وَأَنَا أَضَعُ مُكَعَّبًا.",
+     "hyp": "ما حطم المكامب logos",
+     "wer": 1.333,
+     "critical_missing": [
+      "مكعبا"
+     ]
+    },
+    {
+     "id": "n04",
+     "ref": "لِلْعَنْكَبُوتِ ثَمَانِي أَرْجُلٍ.",
+     "hyp": "ليران كبوتي سماني عردولين",
+     "wer": 1.333,
+     "critical_missing": [
+      "ثماني"
+     ]
+    }
+   ],
+   "by_category_wer": {
+    "dialogue": 0.714,
+    "emphatic": 1.2,
+    "exclaim": 0.875,
+    "fact": 0.917,
+    "hamza": 1.0,
+    "homograph": 0.917,
+    "number": 1.265,
+    "pharyngeal": 1.0,
+    "question": 1.0,
+    "script": 0.958,
+    "sun_moon": 1.25,
+    "ta_marbuta": 1.0
+   },
+   "subset20": {
+    "n": 20,
+    "wer": 1.0,
+    "cer": 0.6316,
+    "critical_missing": 29
+   }
+  },
+  "E": {
+   "asr": {
+    "asr": "faster-whisper large-v3-turbo int8",
+    "n": 50,
+    "corpus_wer": 0.9526,
+    "corpus_cer": 0.4914,
+    "critical_missing": 54,
+    "seconds": 289.1
+   },
+   "gen_seconds": 0.6,
+   "audio_seconds": 186.2,
+   "rtf": 0.0,
+   "max_rss_mb": 0,
+   "worst": [
+    {
+     "id": "s06",
+     "ref": "أَرْبَعَةٌ.",
+     "hyp": "أم أم أم أم",
+     "wer": 4.0,
+     "critical_missing": [
+      "أربعة"
+     ]
+    },
+    {
+     "id": "s04",
+     "ref": "اثْنَانِ.",
+     "hyp": "آس آل",
+     "wer": 2.0,
+     "critical_missing": [
+      "اثنان"
+     ]
+    },
+    {
+     "id": "h02",
+     "ref": "هٰذَا عَلَمٌ، وَهٰذِهِ عَلَامَةٌ.",
+     "hyp": "حالا رأى لام وحالي رأى لاما",
+     "wer": 1.5,
+     "critical_missing": [
+      "علم",
+      "علامة"
+     ]
+    },
+    {
+     "id": "p02",
+     "ref": "النُّجُومُ تَلْمَعُ، وَالْكَوَاكِبُ تَدُورُ.",
+     "hyp": "انو جموت الماء والكواكي بطا دور",
+     "wer": 1.5,
+     "critical_missing": [
+      "النجوم",
+      "الكواكب"
+     ]
+    },
+    {
+     "id": "n04",
+     "ref": "لِلْعَنْكَبُوتِ ثَمَانِي أَرْجُلٍ.",
+     "hyp": "لِلْرَنْ كَبُوتِ فَمَنِيْ عَرْجُولَ",
+     "wer": 1.333,
+     "critical_missing": [
+      "ثماني"
+     ]
+    },
+    {
+     "id": "p01",
+     "ref": "الْقَمَرُ جَمِيلٌ، وَالشَّمْسُ مُشْرِقَةٌ.",
+     "hyp": "القمرو جاميل وشام سمو شريكا",
+     "wer": 1.25,
+     "critical_missing": [
+      "الشمس"
+     ]
+    }
+   ],
+   "by_category_wer": {
+    "dialogue": 0.714,
+    "emphatic": 1.0,
+    "exclaim": 1.0,
+    "fact": 0.816,
+    "hamza": 0.875,
+    "homograph": 1.027,
+    "number": 1.24,
+    "pharyngeal": 1.25,
+    "question": 0.958,
+    "script": 0.868,
+    "sun_moon": 1.375,
+    "ta_marbuta": 1.0
+   },
+   "subset20": {
+    "n": 20,
+    "wer": 0.9213,
+    "cer": 0.5057,
+    "critical_missing": 26
+   }
+  },
+  "F": {
+   "asr": {
+    "asr": "faster-whisper large-v3-turbo int8",
+    "n": 50,
+    "corpus_wer": 0.069,
+    "corpus_cer": 0.018,
+    "critical_missing": 3,
+    "seconds": 224.4
+   },
+   "gen_seconds": 2994.0,
+   "audio_seconds": 183.5,
+   "rtf": 16.32,
+   "max_rss_mb": 4294,
+   "worst": [
+    {
+     "id": "s07",
+     "ref": "خَمْسَةٌ!",
+     "hyp": "خمس سلاحة",
+     "wer": 2.0,
+     "critical_missing": [
+      "خمسة"
+     ]
+    },
+    {
+     "id": "s04",
+     "ref": "اثْنَانِ.",
+     "hyp": "اثناني",
+     "wer": 1.0,
+     "critical_missing": []
+    },
+    {
+     "id": "n01",
+     "ref": "بَنَى زِيزُو بُرْجًا مِنْ خَمْسِ مُكَعَّبَاتٍ.",
+     "hyp": "بنازيز برجا من خمس مكعببات",
+     "wer": 0.5,
+     "critical_missing": []
+    },
+    {
+     "id": "g02",
+     "ref": "صَعِدَ الطَّائِرُ فَوْقَ الظِّلِّ الطَّوِيلِ.",
+     "hyp": "سعد الطائر فوق الظيل الطويل",
+     "wer": 0.4,
+     "critical_missing": [
+      "الظل"
+     ]
+    },
+    {
+     "id": "s08",
+     "ref": "كَمْ تُفَّاحَةً عَدَدْنَا؟",
+     "hyp": "كم تفلاحة عددنا",
+     "wer": 0.333,
+     "critical_missing": [
+      "تفاحة"
+     ]
+    },
+    {
+     "id": "s25",
+     "ref": "وَأَنَا أَضَعُ الْأَخِيرَ!",
+     "hyp": "وأنا أضع الأخيرة",
+     "wer": 0.333,
+     "critical_missing": []
+    }
+   ],
+   "by_category_wer": {
+    "dialogue": 0.0,
+    "emphatic": 0.4,
+    "exclaim": 0.0,
+    "fact": 0.0,
+    "hamza": 0.0,
+    "homograph": 0.067,
+    "number": 0.292,
+    "pharyngeal": 0.25,
+    "question": 0.056,
+    "script": 0.054,
+    "sun_moon": 0.0,
+    "ta_marbuta": 0.084
+   },
+   "subset20": {
+    "n": 20,
+    "wer": 0.1348,
+    "cer": 0.0366,
+    "critical_missing": 3
+   }
+  },
+  "B": {
+   "asr": {
+    "asr": "faster-whisper large-v3-turbo int8",
+    "n": 20,
+    "corpus_wer": 0.1236,
+    "corpus_cer": 0.0618,
+    "critical_missing": 4,
+    "seconds": 93.4
+   },
+   "gen_seconds": 849.7,
+   "audio_seconds": 42.1,
+   "rtf": 20.19,
+   "max_rss_mb": 4294,
+   "worst": [
+    {
+     "id": "s04",
+     "ref": "اثْنَانِ.",
+     "hyp": "إثناء",
+     "wer": 1.0,
+     "critical_missing": [
+      "اثنان"
+     ]
+    },
+    {
+     "id": "t01",
+     "ref": "هٰذِهِ سُلَحْفَاةٌ صَغِيرَةٌ، وَتِلْكَ أَرْنَبَةٌ سَرِيعَةٌ.",
+     "hyp": "هذه سلحفات الصغيرة وتلك النبات سريعة",
+     "wer": 0.5,
+     "critical_missing": [
+      "أرنبة"
+     ]
+    },
+    {
+     "id": "s01",
+     "ref": "مَرْحَبًا! أَنَا نُورِي.",
+     "hyp": "أنا نوري",
+     "wer": 0.333,
+     "critical_missing": []
+    },
+    {
+     "id": "s08",
+     "ref": "كَمْ تُفَّاحَةً عَدَدْنَا؟",
+     "hyp": "كم تفاحة عدن",
+     "wer": 0.333,
+     "critical_missing": []
+    },
+    {
+     "id": "g03",
+     "ref": "سَأَلَ الْأَرْنَبُ: أَيْنَ الْمَاءُ؟",
+     "hyp": "سأل الأرنبو أين الماء",
+     "wer": 0.25,
+     "critical_missing": []
+    },
+    {
+     "id": "n02",
+     "ref": "لَدَيْنَا ثَلَاثُ تُفَّاحَاتٍ وَخَمْسَةُ أَقْلَامٍ.",
+     "hyp": "لدينا ثلاث تفاحات وخمسة قناة",
+     "wer": 0.2,
+     "critical_missing": []
+    }
+   ],
+   "by_category_wer": {
+    "dialogue": 0.0,
+    "emphatic": 0.2,
+    "fact": 0.0,
+    "hamza": 0.25,
+    "homograph": 0.0,
+    "number": 0.246,
+    "pharyngeal": 0.0,
+    "question": 0.167,
+    "script": 0.111,
+    "sun_moon": 0.0,
+    "ta_marbuta": 0.5
+   },
+   "subset20": {
+    "n": 20,
+    "wer": 0.1236,
+    "cer": 0.0617,
+    "critical_missing": 4
+   }
+  },
+  "D": {
+   "asr": {
+    "asr": "faster-whisper large-v3-turbo int8",
+    "n": 20,
+    "corpus_wer": 0.0674,
+    "corpus_cer": 0.0229,
+    "critical_missing": 0,
+    "seconds": 86.6
+   },
+   "gen_seconds": 1164.0,
+   "audio_seconds": 68.6,
+   "rtf": 16.97,
+   "max_rss_mb": 4294,
+   "worst": [
+    {
+     "id": "s07",
+     "ref": "خَمْسَةٌ!",
+     "hyp": "خمسة لات",
+     "wer": 1.0,
+     "critical_missing": []
+    },
+    {
+     "id": "n01",
+     "ref": "بَنَى زِيزُو بُرْجًا مِنْ خَمْسِ مُكَعَّبَاتٍ.",
+     "hyp": "بنازيز برجا من خمس مكعبات",
+     "wer": 0.333,
+     "critical_missing": []
+    },
+    {
+     "id": "t01",
+     "ref": "هٰذِهِ سُلَحْفَاةٌ صَغِيرَةٌ، وَتِلْكَ أَرْنَبَةٌ سَرِيعَةٌ.",
+     "hyp": "هذه سلحفات صغيرة وتلك أرنبتة سريعة",
+     "wer": 0.333,
+     "critical_missing": []
+    },
+    {
+     "id": "s19",
+     "ref": "أُرِيدُ أَنْ أَبْنِيَ بُرْجًا عَالِيًا.",
+     "hyp": "أريد أن أبني برجاً عالية",
+     "wer": 0.2,
+     "critical_missing": []
+    },
+    {
+     "id": "s01",
+     "ref": "مَرْحَبًا! أَنَا نُورِي.",
+     "hyp": "مرحبا أنا نوري",
+     "wer": 0.0,
+     "critical_missing": []
+    },
+    {
+     "id": "s03",
+     "ref": "وَاحِدٌ.",
+     "hyp": "واحد",
+     "wer": 0.0,
+     "critical_missing": []
+    }
+   ],
+   "by_category_wer": {
+    "dialogue": 0.0,
+    "emphatic": 0.0,
+    "fact": 0.0,
+    "hamza": 0.0,
+    "homograph": 0.0,
+    "number": 0.222,
+    "pharyngeal": 0.0,
+    "question": 0.0,
+    "script": 0.067,
+    "sun_moon": 0.0,
+    "ta_marbuta": 0.333
+   },
+   "subset20": {
+    "n": 20,
+    "wer": 0.0674,
+    "cer": 0.0229,
+    "critical_missing": 0
+   }
+  },
+  "C": {
+   "asr": {
+    "asr": "faster-whisper large-v3-turbo int8",
+    "n": 20,
+    "corpus_wer": 1.2921,
+    "corpus_cer": 0.6705,
+    "critical_missing": 27,
+    "seconds": 90.9
+   },
+   "gen_seconds": 4340.6,
+   "audio_seconds": 78.4,
+   "rtf": 55.4,
+   "max_rss_mb": 3763,
+   "worst": [
+    {
+     "id": "s07",
+     "ref": "خَمْسَةٌ!",
+     "hyp": "خغم و رسغة",
+     "wer": 3.0,
+     "critical_missing": [
+      "خمسة"
+     ]
+    },
+    {
+     "id": "s25",
+     "ref": "وَأَنَا أَضَعُ الْأَخِيرَ!",
+     "hyp": "وجاء ونجاء الضغع على الذأب خبيري",
+     "wer": 2.0,
+     "critical_missing": []
+    },
+    {
+     "id": "s08",
+     "ref": "كَمْ تُفَّاحَةً عَدَدْنَا؟",
+     "hyp": "كأم تأفو أحية عبد دينينجا",
+     "wer": 1.667,
+     "critical_missing": [
+      "تفاحة"
+     ]
+    },
+    {
+     "id": "h03",
+     "ref": "كَتَبَ نُورِي اسْمَهُ عَلَى الْكُتُبِ.",
+     "hyp": "كتأب النهور دي اسنمها بوع ألغى لك ترب",
+     "wer": 1.6,
+     "critical_missing": [
+      "كتب",
+      "الكتب"
+     ]
+    },
+    {
+     "id": "n02",
+     "ref": "لَدَيْنَا ثَلَاثُ تُفَّاحَاتٍ وَخَمْسَةُ أَقْلَامٍ.",
+     "hyp": "ثوكل آثو ترفع أحيات وأخذ منسته أؤقل جام",
+     "wer": 1.6,
+     "critical_missing": [
+      "ثلاث",
+      "خمسة"
+     ]
+    },
+    {
+     "id": "g02",
+     "ref": "صَعِدَ الطَّائِرُ فَوْقَ الظِّلِّ الطَّوِيلِ.",
+     "hyp": "وسعودم الطغئ زراف أو نقع الضذلذ الطغ وغيل",
+     "wer": 1.6,
+     "critical_missing": [
+      "الطائر",
+      "الظل"
+     ]
+    }
+   ],
+   "by_category_wer": {
+    "dialogue": 1.429,
+    "emphatic": 1.6,
+    "fact": 1.333,
+    "hamza": 1.0,
+    "homograph": 1.4,
+    "number": 1.285,
+    "pharyngeal": 1.25,
+    "question": 1.333,
+    "script": 1.444,
+    "sun_moon": 1.5,
+    "ta_marbuta": 1.0
+   },
+   "subset20": {
+    "n": 20,
+    "wer": 1.2921,
+    "cer": 0.6705,
+    "critical_missing": 27
+   }
+  }
+ }
+}

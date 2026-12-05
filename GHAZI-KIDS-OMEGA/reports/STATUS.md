@@ -1,4 +1,23 @@
-# GHAZI KIDS Ω — status (cycle 2: skills upgrade, 2026-12-05)
+# GHAZI KIDS Ω — status (Phase II: Arabic voice, 2026-12-05)
+
+| Item | State | Evidence |
+|---|---|---|
+| Arabic pronunciation (P0) | **DONE, VERIFIED by ASR; human listening pending** | `reports/ARABIC_VOICE_BENCHMARK.md`, `outputs/*/voice_qa.json` |
+| ARABIC_VOICE_QA gate (fails by default, before APPROVAL) | DONE | `engines/voice/qa.py`, `engines/pipeline.py` |
+| gk-001..003 re-produced (SILMA + HyperFrames) | 002, 003 PASS; **001 BLOCKED on one line** (l04 «اثنان»: raw take correct, ASR hears «إذنان» after the character pitch shift) → needs a human ear: `studio.py voice-accept gk-001-count-apples 4 --by <name>` | `outputs/gk-00[1-3]*` |
+| 6 new Shorts gk-004..009 | all gates PASS (004 silent; 005–009 Arabic) | `outputs/gk-00[4-9]*` |
+| Dashboard voice lab | DONE (per-line audio, 3 texts, ASR heard, human sign-off, line accept, word fix, blind A/B) | `apps/`, `tests/test_dashboard_voice.py` |
+| English narration | **BLOCKED**: installing an English TTS package (Kokoro, Apache-2.0) was refused in this session; gk-008 was made in Arabic instead | — |
+| Upload / publish | **NEEDS APPROVAL** (OAuth client, channel decision, per-video approval) | `docs/OAUTH_SETUP.md` |
+| Hosting / worker | NEEDS APPROVAL (no account created) | `reports/OPERATIONS.md` |
+| Animation tools review | DONE (no measurements of Lottie/Rive/Pixi/Three claimed) | `reports/DESIGN_TOOLS.md` |
+| Market study | updated from public sources; our own measured sample = 0 | `reports/MARKET_STUDY.md` |
+
+Nothing was uploaded, published, paid for or deleted. No human has listened to the new voice yet.
+
+---
+
+# Cycle 2 (skills upgrade, 2026-12-05)
 
 Cycle 2: primary engine is now **HyperFrames** (vector rig + GSAP, raster fallback) → `reports/ENGINE_BENCHMARK.md`;
 skills pack + 9 pinned external skills → `reports/SKILLS_UPGRADE.md`, `skills.lock.json`. Tests: 45 passed.
