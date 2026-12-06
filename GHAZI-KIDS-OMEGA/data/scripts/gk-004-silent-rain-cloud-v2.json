@@ -1,0 +1,100 @@
+{
+ "id": "gk-004-silent-rain-cloud-v2",
+ "format": "story_v2",
+ "prototype_of": "gk-004-silent-rain-cloud",
+ "title_ar": "الغيمة التي تتبع زيزو",
+ "title_en": "The cloud that follows Zizo",
+ "description_ar": "قصة صامتة أصلية بلا كلام: غيمة صغيرة تمطر على زيزو وحده، فيفتح مظلته، ثم تنمو الأزهار ويظهر قوس قزح. للأطفال من ٤ إلى ٦ سنوات.",
+ "description_en": "Original silent story with no words: a small cloud rains only on Zizo; he opens his umbrella, flowers grow and a rainbow appears. Ages 4-6.",
+ "tags": ["silent comedy", "rain", "weather", "no words", "مطر", "قصة صامتة"],
+ "topic": "silent_comedy",
+ "age_band": "4-6",
+ "language": "zxx",
+ "made_for_kids": true,
+ "learning_goal": "Cause and effect with no words: rain makes flowers grow; a small annoyance can end happily.",
+ "music_seed": 41,
+ "sources": [],
+ "scenes": [
+  {
+   "beat": "setup", "goal": "Zizo strolls happily through the park; a grey cloud slides in above him.", "main": "zizo",
+   "set": "park", "time": "noon", "cast": ["zizo"],
+   "shot": {"type": "wide", "cam": [{"at": 0, "cx": 150}, {"at": "l0", "cx": 300, "dur": 2.0}]},
+   "actors": {"zizo": {"x": 250, "from": -450, "face": 1}},
+   "actions": [{"who": "zizo", "do": "walk", "to": 250, "at": 0.2, "dur": 2.2}, {"who": "zizo", "do": "happy", "at": 0.4, "dur": 1.8},
+               {"who": "zizo", "do": "surprised", "at": "l1", "dur": 1.2}],
+   "props": [{"kind": "raincloud", "x": 250, "y": 420, "w": 380, "at": 1, "motion": ["drive_in"], "dir": -1, "dur": 1.6}],
+   "lines": [{"who": "zizo", "say": "", "dur": 2.6}, {"who": "zizo", "say": "", "dur": 2.4, "sfx": "whoosh"}]
+  },
+  {
+   "beat": "event", "goal": "The cloud rains on Zizo only; he steps aside and the cloud follows him (comic delay).", "main": "zizo",
+   "set": "park", "time": "noon", "cast": ["zizo"],
+   "shot": {"type": "medium", "cam": [{"at": 0, "cx": 300}, {"at": "l1", "cx": 650, "dur": 1.8}]},
+   "actors": {"zizo": {"x": 250, "face": 1}},
+   "actions": [{"who": "zizo", "do": "surprised", "at": 0.6, "dur": 1.0}, {"who": "zizo", "do": "walk", "to": 700, "at": "l1", "dur": 1.2},
+               {"who": "zizo", "do": "look", "at": "l1", "dt": 1.4, "face": -1}, {"who": "zizo", "do": "sad", "at": "l1", "dt": 1.7, "dur": 1.2}],
+   "props": [
+    {"kind": "raincloud", "x": 250, "y": 420, "w": 380, "motion": ["move"], "moves": [{"t": 3.9, "dx": 450, "dur": 1.0}]},
+    {"kind": "drop", "x": 180, "y": 570, "w": 34, "front": true, "fall": 380, "motion": ["fall", "move"], "moves": [{"t": 3.9, "dx": 450, "dur": 1.0}]},
+    {"kind": "drop", "x": 225, "y": 590, "w": 34, "front": true, "fall": 380, "motion": ["fall", "move"], "moves": [{"t": 3.9, "dx": 450, "dur": 1.0}]},
+    {"kind": "drop", "x": 270, "y": 565, "w": 34, "front": true, "fall": 380, "motion": ["fall", "move"], "moves": [{"t": 3.9, "dx": 450, "dur": 1.0}]},
+    {"kind": "drop", "x": 315, "y": 585, "w": 34, "front": true, "fall": 380, "motion": ["fall", "move"], "moves": [{"t": 3.9, "dx": 450, "dur": 1.0}]},
+    {"kind": "drop", "x": 250, "y": 575, "w": 34, "front": true, "fall": 380, "motion": ["fall", "move"], "moves": [{"t": 3.9, "dx": 450, "dur": 1.0}]}
+   ],
+   "lines": [{"who": "zizo", "say": "", "dur": 2.6, "sfx": "pop"}, {"who": "zizo", "say": "", "dur": 3.0, "sfx": "whoosh"}]
+  },
+  {
+   "beat": "problem", "goal": "Close on wet, sad Zizo; idea: he opens his umbrella and the drops bounce off it.", "main": "zizo",
+   "set": "park", "time": "noon", "cast": ["zizo"],
+   "shot": {"type": "close", "cam": [{"at": 0, "cx": 700}]},
+   "actors": {"zizo": {"x": 700, "face": 1}},
+   "actions": [{"who": "zizo", "do": "sad", "at": 0.3, "dur": 2.6}, {"who": "zizo", "do": "surprised", "at": "l1", "dur": 0.6},
+               {"who": "zizo", "do": "happy", "at": "l1", "dt": 0.6, "dur": 2.2}],
+   "props": [
+    {"kind": "raincloud", "x": 700, "y": 420, "w": 380, "motion": ["bob"]},
+    {"kind": "drop", "x": 640, "y": 570, "w": 34, "front": true, "fall": 380, "motion": ["fall"], "hide_at": 3.3},
+    {"kind": "drop", "x": 700, "y": 590, "w": 34, "front": true, "fall": 380, "motion": ["fall"], "hide_at": 3.3},
+    {"kind": "drop", "x": 760, "y": 565, "w": 34, "front": true, "fall": 380, "motion": ["fall"], "hide_at": 3.3},
+    {"kind": "umbrella", "x": 850, "y": 690, "w": 330, "front": true, "t": 3.3, "motion": ["pop"]},
+    {"kind": "drop", "x": 740, "y": 560, "w": 30, "front": true, "fall": 30, "t": 3.4, "motion": ["fall"]},
+    {"kind": "drop", "x": 840, "y": 555, "w": 30, "front": true, "fall": 30, "t": 3.5, "motion": ["fall"]},
+    {"kind": "drop", "x": 940, "y": 565, "w": 30, "front": true, "fall": 30, "t": 3.6, "motion": ["fall"]}
+   ],
+   "lines": [{"who": "zizo", "say": "", "dur": 2.6}, {"who": "zizo", "say": "", "dur": 3.0, "sfx": "pop"}]
+  },
+  {
+   "beat": "resolution", "goal": "The rain made flowers grow around Zizo; the grey cloud turns white; Zizo jumps for joy.", "main": "zizo",
+   "set": "park", "time": "noon", "cast": ["zizo"],
+   "shot": {"type": "medium", "cam": [{"at": 0, "cx": 760, "z": 1.0}, {"at": "l1", "cx": 720, "z": 1.15, "dur": 2.0}]},
+   "actors": {"zizo": {"x": 700, "face": 1}},
+   "actions": [{"who": "zizo", "do": "look", "at": 0.8, "face": -1}, {"who": "zizo", "do": "look", "at": 1.8, "face": 1},
+               {"who": "zizo", "do": "jump", "at": "l1"}, {"who": "zizo", "do": "cheer", "at": "l1", "dur": 1.8}, {"who": "zizo", "do": "happy", "at": "l1", "dur": 2.2}],
+   "props": [
+    {"kind": "raincloud", "x": 700, "y": 420, "w": 380, "hide_at": 1.2},
+    {"kind": "cloud", "x": 700, "y": 420, "w": 380, "t": 1.0, "motion": ["pop", "bob"]},
+    {"kind": "flower", "x": 430, "y": 1110, "w": 150, "t": 0.6, "motion": ["grow", "sway"]},
+    {"kind": "flower", "x": 980, "y": 1100, "w": 160, "t": 0.9, "motion": ["grow", "sway"], "color": "#FFD23F"},
+    {"kind": "flower", "x": 1120, "y": 1120, "w": 130, "t": 1.2, "motion": ["grow", "sway"], "color": "#B8A1E3"},
+    {"kind": "flower", "x": 300, "y": 1130, "w": 120, "t": 1.4, "motion": ["grow", "sway"], "front": true}
+   ],
+   "lines": [{"who": "zizo", "say": "", "dur": 3.0, "sfx": "sparkle"}, {"who": "zizo", "say": "", "dur": 2.8, "sfx": "boing"}]
+  },
+  {
+   "beat": "ending", "goal": "A rainbow at sunset; Nuri joins and both jump together.", "main": "zizo",
+   "set": "park", "time": "sunset", "cast": ["zizo", "nuri"],
+   "shot": {"type": "wide", "cam": [{"at": 0, "cx": 760}, {"at": "l1", "cx": 840, "z": 0.95, "dur": 2.4}]},
+   "actors": {"zizo": {"x": 620, "face": 1}, "nuri": {"x": 1080, "from": 1800, "face": -1}},
+   "actions": [{"who": "nuri", "do": "walk", "to": 1080, "at": 0.8, "dur": 1.6}, {"who": "nuri", "do": "wave", "at": 2.5, "dur": 1.0},
+               {"who": "zizo", "do": "wave", "at": 2.5, "dur": 1.0},
+               {"who": "zizo", "do": "jump", "at": "l1"}, {"who": "nuri", "do": "jump", "at": "l1", "dt": 0.25},
+               {"who": "zizo", "do": "happy", "at": "l1", "dur": 2.0}, {"who": "nuri", "do": "happy", "at": "l1", "dur": 2.0}],
+   "props": [
+    {"kind": "rainbow", "x": 840, "y": 520, "w": 950, "t": 0.3, "motion": ["pop"]},
+    {"kind": "butterfly", "x": 860, "y": 760, "w": 120, "t": 1.0, "motion": ["pop", "bob", "flap"]},
+    {"kind": "flower", "x": 430, "y": 1110, "w": 150, "motion": ["sway"]},
+    {"kind": "flower", "x": 1240, "y": 1100, "w": 160, "motion": ["sway"], "color": "#FFD23F"}
+   ],
+   "lines": [{"who": "zizo", "say": "", "dur": 3.4, "sfx": "chime"}, {"who": "zizo", "say": "", "dur": 3.0, "sfx": "boing"}],
+   "hold": 1.0
+  }
+ ]
+}

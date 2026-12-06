@@ -1,0 +1,99 @@
+{
+ "id": "gk-005-tota-little-bird-v2",
+ "format": "story_v2",
+ "prototype_of": "gk-005-tota-little-bird",
+ "title_ar": "توتا والعصفور الصغير",
+ "title_en": "Tota and the little bird",
+ "description_ar": "قصة أصلية: تجد توتا عصفورًا صغيرًا وحده في الغابة، وتساعده مع نوري بهدوء حتى يعود إلى أمّه. للأطفال من ٤ إلى ٦ سنوات.",
+ "description_en": "Original story: Tota finds a little bird alone in the forest and, with Nuri, calmly helps it back to its mother. Ages 4-6.",
+ "tags": ["animals", "birds", "kindness", "حيوانات", "عصفور", "لطف"],
+ "topic": "animal_stories",
+ "age_band": "4-6",
+ "language": "ar",
+ "made_for_kids": true,
+ "learning_goal": "Kindness: notice someone who needs help, ask, and help calmly together.",
+ "music_seed": 55,
+ "sources": [],
+ "scenes": [
+  {
+   "beat": "setup", "goal": "Tota walks slowly through the forest and hears a small chirp.", "main": "tota",
+   "set": "forest", "time": "morning", "cast": ["tota"],
+   "shot": {"type": "wide", "cam": [{"at": 0, "cx": 100}, {"at": 0.3, "cx": 300, "dur": 3.0}]},
+   "actors": {"tota": {"x": 250, "from": -500, "face": 1}},
+   "actions": [{"who": "tota", "do": "walk", "to": 250, "at": 0.2, "dur": 3.2}, {"who": "tota", "do": "surprised", "at": "l1", "dur": 1.0}],
+   "lines": [
+    {"who": "narrator", "say": "كانت توتا تمشي في الغابة.", "caption": "كانت توتا تمشي في الغابة.", "tts": "كَانَتْ تُوتَا تَمْشِي فِي الْغَابَةِ.",
+     "critical": ["الغابة"]},
+    {"who": "narrator", "say": "", "dur": 1.4, "sfx": "chirp"}
+   ]
+  },
+  {
+   "beat": "event", "goal": "She finds a little bird alone on the ground; it is scared.", "main": "tota",
+   "set": "forest", "time": "morning", "cast": ["tota"],
+   "shot": {"type": "medium", "cam": [{"at": 0, "cx": 420}, {"at": "l1", "cx": 560, "z": 1.35, "dur": 2.0}]},
+   "actors": {"tota": {"x": 300, "face": 1}},
+   "actions": [{"who": "tota", "do": "walk", "to": 420, "at": 0.3, "dur": 1.2}, {"who": "tota", "do": "sad", "at": "l1", "dur": 2.2}],
+   "props": [{"kind": "bird", "x": 680, "y": 1090, "w": 175, "front": true, "motion": ["bob"]}],
+   "lines": [
+    {"who": "narrator", "say": "رأت عصفورًا صغيرًا وحده.", "caption": "رأت عصفورًا صغيرًا وحده.", "tts": "رَأَتْ عُصْفُورًا صَغِيرًا وَحْدَهُ.",
+     "critical": ["عصفورا"], "sfx": "chirp"},
+    {"who": "narrator", "say": "كان العصفور خائفًا.", "caption": "كان العصفور خائفًا.", "tts": "كَانَ الْعُصْفُورُ خَائِفًا.", "critical": ["خائفا"]}
+   ]
+  },
+  {
+   "beat": "problem", "goal": "Tota asks where its home is; Nuri arrives and has seen a nest up in the big tree.", "main": "tota",
+   "set": "forest", "time": "morning", "cast": ["tota", "nuri"],
+   "shot": {"type": "close", "cam": [{"at": 0, "cx": 520}, {"at": "l1", "cx": 700, "z": 1.15, "dur": 1.8}]},
+   "actors": {"tota": {"x": 420, "face": 1}, "nuri": {"x": 960, "from": 1600, "face": -1}},
+   "actions": [{"who": "tota", "do": "smile", "at": 0.2}, {"who": "nuri", "do": "walk", "to": 960, "at": "l1", "dur": 1.3},
+               {"who": "nuri", "do": "wave", "at": "l1", "dt": 1.3, "dur": 1.2}, {"who": "tota", "do": "happy", "at": "l1e", "dur": 1.0}],
+   "props": [{"kind": "bird", "x": 680, "y": 1090, "w": 175, "front": true, "motion": ["bob"]}],
+   "lines": [
+    {"who": "narrator", "say": "سألته توتا: أين بيتك؟", "caption": "سألته توتا: أين بيتك؟", "tts": "سَأَلَتْهُ تُوتَا: أَيْنَ بَيْتُكَ؟",
+     "critical": ["بيتك"], "pause_after": 1.0},
+    {"who": "narrator", "say": "رأى نوري عشًّا فوق الشجرة.", "caption": "رأى نوري عشًّا فوق الشجرة.", "tts": "رَأَى نُورِي عُشًّا فَوْقَ الشَّجَرَةِ.",
+     "critical": ["عشا", "الشجرة"]}
+   ]
+  },
+  {
+   "beat": "resolution", "goal": "They walk slowly together to the big tree; the little bird flies up to its mother in the nest.", "main": "bird",
+   "set": "forest", "time": "noon", "cast": ["tota", "nuri"],
+   "shot": {"type": "wide", "cam": [{"at": 0, "cx": 550}, {"at": "l0", "cx": 1150, "dur": 4.0, "ease": "sine.inOut"},
+                                    {"at": "l1", "cx": 1350, "z": 1.0, "dur": 1.8}]},
+   "actors": {"tota": {"x": 300, "face": 1}, "nuri": {"x": 560, "face": 1}},
+   "actions": [{"who": "tota", "do": "walk", "to": 1000, "at": "l0", "dur": 4.2}, {"who": "nuri", "do": "walk", "to": 1220, "at": "l0", "dur": 3.8},
+               {"who": "tota", "do": "happy", "at": "l1", "dur": 2.0}, {"who": "nuri", "do": "cheer", "at": "l1", "dt": 0.8, "dur": 1.4}],
+   "props": [
+    {"kind": "bigtree", "x": 1400, "y": 520, "w": 500},
+    {"kind": "nest", "x": 1525, "y": 425, "w": 170},
+    {"kind": "bird", "x": 1525, "y": 375, "w": 130, "motion": ["bob"]},
+    {"kind": "bird", "x": 430, "y": 1090, "w": 165, "front": true, "motion": ["move", "flap"],
+     "moves": [{"at": 0, "dx": 690, "dur": 4.0}, {"at": 1, "dx": 1080, "dy": -720, "dur": 1.8, "ease": "power1.inOut"}]}
+   ],
+   "lines": [
+    {"who": "narrator", "say": "مشوا معًا ببطء وهدوء.", "caption": "مشوا معًا ببطء وهدوء.", "tts": "مَشَوْا مَعًا بِبُطْءٍ وَهُدُوءٍ.",
+     "critical": ["وهدوء"], "pause_after": 1.4},
+    {"who": "narrator", "say": "وطار العصفور إلى أمّه.", "caption": "وطار العصفور إلى أمّه.", "tts": "وَطَارَ الْعُصْفُورُ إِلَى أُمِّهِ.",
+     "critical": ["أمه"], "sfx": "chirp"}
+   ]
+  },
+  {
+   "beat": "ending", "goal": "At sunset the two birds sit together in the nest; the friends smile below. Lesson about helping.", "main": "tota",
+   "set": "forest", "time": "sunset", "cast": ["tota", "nuri"],
+   "shot": {"type": "medium", "cam": [{"at": 0, "cx": 1300, "z": 0.95}, {"at": "l0", "cx": 1250, "z": 1.05, "dur": 3.0}]},
+   "actors": {"tota": {"x": 1000, "face": 1}, "nuri": {"x": 1220, "face": -1}},
+   "actions": [{"who": "tota", "do": "happy", "at": "l0", "dur": 2.5}, {"who": "nuri", "do": "wave", "at": "l0", "dur": 2.0}],
+   "props": [
+    {"kind": "bigtree", "x": 1400, "y": 520, "w": 500},
+    {"kind": "nest", "x": 1525, "y": 425, "w": 170},
+    {"kind": "bird", "x": 1490, "y": 375, "w": 130, "motion": ["bob"]},
+    {"kind": "bird", "x": 1570, "y": 385, "w": 105, "motion": ["bob"]}
+   ],
+   "lines": [
+    {"who": "narrator", "say": "مساعدة الآخرين تجعل القلب سعيدًا.", "caption": "مساعدة الآخرين تجعل القلب سعيدًا.",
+     "tts": "مُسَاعَدَةُ الْآخَرِينَ تَجْعَلُ الْقَلْبَ سَعِيدًا.", "critical": ["مساعدة"]}
+   ],
+   "hold": 1.4
+  }
+ ]
+}

@@ -1,0 +1,695 @@
+{
+  "version": 1,
+  "age_band": "4-6",
+  "scenes": [
+    {
+      "scene": 0,
+      "beat": "setup",
+      "goal": "Meet Nuri waiting at the station; hear the train coming.",
+      "main": "nuri",
+      "set": "station",
+      "time": "morning",
+      "colours": [
+        "#8FD3FF",
+        "#E8F7FF",
+        "#FFE066",
+        "#A8D99C",
+        "#8CCB7A",
+        "#79B95F"
+      ],
+      "layers": [
+        "sky",
+        "far x0.25",
+        "mid x0.6",
+        "ground x1.0 (track, actors, hero)",
+        "fg x1.35"
+      ],
+      "shot": "wide",
+      "camera": [
+        {
+          "t": 0.0,
+          "cx": 450.0,
+          "z": 0.85,
+          "dur": 0.0
+        },
+        {
+          "t": 0.0,
+          "cx": 450.0,
+          "z": 0.892,
+          "dur": 7.39,
+          "ease": "sine.inOut"
+        }
+      ],
+      "staging": {
+        "nuri": {
+          "world_x": 380,
+          "depth": "front",
+          "screen_feet": [
+            480,
+            1478
+          ],
+          "screen_height": 366
+        }
+      },
+      "motion": [
+        "nuri:wave@l0",
+        "nuri:look@l1",
+        "nuri:surprised@l1"
+      ],
+      "dialogue": [
+        {
+          "who": "narrator",
+          "text": "في صباحٍ مشمسٍ، انتظر نوري عند المحطة.",
+          "start": 0.5,
+          "end": 4.54
+        },
+        {
+          "who": "narrator",
+          "text": "",
+          "start": 5.29,
+          "end": 6.59
+        }
+      ],
+      "sfx": [
+        [
+          5.29,
+          "whistle"
+        ]
+      ],
+      "transition": {
+        "type": "cut",
+        "at": 0.0,
+        "dur": 0
+      }
+    },
+    {
+      "scene": 1,
+      "beat": "event",
+      "goal": "The little red train arrives, coupled to its three wagons, and stops at the station.",
+      "main": "train",
+      "set": "station",
+      "time": "morning",
+      "colours": [
+        "#8FD3FF",
+        "#E8F7FF",
+        "#FFE066",
+        "#A8D99C",
+        "#8CCB7A",
+        "#79B95F"
+      ],
+      "layers": [
+        "sky",
+        "far x0.25",
+        "mid x0.6",
+        "ground x1.0 (track, actors, hero)",
+        "fg x1.35"
+      ],
+      "shot": "medium",
+      "camera": [
+        {
+          "t": 7.39,
+          "cx": -300.0,
+          "z": 1.0,
+          "dur": 0.0
+        },
+        {
+          "t": 7.59,
+          "cx": 680.0,
+          "z": 1.15,
+          "dur": 3.6
+        },
+        {
+          "t": 11.19,
+          "cx": 680.0,
+          "z": 1.208,
+          "dur": 1.647,
+          "ease": "sine.inOut"
+        }
+      ],
+      "staging": {
+        "nuri": {
+          "world_x": 1020,
+          "depth": "front",
+          "screen_feet": [
+            1860,
+            1500
+          ],
+          "screen_height": 430
+        },
+        "hero": {
+          "kind": "train",
+          "wagons": 3,
+          "coupled": true,
+          "on_ground_line": true,
+          "front_world_x_at_start": -1500
+        }
+      },
+      "motion": [
+        "nuri:jump@l0e",
+        "nuri:happy@l0e"
+      ],
+      "dialogue": [
+        {
+          "who": "narrator",
+          "text": "تشو تشو! وصل القطار الأحمر الصغير.",
+          "start": 7.89,
+          "end": 11.487
+        }
+      ],
+      "sfx": [
+        [
+          7.89,
+          "chug"
+        ]
+      ],
+      "transition": {
+        "type": "cut",
+        "at": 7.39,
+        "dur": 0
+      }
+    },
+    {
+      "scene": 2,
+      "beat": "event",
+      "goal": "Count the wagons one by one: the camera visits each wagon as its number appears.",
+      "main": "train",
+      "set": "station",
+      "time": "morning",
+      "colours": [
+        "#8FD3FF",
+        "#E8F7FF",
+        "#FFE066",
+        "#A8D99C",
+        "#8CCB7A",
+        "#79B95F"
+      ],
+      "layers": [
+        "sky",
+        "far x0.25",
+        "mid x0.6",
+        "ground x1.0 (track, actors, hero)",
+        "fg x1.35"
+      ],
+      "shot": "medium",
+      "camera": [
+        {
+          "t": 12.837,
+          "cx": 680.0,
+          "z": 1.15,
+          "dur": 0.0
+        },
+        {
+          "t": 15.632,
+          "cx": 76.0,
+          "z": 1.15,
+          "dur": 0.55
+        },
+        {
+          "t": 16.97,
+          "cx": -388.0,
+          "z": 1.15,
+          "dur": 0.55
+        },
+        {
+          "t": 18.193,
+          "cx": -852.0,
+          "z": 1.15,
+          "dur": 0.55
+        },
+        {
+          "t": 18.743,
+          "cx": -852.0,
+          "z": 1.208,
+          "dur": 1.837,
+          "ease": "sine.inOut"
+        }
+      ],
+      "staging": {
+        "nuri": {
+          "world_x": 1020,
+          "depth": "front",
+          "screen_feet": [
+            931,
+            1522
+          ],
+          "screen_height": 494
+        },
+        "hero": {
+          "kind": "train",
+          "wagons": 3,
+          "coupled": true,
+          "on_ground_line": true,
+          "front_world_x_at_start": 900
+        }
+      },
+      "motion": [
+        "nuri:wave@l0",
+        "nuri:cheer@l3e"
+      ],
+      "dialogue": [
+        {
+          "who": "narrator",
+          "text": "لنعدّ العربات معًا.",
+          "start": 13.337,
+          "end": 15.132
+        },
+        {
+          "who": "narrator",
+          "text": "واحد",
+          "start": 15.882,
+          "end": 16.62
+        },
+        {
+          "who": "narrator",
+          "text": "اثنان",
+          "start": 17.22,
+          "end": 17.843
+        },
+        {
+          "who": "narrator",
+          "text": "ثلاثة!",
+          "start": 18.443,
+          "end": 19.08
+        }
+      ],
+      "sfx": [
+        [
+          15.882,
+          "pop"
+        ],
+        [
+          17.22,
+          "pop"
+        ],
+        [
+          18.443,
+          "pop"
+        ]
+      ],
+      "transition": {
+        "type": "cut",
+        "at": 12.837,
+        "dur": 0
+      }
+    },
+    {
+      "scene": 3,
+      "beat": "problem",
+      "goal": "On the hill track the tired train spins its wheels and cannot move; Zizo comes to help.",
+      "main": "nuri",
+      "set": "hills",
+      "time": "noon",
+      "colours": [
+        "#6EC6FF",
+        "#D6F0FF",
+        "#FFD23F",
+        "#9BD18C",
+        "#7DC06A",
+        "#6DAE55"
+      ],
+      "layers": [
+        "sky",
+        "far x0.25",
+        "mid x0.6",
+        "ground x1.0 (track, actors, hero)",
+        "fg x1.35"
+      ],
+      "shot": "wide",
+      "camera": [
+        {
+          "t": 20.58,
+          "cx": 120.0,
+          "z": 0.85,
+          "dur": 0.0
+        },
+        {
+          "t": 25.124,
+          "cx": 330.0,
+          "z": 0.85,
+          "dur": 1.6
+        },
+        {
+          "t": 26.724,
+          "cx": 330.0,
+          "z": 0.892,
+          "dur": 1.518,
+          "ease": "sine.inOut"
+        }
+      ],
+      "staging": {
+        "nuri": {
+          "world_x": -60,
+          "depth": "front",
+          "screen_feet": [
+            387,
+            1478
+          ],
+          "screen_height": 366
+        },
+        "zizo": {
+          "world_x": 780,
+          "depth": "front",
+          "screen_feet": [
+            1101,
+            1478
+          ],
+          "screen_height": 366
+        },
+        "hero": {
+          "kind": "train",
+          "wagons": 3,
+          "coupled": true,
+          "on_ground_line": true,
+          "front_world_x_at_start": 500
+        }
+      },
+      "motion": [
+        "nuri:sad@l0",
+        "zizo:walk@l1",
+        "zizo:wave@l1e",
+        "nuri:happy@l1e"
+      ],
+      "dialogue": [
+        {
+          "who": "narrator",
+          "text": "لكنّ القطار تعب، ولم يتحرّك.",
+          "start": 21.08,
+          "end": 24.374
+        },
+        {
+          "who": "narrator",
+          "text": "جاء زيزو ليساعد.",
+          "start": 25.124,
+          "end": 26.892
+        }
+      ],
+      "sfx": [
+        [
+          21.08,
+          "chug"
+        ]
+      ],
+      "transition": {
+        "type": "fade",
+        "at": 20.58,
+        "dur": 0.3
+      }
+    },
+    {
+      "scene": 4,
+      "beat": "resolution",
+      "goal": "Nuri and Zizo push the last wagon together and the train rolls again.",
+      "main": "nuri",
+      "set": "hills",
+      "time": "noon",
+      "colours": [
+        "#6EC6FF",
+        "#D6F0FF",
+        "#FFD23F",
+        "#9BD18C",
+        "#7DC06A",
+        "#6DAE55"
+      ],
+      "layers": [
+        "sky",
+        "far x0.25",
+        "mid x0.6",
+        "ground x1.0 (track, actors, hero)",
+        "fg x1.35"
+      ],
+      "shot": "close",
+      "camera": [
+        {
+          "t": 28.242,
+          "cx": -1560.0,
+          "z": 1.6,
+          "dur": 0.0
+        },
+        {
+          "t": 31.863,
+          "cx": -300.0,
+          "z": 0.85,
+          "dur": 3.2
+        },
+        {
+          "t": 35.063,
+          "cx": -300.0,
+          "z": 0.892,
+          "dur": 0.5,
+          "ease": "sine.inOut"
+        }
+      ],
+      "staging": {
+        "nuri": {
+          "world_x": -1640,
+          "depth": "rail",
+          "screen_feet": [
+            412,
+            1350
+          ],
+          "screen_height": 640
+        },
+        "zizo": {
+          "world_x": -1450,
+          "depth": "front",
+          "screen_feet": [
+            716,
+            1590
+          ],
+          "screen_height": 688
+        },
+        "hero": {
+          "kind": "train",
+          "wagons": 3,
+          "coupled": true,
+          "on_ground_line": true,
+          "front_world_x_at_start": 500
+        }
+      },
+      "motion": [
+        "nuri:push@l0",
+        "zizo:push@l0",
+        "nuri:cheer@l1",
+        "zizo:jump@l1",
+        "zizo:happy@l1"
+      ],
+      "dialogue": [
+        {
+          "who": "narrator",
+          "text": "دفع الصديقان القطار معًا.",
+          "start": 28.742,
+          "end": 31.113
+        },
+        {
+          "who": "narrator",
+          "text": "فتحرّك القطار من جديد!",
+          "start": 31.863,
+          "end": 34.01
+        }
+      ],
+      "sfx": [
+        [
+          31.863,
+          "whistle"
+        ]
+      ],
+      "transition": {
+        "type": "cut",
+        "at": 28.242,
+        "dur": 0
+      }
+    },
+    {
+      "scene": 5,
+      "beat": "ending",
+      "goal": "At sunset the train crosses the bridge; the friends wave goodbye. Lesson: together we are stronger.",
+      "main": "train",
+      "set": "bridge",
+      "time": "sunset",
+      "colours": [
+        "#FF9E7A",
+        "#FFE1A8",
+        "#FF6B4A",
+        "#C99A8B",
+        "#A8907A",
+        "#8E9F5C"
+      ],
+      "layers": [
+        "sky",
+        "far x0.25",
+        "mid x0.6",
+        "ground x1.0 (track, actors, hero)",
+        "fg x1.35"
+      ],
+      "shot": "wide",
+      "camera": [
+        {
+          "t": 35.36,
+          "cx": 1000.0,
+          "z": 0.85,
+          "dur": 0.0
+        },
+        {
+          "t": 35.86,
+          "cx": 1500.0,
+          "z": 0.85,
+          "dur": 4.0
+        },
+        {
+          "t": 39.86,
+          "cx": 1500.0,
+          "z": 0.892,
+          "dur": 2.677,
+          "ease": "sine.inOut"
+        }
+      ],
+      "staging": {
+        "nuri": {
+          "world_x": 820,
+          "depth": "front",
+          "screen_feet": [
+            387,
+            1478
+          ],
+          "screen_height": 366
+        },
+        "zizo": {
+          "world_x": 1150,
+          "depth": "front",
+          "screen_feet": [
+            668,
+            1478
+          ],
+          "screen_height": 366
+        },
+        "hero": {
+          "kind": "train",
+          "wagons": 3,
+          "coupled": true,
+          "on_ground_line": true,
+          "front_world_x_at_start": 1200
+        }
+      },
+      "motion": [
+        "nuri:wave@l0",
+        "zizo:wave@l1",
+        "nuri:happy@l1"
+      ],
+      "dialogue": [
+        {
+          "who": "narrator",
+          "text": "التعاون يجعلنا أقوى!",
+          "start": 35.86,
+          "end": 38.167
+        },
+        {
+          "who": "narrator",
+          "text": "وداعًا، يا قطار!",
+          "start": 38.917,
+          "end": 40.587
+        }
+      ],
+      "sfx": [],
+      "transition": {
+        "type": "fade",
+        "at": 35.36,
+        "dur": 0.3
+      }
+    }
+  ],
+  "pace": [
+    {
+      "text": "في صباحٍ مشمسٍ، انتظر نوري عند المحطة.",
+      "words": 7,
+      "seconds": 4.04,
+      "words_per_second": 1.73,
+      "pause_after": 3.35
+    },
+    {
+      "text": "تشو تشو! وصل القطار الأحمر الصغير.",
+      "words": 6,
+      "seconds": 3.6,
+      "words_per_second": 1.67,
+      "pause_after": 1.85
+    },
+    {
+      "text": "لنعدّ العربات معًا.",
+      "words": 3,
+      "seconds": 1.79,
+      "words_per_second": 1.67,
+      "pause_after": 0.75
+    },
+    {
+      "text": "واحد",
+      "words": 1,
+      "seconds": 0.74,
+      "words_per_second": 1.36,
+      "pause_after": 0.6
+    },
+    {
+      "text": "اثنان",
+      "words": 1,
+      "seconds": 0.62,
+      "words_per_second": 1.61,
+      "pause_after": 0.6
+    },
+    {
+      "text": "ثلاثة!",
+      "words": 1,
+      "seconds": 0.64,
+      "words_per_second": 1.57,
+      "pause_after": 2.0
+    },
+    {
+      "text": "لكنّ القطار تعب، ولم يتحرّك.",
+      "words": 5,
+      "seconds": 3.29,
+      "words_per_second": 1.52,
+      "pause_after": 0.75
+    },
+    {
+      "text": "جاء زيزو ليساعد.",
+      "words": 3,
+      "seconds": 1.77,
+      "words_per_second": 1.7,
+      "pause_after": 1.85
+    },
+    {
+      "text": "دفع الصديقان القطار معًا.",
+      "words": 4,
+      "seconds": 2.37,
+      "words_per_second": 1.69,
+      "pause_after": 0.75
+    },
+    {
+      "text": "فتحرّك القطار من جديد!",
+      "words": 4,
+      "seconds": 2.15,
+      "words_per_second": 1.86,
+      "pause_after": 1.85
+    },
+    {
+      "text": "التعاون يجعلنا أقوى!",
+      "words": 3,
+      "seconds": 2.31,
+      "words_per_second": 1.3,
+      "pause_after": 0.75
+    },
+    {
+      "text": "وداعًا، يا قطار!",
+      "words": 3,
+      "seconds": 1.67,
+      "words_per_second": 1.8,
+      "pause_after": 1.95
+    }
+  ],
+  "issues": [
+    {
+      "severity": "warn",
+      "scene": 1,
+      "rule": "framing",
+      "msg": "nuri starts off screen (x=1860)"
+    }
+  ],
+  "static_issues": []
+}

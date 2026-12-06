@@ -1,0 +1,103 @@
+{
+  "gate": "ARABIC_VOICE_QA",
+  "verdict": "FAIL",
+  "engines": [
+    "silma"
+  ],
+  "asr": {
+    "asr": "faster-whisper large-v3-turbo int8 beam5",
+    "normalisation": "diacritics removed; alef forms -> ا; ى -> ي; final ة -> ه; punctuation removed; digits mapped back to the reference number word; a final ة heard as ت accepted for critical words only",
+    "n": 8,
+    "ref_words": 34,
+    "S": 0,
+    "D": 0,
+    "I": 0,
+    "corpus_wer": 0.0,
+    "corpus_cer": 0.0,
+    "critical_missing": 1,
+    "seconds": 40.5
+  },
+  "findings": [
+    "l06: wer 0.0 missing ['بهدوء'] heard 'مشوا معا ببطء وهدوء'"
+  ],
+  "lines": [
+    {
+      "id": "l01",
+      "ref": "كانت توتا تمشي في الغابة.",
+      "hyp": "كانت توتا تمشي في الغابة",
+      "wer": 0.0,
+      "cer": 0.0,
+      "critical_missing": [],
+      "ok": true
+    },
+    {
+      "id": "l02",
+      "ref": "رأت عصفورًا صغيرًا وحده.",
+      "hyp": "رأت عصفورا صغيرا وحده",
+      "wer": 0.0,
+      "cer": 0.0,
+      "critical_missing": [],
+      "ok": true
+    },
+    {
+      "id": "l03",
+      "ref": "كان العصفور خائفًا.",
+      "hyp": "كان العصفور خائفا",
+      "wer": 0.0,
+      "cer": 0.0,
+      "critical_missing": [],
+      "ok": true
+    },
+    {
+      "id": "l04",
+      "ref": "سألته توتا: أين بيتك؟",
+      "hyp": "سألته توتا أين بيتك؟",
+      "wer": 0.0,
+      "cer": 0.0,
+      "critical_missing": [],
+      "ok": true
+    },
+    {
+      "id": "l05",
+      "ref": "رأى نوري عشًّا فوق الشجرة.",
+      "hyp": "رأى نوري عشا فوق الشجرة",
+      "wer": 0.0,
+      "cer": 0.0,
+      "critical_missing": [],
+      "ok": true
+    },
+    {
+      "id": "l06",
+      "ref": "مشوا معًا ببطء وهدوء.",
+      "hyp": "مشوا معا ببطء وهدوء",
+      "wer": 0.0,
+      "cer": 0.0,
+      "critical_missing": [
+        "بهدوء"
+      ],
+      "ok": false
+    },
+    {
+      "id": "l07",
+      "ref": "وطار العصفور إلى أمّه.",
+      "hyp": "وطار العصفور إلى أمه",
+      "wer": 0.0,
+      "cer": 0.0,
+      "critical_missing": [],
+      "ok": true
+    },
+    {
+      "id": "l08",
+      "ref": "مساعدة الآخرين تجعل القلب سعيدًا.",
+      "hyp": "مساعدة الآخرين تجعل القلب سعيداً",
+      "wer": 0.0,
+      "cer": 0.0,
+      "critical_missing": [],
+      "ok": true
+    }
+  ],
+  "human_listening": {
+    "status": "pending"
+  },
+  "checked_at": 1796516915.0432582
+}

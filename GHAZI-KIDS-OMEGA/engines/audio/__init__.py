@@ -64,9 +64,92 @@ def sfx(kind: str) -> np.ndarray:
             i = int(j * 0.08 * SR)
             y[i:i + len(n)] += n
         return y
+    elif kind == "whistle":  # soft two-tone train whistle, no sharp attack
+        t = np.arange(int(0.9 * SR)) / SR
+        env = np.minimum(1, t / 0.08) * np.minimum(1, (t[-1] - t) / 0.25)
+        y = 0.16 * env * (np.sin(2 * np.pi * 587 * t) + 0.7 * np.sin(2 * np.pi * 740 * t) + 0.2 * np.sin(2 * np.pi * 1174 * t))
+    elif kind == "chug":  # four soft steam puffs
+        y = np.zeros(int(1.2 * SR), dtype=np.float32)
+        rng = np.random.default_rng(3)
+        for j in range(4):
+            n = int(0.12 * SR)
+            tt = np.arange(n) / SR
+            puff = rng.standard_normal(n) * np.exp(-30 * tt) * 0.12
+            puff = np.convolve(puff, np.ones(12) / 12, "same")
+            i = int(j * 0.3 * SR)
+            y[i:i + n] += puff
+        return y
+    elif kind == "chirp":  # three short soft bird chirps (synthesised, no recording)
+        y = np.zeros(int(0.7 * SR), dtype=np.float32)
+        for j in range(3):
+            tt = np.arange(int(0.09 * SR)) / SR
+            f = 2600 + 1400 * tt / tt[-1]
+            c = 0.08 * np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * tt / tt[-1])
+            i = int(j * 0.18 * SR)
+            y[i:i + len(c)] += c.astype(np.float32)
+        return y
+    elif kind == "boing":
+        t = np.arange(int(0.4 * SR)) / SR
+        f = 220 + 260 * np.sin(np.pi * t / 0.4)
+        y = 0.25 * np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-6 * t)
     else:
         raise ValueError(kind)
     return y.astype(np.float32)
+
+
+def _smooth_gain(target: np.ndarray, attack_s: float, release_s: float) -> np.ndarray:
+    """One-pole gain follower: falls with `attack` when speech starts, rises with `release` after it."""
+    a_up, a_dn = np.exp(-1 / (release_s * SR)), np.exp(-1 / (attack_s * SR))
+    # vectorised enough for 60 s at 44.1 kHz: process in 10 ms blocks
+    blk = int(0.01 * SR)
+    g, cur = np.empty_like(target), 1.0
+    for i in range(0, len(target), blk):
+        tg = float(target[i:i + blk].min())
+        coef = a_dn if tg < cur else a_up
+        cur = tg + (cur - tg) * coef ** blk
+        g[i:i + blk] = cur
+    return g
+
+
+def mix_directed(total_s: float, music: np.ndarray, voices: list[tuple[float, np.ndarray]],
+                 effects: list[tuple[float, np.ndarray]], duck_db: float = -14.0, bed_db: float = -9.0) -> tuple[np.ndarray, dict]:
+    """Sound director mix for story_v2: music bed `bed_db` under the speech level, ducked a further `duck_db` while
+    anyone speaks (40 ms attack, 450 ms release), effects kept under speech. Returns (mix, report) where the report
+    has the measured speech-to-music ratio of every line."""
+    n = int(total_s * SR)
+    vb, fb, active = np.zeros(n, np.float32), np.zeros(n, np.float32), np.zeros(n, bool)
+    spans = []
+    for start, clip in voices:
+        i = int(start * SR)
+        seg = clip[: max(0, n - i)]
+        vb[i:i + len(seg)] += seg
+        active[max(0, i - int(.05 * SR)):i + len(seg) + int(.15 * SR)] = True
+        spans.append((i, i + len(seg)))
+    for start, clip in effects:
+        i = int(start * SR)
+        seg = clip[: max(0, n - i)]
+        fb[i:i + len(seg)] += seg
+    m = np.zeros(n, np.float32)
+    m[: min(n, len(music))] = music[:n]
+
+    def rms(x):
+        return float(np.sqrt(np.mean(np.square(x)) + 1e-12))
+
+    speech_rms = rms(np.concatenate([vb[a:b] for a, b in spans])) if spans else 0.05
+    m = m * (speech_rms * 10 ** (bed_db / 20) / (rms(m) + 1e-9))
+    target = np.where(active, 10 ** (duck_db / 20), 1.0).astype(np.float32)
+    g = _smooth_gain(target, 0.04, 0.45)
+    fade = np.minimum(1, np.minimum(np.arange(n) / SR / 1.0, (n - np.arange(n)) / SR / 1.5))
+    mus = m * g * fade
+    fx = fb * (speech_rms * 10 ** (-6 / 20) / (rms(fb[fb != 0]) + 1e-9) if np.any(fb) else 1.0)
+    out = vb + mus + fx
+    peak = float(np.max(np.abs(out))) + 1e-9
+    out = out / peak * 0.7
+    smr = [round(20 * np.log10(rms(vb[a:b]) / (rms(mus[a:b]) + 1e-9)), 1) for a, b in spans]
+    rep = {"method": "music bed and ducking under speech (numpy sidechain, 40 ms attack / 450 ms release)",
+           "bed_db_under_speech": bed_db, "duck_db": duck_db, "speech_to_music_db_per_line": smr,
+           "min_speech_to_music_db": min(smr) if smr else None, "target_min_db": 15.0}
+    return out.astype(np.float32), rep
 
 
 def mix(total_s: float, music: np.ndarray, voices: list[tuple[float, np.ndarray]],

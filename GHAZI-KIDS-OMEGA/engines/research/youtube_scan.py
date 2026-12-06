@@ -95,8 +95,15 @@ SEGMENTS = {
     "silent_comedy": [("SA", "ar", "كرتون صامت اطفال مضحك"), ("US", "en", "silent cartoon for kids funny")],
     "animal_stories": [("SA", "ar", "قصة حيوانات للاطفال"), ("US", "en", "animal story for kids animation")],
     "early_learning": [("SA", "ar", "تعليم الاطفال الارقام الالوان"), ("US", "en", "learn numbers colors toddlers")],
+    "vehicles": [("SA", "ar", "قطار كرتون للاطفال"), ("US", "en", "train cartoon for kids")],
+    "adventures": [("SA", "ar", "مغامرات كرتون اطفال قصيرة"), ("US", "en", "kids adventure cartoon short")],
 }
-CSV_FIELDS = ["segment", "market", "video_id", "url", "title", "channel_id", "channel_title", "published_at", "observed_at",
+ORDERS = {"viewCount": "popular", "date": "recent", "relevance": "relevant (small channels kept)"}
+SMALL_CHANNEL_SUBS = 100_000
+RETENTION_DAYS = 30  # conservative: raw API rows are deleted after 30 days (the policy page is unreadable from this runner)
+SHORT_LABEL = "unconfirmed candidate: <= 180 s, vertical not checked; videoDuration=short only means < 4 min"
+CSV_FIELDS = ["segment", "market", "query", "order", "query_hits", "short_status", "small_channel", "expires_at", "video_id", "url",
+              "title", "channel_id", "channel_title", "published_at", "observed_at",
               "duration_s", "views", "likes", "comments", "age_days", "views_per_day_hist_avg", "channel_subs",
               "channel_median_recent_views", "vs_channel_median", "made_for_kids", "lang"]
 
@@ -119,13 +126,19 @@ def segment_scan(session=requests, days: int = 180, per_query: int = 50, target_
                 "reason": "no YouTube Data API key available to this environment; sample not collected (nothing invented)"}
     now = dt.datetime.now(dt.timezone.utc)
     since = (now - dt.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    found = {}
+    found, hits, queries = {}, {}, []
     for seg, qs in SEGMENTS.items():
         for region, lang, q in qs:
-            res = _get(session, "search", part="id", q=q, type="video", videoDuration="short", order="viewCount", regionCode=region,
-                       relevanceLanguage=lang, publishedAfter=since, maxResults=per_query, safeSearch="strict")
-            for it in res.get("items", []):
-                found.setdefault(it["id"]["videoId"], (seg, "arabic" if lang == "ar" else "global"))
+            for order in ORDERS:
+                res = _get(session, "search", part="id", q=q, type="video", videoDuration="short", order=order, regionCode=region,
+                           relevanceLanguage=lang, publishedAfter=since, maxResults=per_query, safeSearch="strict")
+                items = res.get("items", [])
+                queries.append({"segment": seg, "region": region, "lang": lang, "q": q, "order": order,
+                                "at": now.isoformat(timespec="seconds"), "results": len(items)})
+                for it in items:
+                    vid = it["id"]["videoId"]
+                    found.setdefault(vid, (seg, "arabic" if lang == "ar" else "global", q, order))  # dedup: first query wins
+                    hits[vid] = hits.get(vid, 0) + 1
     ids, videos = list(found), []
     for i in range(0, len(ids), 50):
         videos += _get(session, "videos", part="snippet,statistics,contentDetails,status", id=",".join(ids[i:i + 50])).get("items", [])
@@ -151,8 +164,11 @@ def segment_scan(session=requests, days: int = 180, per_query: int = 50, target_
         age = max(1.0, (now - pub).total_seconds() / 86400)
         views = int(v["statistics"].get("viewCount", 0))
         b = base.get(c["id"])
-        seg, market = found[v["id"]]
-        rows.append({"segment": seg, "market": market, "video_id": v["id"], "url": f"https://www.youtube.com/shorts/{v['id']}",
+        seg, market, q, order = found[v["id"]]
+        subs = None if c["statistics"].get("hiddenSubscriberCount") else int(c["statistics"].get("subscriberCount", 0))
+        rows.append({"segment": seg, "market": market, "query": q, "order": order, "query_hits": hits.get(v["id"], 1),
+                     "short_status": SHORT_LABEL, "small_channel": subs is not None and subs < SMALL_CHANNEL_SUBS,
+                     "expires_at": (now + dt.timedelta(days=RETENTION_DAYS)).isoformat(timespec="seconds"), "video_id": v["id"], "url": f"https://www.youtube.com/shorts/{v['id']}",
                      "title": v["snippet"]["title"], "channel_id": c["id"], "channel_title": c["snippet"]["title"],
                      "published_at": v["snippet"]["publishedAt"], "observed_at": now.isoformat(timespec="seconds"),
                      "duration_s": _iso_seconds(v["contentDetails"]["duration"]), "views": views,
@@ -163,12 +179,16 @@ def segment_scan(session=requests, days: int = 180, per_query: int = 50, target_
                      "channel_median_recent_views": b, "vs_channel_median": round(views / b, 2) if b else None,
                      "made_for_kids": v.get("status", {}).get("madeForKids"), "lang": v["snippet"].get("defaultAudioLanguage")})
     rows.sort(key=lambda r: (r["segment"], -r["views"]))
-    out = DATA / "research" / f"phase3_sample_{now:%Y%m%d}"
+    out = DATA / "research" / f"phase4_sample_{now:%Y%m%d}"
     out.parent.mkdir(parents=True, exist_ok=True)
     summary = {"observed_at": now.isoformat(timespec="seconds"), "videos": len(rows), "channels": len({r["channel_id"] for r in rows}),
                "target": {"videos": target_videos, "channels": target_channels},
                "by_segment": {s: sum(1 for r in rows if r["segment"] == s) for s in SEGMENTS},
-               "method": "search.list order=viewCount, safeSearch=strict, last %d days, Shorts <= 180 s" % days,
+               "method": "search.list x orders %s, safeSearch=strict, last %d days, <= 180 s" % (list(ORDERS), days),
+               "queries": queries, "small_channels": len({r["channel_id"] for r in rows if r["small_channel"]}),
+               "public_views_note": "viewCount = public views, not engaged views; no retention, search volume or income is measured",
+               "quota_units_estimate": 100 * len(queries) + len(ids) // 50 + 1 + 2 * len(chans),
+               "retention": f"raw rows expire after {RETENTION_DAYS} days (purge_expired())",
                "caveat": "views_per_day_hist_avg is views/age (historical average), not live velocity; no retention/CTR/earnings"}
     save_json(out.with_suffix(".json"), {"summary": summary, "rows": rows})
     with open(out.with_suffix(".csv"), "w", newline="", encoding="utf-8") as f:
@@ -176,3 +196,19 @@ def segment_scan(session=requests, days: int = 180, per_query: int = 50, target_
         w.writeheader()
         w.writerows(rows)
     return {"ok": True, "file": str(out.with_suffix(".csv")), **summary}
+
+
+def purge_expired(now: dt.datetime | None = None) -> list[str]:
+    """Delete sample files whose rows are past expires_at (API data is not kept beyond RETENTION_DAYS)."""
+    from engines.common import load_json
+
+    now = now or dt.datetime.now(dt.timezone.utc)
+    gone = []
+    for js in (DATA / "research").glob("phase*_sample_*.json"):
+        rows = (load_json(js, {}) or {}).get("rows", [])
+        exp = [dt.datetime.fromisoformat(r["expires_at"]) for r in rows if r.get("expires_at")]
+        if exp and max(exp) < now:
+            for f in (js, js.with_suffix(".csv")):
+                f.unlink(missing_ok=True)
+                gone.append(f.name)
+    return gone

@@ -23,11 +23,12 @@ def _asr(rows: list[dict], work: Path, name: str) -> dict:
     return json.loads((work / f"{name}.json").read_text(encoding="utf-8"))
 
 
-def main(work_dir: str) -> None:
+def main(work_dir: str, pattern: str = "gk-*", tag: str = "") -> None:
+    """pattern selects scripts (e.g. 'gk-*-v2'); tag suffixes the report names (e.g. '_phase4')."""
     work = Path(work_dir)
     work.mkdir(parents=True, exist_ok=True)
     line_rows, final_rows = [], []
-    for p in sorted((DATA / "scripts").glob("gk-*.json")):
+    for p in sorted((DATA / "scripts").glob(f"{pattern}.json")):
         d = OUTPUTS / p.stem
         lines = load_json(d / "voice_lines.json", []) or []
         mp4 = d / f"{p.stem}.mp4"
@@ -55,7 +56,7 @@ def main(work_dir: str) -> None:
            "final_total": {k: final_res["summary"][k] for k in ("n", "ref_words", "S", "D", "I", "corpus_wer", "corpus_cer", "critical_missing")},
            "per_video_lines": per, "per_video_final": final}
     rep = ROOT / "reports" / "voice"
-    (rep / "final_metrics.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    (rep / f"final_metrics{tag}.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     md = ["| video | lines N | S | D | I | lines WER | lines WER=0 | final-MP4 N | S | D | I | final WER | final CER | critical missing (final) |",
           "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for vid, v in per.items():
@@ -65,7 +66,7 @@ def main(work_dir: str) -> None:
     lt, ft = out["lines_total"], out["final_total"]
     md.append(f"| **all** | {lt['ref_words']} | {lt['S']} | {lt['D']} | {lt['I']} | {lt['corpus_wer']:.3f} | | {ft['ref_words']} | {ft['S']} | "
               f"{ft['D']} | {ft['I']} | {ft['corpus_wer']} | {ft['corpus_cer']} | {ft['critical_missing']} |")
-    (rep / "final_metrics.md").write_text("\n".join(md) + "\n", encoding="utf-8")
+    (rep / f"final_metrics{tag}.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     print("\n".join(md))
 
 

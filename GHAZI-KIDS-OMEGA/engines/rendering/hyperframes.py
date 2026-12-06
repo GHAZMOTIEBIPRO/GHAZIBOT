@@ -61,12 +61,26 @@ def build_project(tl: dict, script: dict, mix_wav: Path, out_dir: Path) -> Path:
     shutil.copy(mix_wav, a / "mix.wav")
     D = tl["duration"]
     html, js = [], []
-    for kind in {s["bg"] for s in tl["scenes"]}:
+    for kind in {s["bg"] for s in tl["scenes"] if not s.get("world")}:
         background(kind).save(a / f"bg_{kind}.png", optimize=True)
     for si, sc in enumerate(tl["scenes"]):
         S = f"s{si}"
         t0, t1 = sc["t0"], sc["t1"]
         dur = t1 - t0 + (0.3 if si < len(tl["scenes"]) - 1 else 0)
+        if sc.get("world"):  # story_v2: directed shot in a parallax world (engines/direction, world_scene)
+            from engines.rendering.world_scene import scene_markup
+            body = scene_markup(S, sc, dur, js, props_fn=_props)
+            prev = tl["scenes"][si - 1].get("world") or {} if si else {}
+            same_place = (prev.get("set"), prev.get("time")) == (sc["world"].get("set"), sc["world"].get("time"))
+            if si > 0:  # explicit visibility window, so the shot order never depends on the player
+                js.append(f'gsap.set("#{S}",{{autoAlpha:0}});tl.set("#{S}",{{autoAlpha:1}},{_f(t0)});')
+            if si < len(tl["scenes"]) - 1:
+                js.append(f'tl.set("#{S}",{{autoAlpha:0}},{_f(t0 + dur)});')
+            if si > 0 and not same_place:  # new place: soft fade; same place: hard cut (a fade would ghost the set)
+                js.append(f'tl.fromTo("#{S}",{{opacity:0}},{{opacity:1,duration:.3,ease:"none"}},{_f(t0)});')
+            html.append(f'<div id="{S}" class="scene clip" data-start="{_f(t0)}" data-duration="{_f(dur)}" data-track-index="1" '
+                        f'style="z-index:{10 + si}">{body}</div>')
+            continue
         cast, vis = sc["cast"], dict(sc.get("visual", {}))
         solo_aside = len(cast) == 1 and vis.get("type") in ("tower", "count", "planets")
         slots = {1: [320 if solo_aside else W / 2], 2: [290, 790], 3: [220, 540, 860]}[len(cast)]
@@ -195,7 +209,13 @@ def build_project(tl: dict, script: dict, mix_wav: Path, out_dir: Path) -> Path:
                         f'data-track-index="2"><span>{ln.get("caption") or ln["say"]}</span></div>')
             js.append(f'tl.fromTo("#{cid}",{{opacity:0,y:10}},{{opacity:1,y:0,duration:.2}},{_f(ln["_start"])});')
             js.append(f'tl.set("#{cid}",{{opacity:0}},{_f(ln["_end"])});')  # explicit hide: no two captions on screen at once
-    html.append(f'<div id="title" class="titlebar"><span>{tl["title"]}</span></div>')
+    if tl["scenes"] and tl["scenes"][0].get("world"):  # directed stories: title on the opening shot only
+        t_end = tl["scenes"][0]["t1"]
+        html.append(f'<div id="title" class="titlebar clip" data-start="0" data-duration="{_f(t_end)}" data-track-index="4">'
+                    f'<span>{tl["title"]}</span></div>')
+        js.append(f'tl.to("#title",{{autoAlpha:0,duration:.4}},{_f(t_end - .4)});')
+    else:
+        html.append(f'<div id="title" class="titlebar"><span>{tl["title"]}</span></div>')
     html.append(f'<audio id="mix" src="assets/mix.wav" data-start="0" data-duration="{_f(D)}" data-track-index="3"></audio>')
     page = PAGE.replace("{{W}}", str(W)).replace("{{H}}", str(H)).replace("{{D}}", _f(D)) \
         .replace("{{BODY}}", "\n".join(html)).replace("{{JS}}", "\n".join(js)).replace("{{TITLE}}", script.get("title_en", "GHAZI KIDS")).replace("{{DIR}}", "ltr" if script.get("language") == "en" else "rtl")
@@ -271,12 +291,24 @@ def _props(S, props, sc, t0, dur, back, front, js):
                 fall = p.get("fall", 380)  # drop starts at its own y (under the cloud) and falls `fall` px, fading out
                 js.append(f'tl.fromTo("#{pid}",{{y:0,opacity:1}},{{y:{fall},opacity:0,duration:.8,repeat:{int(span / .8)},ease:"power1.in"}},'
                           f'{_f(anchor + (k % 5) * .17)});')
+            elif m == "move":  # path moves: p["moves"] = [{"t": s after anchor, "dx", "dy", "dur", "ease"}], cumulative
+                for mv in p.get("moves", []):
+                    base = anchor
+                    if "at" in mv and int(mv["at"]) < len(sc["lines"]):  # move anchored to a line start
+                        base = sc["lines"][int(mv["at"])]["_start"]
+                    js.append(f'tl.to("#{pid}",{{x:{mv.get("dx", 0)},y:{mv.get("dy", 0)},duration:{_f(mv.get("dur", 1.5))},'
+                              f'ease:"{mv.get("ease", "sine.inOut")}"}},{_f(base + mv.get("t", 0))});')
+            elif m == "grow":  # grows out of the ground from its bottom edge
+                js.append(f'tl.fromTo("#{pid}",{{scaleY:0,scaleX:.4,transformOrigin:"50% 100%"}},{{scaleY:1,scaleX:1,duration:{_f(p.get("grow_dur", 1.2))},'
+                          f'ease:"back.out(1.6)",immediateRender:false}},{_f(anchor)});')
             elif m == "smoke":
                 for i in range(3):
                     js.append(f'tl.fromTo("#{pid}s-smoke{i}",{{scale:.4,opacity:.9,y:0}},{{scale:1.4,opacity:0,y:-60,duration:1,repeat:{int(span)},'
                               f'ease:"power1.out"}},{_f(anchor + i * .33)});')
         if "hide_at" in p:
-            js.append(f'tl.to("#{pid}",{{autoAlpha:0,duration:.3}},{_f(t0 + p["hide_at"])});')
+            h = p["hide_at"]  # seconds after scene start, or [line index, offset]
+            ht = sc["lines"][int(h[0])]["_start"] + h[1] if isinstance(h, list) else t0 + h
+            js.append(f'tl.to("#{pid}",{{autoAlpha:0,duration:.3}},{_f(ht)});')
 
 
 def _hf(args, cwd, timeout=1800):
@@ -329,6 +361,13 @@ html,body{width:{{W}}px;height:{{H}}px;overflow:hidden;background:#FDF6EC}
 .cap{position:absolute;top:340px;left:90px;right:90px;text-align:center;z-index:51}
 .cap span{display:inline-block;padding:16px 40px;border-radius:36px;background:rgba(43,45,66,.9);color:#fff;font-size:62px;line-height:1.5;direction:rtl}
 .ltr .cap span,.ltr .titlebar span{direction:ltr}
+.skyl,.sky,.light,.rainl{position:absolute;inset:0}.light,.rainl{pointer-events:none;z-index:40}
+.sun{position:absolute;right:110px;top:600px;width:170px;height:170px;border-radius:50%;box-shadow:0 0 60px rgba(255,220,120,.8)}
+.layer{position:absolute;left:0;top:0;width:10px;height:10px;overflow:visible;transform-origin:0 0}
+.hero{position:absolute;width:10px;height:10px;z-index:4}.car{position:absolute}.car svg{width:100%;height:100%;overflow:visible}
+.badge{position:absolute;width:170px;height:170px;border-radius:50%;background:#FFD23F;border:7px solid #2B2D42;color:#2B2D42;
+ font-size:110px;line-height:150px;text-align:center}
+.rainl i{position:absolute;width:5px;height:60px;border-radius:3px;background:rgba(255,255,255,.55)}
 </style>
 </head>
 <body class="{{DIR}}">
@@ -337,7 +376,7 @@ html,body{width:{{W}}px;height:{{H}}px;overflow:hidden;background:#FDF6EC}
 </div>
 <script>
 const tl = gsap.timeline({paused:true});
-const VAR = {eyes:["open","closed","happy"], mouth:["smile","open","wide"]};
+const VAR = {eyes:["open","closed","happy"], mouth:["smile","open","wide","sad"]};
 function setState(P, part, st, t){ for (const v of VAR[part]) tl.set(`#${P}-${part}-${v}`, {opacity: v===st?1:0}, t); }
 function eye(P, st, t){ setState(P, "eyes", st, t); }
 function mouth(P, st, t){ setState(P, "mouth", st, t); }

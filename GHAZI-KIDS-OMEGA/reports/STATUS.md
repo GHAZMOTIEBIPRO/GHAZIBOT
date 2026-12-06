@@ -1,3 +1,8 @@
+# Phase IV (2026-12-06): see `reports/PHASE4_REPORT.md`
+- 4 rebuilt prototypes (story_v2 world renderer, director, sound director): all gates PASS, awaiting your review on the page.
+- Voice: held-out v2 WER 1.5 % (target ≤ 5 %, met), 0 critical words missed. Human listening is still pending.
+- Market study: **BLOCKED** (no API key). Publishing needs you. Paid cost 0 SAR.
+
 # Phase III (2026-12-05) — see `reports/PHASE3_REPORT.md`, decisions in `docs/PHASE3_DECISIONS.md`
 - «اثنان» fixed by removing the character pitch shift; 9/9 videos pass every automatic gate; final-MP4 WER 1.4 %.
 - Held-out sample WER 5.5 % (> 5 % threshold): **not met**. English: not usable yet. Market sample: 0 (no key).

@@ -1,0 +1,76 @@
+{
+  "video_id": "gk-004-silent-rain-cloud-v2",
+  "assets": [
+    "char:nuri",
+    "char:zizo",
+    "font:noto-naskh-arabic",
+    "music:procedural",
+    "sfx:procedural",
+    "world:park"
+  ],
+  "names": [
+    "Zizo",
+    "Nuri",
+    "زيزو",
+    "نوري",
+    "الغيمة التي تتبع زيزو",
+    "The cloud that follows Zizo"
+  ],
+  "facts_sources": [],
+  "paid_services_used": [],
+  "cost_usd": 0.0,
+  "licence_check": {
+    "verdict": "PASS",
+    "problems": [],
+    "assets": [
+      {
+        "id": "char:nuri",
+        "type": "character",
+        "license": "proprietary (project-owned, original)",
+        "commercial_use": true,
+        "verified": true,
+        "evidence": "engines/character_design/__init__.py — drawn procedurally from primitives"
+      },
+      {
+        "id": "char:zizo",
+        "type": "character",
+        "license": "proprietary (project-owned, original)",
+        "commercial_use": true,
+        "verified": true,
+        "evidence": "engines/character_design/__init__.py"
+      },
+      {
+        "id": "font:noto-naskh-arabic",
+        "type": "font",
+        "license": "OFL-1.1",
+        "commercial_use": true,
+        "verified": true,
+        "evidence": "/usr/share/doc/fonts-noto-core/copyright (Debian package fonts-noto-core); OFL allows embedding in rendered video"
+      },
+      {
+        "id": "music:procedural",
+        "type": "music",
+        "license": "proprietary (algorithmic composition in engines/audio)",
+        "commercial_use": true,
+        "verified": true,
+        "evidence": "engines/audio compose_music() — no samples, no third-party melodies"
+      },
+      {
+        "id": "sfx:procedural",
+        "type": "sound_effect",
+        "license": "proprietary (synthesised)",
+        "commercial_use": true,
+        "verified": true,
+        "evidence": "engines/audio sfx()"
+      },
+      {
+        "id": "world:park",
+        "type": "background",
+        "license": "proprietary (procedural vector)",
+        "commercial_use": true,
+        "verified": true,
+        "evidence": "engines/rendering/world.py"
+      }
+    ]
+  }
+}

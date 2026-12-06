@@ -77,6 +77,26 @@ def load_credentials():
     return creds
 
 
+def token_health(refresh: bool = True) -> dict:
+    """Monitoring for the worker/ops health: is there a token, can it be refreshed, what must the owner do if not.
+    A refresh failure (e.g. invalid_grant after the 7-day Testing-mode expiry) stops uploads, never production."""
+    status = {"token_present": token_path().exists(), "refreshed": False, "error": None, "action": None}
+    if not status["token_present"]:
+        status["action"] = "owner runs `python studio.py auth` once on the machine that uploads"
+        return status
+    if not refresh:
+        return status
+    try:
+        creds = load_credentials()
+        status["refreshed"] = bool(creds.valid)
+        status["expiry"] = creds.expiry.isoformat() if getattr(creds, "expiry", None) else None
+    except Exception as e:  # invalid_grant, revoked consent, bad permissions...
+        status["error"] = f"{type(e).__name__}: {str(e)[:200]}"
+        status["action"] = ("re-authorise: owner runs `python studio.py auth`; if the consent screen is in Testing, "
+                            "set it to In production so refresh tokens stop expiring after 7 days")
+    return status
+
+
 def run_local_flow() -> dict:
     """Opens Google's consent page in the owner's browser. Claude never sees the password."""
     from google_auth_oauthlib.flow import InstalledAppFlow

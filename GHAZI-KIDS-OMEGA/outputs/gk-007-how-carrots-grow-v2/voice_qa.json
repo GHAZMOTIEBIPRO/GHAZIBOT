@@ -1,0 +1,99 @@
+{
+  "gate": "ARABIC_VOICE_QA",
+  "verdict": "PASS",
+  "engines": [
+    "silma"
+  ],
+  "asr": {
+    "asr": "faster-whisper large-v3-turbo int8 beam5",
+    "normalisation": "diacritics removed; alef forms -> ا; ى -> ي; final ة -> ه; punctuation removed; digits mapped back to the reference number word; a final ة heard as ت accepted for critical words only",
+    "n": 8,
+    "ref_words": 28,
+    "S": 0,
+    "D": 0,
+    "I": 0,
+    "corpus_wer": 0.0,
+    "corpus_cer": 0.0,
+    "critical_missing": 0,
+    "seconds": 34.6
+  },
+  "findings": [],
+  "lines": [
+    {
+      "id": "l01",
+      "ref": "زيزو يحبّ الجزر كثيرًا.",
+      "hyp": "زيزو يحب الجزر كثيراً",
+      "wer": 0.0,
+      "cer": 0.0,
+      "critical_missing": [],
+      "ok": true
+    },
+    {
+      "id": "l02",
+      "ref": "لكن، كيف ينمو الجزر؟",
+      "hyp": "لكن كيف ينمو الجزر؟",
+      "wer": 0.0,
+      "cer": 0.0,
+      "critical_missing": [],
+      "ok": true
+    },
+    {
+      "id": "l03",
+      "ref": "زرعت توتا بذرةً في التربة.",
+      "hyp": "زرعت توتا بذرة في التربة",
+      "wer": 0.0,
+      "cer": 0.0,
+      "critical_missing": [],
+      "ok": true
+    },
+    {
+      "id": "l04",
+      "ref": "ثم سقاها المطر بالماء.",
+      "hyp": "ثم سقاها المطر بالماء",
+      "wer": 0.0,
+      "cer": 0.0,
+      "critical_missing": [],
+      "ok": true
+    },
+    {
+      "id": "l05",
+      "ref": "ودفّأتها الشمس.",
+      "hyp": "ودفأتها الشمس",
+      "wer": 0.0,
+      "cer": 0.0,
+      "critical_missing": [],
+      "ok": true
+    },
+    {
+      "id": "l06",
+      "ref": "وبعد وقتٍ وصبر...",
+      "hyp": "وبعد وقت وصبر",
+      "wer": 0.0,
+      "cer": 0.0,
+      "critical_missing": [],
+      "ok": true
+    },
+    {
+      "id": "l07",
+      "ref": "نمت جزرة كبيرة!",
+      "hyp": "نمت جزرة كبيرة",
+      "wer": 0.0,
+      "cer": 0.0,
+      "critical_missing": [],
+      "ok": true
+    },
+    {
+      "id": "l08",
+      "ref": "ماءٌ، وشمسٌ، ووقت.",
+      "hyp": "ماء وشمس ووقت",
+      "wer": 0.0,
+      "cer": 0.0,
+      "critical_missing": [],
+      "ok": true
+    }
+  ],
+  "human_listening": {
+    "status": "pending"
+  },
+  "checked_at": 1796519449.5063784
+}

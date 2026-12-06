@@ -1,0 +1,461 @@
+{
+  "version": 1,
+  "age_band": "4-6",
+  "scenes": [
+    {
+      "scene": 0,
+      "beat": "setup",
+      "goal": "Zizo strolls happily through the park; a grey cloud slides in above him.",
+      "main": "zizo",
+      "set": "park",
+      "time": "noon",
+      "colours": [
+        "#6EC6FF",
+        "#D6F0FF",
+        "#FFD23F",
+        "#9BD18C",
+        "#7DC06A",
+        "#6DAE55"
+      ],
+      "layers": [
+        "sky",
+        "far x0.25",
+        "mid x0.6",
+        "ground x1.0 (track, actors, hero)",
+        "fg x1.35"
+      ],
+      "shot": "wide",
+      "camera": [
+        {
+          "t": 0.0,
+          "cx": 150.0,
+          "z": 0.85,
+          "dur": 0.0
+        },
+        {
+          "t": 0.5,
+          "cx": 300.0,
+          "z": 0.85,
+          "dur": 2.0
+        },
+        {
+          "t": 2.5,
+          "cx": 300.0,
+          "z": 0.892,
+          "dur": 4.0,
+          "ease": "sine.inOut"
+        }
+      ],
+      "staging": {
+        "zizo": {
+          "world_x": 250,
+          "depth": "front",
+          "screen_feet": [
+            625,
+            1478
+          ],
+          "screen_height": 366
+        }
+      },
+      "motion": [
+        "zizo:walk@0.2",
+        "zizo:happy@0.4",
+        "zizo:surprised@l1"
+      ],
+      "dialogue": [
+        {
+          "who": "zizo",
+          "text": "",
+          "start": 0.5,
+          "end": 3.1
+        },
+        {
+          "who": "zizo",
+          "text": "",
+          "start": 3.3,
+          "end": 5.7
+        }
+      ],
+      "sfx": [
+        [
+          3.3,
+          "whoosh"
+        ]
+      ],
+      "transition": {
+        "type": "cut",
+        "at": 0.0,
+        "dur": 0
+      }
+    },
+    {
+      "scene": 1,
+      "beat": "event",
+      "goal": "The cloud rains on Zizo only; he steps aside and the cloud follows him (comic delay).",
+      "main": "zizo",
+      "set": "park",
+      "time": "noon",
+      "colours": [
+        "#6EC6FF",
+        "#D6F0FF",
+        "#FFD23F",
+        "#9BD18C",
+        "#7DC06A",
+        "#6DAE55"
+      ],
+      "layers": [
+        "sky",
+        "far x0.25",
+        "mid x0.6",
+        "ground x1.0 (track, actors, hero)",
+        "fg x1.35"
+      ],
+      "shot": "medium",
+      "camera": [
+        {
+          "t": 6.5,
+          "cx": 300.0,
+          "z": 1.15,
+          "dur": 0.0
+        },
+        {
+          "t": 9.8,
+          "cx": 650.0,
+          "z": 1.15,
+          "dur": 1.8
+        },
+        {
+          "t": 11.6,
+          "cx": 650.0,
+          "z": 1.208,
+          "dur": 2.0,
+          "ease": "sine.inOut"
+        }
+      ],
+      "staging": {
+        "zizo": {
+          "world_x": 250,
+          "depth": "front",
+          "screen_feet": [
+            482,
+            1522
+          ],
+          "screen_height": 494
+        }
+      },
+      "motion": [
+        "zizo:surprised@0.6",
+        "zizo:walk@l1",
+        "zizo:look@l1",
+        "zizo:sad@l1"
+      ],
+      "dialogue": [
+        {
+          "who": "zizo",
+          "text": "",
+          "start": 7.0,
+          "end": 9.6
+        },
+        {
+          "who": "zizo",
+          "text": "",
+          "start": 9.8,
+          "end": 12.8
+        }
+      ],
+      "sfx": [
+        [
+          7.0,
+          "pop"
+        ],
+        [
+          9.8,
+          "whoosh"
+        ]
+      ],
+      "transition": {
+        "type": "cut",
+        "at": 6.5,
+        "dur": 0
+      }
+    },
+    {
+      "scene": 2,
+      "beat": "problem",
+      "goal": "Close on wet, sad Zizo; idea: he opens his umbrella and the drops bounce off it.",
+      "main": "zizo",
+      "set": "park",
+      "time": "noon",
+      "colours": [
+        "#6EC6FF",
+        "#D6F0FF",
+        "#FFD23F",
+        "#9BD18C",
+        "#7DC06A",
+        "#6DAE55"
+      ],
+      "layers": [
+        "sky",
+        "far x0.25",
+        "mid x0.6",
+        "ground x1.0 (track, actors, hero)",
+        "fg x1.35"
+      ],
+      "shot": "close",
+      "camera": [
+        {
+          "t": 13.6,
+          "cx": 700.0,
+          "z": 1.6,
+          "dur": 0.0
+        },
+        {
+          "t": 13.6,
+          "cx": 700.0,
+          "z": 1.68,
+          "dur": 7.1,
+          "ease": "sine.inOut"
+        }
+      ],
+      "staging": {
+        "zizo": {
+          "world_x": 700,
+          "depth": "front",
+          "screen_feet": [
+            540,
+            1590
+          ],
+          "screen_height": 688
+        }
+      },
+      "motion": [
+        "zizo:sad@0.3",
+        "zizo:surprised@l1",
+        "zizo:happy@l1"
+      ],
+      "dialogue": [
+        {
+          "who": "zizo",
+          "text": "",
+          "start": 14.1,
+          "end": 16.7
+        },
+        {
+          "who": "zizo",
+          "text": "",
+          "start": 16.9,
+          "end": 19.9
+        }
+      ],
+      "sfx": [
+        [
+          16.9,
+          "pop"
+        ]
+      ],
+      "transition": {
+        "type": "cut",
+        "at": 13.6,
+        "dur": 0
+      }
+    },
+    {
+      "scene": 3,
+      "beat": "resolution",
+      "goal": "The rain made flowers grow around Zizo; the grey cloud turns white; Zizo jumps for joy.",
+      "main": "zizo",
+      "set": "park",
+      "time": "noon",
+      "colours": [
+        "#6EC6FF",
+        "#D6F0FF",
+        "#FFD23F",
+        "#9BD18C",
+        "#7DC06A",
+        "#6DAE55"
+      ],
+      "layers": [
+        "sky",
+        "far x0.25",
+        "mid x0.6",
+        "ground x1.0 (track, actors, hero)",
+        "fg x1.35"
+      ],
+      "shot": "medium",
+      "camera": [
+        {
+          "t": 20.7,
+          "cx": 760.0,
+          "z": 1.0,
+          "dur": 0.0
+        },
+        {
+          "t": 24.4,
+          "cx": 720.0,
+          "z": 1.15,
+          "dur": 2.0
+        },
+        {
+          "t": 26.4,
+          "cx": 720.0,
+          "z": 1.208,
+          "dur": 1.6,
+          "ease": "sine.inOut"
+        }
+      ],
+      "staging": {
+        "zizo": {
+          "world_x": 700,
+          "depth": "front",
+          "screen_feet": [
+            480,
+            1500
+          ],
+          "screen_height": 430
+        }
+      },
+      "motion": [
+        "zizo:look@0.8",
+        "zizo:look@1.8",
+        "zizo:jump@l1",
+        "zizo:cheer@l1",
+        "zizo:happy@l1"
+      ],
+      "dialogue": [
+        {
+          "who": "zizo",
+          "text": "",
+          "start": 21.2,
+          "end": 24.2
+        },
+        {
+          "who": "zizo",
+          "text": "",
+          "start": 24.4,
+          "end": 27.2
+        }
+      ],
+      "sfx": [
+        [
+          21.2,
+          "sparkle"
+        ],
+        [
+          24.4,
+          "boing"
+        ]
+      ],
+      "transition": {
+        "type": "cut",
+        "at": 20.7,
+        "dur": 0
+      }
+    },
+    {
+      "scene": 4,
+      "beat": "ending",
+      "goal": "A rainbow at sunset; Nuri joins and both jump together.",
+      "main": "zizo",
+      "set": "park",
+      "time": "sunset",
+      "colours": [
+        "#FF9E7A",
+        "#FFE1A8",
+        "#FF6B4A",
+        "#C99A8B",
+        "#A8907A",
+        "#8E9F5C"
+      ],
+      "layers": [
+        "sky",
+        "far x0.25",
+        "mid x0.6",
+        "ground x1.0 (track, actors, hero)",
+        "fg x1.35"
+      ],
+      "shot": "wide",
+      "camera": [
+        {
+          "t": 28.0,
+          "cx": 760.0,
+          "z": 0.85,
+          "dur": 0.0
+        },
+        {
+          "t": 32.1,
+          "cx": 840.0,
+          "z": 0.95,
+          "dur": 2.4
+        },
+        {
+          "t": 34.5,
+          "cx": 840.0,
+          "z": 0.997,
+          "dur": 1.8,
+          "ease": "sine.inOut"
+        }
+      ],
+      "staging": {
+        "zizo": {
+          "world_x": 620,
+          "depth": "front",
+          "screen_feet": [
+            421,
+            1478
+          ],
+          "screen_height": 366
+        },
+        "nuri": {
+          "world_x": 1080,
+          "depth": "front",
+          "screen_feet": [
+            812,
+            1478
+          ],
+          "screen_height": 366
+        }
+      },
+      "motion": [
+        "nuri:walk@0.8",
+        "nuri:wave@2.5",
+        "zizo:wave@2.5",
+        "zizo:jump@l1",
+        "nuri:jump@l1",
+        "zizo:happy@l1",
+        "nuri:happy@l1"
+      ],
+      "dialogue": [
+        {
+          "who": "zizo",
+          "text": "",
+          "start": 28.5,
+          "end": 31.9
+        },
+        {
+          "who": "zizo",
+          "text": "",
+          "start": 32.1,
+          "end": 35.1
+        }
+      ],
+      "sfx": [
+        [
+          28.5,
+          "chime"
+        ],
+        [
+          32.1,
+          "boing"
+        ]
+      ],
+      "transition": {
+        "type": "fade",
+        "at": 28.0,
+        "dur": 0.3
+      }
+    }
+  ],
+  "pace": [],
+  "issues": [],
+  "static_issues": []
+}

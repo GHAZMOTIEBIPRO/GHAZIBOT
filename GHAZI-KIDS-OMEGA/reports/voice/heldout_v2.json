@@ -1,0 +1,47 @@
+{
+ "fixture": "tests/fixtures/ar_voice_heldout_v2.jsonl",
+ "fixture_sha256": "24371b61aaf3fa36a393d5f86cc5b8edd725cbd626c807dfe4af84f7cdeb80a3",
+ "variants": {
+  "silma_prod": {
+   "evaluator_v1_at_run": {
+    "ref_words": 131,
+    "S": 2,
+    "D": 0,
+    "I": 0,
+    "corpus_wer": 0.0153,
+    "corpus_cer": 0.0061,
+    "critical_missing": 0
+   },
+   "evaluator_v2": {
+    "ref_words": 131,
+    "S": 2,
+    "D": 0,
+    "I": 0,
+    "corpus_wer": 0.0153,
+    "corpus_cer": 0.0061,
+    "raw_wer": 0.0229,
+    "critical_missing": 0
+   },
+   "lines_wer0": 28,
+   "lines": 30,
+   "asr": "faster-whisper large-v3-turbo int8 beam5",
+   "errors": [
+    {
+     "id": "h2_01",
+     "ref": "ذَهَبَتْ سَلْمَى إِلَى الْحَدِيقَةِ مَعَ جَدَّتِهَا.",
+     "heard": "ذهبت سلمة إلى الحديقة مع جدتها",
+     "wer": 0.167,
+     "critical_missing": []
+    },
+    {
+     "id": "h2_27",
+     "ref": "الشَّمْسُ تُعْطِينَا الضَّوْءَ وَالدِّفْءَ.",
+     "heard": "الشمس تعطينا الضوء وودف",
+     "wer": 0.25,
+     "critical_missing": []
+    }
+   ]
+  }
+ },
+ "evaluator_change": "v2 maps a digit with an attached conjunction ('و2') back to the reference word; nothing else changed"
+}

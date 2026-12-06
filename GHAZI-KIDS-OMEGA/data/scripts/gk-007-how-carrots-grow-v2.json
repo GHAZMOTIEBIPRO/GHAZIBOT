@@ -1,0 +1,106 @@
+{
+ "id": "gk-007-how-carrots-grow-v2",
+ "format": "story_v2",
+ "prototype_of": "gk-007-how-carrots-grow",
+ "title_ar": "كيف تنمو الجزرة؟",
+ "title_en": "How does a carrot grow?",
+ "description_ar": "قصة علمية أصلية: يزرع زيزو وتوتا بذرة جزر، فيسقيها المطر وتدفئها الشمس، وبعد وقت وصبر تنمو جزرة كبيرة. للأطفال من ٤ إلى ٦ سنوات.",
+ "description_en": "Original science story: Zizo and Tota plant a carrot seed; rain waters it, the sun warms it, and with time and patience a big carrot grows. Ages 4-6.",
+ "tags": ["science", "plants", "carrots", "علوم", "نبات", "جزر"],
+ "topic": "early_learning",
+ "age_band": "4-6",
+ "language": "ar",
+ "made_for_kids": true,
+ "learning_goal": "A plant grows from a seed with soil, water, sunlight and time (patience).",
+ "music_seed": 71,
+ "sources": [],
+ "scenes": [
+  {
+   "beat": "setup", "goal": "Zizo loves carrots and wonders how they grow.", "main": "zizo",
+   "set": "garden", "time": "morning", "cast": ["zizo"],
+   "shot": {"type": "medium", "cam": [{"at": 0, "cx": 420}]},
+   "actors": {"zizo": {"x": 330, "face": 1}},
+   "actions": [{"who": "zizo", "do": "happy", "at": "l0", "dur": 2.0}, {"who": "zizo", "do": "look", "at": "l1", "face": -1},
+               {"who": "zizo", "do": "surprised", "at": "l1", "dt": 0.4, "dur": 1.6}],
+   "props": [{"kind": "carrot", "x": 560, "y": 1060, "w": 150, "motion": ["pop", "bob"]}],
+   "lines": [
+    {"who": "narrator", "say": "زيزو يحبّ الجزر كثيرًا.", "caption": "زيزو يحبّ الجزر كثيرًا.", "tts": "زِيزُو يُحِبُّ الْجَزَرَ كَثِيرًا.", "critical": ["الجزر"]},
+    {"who": "narrator", "say": "لكن، كيف ينمو الجزر؟", "caption": "لكن، كيف ينمو الجزر؟", "tts": "لَكِنْ، كَيْفَ يَنْمُو الْجَزَرُ؟", "critical": ["ينمو"],
+     "pause_after": 1.1}
+   ]
+  },
+  {
+   "beat": "event", "goal": "Tota plants one seed in the soil of the garden bed.", "main": "tota",
+   "set": "garden", "time": "morning", "cast": ["zizo", "tota"],
+   "shot": {"type": "close", "cam": [{"at": 0, "cx": 470}]},
+   "actors": {"zizo": {"x": 200, "face": 1}, "tota": {"x": 760, "face": -1}},
+   "actions": [{"who": "tota", "do": "wave", "at": "l0", "dur": 1.2}, {"who": "zizo", "do": "happy", "at": "l0", "dt": 1.6, "dur": 1.4}],
+   "props": [{"kind": "seed", "x": 470, "y": 760, "w": 70, "front": true, "t": 0.6, "motion": ["pop", "move"],
+              "moves": [{"at": 0, "t": 0.8, "dy": 210, "dur": 0.9, "ease": "power2.in"}], "hide_at": 3.6}],
+   "lines": [
+    {"who": "narrator", "say": "زرعت توتا بذرةً في التربة.", "caption": "زرعت توتا بذرةً في التربة.", "tts": "زَرَعَتْ تُوتَا بِذْرَةً فِي التُّرْبَةِ.",
+     "critical": ["بذرة", "التربة"], "sfx": "pop"}
+   ]
+  },
+  {
+   "beat": "event", "goal": "Rain waters the seed (cause), the friends watch from under the cloud's edge.", "main": "zizo",
+   "set": "garden", "time": "rain", "cast": ["zizo", "tota"],
+   "shot": {"type": "wide", "cam": [{"at": 0, "cx": 470}]},
+   "actors": {"zizo": {"x": -80, "face": 1}, "tota": {"x": 1020, "face": -1}},
+   "actions": [{"who": "zizo", "do": "happy", "at": "l0", "dur": 2.0}],
+   "props": [
+    {"kind": "raincloud", "x": 470, "y": 420, "w": 420, "motion": ["bob"]},
+    {"kind": "drop", "x": 380, "y": 560, "w": 36, "fall": 420, "motion": ["fall"]},
+    {"kind": "drop", "x": 450, "y": 580, "w": 36, "fall": 420, "motion": ["fall"]},
+    {"kind": "drop", "x": 520, "y": 565, "w": 36, "fall": 420, "motion": ["fall"]},
+    {"kind": "drop", "x": 590, "y": 585, "w": 36, "fall": 420, "motion": ["fall"]}
+   ],
+   "lines": [
+    {"who": "narrator", "say": "ثم سقاها المطر بالماء.", "caption": "ثم سقاها المطر بالماء.", "tts": "ثُمَّ سَقَاهَا الْمَطَرُ بِالْمَاءِ.",
+     "critical": ["بالماء"]}
+   ]
+  },
+  {
+   "beat": "event", "goal": "The sun warms the soil and a small green sprout comes out.", "main": "sprout",
+   "set": "garden", "time": "noon", "cast": ["zizo"],
+   "shot": {"type": "close", "cam": [{"at": 0, "cx": 470, "z": 1.4}, {"at": "l0", "cx": 470, "z": 1.7, "dur": 2.4}]},
+   "actors": {"zizo": {"x": 250, "face": 1}},
+   "actions": [{"who": "zizo", "do": "surprised", "at": "l0", "dt": 0.9, "dur": 1.2}],
+   "props": [{"kind": "sprout", "x": 470, "y": 905, "w": 170, "at": 0, "t": 0.5, "grow_dur": 1.6, "motion": ["grow"]}],
+   "lines": [
+    {"who": "narrator", "say": "ودفّأتها الشمس.", "caption": "ودفّأتها الشمس.", "tts": "وَدَفَّأَتْهَا الشَّمْسُ.", "critical": ["الشمس"], "sfx": "sparkle"}
+   ]
+  },
+  {
+   "beat": "resolution", "goal": "After time and patience (sunset), Zizo pulls a big carrot out of the soil.", "main": "zizo",
+   "set": "garden", "time": "sunset", "cast": ["zizo", "tota"],
+   "shot": {"type": "medium", "cam": [{"at": 0, "cx": 470}, {"at": "l1", "cx": 470, "z": 1.3, "dur": 1.2}]},
+   "actors": {"zizo": {"x": 280, "face": 1}, "tota": {"x": 760, "face": -1}},
+   "actions": [{"who": "zizo", "do": "push", "dir": 1, "at": "l1", "dur": 0.8}, {"who": "zizo", "do": "jump", "at": "l1", "dt": 0.9},
+               {"who": "zizo", "do": "happy", "at": "l1", "dt": 0.9, "dur": 2.0}, {"who": "tota", "do": "cheer", "at": "l1", "dt": 1.0, "dur": 1.4}],
+   "props": [
+    {"kind": "sprout", "x": 470, "y": 905, "w": 220, "hide_at": [1, 0.7], "motion": ["sway"]},
+    {"kind": "carrot", "x": 470, "y": 1000, "w": 190, "at": 1, "t": 0.7, "motion": ["move"], "moves": [{"at": 1, "t": 0.75, "dy": -170, "dur": 0.6, "ease": "back.out(2)"}]}
+   ],
+   "lines": [
+    {"who": "narrator", "say": "وبعد وقتٍ وصبر...", "caption": "وبعد وقتٍ وصبر...", "tts": "وَبَعْدَ وَقْتٍ وَصَبْرٍ...", "critical": ["وصبر"],
+     "pause_after": 0.9},
+    {"who": "narrator", "say": "نمت جزرة كبيرة!", "caption": "نمت جزرة كبيرة!", "tts": "نَمَتْ جَزَرَةٌ كَبِيرَةٌ!", "critical": ["جزرة"], "sfx": "boing"}
+   ]
+  },
+  {
+   "beat": "ending", "goal": "Recap: the grown carrot rests on the soil, the sun is in the sky; no floating icons.", "main": "zizo",
+   "set": "garden", "time": "sunset", "cast": ["zizo", "tota"],
+   "shot": {"type": "wide", "cam": [{"at": 0, "cx": 520}]},
+   "actors": {"zizo": {"x": 300, "face": 1}, "tota": {"x": 760, "face": -1}},
+   "actions": [{"who": "zizo", "do": "cheer", "at": "l0", "dur": 2.4}, {"who": "tota", "do": "happy", "at": "l0", "dur": 2.4}],
+   "props": [
+    {"kind": "carrot", "x": 520, "y": 1010, "w": 170, "front": true, "motion": ["pop"]}
+   ],
+   "lines": [
+    {"who": "narrator", "say": "ماءٌ، وشمسٌ، ووقت.", "caption": "ماءٌ، وشمسٌ، ووقت.", "tts": "مَاءٌ، وَشَمْسٌ، وَوَقْتٌ.", "critical": ["ماء", "شمس", "وقت"]}
+   ],
+   "hold": 1.4
+  }
+ ]
+}

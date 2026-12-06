@@ -25,8 +25,13 @@ file's sha256, so a re-render voids it.
 5. Save it on the machine that runs the studio, **outside git**: `~/.config/ghazi-kids/client_secret.json`,
    `chmod 600`. (`.gitignore` blocks `client_secret*.json`; the commit hook blocks staging secrets.)
 6. `python studio.py auth` on that machine: browser opens → pick the **kids channel** (brand account) → accept.
-   Refresh token → `~/.config/ghazi-kids/token.json` (0600). In "Testing" publishing status Google may expire
-   refresh tokens after a few days; re-run `auth` if uploads report `invalid_grant`.
+   Refresh token → `~/.config/ghazi-kids/token.json` (0600). **An External app in "Testing" status gets refresh
+   tokens that expire after 7 days**, so uploads would stop every week. Choice for this single-owner app: set the consent
+   screen to **In production** (unverified: Google shows an "unverified app" warning once, for your own account only).
+   Keep the scopes above; adding broader scopes would need Google verification. Monitoring: `python scripts/ops.py health`
+   reports `oauth` (token present / refreshed / error); on `invalid_grant` uploads stop (production continues) and
+   the action is to re-run `auth`. Not verified from this runner: developers.google.com does not resolve here, so read
+   the current wording at developers.google.com/identity/protocols/oauth2 before you choose.
 
 ## C. First upload (only after you approve one specific file)
 - `python studio.py listen <id> pass --by <your name>` and `python studio.py approve <id> approve_private --by <your name>`

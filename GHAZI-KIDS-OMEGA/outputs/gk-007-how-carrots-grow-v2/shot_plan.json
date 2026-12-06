@@ -1,0 +1,550 @@
+{
+  "version": 1,
+  "age_band": "4-6",
+  "scenes": [
+    {
+      "scene": 0,
+      "beat": "setup",
+      "goal": "Zizo loves carrots and wonders how they grow.",
+      "main": "zizo",
+      "set": "garden",
+      "time": "morning",
+      "colours": [
+        "#8FD3FF",
+        "#E8F7FF",
+        "#FFE066",
+        "#A8D99C",
+        "#8CCB7A",
+        "#79B95F"
+      ],
+      "layers": [
+        "sky",
+        "far x0.25",
+        "mid x0.6",
+        "ground x1.0 (track, actors, hero)",
+        "fg x1.35"
+      ],
+      "shot": "medium",
+      "camera": [
+        {
+          "t": 0.0,
+          "cx": 420.0,
+          "z": 1.15,
+          "dur": 0.0
+        },
+        {
+          "t": 0.0,
+          "cx": 420.0,
+          "z": 1.208,
+          "dur": 7.423,
+          "ease": "sine.inOut"
+        }
+      ],
+      "staging": {
+        "zizo": {
+          "world_x": 330,
+          "depth": "front",
+          "screen_feet": [
+            436,
+            1522
+          ],
+          "screen_height": 494
+        }
+      },
+      "motion": [
+        "zizo:happy@l0",
+        "zizo:look@l1",
+        "zizo:surprised@l1"
+      ],
+      "dialogue": [
+        {
+          "who": "narrator",
+          "text": "زيزو يحبّ الجزر كثيرًا.",
+          "start": 0.5,
+          "end": 2.833
+        },
+        {
+          "who": "narrator",
+          "text": "لكن، كيف ينمو الجزر؟",
+          "start": 3.583,
+          "end": 5.723
+        }
+      ],
+      "sfx": [],
+      "transition": {
+        "type": "cut",
+        "at": 0.0,
+        "dur": 0
+      }
+    },
+    {
+      "scene": 1,
+      "beat": "event",
+      "goal": "Tota plants one seed in the soil of the garden bed.",
+      "main": "tota",
+      "set": "garden",
+      "time": "morning",
+      "colours": [
+        "#8FD3FF",
+        "#E8F7FF",
+        "#FFE066",
+        "#A8D99C",
+        "#8CCB7A",
+        "#79B95F"
+      ],
+      "layers": [
+        "sky",
+        "far x0.25",
+        "mid x0.6",
+        "ground x1.0 (track, actors, hero)",
+        "fg x1.35"
+      ],
+      "shot": "close",
+      "camera": [
+        {
+          "t": 7.423,
+          "cx": 470.0,
+          "z": 1.6,
+          "dur": 0.0
+        },
+        {
+          "t": 7.423,
+          "cx": 470.0,
+          "z": 1.68,
+          "dur": 4.411,
+          "ease": "sine.inOut"
+        }
+      ],
+      "staging": {
+        "zizo": {
+          "world_x": 200,
+          "depth": "front",
+          "screen_feet": [
+            108,
+            1590
+          ],
+          "screen_height": 688
+        },
+        "tota": {
+          "world_x": 760,
+          "depth": "front",
+          "screen_feet": [
+            1004,
+            1590
+          ],
+          "screen_height": 688
+        }
+      },
+      "motion": [
+        "tota:wave@l0",
+        "zizo:happy@l0"
+      ],
+      "dialogue": [
+        {
+          "who": "narrator",
+          "text": "زرعت توتا بذرةً في التربة.",
+          "start": 7.923,
+          "end": 10.484
+        }
+      ],
+      "sfx": [
+        [
+          7.923,
+          "pop"
+        ]
+      ],
+      "transition": {
+        "type": "cut",
+        "at": 7.423,
+        "dur": 0
+      }
+    },
+    {
+      "scene": 2,
+      "beat": "event",
+      "goal": "Rain waters the seed (cause), the friends watch from under the cloud's edge.",
+      "main": "zizo",
+      "set": "garden",
+      "time": "rain",
+      "colours": [
+        "#8E9AAF",
+        "#CBD2DC",
+        null,
+        "#8FA59A",
+        "#7D9A86",
+        "#6E8F64"
+      ],
+      "layers": [
+        "sky",
+        "far x0.25",
+        "mid x0.6",
+        "ground x1.0 (track, actors, hero)",
+        "fg x1.35"
+      ],
+      "shot": "wide",
+      "camera": [
+        {
+          "t": 11.834,
+          "cx": 470.0,
+          "z": 0.85,
+          "dur": 0.0
+        },
+        {
+          "t": 11.834,
+          "cx": 470.0,
+          "z": 0.892,
+          "dur": 3.773,
+          "ease": "sine.inOut"
+        }
+      ],
+      "staging": {
+        "zizo": {
+          "world_x": -80,
+          "depth": "front",
+          "screen_feet": [
+            72,
+            1478
+          ],
+          "screen_height": 366
+        },
+        "tota": {
+          "world_x": 1020,
+          "depth": "front",
+          "screen_feet": [
+            1008,
+            1478
+          ],
+          "screen_height": 366
+        }
+      },
+      "motion": [
+        "zizo:happy@l0"
+      ],
+      "dialogue": [
+        {
+          "who": "narrator",
+          "text": "ثم سقاها المطر بالماء.",
+          "start": 12.334,
+          "end": 14.257
+        }
+      ],
+      "sfx": [],
+      "transition": {
+        "type": "fade",
+        "at": 11.834,
+        "dur": 0.3
+      }
+    },
+    {
+      "scene": 3,
+      "beat": "event",
+      "goal": "The sun warms the soil and a small green sprout comes out.",
+      "main": "sprout",
+      "set": "garden",
+      "time": "noon",
+      "colours": [
+        "#6EC6FF",
+        "#D6F0FF",
+        "#FFD23F",
+        "#9BD18C",
+        "#7DC06A",
+        "#6DAE55"
+      ],
+      "layers": [
+        "sky",
+        "far x0.25",
+        "mid x0.6",
+        "ground x1.0 (track, actors, hero)",
+        "fg x1.35"
+      ],
+      "shot": "close",
+      "camera": [
+        {
+          "t": 15.607,
+          "cx": 470.0,
+          "z": 1.4,
+          "dur": 0.0
+        },
+        {
+          "t": 16.107,
+          "cx": 470.0,
+          "z": 1.7,
+          "dur": 2.4
+        },
+        {
+          "t": 18.507,
+          "cx": 470.0,
+          "z": 1.785,
+          "dur": 0.602,
+          "ease": "sine.inOut"
+        }
+      ],
+      "staging": {
+        "zizo": {
+          "world_x": 250,
+          "depth": "front",
+          "screen_feet": [
+            232,
+            1560
+          ],
+          "screen_height": 602
+        }
+      },
+      "motion": [
+        "zizo:surprised@l0"
+      ],
+      "dialogue": [
+        {
+          "who": "narrator",
+          "text": "ودفّأتها الشمس.",
+          "start": 16.107,
+          "end": 17.759
+        }
+      ],
+      "sfx": [
+        [
+          16.107,
+          "sparkle"
+        ]
+      ],
+      "transition": {
+        "type": "fade",
+        "at": 15.607,
+        "dur": 0.3
+      }
+    },
+    {
+      "scene": 4,
+      "beat": "resolution",
+      "goal": "After time and patience (sunset), Zizo pulls a big carrot out of the soil.",
+      "main": "zizo",
+      "set": "garden",
+      "time": "sunset",
+      "colours": [
+        "#FF9E7A",
+        "#FFE1A8",
+        "#FF6B4A",
+        "#C99A8B",
+        "#A8907A",
+        "#8E9F5C"
+      ],
+      "layers": [
+        "sky",
+        "far x0.25",
+        "mid x0.6",
+        "ground x1.0 (track, actors, hero)",
+        "fg x1.35"
+      ],
+      "shot": "medium",
+      "camera": [
+        {
+          "t": 19.109,
+          "cx": 470.0,
+          "z": 1.15,
+          "dur": 0.0
+        },
+        {
+          "t": 22.046,
+          "cx": 470.0,
+          "z": 1.3,
+          "dur": 1.2
+        },
+        {
+          "t": 23.246,
+          "cx": 470.0,
+          "z": 1.365,
+          "dur": 1.982,
+          "ease": "sine.inOut"
+        }
+      ],
+      "staging": {
+        "zizo": {
+          "world_x": 280,
+          "depth": "front",
+          "screen_feet": [
+            322,
+            1522
+          ],
+          "screen_height": 494
+        },
+        "tota": {
+          "world_x": 760,
+          "depth": "front",
+          "screen_feet": [
+            873,
+            1522
+          ],
+          "screen_height": 494
+        }
+      },
+      "motion": [
+        "zizo:push@l1",
+        "zizo:jump@l1",
+        "zizo:happy@l1",
+        "tota:cheer@l1"
+      ],
+      "dialogue": [
+        {
+          "who": "narrator",
+          "text": "وبعد وقتٍ وصبر...",
+          "start": 19.609,
+          "end": 21.146
+        },
+        {
+          "who": "narrator",
+          "text": "نمت جزرة كبيرة!",
+          "start": 22.046,
+          "end": 23.878
+        }
+      ],
+      "sfx": [
+        [
+          22.046,
+          "boing"
+        ]
+      ],
+      "transition": {
+        "type": "fade",
+        "at": 19.109,
+        "dur": 0.3
+      }
+    },
+    {
+      "scene": 5,
+      "beat": "ending",
+      "goal": "Recap: the grown carrot rests on the soil, the sun is in the sky; no floating icons.",
+      "main": "zizo",
+      "set": "garden",
+      "time": "sunset",
+      "colours": [
+        "#FF9E7A",
+        "#FFE1A8",
+        "#FF6B4A",
+        "#C99A8B",
+        "#A8907A",
+        "#8E9F5C"
+      ],
+      "layers": [
+        "sky",
+        "far x0.25",
+        "mid x0.6",
+        "ground x1.0 (track, actors, hero)",
+        "fg x1.35"
+      ],
+      "shot": "wide",
+      "camera": [
+        {
+          "t": 25.228,
+          "cx": 520.0,
+          "z": 0.85,
+          "dur": 0.0
+        },
+        {
+          "t": 25.228,
+          "cx": 520.0,
+          "z": 0.892,
+          "dur": 4.764,
+          "ease": "sine.inOut"
+        }
+      ],
+      "staging": {
+        "zizo": {
+          "world_x": 300,
+          "depth": "front",
+          "screen_feet": [
+            353,
+            1478
+          ],
+          "screen_height": 366
+        },
+        "tota": {
+          "world_x": 760,
+          "depth": "front",
+          "screen_feet": [
+            744,
+            1478
+          ],
+          "screen_height": 366
+        }
+      },
+      "motion": [
+        "zizo:cheer@l0",
+        "tota:happy@l0"
+      ],
+      "dialogue": [
+        {
+          "who": "narrator",
+          "text": "ماءٌ، وشمسٌ، ووقت.",
+          "start": 25.728,
+          "end": 27.842
+        }
+      ],
+      "sfx": [],
+      "transition": {
+        "type": "cut",
+        "at": 25.228,
+        "dur": 0
+      }
+    }
+  ],
+  "pace": [
+    {
+      "text": "زيزو يحبّ الجزر كثيرًا.",
+      "words": 4,
+      "seconds": 2.33,
+      "words_per_second": 1.71,
+      "pause_after": 0.75
+    },
+    {
+      "text": "لكن، كيف ينمو الجزر؟",
+      "words": 4,
+      "seconds": 2.14,
+      "words_per_second": 1.87,
+      "pause_after": 2.2
+    },
+    {
+      "text": "زرعت توتا بذرةً في التربة.",
+      "words": 5,
+      "seconds": 2.56,
+      "words_per_second": 1.95,
+      "pause_after": 1.85
+    },
+    {
+      "text": "ثم سقاها المطر بالماء.",
+      "words": 4,
+      "seconds": 1.92,
+      "words_per_second": 2.08,
+      "pause_after": 1.85
+    },
+    {
+      "text": "ودفّأتها الشمس.",
+      "words": 2,
+      "seconds": 1.65,
+      "words_per_second": 1.21,
+      "pause_after": 1.85
+    },
+    {
+      "text": "وبعد وقتٍ وصبر...",
+      "words": 3,
+      "seconds": 1.54,
+      "words_per_second": 1.95,
+      "pause_after": 0.9
+    },
+    {
+      "text": "نمت جزرة كبيرة!",
+      "words": 3,
+      "seconds": 1.83,
+      "words_per_second": 1.64,
+      "pause_after": 1.85
+    },
+    {
+      "text": "ماءٌ، وشمسٌ، ووقت.",
+      "words": 3,
+      "seconds": 2.11,
+      "words_per_second": 1.42,
+      "pause_after": 2.15
+    }
+  ],
+  "issues": [],
+  "static_issues": []
+}

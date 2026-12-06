@@ -40,7 +40,9 @@ def _mouths(p, m):
     wide = (f'<ellipse cx="{x}" cy="{y + 11 * s}" rx="{21 * s}" ry="{16 * s}" fill="#7A1F2B"/>'
             f'<ellipse cx="{x}" cy="{y + 20 * s}" rx="{12 * s}" ry="{6 * s}" fill="#FF8FA3"/>')
     return (f'<g id="{p}-mouth-smile">{smile}</g><g id="{p}-mouth-open" opacity="0">{open_}</g>'
-            f'<g id="{p}-mouth-wide" opacity="0">{wide}</g>')
+            f'<g id="{p}-mouth-wide" opacity="0">{wide}</g>'
+            f'<g id="{p}-mouth-sad" opacity="0"><path d="M{x - 18 * s},{y + 12 * s} Q{x},{y - 4 * s} {x + 18 * s},{y + 12 * s}" '
+            f'stroke="{INK}" stroke-width="{6 * s}" fill="none" stroke-linecap="round"/></g>')
 
 
 def _arm(p, side, shoulder, color, hand, length=78, width=23):

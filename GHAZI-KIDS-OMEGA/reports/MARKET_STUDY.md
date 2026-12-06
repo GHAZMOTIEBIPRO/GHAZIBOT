@@ -1,5 +1,38 @@
 # Market study
 
+## Phase IV (2026-12-06) — research status: **BLOCKED** (no API key reached this environment)
+- **Measured sample: 0 videos / 0 channels.** Nothing below is a market measurement. No views, rankings or
+  "most watched" claims are made from memory or guesswork.
+- Why: the YouTube Data API key was not added to this cloud environment (the secure request in Phase III was declined
+  and is not repeated). youtube.com and developers.google.com do not resolve from this runner, so no lawful manual
+  viewing or Trends reading was possible here either. vidIQ (10 credits, 5 per call) was not used: too few calls for a
+  sample and it would be spending without approval.
+- Ready to run the moment a key exists (one step in the owner page wizard → environment Network secret for
+  `www.googleapis.com`, header `X-Goog-Api-Key`): `python studio.py market-sample`.
+  - 5 segments (silent comedy, animal stories, early learning, vehicles, adventures) × Arabic (SA) and global (US)
+    × 3 orders (popular `viewCount`, recent `date`, `relevance` so small channels appear) = 30 searches.
+  - Estimated ≈ 3,100 quota units, inside the free 10,000/day. No billing.
+  - Each row stores: query, order, date, video id, link, public views, duration, publish date, channel subscribers,
+    and whether it is a small channel (< 100k).
+  - Duplicates are removed: first query wins, and `query_hits` counts the repeats.
+  - Every row is labelled **"unconfirmed candidate"**. `videoDuration=short` only means under 4 minutes; vertical
+    format is not checked.
+  - Views are public views, never "engaged views". No retention, search-volume or income figures.
+  - Raw rows expire after 30 days (`purge_expired()`), a conservative reading of the API storage policy, which I could
+    not open from here.
+- Qualitative notes (age, plot, direction, colour, character size, audio clarity, rhythm, educational value) need lawful
+  viewing of public videos. That is not possible from this runner and is **not done**. No competitor video or asset is
+  downloaded.
+
+### Why the four prototypes (reasoning, not measurement)
+| Prototype | Segment | Why chosen | What we do not know |
+|---|---|---|---|
+| gk-004 silent cloud | silent comedy | no language barrier (Arabic + global), no voice risk, clear cause → effect | whether silent Shorts hold attention in our niche; retention of competitors |
+| gk-005 bird | animal stories | calm kindness story, fits ages 4–6, gentle pacing | demand for Arabic animal stories vs songs |
+| gk-007 carrots | early learning | science with a visible mechanism (seed → water → sun → time) | whether parents search for this topic in Arabic |
+| gk-008 train | vehicles + counting | vehicles are a classic 4–6 interest; counting gives educational value | competition level in Arabic vehicle Shorts |
+Market results, when they exist, can re-order topics but never override safety, originality or made-for-kids.
+
 ## Phase III (2026-12-05) — sample status, launch candidates, 14-day test
 **Actual sample: 0 channels / 0 Shorts of the 30 / 150 targeted.** Reasons, in order:
 1. No YouTube Data API key reached this environment: the secure key request (host www.googleapis.com, injected by

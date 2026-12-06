@@ -173,7 +173,31 @@ def _track(pid):
     return ("0 0 1200 70", sleepers + '<rect x="0" y="26" width="1200" height="8" fill="#6C757D"/><rect x="0" y="46" width="1200" height="8" fill="#6C757D"/>')
 
 
-PROPS = {"train": _train, "wagon": _wagon, "car": _car, "balloon": _balloon, "ball": _ball, "butterfly": _butterfly, "flower": _flower,
+def _bigtree(pid):  # tall tree with a branch at (300, 330) in its 400x800 box for a nest
+    return ("0 0 400 800",
+            f'<path d="M170 800 L180 420 Q182 380 200 360 L230 360 Q240 390 238 430 L245 800 Z" fill="#9C6644" {O}/>'
+            f'<path d="M226 440 Q280 400 330 352" fill="none" stroke="#9C6644" stroke-width="26" stroke-linecap="round"/>'
+            f'<g id="{pid}-head" style="transform-origin:200px 400px"><circle cx="200" cy="200" r="150" fill="#52B788" {O}/>'
+            f'<circle cx="95" cy="290" r="90" fill="#40916C" {O}/><circle cx="305" cy="270" r="80" fill="#40916C" {O}/></g>')
+
+
+def _nest(pid):
+    return ("0 0 200 100",
+            f'<path d="M10 30 Q100 120 190 30 Z" fill="#B07850" {O}/>'
+            + "".join(f'<path d="M{20 + i * 30} {38 + (i % 2) * 8} q20 12 40 0" stroke="#785032" stroke-width="5" fill="none"/>' for i in range(5)))
+
+
+def _seed(pid):
+    return ("0 0 60 80", f'<ellipse cx="30" cy="40" rx="18" ry="28" fill="#C9A66B" {O}/><path d="M24 22 Q30 40 26 60" stroke="#8D5B3B" stroke-width="4" fill="none"/>')
+
+
+def _sprout(pid):  # carrot top coming out of a soil mound; grows from its bottom centre
+    return ("0 0 200 240",
+            f'<path d="M100 220 Q70 140 40 110 M100 220 Q100 120 104 70 M100 220 Q135 140 165 115" fill="none" stroke="#2A9D8F" stroke-width="14" '
+            f'stroke-linecap="round"/><ellipse cx="100" cy="225" rx="70" ry="18" fill="#7F5539" {O}/>')
+
+
+PROPS = {"bigtree": _bigtree, "nest": _nest, "seed": _seed, "sprout": _sprout, "train": _train, "wagon": _wagon, "car": _car, "balloon": _balloon, "ball": _ball, "butterfly": _butterfly, "flower": _flower,
          "fish": _fish, "rocket": _rocket, "gear": _gear, "bulb": _bulb, "kite": _kite, "carrot": _carrot, "tree": _tree, "bird": _bird,
          "umbrella": _umbrella, "cloud": _cloud, "raincloud": lambda p: _cloud(p, dark=True), "drop": _drop, "gift": _gift,
          "rainbow": _rainbow, "track": _track}

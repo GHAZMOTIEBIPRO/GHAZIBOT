@@ -1,0 +1,143 @@
+{
+  "gate": "ARABIC_VOICE_QA",
+  "verdict": "FAIL",
+  "engines": [
+    "silma"
+  ],
+  "asr": {
+    "asr": "faster-whisper large-v3-turbo int8 beam5",
+    "normalisation": "diacritics removed; alef forms -> ا; ى -> ي; final ة -> ه; punctuation removed; digits mapped back to the reference number word; a final ة heard as ت accepted for critical words only",
+    "n": 12,
+    "ref_words": 42,
+    "S": 3,
+    "D": 0,
+    "I": 0,
+    "corpus_wer": 0.0714,
+    "corpus_cer": 0.0236,
+    "critical_missing": 2,
+    "seconds": 56.2
+  },
+  "findings": [
+    "l11: wer 0.333 missing ['التعاون'] heard 'تعاون يجعلنا أقوى'",
+    "l12: wer 0.333 missing ['وداعا'] heard 'وداعني يا قطار'",
+    "corpus WER 0.0714 > 0.05"
+  ],
+  "lines": [
+    {
+      "id": "l01",
+      "ref": "في صباحٍ مشمسٍ، انتظر نوري عند المحطة.",
+      "hyp": "في صباح مشمس انتظر نوري عند المحطة",
+      "wer": 0.0,
+      "cer": 0.0,
+      "critical_missing": [],
+      "ok": true
+    },
+    {
+      "id": "l02",
+      "ref": "تشو تشو! وصل القطار الأحمر الصغير.",
+      "hyp": "تشو تشو وصل القطار الأحمر الصغير",
+      "wer": 0.0,
+      "cer": 0.0,
+      "critical_missing": [],
+      "ok": true
+    },
+    {
+      "id": "l03",
+      "ref": "لنعدّ العربات معًا.",
+      "hyp": "لنعد العربات معا",
+      "wer": 0.0,
+      "cer": 0.0,
+      "critical_missing": [],
+      "ok": true
+    },
+    {
+      "id": "l04",
+      "ref": "واحد",
+      "hyp": "واحد",
+      "wer": 0.0,
+      "cer": 0.0,
+      "critical_missing": [],
+      "ok": true
+    },
+    {
+      "id": "l05",
+      "ref": "اثنان",
+      "hyp": "اثنان",
+      "wer": 0.0,
+      "cer": 0.0,
+      "critical_missing": [],
+      "ok": true
+    },
+    {
+      "id": "l06",
+      "ref": "ثلاثة!",
+      "hyp": "ثلاثة",
+      "wer": 0.0,
+      "cer": 0.0,
+      "critical_missing": [],
+      "ok": true
+    },
+    {
+      "id": "l07",
+      "ref": "لكنّ القطار تعب، ولم يتحرّك.",
+      "hyp": "لكن القطار تعب ولم يتحرك",
+      "wer": 0.0,
+      "cer": 0.0,
+      "critical_missing": [],
+      "ok": true
+    },
+    {
+      "id": "l08",
+      "ref": "جاء زيزو ليساعد.",
+      "hyp": "جاء زيزو ليساعد",
+      "wer": 0.0,
+      "cer": 0.0,
+      "critical_missing": [],
+      "ok": true
+    },
+    {
+      "id": "l09",
+      "ref": "دفع نوري وزيزو القطار معًا.",
+      "hyp": "دفع نوري وزيز القطار معا",
+      "wer": 0.2,
+      "cer": 0.04,
+      "critical_missing": [],
+      "ok": true
+    },
+    {
+      "id": "l10",
+      "ref": "فتحرّك القطار من جديد!",
+      "hyp": "فتحرك القطار من جديد",
+      "wer": 0.0,
+      "cer": 0.0,
+      "critical_missing": [],
+      "ok": true
+    },
+    {
+      "id": "l11",
+      "ref": "التعاون يجعلنا أقوى.",
+      "hyp": "تعاون يجعلنا أقوى",
+      "wer": 0.333,
+      "cer": 0.105,
+      "critical_missing": [
+        "التعاون"
+      ],
+      "ok": false
+    },
+    {
+      "id": "l12",
+      "ref": "وداعًا يا قطار!",
+      "hyp": "وداعني يا قطار",
+      "wer": 0.333,
+      "cer": 0.154,
+      "critical_missing": [
+        "وداعا"
+      ],
+      "ok": false
+    }
+  ],
+  "human_listening": {
+    "status": "pending"
+  },
+  "checked_at": 1796516257.278669
+}

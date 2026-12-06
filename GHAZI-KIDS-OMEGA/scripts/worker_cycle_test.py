@@ -56,7 +56,12 @@ def main(mode: str, secs: str = "60") -> None:
     rec["after"] = _state()
     b, a = rec["before"]["worker_state"].get("new_today", []), rec["after"]["worker_state"].get("new_today", [])
     rec["checks"] = {"new_videos_started_today": a, "no_duplicate_mp4": len(set(rec["after"]["mp4s"])) == rec["after"]["mp4_count"],
-                     "at_most_cap": len(a) <= int(os.environ.get("GK_MAX_NEW_PER_DAY", "1")) or len(b) > 0}
+                     "at_most_cap": len(a) <= int(os.environ.get("GK_MAX_NEW_PER_DAY", "1")) or len(b) > 0,
+                     # every video the worker started today must end with its MP4 (a 0.2 s "success" with none is a failure)
+                     "started_videos_have_mp4": all(any(m.startswith(f"{v}/") for m in rec["after"]["mp4s"]) for v in a)}
+    if mode == "restart":
+        rec["checks"]["killed_then_resumed"] = bool(rec["first"].get("killed")) and rec["restart"].get("exit") == 0
+    rec["ok"] = all(rec["checks"][k] for k in rec["checks"] if k != "new_videos_started_today")
     hist = json.loads(REPORT.read_text()) if REPORT.exists() else []
     hist.append(rec)
     REPORT.write_text(json.dumps(hist, ensure_ascii=False, indent=1), encoding="utf-8")

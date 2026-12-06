@@ -49,6 +49,13 @@ NODE_PATH=$(npm root -g) node tests/e2e_dashboard.cjs http://127.0.0.1:8080 repo
   for publishing). Models live outside git (`GK_TTS_MODELS`); tests force `GK_VOICE=espeak`. Every spoken Arabic
   line needs a fully vocalised `tts` + `critical` words. Gate `ARABIC_VOICE_QA` (ASR + human listening) blocks
   upload. Evidence: `reports/ARABIC_VOICE_BENCHMARK.md`; skill: `kids-audio-arabic`, `arabic-tts-benchmark`.
+- Phase IV scripts use `"format": "story_v2"`. The pieces:
+  - Beats and staging are checked by `engines/direction/director.py`, which blocks on errors.
+  - Scenes are rendered by `engines/rendering/world_scene.py`.
+  - Speech is ducked by `audio.mix_directed`, which writes `sound_report.json`.
+  - Avoid a name right after «و» in narration: SILMA drops its final vowel.
+  - Owner decisions come from the artifact page db: `scripts/import_owner_decisions.py`.
+  - Auto-publish stays off until `configs/publish_policy.json` is owner-signed.
 - Run heavy CPU jobs (TTS worker, ASR, renders) one at a time: two 4-thread jobs on 4 cores ran ~5× slower.
 - External skills are pinned in `skills.lock.json`; install only via `scripts/install_vendor_skills.py` (copy-only).
 - Shell hook in this environment: no heredocs, ≤10 command separators; write scripts to files.

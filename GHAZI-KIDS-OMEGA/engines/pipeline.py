@@ -92,8 +92,18 @@ def s_script(ctx):
             raise StageBlocked(f"script missing {key}")
     for scene in sc["scenes"]:
         for ln in scene["lines"]:
+            if ln["who"] == "narrator" and sc.get("format") == "story_v2":
+                continue  # one off-screen narrator voice; characters act instead of lip-flapping
             if ln["who"] not in scene["cast"] or ln["who"] not in BIBLE:
                 raise StageBlocked(f"speaker {ln['who']} not in cast")
+    if sc.get("format") == "story_v2":  # Creative Director: staging rules before any compute
+        from engines.direction.director import plan
+
+        p = plan(sc)
+        save_json(ctx["dir"] / "direction_check.json", p)
+        errors = [i for i in p["issues"] if i["severity"] == "error"]
+        if errors:
+            raise StageBlocked(f"creative director: {errors}")
     verdict = check_script(sc)  # safety gate BEFORE spending compute
     save_json(ctx["dir"] / "script_safety.json", verdict)
     if verdict["verdict"] == BLOCK:
@@ -119,6 +129,12 @@ def s_storyboard(ctx):
     voice_lines = []
     t = 0.0
     scenes, prev_cast = [], []
+    v2 = sc.get("format") == "story_v2"
+    default_gap = 0.35
+    if v2:  # rhythm director: comprehension pauses by age band
+        from engines.direction.director import AGE
+
+        default_gap = AGE.get(sc.get("age_band", "4-6"), AGE["4-6"])["gap"]
     for i, scene in enumerate(sc["scenes"]):
         t0 = t
         t += scene.get("lead", 0.5)
@@ -151,14 +167,19 @@ def s_storyboard(ctx):
             if ln.get("sfx"):
                 sfx_events.append((round(start, 3), ln["sfx"]))
             lines.append({**ln, "_start": round(start, 3), "_end": round(end, 3), "wav": str(wav), "mouths": voice.mouth_track(clip)})
-            t = end + scene.get("gap", 0.35)
+            t = end + float(ln.get("pause_after", scene.get("gap", default_gap)))
         t += scene.get("hold", 0.6)
+        world = None
+        if v2:
+            keys = ("beat", "goal", "main", "set", "time", "shot", "hero", "actors", "actions", "props")
+            world = {k: scene[k] for k in keys if k in scene}
         scenes.append(
             {
                 "id": f"s{i}",
                 "t0": round(t0, 3),
                 "t1": round(t, 3),
-                "bg": scene["bg"],
+                "bg": scene.get("bg", f"world:{scene.get('set')}"),
+                "world": world,
                 "cast": scene["cast"],
                 "enter": [c for c in scene["cast"] if c not in prev_cast],
                 "visual": scene.get("visual", {}),
@@ -172,6 +193,10 @@ def s_storyboard(ctx):
     save_json(ctx["dir"] / "voice_lines.json", voice_lines)
     out = ctx["dir"] / "storyboard.json"
     save_json(out, tl)
+    if v2:
+        from engines.direction.director import finalize
+
+        save_json(ctx["dir"] / "shot_plan.json", finalize(tl, sc))
     return out
 
 
@@ -180,8 +205,16 @@ def s_sound(ctx):
     voices = [(ln["_start"], voice.trim_silence(voice.read_wav(Path(ln["wav"]))))
               for s in tl["scenes"] for ln in s["lines"] if ln.get("wav")]
     fx = [(ts, audio.sfx(kind)) for s in tl["scenes"] for ts, kind in s["sfx"]]
-    music = audio.compose_music(tl["duration"], seed=int(ctx["script"].get("music_seed", 1)))
+    sc = ctx["script"]
     out = ctx["dir"] / "mix.wav"
+    if sc.get("format") == "story_v2":  # sound director: slower music for 4-6, measured ducking
+        bpm = int(sc.get("music_bpm", 84 if sc.get("age_band", "4-6") == "4-6" else 96))
+        music = audio.compose_music(tl["duration"], seed=int(sc.get("music_seed", 1)), bpm=bpm)
+        mixed, rep = audio.mix_directed(tl["duration"], music, voices, fx)
+        audio.write_wav(out, mixed)
+        save_json(ctx["dir"] / "sound_report.json", {**rep, "music_bpm": bpm})
+        return out
+    music = audio.compose_music(tl["duration"], seed=int(sc.get("music_seed", 1)))
     audio.write_wav(out, audio.mix(tl["duration"], music, voices, fx))
     return out
 
@@ -217,7 +250,15 @@ def s_render(ctx):
     t = time.time()
     info = _render_with_engine(ctx, tl, tmp)
     tmp.replace(out)
-    thumbnail(tl, ctx["dir"] / "thumbnail.jpg")
+    if any(s.get("world") for s in tl["scenes"]):  # directed story: thumbnail = a real frame from the event beat
+        import subprocess
+
+        sc = next((s for s in tl["scenes"] if (s.get("world") or {}).get("beat") in ("event", "resolution")), tl["scenes"][0])
+        at = sc["t0"] + (sc["t1"] - sc["t0"]) * 0.6
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{at:.2f}", "-i", str(out), "-frames:v", "1", "-q:v", "3",
+                        str(ctx["dir"] / "thumbnail.jpg")], check=True)
+    else:
+        thumbnail(tl, ctx["dir"] / "thumbnail.jpg")
     info["render_seconds"] = round(time.time() - t, 1)
     save_json(ctx["dir"] / "render_info.json", info)
     spend(ctx["script"]["id"], "compute_local", "cpu-render", 0.0, f"{info['render_seconds']}s CPU wall time")
@@ -271,13 +312,13 @@ def _voice_assets(ctx) -> list[str]:
 
 def s_copyright(ctx):
     sc = ctx["script"]
-    bgs = {s["bg"] for s in sc["scenes"]}
+    bgs = {f"world:{s['set']}" if s.get("set") else f"bg:{s['bg']}" for s in sc["scenes"]}
     cast = {c for s in sc["scenes"] for c in s["cast"]}
     manifest = {
         "video_id": sc["id"],
         "assets": sorted(
             [f"char:{c}" for c in cast]
-            + [f"bg:{b}" for b in bgs]
+            + sorted(bgs)
             + ["music:procedural", "sfx:procedural", "font:noto-naskh-arabic"]
             + _voice_assets(ctx)
         ),
@@ -354,10 +395,18 @@ def produce(script_path, force: bool = False) -> dict:
     ctx = {"script": script, "dir": OUTPUTS / vid}
     ctx["dir"].mkdir(parents=True, exist_ok=True)
     result = {"video_id": vid, "stages": {}}
+    # The stage table alone is not proof: if the MP4 is gone (restored backup, moved folder), RENDER and every later
+    # stage run again instead of being reported "already done" with no video.
+    redo_from = len(STAGES)
+    if not (ctx["dir"] / f"{vid}.mp4").exists():
+        redo_from = STAGES.index("RENDER")
+    if not (ctx["dir"] / "storyboard.json").exists():
+        redo_from = STAGES.index("STORYBOARD")
     for stage in STAGES:
         ensure_running()
         with db() as con:
-            if not force and _stage_done(con, vid, stage):
+            stale = STAGES.index(stage) >= redo_from
+            if not force and not stale and _stage_done(con, vid, stage):
                 result["stages"][stage] = "skipped (already done)"
                 continue
         started = time.time()

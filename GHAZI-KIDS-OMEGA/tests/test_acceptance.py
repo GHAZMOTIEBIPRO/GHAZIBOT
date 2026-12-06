@@ -96,9 +96,12 @@ def test_04_scripts_valid_and_safe(path):
     s = json.loads(path.read_text())
     assert s["made_for_kids"] is True and s["learning_goal"]
     for sc in s["scenes"]:
-        assert all(ln["who"] in sc["cast"] for ln in sc["lines"])
+        allowed = set(sc["cast"]) | ({"narrator"} if s.get("format") == "story_v2" else set())
+        assert all(ln["who"] in allowed for ln in sc["lines"])
     assert check_script(s)["verdict"] == "PASS"
-    assert len({s["topic"] for s in map(lambda p: json.loads(p.read_text()), SCRIPTS)}) == len(SCRIPTS)
+    # one topic per original script; a Phase IV remake ("prototype_of") deliberately shares its original's topic
+    originals = [d for d in map(lambda p: json.loads(p.read_text()), SCRIPTS) if not d.get("prototype_of")]
+    assert len({d["topic"] for d in originals}) == len(originals)
 
 
 # 05-07 animation, Arabic TTS, mux ------------------------------------------------

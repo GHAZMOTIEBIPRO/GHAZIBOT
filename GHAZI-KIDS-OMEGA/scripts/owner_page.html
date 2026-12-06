@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>غازي كيدز: قراراتك</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;700&family=Noto+Naskh+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a friendly studio desk where the owner watches the day's takes and signs them off.
+   IDEA: the "dailies" slate: each video is a take card with before/after film, gates and a decision strip.
+   PICTURE: the after-video player itself, large, first on every card.
+   COLOUR and TYPE: Nuri teal ground band, Zizo lilac support, carrot orange accent; Noto Kufi titles, Naskh body.
+   LAYOUT: one calm column (max 760px), sticky tab row, cards stacked; two players side by side above 700px. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10181f);--ink:light-dark(#1d2433,#eef3f6);--mute:light-dark(#5b6475,#9fb0bd);
+--teal:#14a89b;--teal2:light-dark(#e3f6f3,#15302f);--lil:light-dark(#efe9fb,#272238);--org:#ff8a00;--line:light-dark(#e4e8ee,#273340);
+--ok:#1f9d55;--bad:#d64545;--card:light-dark(#fff,#151f28)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Noto Naskh Arabic",Tahoma,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Noto Kufi Arabic",sans-serif;line-height:1.25;margin:0;text-wrap:balance}
+h1{font-size:clamp(26px,6vw,38px)}h2{font-size:22px}h3{font-size:17px}
+.top{background:var(--teal);color:#fff;padding:22px max(5vw,16px) 18px}
+.top p{margin:6px 0 0;opacity:.92;max-width:62ch}
+nav{position:sticky;top:0;z-index:5;display:flex;gap:6px;padding:8px max(5vw,12px);background:var(--bg);border-bottom:1px solid var(--line);overflow-x:auto}
+nav a{flex:none;padding:10px 16px;border-radius:999px;color:var(--ink);text-decoration:none;font-family:"Noto Kufi Arabic";font-size:15px;min-height:44px}
+nav a.on{background:var(--teal2);color:var(--teal);font-weight:700}
+main{max-width:780px;margin:0 auto;padding:18px max(4vw,12px) 80px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;margin:0 0 22px;box-shadow:0 6px 20px rgba(20,40,60,.06)}
+.vids{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:700px){.vids{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+.vid{background:#0e1620;border-radius:16px;overflow:hidden}.vid video{width:100%;display:block;max-height:70vh;background:#000}
+.vid b{display:block;color:#fff;font:600 14px "Noto Kufi Arabic";padding:6px 12px}
+.tag{display:inline-block;font-size:13px;padding:2px 10px;border-radius:999px;background:var(--lil);margin:2px 0 2px 4px;white-space:nowrap}
+.tag.ok{background:light-dark(#e2f5e9,#163222);color:var(--ok)}.tag.bad{background:light-dark(#fde8e8,#3a1919);color:var(--bad)}
+.mute{color:var(--mute);font-size:15px}
+.beats{display:grid;gap:6px;margin:10px 0;padding:0;list-style:none}
+.beats li{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:8px;font-size:15px}
+.beats li span:first-child{font-family:"Noto Kufi Arabic";color:var(--teal);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;font:15px inherit;min-height:44px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--org);border-color:var(--org);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+button.b{font:700 16px "Noto Kufi Arabic";border:0;border-radius:14px;padding:12px 18px;min-height:48px;cursor:pointer;color:#fff;background:var(--teal)}
+button.b.alt{background:var(--org)}button.b.no{background:var(--bad)}button.b:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--org);outline-offset:2px}
+textarea,input[type=text]{width:100%;font:16px inherit;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+label.ck{display:flex;gap:10px;align-items:flex-start;margin:10px 0;font-size:16px}label.ck input{width:24px;height:24px;flex:none;margin-top:4px}
+.saved{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--teal2);font-size:15px}
+.cal{display:grid;grid-template-columns:7em minmax(0,1fr) 2.5em;gap:8px;align-items:center;font-size:15px}
+.cal input{width:100%;accent-color:var(--teal)}
+details{margin-top:8px}summary{cursor:pointer;font-family:"Noto Kufi Arabic";font-size:15px;min-height:36px}
+.step{border-inline-start:4px solid var(--teal);padding:4px 14px 4px 0;margin:14px 0}
+.step.done{border-color:var(--ok)}
+.warn{background:light-dark(#fff4e5,#33260f);border-radius:14px;padding:12px 14px;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:start}
+.num{text-align:left;direction:ltr;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:no-preference){.card{transition:transform .2s}.card:target{transform:scale(1.01)}}
+</style>
+</head>
+<body>
+<header class="top">
+<h1>قرارات غازي كيدز</h1>
+<p>كل ما يحتاج تدخّلك في صفحة واحدة: شاهد النسخة الجديدة مقابل القديمة، ثم وافق أو ارفض. قرارك يُحفظ على الخادم مربوطًا ببصمة الملف، ولا يُرفع أي فيديو دون موافقتك.</p>
+</header>
+<nav id="tabs"><a href="#decide">الفيديوهات</a><a href="#setup">الإعداد</a><a href="#status">الحالة</a></nav>
+<main>
+<section id="v-decide"><p id="load" class="mute">جارٍ التحميل…</p><div id="cards"></div></section>
+<section id="v-setup" hidden>
+<div class="card"><h2>معالج الإعداد (مرة واحدة)</h2>
+<p class="warn">لا تكتب أي مفتاح أو كلمة مرور أو رمز في هذه الصفحة. الحقول هنا للمعرّفات العامة فقط (مثل معرّف القناة). المفاتيح تُضاف في إعدادات بيئة Claude الآمنة أو على جهازك فقط.</p>
+<div id="steps"></div><div id="setupSaved" class="saved" hidden></div></div>
+</section>
+<section id="v-status" hidden><div id="statusBox"></div></section>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const BEAT={setup:'البداية',event:'الحدث',problem:'المشكلة',resolution:'الحل',ending:'الخاتمة'};
+const SHOT={wide:'لقطة واسعة',medium:'متوسطة',close:'قريبة'};
+const REASONS=['النطق أو الصوت','الموسيقى عالية','الرسم','الحركة','القصة غير واضحة','الإيقاع سريع','غير مناسب للعمر','أخرى'];
+const CATS=[['story','القصة'],['design','التصميم'],['animation','الحركة'],['sound','الصوت والإيقاع'],['clarity','الوضوح والقيمة']];
+const STEPS=[
+ ['channel','قناة أطفال مستقلة','أنشئ قناة جديدة خاصة بالأطفال من حسابك في YouTube (لا نغيّر قناتك الحالية @uinquegm). ثم انسخ معرّف القناة الذي يبدأ بـ UC من إعدادات القناة المتقدمة والصقه هنا: هو معرّف عام وليس سرًّا.',true],
+ ['project','مشروع Google Cloud مجاني','في console.cloud.google.com أنشئ مشروعًا، وفعّل YouTube Data API v3. لا تفعّل الفوترة: الحصة المجانية (10,000 وحدة يوميًا) تكفي.'],
+ ['apikey','مفتاح البحث في السوق','أنشئ API key وقيّده على YouTube Data API v3. ثم أضفه في Claude: قائمة البيئة أعلى الجلسة ← Edit ← Network secrets، المضيف www.googleapis.com والترويسة X-Goog-Api-Key. لا تلصقه في المحادثة ولا هنا.'],
+ ['consent','شاشة الموافقة OAuth','نوع External. في وضع Testing تنتهي رموز التحديث خلال 7 أيام فيتوقف الرفع، لذلك اجعل حالة النشر In production لاستخدامك الشخصي (ستظهر لك شاشة «تطبيق غير موثّق» مرة واحدة فتقبلها لحسابك).'],
+ ['client','عميل OAuth على جهازك','أنشئ OAuth client من نوع Desktop، ونزّل ملف JSON إلى جهازك في ~/.config/ghazi-kids/client_secret.json ثم شغّل الأمر studio.py auth مرة واحدة فقط على جهازك (لا يُرفع الملف إلى GitHub).'],
+ ['test','اختبار رفع خاص','بعد موافقتك على فيديو واحد هنا، اطلب من Claude: «نفّذ اختبار الرفع الخاص». يُرفع خاصًّا مع selfDeclaredMadeForKids=true ثم نتحقق من حالته.']];
+let db=null,data=null;const saved={};
+function view(){const h=(location.hash||'#decide').slice(1);for(const v of ['decide','setup','status']){$('#v-'+v).hidden=v!==h}
+ for(const a of document.querySelectorAll('#tabs a'))a.classList.toggle('on',a.getAttribute('href')==='#'+h)}
+addEventListener('hashchange',view);view();
+const tag=(k,v)=>`<span class="tag ${v==='PASS'||v===true?'ok':(v==null?'':'bad')}">${esc(k)}: ${esc(v===true?'PASS':v===false?'FAIL':v??'—')}</span>`;
+function card(r,i){const a=r.after,b=r.before,ex=r.extra||{},eb=r.extra_before||{};
+ if(!a)return `<div class="card"><h2>${esc(r.title)}</h2><p class="mute">النسخة الجديدة لم تكتمل بعد.</p></div>`;
+ const rub=ex.rubric,rb=eb.rubric,asr=ex.asr;
+ return `<article class="card" id="c${i}"><h2>${esc(r.title)}</h2><p class="mute">${esc(r.goal)} · عمر ${esc(r.age)}</p>
+ <div class="vids"><div class="vid"><b>بعد (جديد)</b><video controls playsinline preload="metadata" src="${esc(a.file)}" data-i="${i}"></video></div>
+ ${b?`<div class="vid"><b>قبل (المرحلة الثالثة)</b><video controls playsinline preload="none" src="${esc(b.file)}"></video></div>`:''}</div>
+ <ul class="beats">${r.beats.map(s=>`<li><span>${esc(BEAT[s.beat]||s.beat)}</span><span>${esc(s.goal)} <span class="mute">(${esc(SHOT[s.shot]||s.shot)}، ${esc(s.set)}/${esc(s.time)})</span></span></li>`).join('')}</ul>
+ <div>${Object.entries(a.gates).map(([k,v])=>tag(k,v)).join('')}<span class="tag">${esc(a.duration)} ث</span><span class="tag">${esc(a.lufs)} LUFS</span></div>
+ ${asr?`<p class="mute">التفريغ الآلي للملف النهائي: WER خام ${esc(asr.wer_raw)} · بعد التطبيع ${esc(asr.wer_norm)} · CER ${esc(asr.cer)} · كلمات تعليمية مفقودة ${esc(asr.critical_missing)}. التفريغ الآلي ليس حكمًا على النطق؛ أذنك هي الحكم.${asr.note?' '+esc(asr.note):''}</p>`:''}
+ ${rub?`<details><summary>تقييم آلي تقريبي: ${esc(rub.total)}/100 (قبل: ${esc(rb?rb.total:'—')})</summary><p class="mute">مؤشرات آلية فقط، لا تحكم على الجمال أو الطرافة. لن نعتمد عتبة 85 قبل مقارنتها بتقييمك أدناه.</p>
+ <table>${rub.items.map(t=>`<tr><td>${esc(t.item)}</td><td class="num">${esc(t.points)}/${esc(t.out_of)}</td></tr>`).join('')}</table></details>`:''}
+ <h3 style="margin-top:14px">قرارك</h3>
+ <label class="ck"><input type="checkbox" id="heard${i}" disabled> شاهدت النسخة الجديدة واستمعت لها حتى النهاية <span class="mute" id="hint${i}">(يتفعّل بعد انتهاء التشغيل)</span></label>
+ <div class="chips" id="rs${i}">${REASONS.map(x=>`<button type="button" class="chip" aria-pressed="false">${esc(x)}</button>`).join('')}</div>
+ <textarea id="note${i}" rows="2" placeholder="ملاحظة (اختياري): ما الذي تريد تغييره؟"></textarea>
+ <div class="row"><button class="b" data-d="approve_private" data-i="${i}" disabled>موافقة للرفع الخاص</button>
+ <button class="b alt" data-d="needs_changes" data-i="${i}">يحتاج تعديل</button><button class="b no" data-d="reject" data-i="${i}">رفض</button></div>
+ <details><summary>قيّمه بنفسك (لمعايرة التقييم الآلي)</summary>${CATS.map(([k,n])=>`<div class="cal"><span>${n}</span><input type="range" min="0" max="20" value="10" id="cal${i}${k}"><span class="num" id="cv${i}${k}">10</span></div>`).join('')}
+ <div class="row"><button class="b" data-cal="${i}">حفظ تقييمي</button></div></details>
+ <div class="saved" id="sv${i}" hidden></div></article>`}
+function showSaved(i,d){const el=$('#sv'+i);if(!d)return;el.hidden=false;
+ const name={approve_private:'موافقة للرفع الخاص',needs_changes:'يحتاج تعديل',reject:'رفض'}[d.decision]||'';
+ el.textContent=(name?`محفوظ على الخادم: ${name}`:'')+(d.reasons&&d.reasons.length?` · الأسباب: ${d.reasons.join('، ')}`:'')+(d.at?` · ${new Date(d.at).toLocaleString('ar')}`:'')+` · بصمة ${String(d.sha256||'').slice(0,12)}`+(d.cal?` · تقييمك ${d.cal.total}/100`:'')}
+async function getDoc(path){if(!db)return null;try{const s=await db.doc(path).get();if(!s)return null;
+ if(typeof s.data==='function')return s.exists===false?null:s.data();return s.data??s}catch(e){return null}}
+async function put(path,obj){if(!db)throw new Error('nodb');await db.doc(path).set(obj)}
+function bind(){
+ document.querySelectorAll('video[data-i]').forEach(v=>v.addEventListener('ended',()=>{const i=v.dataset.i;$('#heard'+i).disabled=false;$('#hint'+i).textContent=''}));
+ document.querySelectorAll('[id^=heard]').forEach(c=>c.addEventListener('change',()=>{const i=c.id.slice(5);$(`button[data-d=approve_private][data-i="${i}"]`).disabled=!c.checked}));
+ document.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>c.setAttribute('aria-pressed',c.getAttribute('aria-pressed')==='true'?'false':'true')));
+ document.querySelectorAll('.cal input').forEach(r=>r.addEventListener('input',()=>{$('#cv'+r.id.slice(3)).textContent=r.value}));
+ document.querySelectorAll('button[data-d]').forEach(b=>b.addEventListener('click',async()=>{const i=+b.dataset.i,r=data.videos[i];
+  const reasons=[...document.querySelectorAll(`#rs${i} .chip[aria-pressed=true]`)].map(c=>c.textContent);
+  if(b.dataset.d!=='approve_private'&&!reasons.length&&!$('#note'+i).value.trim()){showMsg(i,'اختر سببًا أو اكتب ملاحظة حتى نعرف ما نغيّر.');return}
+  const d={video_id:r.id,sha256:r.after.sha256,decision:b.dataset.d,reasons,note:$('#note'+i).value.trim(),listened_to_end:$('#heard'+i).checked,
+   at:Date.now(),cal:(saved[r.id]||{}).cal||null};
+  try{await put('decisions/'+r.id,d);saved[r.id]=d;showSaved(i,d)}catch(e){showMsg(i,'تعذّر الحفظ على الخادم (افتح الصفحة وأنت مسجّل الدخول). لم يُحفظ شيء.')}}));
+ document.querySelectorAll('button[data-cal]').forEach(b=>b.addEventListener('click',async()=>{const i=+b.dataset.cal,r=data.videos[i];
+  const cal={};let t=0;for(const[k]of CATS){cal[k]=+$('#cal'+i+k).value;t+=cal[k]}cal.total=t;
+  const d={...(saved[r.id]||{video_id:r.id,sha256:r.after.sha256}),cal,cal_at:Date.now()};
+  try{await put('decisions/'+r.id,d);saved[r.id]=d;showSaved(i,d)}catch(e){showMsg(i,'تعذّر حفظ التقييم.')}}))}
+function showMsg(i,m){const el=$('#sv'+i);el.hidden=false;el.textContent=m}
+function steps(st){$('#steps').innerHTML=STEPS.map(([k,t,d,input])=>`<div class="step ${st[k]?'done':''}"><h3>${esc(t)}</h3><p>${esc(d)}</p>
+ ${input?`<input type="text" id="chid" inputmode="latin" dir="ltr" placeholder="UC…" value="${esc(st.channel_id||'')}">`:''}
+ <label class="ck"><input type="checkbox" data-step="${k}" ${st[k]?'checked':''}> تمّ</label></div>`).join('');
+ document.querySelectorAll('[data-step]').forEach(c=>c.addEventListener('change',async()=>{const s={...st,[c.dataset.step]:c.checked,at:Date.now()};
+  const ch=$('#chid');if(ch){const v=ch.value.trim();if(v&&!/^UC[\w-]{22}$/.test(v)){$('#setupSaved').hidden=false;$('#setupSaved').textContent='معرّف القناة يبدأ بـ UC ويتكوّن من 24 حرفًا.';c.checked=false;return}s.channel_id=v||null}
+  try{await put('setup/state',s);Object.assign(st,s);$('#setupSaved').hidden=false;$('#setupSaved').textContent='حُفظ التقدّم على الخادم.';c.closest('.step').classList.toggle('done',c.checked)}
+  catch(e){$('#setupSaved').hidden=false;$('#setupSaved').textContent='تعذّر الحفظ (سجّل الدخول).'}}))}
+const PRE={private_upload_test_passed:'نجح اختبار رفع خاص',owner_reviewed_sample_count:'عيّنات راجعتها',
+ owner_reviewed_sample_required:'عيّنات مطلوبة',creative_rubric_calibrated_with_owner:'معايرة التقييم مع تقييمك',
+ owner_signed_policy:'توقيعك على سياسة النشر',channel_id_verified:'التحقق من معرّف القناة',
+ made_for_kids_verified_after_upload:'التحقق من «مخصص للأطفال» بعد الرفع'};
+function status(){const m=data.market||{},p=data.policy||{},pre=p.auto_publish_preconditions||{};
+ $('#statusBox').innerHTML=`<div class="card"><h2>ما يعمل الآن وحده</h2><p>الوضع: <b>${esc(p.state)}</b> (إنتاج تلقائي بحدّ أقصى فيديو واحد يوميًّا). النشر التلقائي: <b>متوقف</b>، ولن يعمل إلا بعد اختبار رفع خاص ناجح، ومراجعتك لعيّنات، وتوقيعك على السياسة.</p>
+ <table>${Object.entries(pre).map(([k,v])=>`<tr><td>${esc(PRE[k]||k)}</td><td class="num">${esc(v===true?'✓':v===false?'✗':v??'—')}</td></tr>`).join('')}</table></div>
+ <div class="card"><h2>دراسة السوق: ${esc(m.state||'BLOCKED')}</h2><p>${esc(m.why||'')}</p><p class="mute">${esc(m.next||'')}</p></div>
+ <div class="card"><h2>حدود هذه الصفحة</h2><p>الصفحة تعرض وتحفظ قراراتك في قاعدة بيانات الصفحة نفسها. لا تشغّل أوامر على جهاز الإنتاج. يطبّق Claude قراراتك عند استيرادها في جلسة (سكربت import_owner_decisions)، ويرفض أي قرار تختلف بصمته عن الملف الحالي.</p>
+ <p class="mute">آخر بناء: ${esc(data.built)} · التكلفة المدفوعة: 0 ريال</p></div>`}
+fetch('data.json').then(r=>r.json()).then(async d=>{data=d;$('#load').remove();$('#cards').innerHTML=d.videos.map(card).join('');bind();status();
+ const t=setTimeout(()=>{if(!db){$('#setupSaved').hidden=false;$('#setupSaved').textContent='الحفظ على الخادم غير متاح في هذا العرض (سجّل الدخول إلى claude.ai).'}},10000);
+ db=await (window.claude?.use?.('db')??null);clearTimeout(t);
+ const st=(await getDoc('setup/state'))||{};steps(st);
+ for(const[i,r]of d.videos.entries()){if(!r.after)continue;const s=await getDoc('decisions/'+r.id);if(s){saved[r.id]=s;
+  if(s.sha256!==r.after.sha256){showMsg(i,'لديك قرار سابق على نسخة مختلفة من الملف؛ القرار القديم لا يُطبّق على هذه النسخة.')}else showSaved(i,s)}}
+}).catch(()=>{$('#load').textContent='تعذّر تحميل البيانات.'});
+}
+</script>
+</body>
+</html>

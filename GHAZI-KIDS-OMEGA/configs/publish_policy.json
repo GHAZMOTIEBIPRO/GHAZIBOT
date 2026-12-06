@@ -1,0 +1,33 @@
+{
+  "version": "2026-12-06",
+  "state": "AUTO_PRODUCTION",
+  "states": {
+    "AUTO_PRODUCTION": "The worker researches, writes from approved templates, produces and gates videos on its own (max 1 new video/day). Every video waits for a human decision. Nothing is uploaded automatically.",
+    "AUTO_PUBLISH": "Videos that pass every gate are uploaded on their own under this policy. Not active."
+  },
+  "auto_publish": false,
+  "auto_publish_preconditions": {
+    "private_upload_test_passed": false,
+    "owner_reviewed_sample_count": 0,
+    "owner_reviewed_sample_required": 5,
+    "creative_rubric_calibrated_with_owner": false,
+    "owner_signed_policy": null,
+    "channel_id_verified": false,
+    "made_for_kids_verified_after_upload": false
+  },
+  "always": {
+    "selfDeclaredMadeForKids": true,
+    "first_upload_privacy": "private",
+    "max_new_videos_per_day": 1,
+    "independent_gates": ["safety", "licences", "duplicates", "ARABIC_VOICE_QA", "qc"],
+    "market_results_never_override": ["safety", "originality", "made_for_kids"]
+  },
+  "auto_stop_when": [
+    "any gate result other than PASS",
+    "uploaded video status differs from what was sent (privacy or madeForKids)",
+    "channel id differs from configs/youtube_channel.json",
+    "OAuth refresh fails",
+    "two pipeline failures in a row",
+    "paid spend requested while budget is 0"
+  ]
+}
