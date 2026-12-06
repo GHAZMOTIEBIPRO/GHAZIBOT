@@ -94,7 +94,10 @@ def test_workflows_with_alpaca_secrets_never_publish_private_data():
     # opening-fib-history.yml (2026-11-19): manual, read-only, aggregate report to the owner's chat only
     # probe-realtime-entitlements.yml / research-confirmation-frames.yml (2026-11-28): read-only, they print
     # metadata (statuses, counts, ages) or method statistics only - checked below
-    assert sorted(with_keys) == ["alpaca-iex-vcp-private.yml", "alpaca-private-probe.yml", "daily-plan.yml", "iex-stream.yml",
+    # alpaca-option-history-probe.yml (2026-12-06): read-only, prints statuses, counts, field names and dates
+    # only (tests/test_probe_alpaca_option_history.py) - checked below
+    assert sorted(with_keys) == ["alpaca-iex-vcp-private.yml", "alpaca-option-history-probe.yml",
+                                 "alpaca-private-probe.yml", "daily-plan.yml", "iex-stream.yml",
                                  "opening-fib-daily.yml", "opening-fib-history.yml", "opening-fib-shadow.yml",
                                  "options-hunter.yml",
                                  "private-acceptance.yml", "private-data-access.yml", "private-market-scan.yml",
@@ -102,7 +105,7 @@ def test_workflows_with_alpaca_secrets_never_publish_private_data():
                                  "session-tracker.yml", "settings-check.yml", "smallcap-scan.yml",
                                  "telegram-commands.yml"]
     # telegram-commands.yml commits only the getUpdates offset (tests/test_telegram_commands.py)
-    for name in ("probe-realtime-entitlements.yml", "research-confirmation-frames.yml"):
+    for name in ("probe-realtime-entitlements.yml", "research-confirmation-frames.yml", "alpaca-option-history-probe.yml"):
         text = (ROOT / ".github/workflows" / name).read_text(encoding="utf-8")
         assert yaml.safe_load(text)["permissions"] == {"contents": "read"} and "git " not in text
         assert "upload-artifact" not in text and "TELEGRAM" not in text
