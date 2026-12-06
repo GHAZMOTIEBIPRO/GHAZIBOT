@@ -111,3 +111,54 @@ None was selected: no proven gap they solve without lawful historical data.
   - Decide on `free_gamma_engine._gamma_flip` (the static method) on the public path.
   - ORB/retest comparison (B6) against causal replay.
   - Verify `/gamma` during a real session (Monday 2026-12-07) and the owner's receipt.
+
+## Batch 2 — 2026-12-06 (`GHAZI_OMEGA_DEVELOPMENT_NEXT.md`, base main `2089501`)
+
+### P0.1 Operational status: one source of truth
+- **Root cause, proven from run history.** `live_dashboard_status.json` stopped on 2026-11-28 12:42Z.
+  - Its only inputs are the fast-explosion, stock and options-contract radars.
+  - Since the orchestrator dispatches them with `GITHUB_TOKEN`, their completions raise no `workflow_run`. The board
+    ran only after owner pushes (last: options-contract-radar push 46145931672 → board 46145949687).
+  - The relay (`relay_dependent_workflows.py`) needs the `independent-options-radar` artifact. The radar has no
+    permitted price source and uploads no artifact: runs 47552752539, 47394208300 and 46145931672 have none.
+  - So the board cannot refresh while its sources are blocked by terms.
+- **Fix.** `data_hub.json` gains `operations`, the single judgement of the current delivery paths
+  (`options_radar/ops_status.py`).
+  - **Inputs.** `oracle_status.json` (session tracker, statuses and counts only) and the XNYS calendar.
+  - **Windows.** The ones from `verify_session_day` (EARLY, FINAL, OPENING, LASTHOUR, POSTCLOSE, early closes
+    included).
+  - **States.** DELIVERED, LATE, PARTIAL, UNCONFIRMED, FAILED, NO_SIGNAL, SKIPPED, BLOCKED, STALE, NOT_DUE and
+    MARKET_CLOSED.
+  - **Closed days.** MARKET_CLOSED only when the last session's due slots were delivered. A failure or an
+    unconfirmed send stays visible over a weekend or holiday.
+  - **Missing records.** FAILED only when the tracker looked after the window closed; otherwise STALE. A future
+    source time is not trusted.
+  - **`evaluated_at`.** The time of the evaluation only; each slot keeps its own `sent_at`.
+- **Legacy board.** Registered as «لوحة المحركات القديمة», `TERMS_RESTRICTED` (sources blocked), instead of the
+  misleading «حالة المحركات: قديم» ("engine status: stale").
+- **Calendar-aware freshness in `assess`.**
+  - Weekday producers: time on closed exchange days is excluded (weekends and holidays, not a 72 h weekend guess).
+  - The 18 h overnight floor is kept.
+  - 24x7 producers (`site_smoke`, `platform_scorecards`, `site_strength`; daily cron) get no excuse.
+  - The hub job now installs `requirements.txt` for `exchange_calendars`.
+- **Real data, Sunday 2026-12-06.** Reference session 2026-12-04, five slots DELIVERED, overall `MARKET_CLOSED`.
+  Data states: before STALE 1 / LICENSE_BLOCKED 9 → after STALE 0 / LICENSE_BLOCKED 10 (+ `oracle_status.json`).
+- **Tests.** `tests/test_ops_status.py` (9) covers:
+  - Sunday, a holiday (Thanksgiving), an early close (11-27) and a stale record on a holiday;
+  - blocked, zero eligible, partial and missing slots;
+  - a future timestamp, a fresh-but-failed slot and an unconfirmed send;
+  - a session in progress (NOT_DUE, LATE);
+  - closed-day exclusion vs 24x7.
+
+### P0.2 Ops digest on the BLACK BOX layout
+- **Layout.** `scripts/send_ops_digest.py` now uses `tg_layout`. The message holds:
+  - market state and data sets (available / blocked / needs attention);
+  - a technical alert with the problem type and age;
+  - the paths for the reference session, FDA, and the site with its check time in Riyadh.
+- Every dynamic text is HTML-escaped. There is no trading disclaimer on an operations report.
+- **Receipt gate.** DELIVERED only with a positive int `message_id`. A timeout, a connection drop or a missing or
+  boolean id is UNCONFIRMED: it is logged with `status` and never resent automatically. An explicit rejection is
+  FAILED, and the change is retried next run.
+- **Alerts.** The delivery paths alert once on entering a problem state and once on recovery.
+- **Real data.** Before: 466 characters ending «حالة المحركات: قديم». After: 441 characters, «المسارات (جلسة
+  الجمعة 4 ديسمبر): سُلِّم في الموعد 5 من 5».
