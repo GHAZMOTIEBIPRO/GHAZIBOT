@@ -94,7 +94,9 @@ def days_left_ar(dte: int) -> str:
 
 _REASONS = (
     (re.compile(r"^Vol/OI ([\d.]+)$"), lambda m: f"الحجم {m.group(1)}× العقود المفتوحة"),
-    (re.compile(r"^volume ([\d.]+)x bucket median$"), lambda m: f"الحجم {m.group(1)}× المعتاد لفئته"),
+    # the bucket median is the median volume of the contract's maturity/moneyness bucket in the SAME
+    # snapshot, not a historical norm: never call it "usual"
+    (re.compile(r"^volume ([\d.]+)x bucket median$"), lambda m: f"الحجم {m.group(1)}× وسيط فئته في اللقطة نفسها"),
     (re.compile(r"^underlying ([+-][\d.]+)% in the same direction$"), lambda m: f"الأصل {m.group(1)}% بنفس الاتجاه"),
     (re.compile(r"^mid already >= 2x the prior close.*$"), lambda m: "السعر تضاعف عن إغلاق أمس: الحركة حدثت"),
 )

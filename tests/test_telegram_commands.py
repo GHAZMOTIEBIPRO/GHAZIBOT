@@ -51,7 +51,8 @@ def test_serve_stores_only_the_offset_and_statuses(tmp_path, monkeypatch):
     assert tc.serve(env, tmp_path) == 0
     saved = json.loads((tmp_path / "telegram_commands_offset.json").read_text())
     assert saved["next_offset"] == 12  # the stranger's message is consumed too, never answered
-    assert saved["last_results"] == [{"update_id": 10, "command": "help", "status": "DELIVERED"}]
+    assert saved["last_results"] == [{"update_id": 10, "command": "help", "status": "DELIVERED", "parts": 1,
+                                      "delivered": 1}]
     assert len(sent) == 1 and "/map" in sent[0]
 
 
@@ -85,3 +86,48 @@ def test_new_commands_parse_and_confirm_only_resolves_unconfirmed(tmp_path):
     assert "1" in out and saved["status"] == "DELIVERED" and saved["items"]["b"]["confirmed_by_owner_at"]
     assert "SEC_USER_AGENT" in tc.answer("news", None, now, {}, tmp_path / "telegram")["text"]
     assert "مفاتيح Alpaca غير متاحة" in tc.answer("smallcaps", None, now, {}, tmp_path / "state" / "telegram")["text"]
+
+
+def test_multi_part_replies_are_whole_messages_with_a_flood_cap():
+    """Owner audit 2026-12-06: /options, /smallcaps, /news and /market sent pack(...)[0] and lost the rest."""
+    assert tc.messages(["a"]) == {"text": "a"} and tc.messages(["a", "b"]) == {"texts": ["a", "b"]}
+    assert "لا نتائج" in tc.messages(["", "  "])["text"]
+    many = tc.messages([f"m{i}" for i in range(7)])
+    assert many["texts"][:3] == ["m0", "m1", "m2"] and len(many["texts"]) == tc.MAX_PARTS
+    assert "أُرسلت 3 من 7" in many["texts"][-1] and many["left_out"] == 4
+
+
+def test_deliver_parts_sends_in_order_and_stops_at_the_first_failure():
+    sent = []
+
+    def ok(part, i):
+        sent.append(part)
+        return "DELIVERED"
+
+    assert tc.deliver_parts({"texts": ["a", "b", "c"]}, ok) == {"status": "DELIVERED", "parts": 3, "delivered": 3}
+    assert sent == ["a", "b", "c"]
+    second = tc.deliver_parts({"texts": ["a", "b", "c"]}, lambda p, i: "DELIVERED" if i == 0 else "UNCONFIRMED")
+    assert second == {"status": "PARTIAL", "parts": 3, "delivered": 1, "stopped_on": "UNCONFIRMED"}
+    first = tc.deliver_parts({"text": "a"}, lambda p, i: "SEND_FAILED")
+    assert first["status"] == "SEND_FAILED" and first["delivered"] == 0
+    capped = tc.deliver_parts(tc.messages(["1", "2", "3", "4", "5"]), ok)
+    assert capped["status"] == "DELIVERED" and capped["left_out"] == 2
+
+
+def test_serve_sends_every_part_of_a_long_reply(tmp_path, monkeypatch):
+    sent = []
+    monkeypatch.setattr(tc, "_get_updates", lambda token, offset=None: [_update(20, "/news")])
+    monkeypatch.setattr(tc, "answer", lambda *a: {"texts": ["<b>one</b>", "<b>two</b>"]})
+    import scripts.telegram_transport as transport
+
+    class Receipt:
+        message_id = 5
+
+    monkeypatch.setattr(transport, "get_chat", lambda chat: {"type": "private"})
+    monkeypatch.setattr(transport, "send_html_message", lambda text, chat_id: sent.append(text) or Receipt())
+    env = {"TELEGRAM_BOT_TOKEN": "t", "TELEGRAM_OWNER_CHAT_ID": "42", "ALPACA_INTERNAL_DATA_USE_AUTHORIZED": "true",
+           "ALPACA_PRIVATE_ALERTS_AUTHORIZED": "true"}
+    assert tc.serve(env, tmp_path) == 0 and sent == ["<b>one</b>", "<b>two</b>"]
+    saved = json.loads((tmp_path / "telegram_commands_offset.json").read_text())
+    assert saved["last_results"][0] == {"update_id": 20, "command": "news", "status": "DELIVERED", "parts": 2,
+                                        "delivered": 2}

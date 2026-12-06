@@ -280,8 +280,26 @@ def message(rows: list[dict[str, Any]], coverage: dict[str, Any]) -> str:
         ui.line(f"سيولة كافية: {coverage['liquid']:,}", f"مختصرة: {coverage['shortlist']}", f"مقاسة: {coverage['measured']}"),
         ui.line(f"تاريخ يومي: {coverage['with_daily_bars']}/{coverage.get('history_requested', 0)}", f"الاختيار: {pick}"),
         ui.field("الاستبعاد", excl)])
+    note = ui.note("شموع 5د مكتملة أقدم من 16 دقيقة؛ استخدام شخصي لا يُعاد نشره؛ الشروط وصف لا احتمال نجاح ولا أمر تداول.")
+    # one message: when the rows do not fit, fewer are shown and the count of the rest is stated (never cut)
+    for shown in range(min(MAX_ROWS, len(rows)), -1, -1):
+        parts = ui.pack(_row_blocks(rows, shown, ui, rtl_line, LRM), head, note)
+        if len(parts) == 1:
+            return parts[0]
+    raise ValueError("the scan header alone exceeds one Telegram message")
+
+
+def _bar_time(value: Any) -> str:
+    """'11:35 ص الرياض' (display time is Riyadh); the raw value when it is not a timestamp."""
+    from options_radar.telegram_ar import RIYADH, clock_ar, parse_time
+
+    moment = parse_time(str(value))
+    return f"{clock_ar(moment, RIYADH)} الرياض" if moment else str(value)
+
+
+def _row_blocks(rows: list[dict[str, Any]], shown: int, ui: Any, rtl_line: Any, LRM: str) -> list[str]:
     blocks = []
-    for r in rows[:MAX_ROWS]:
+    for r in rows[:shown]:
         m, s_ = r["momentum"], r["setup"]
         met = [SETUP_AR.get(k, k) for k, v in s_.items() if v]
         arrow = {"UP": "▲ صاعد", "DOWN": "▼ هابط"}.get(r.get("direction"), "—")
@@ -290,13 +308,12 @@ def message(rows: list[dict[str, Any]], coverage: dict[str, Any]) -> str:
             ui.line(f"RVOL بنفس الوقت: {m['rvol_same_time'] or 'غير كافٍ'}",
                     "حجم كل البورصات" if r["feed"] == "sip" else "حجم IEX فقط"),
             ui.line(f"قمة أمس: {m['prior_high']}", f"قاع أمس: {m.get('prior_low', '—')}",
-                    f"آخر شمعة {m['last_bar_end'][11:16]} UTC"),
+                    f"آخر شمعة {_bar_time(m['last_bar_end'])}"),
             ui.field("الشروط المتحققة", "، ".join(met) if met else "لا شيء"),
             ui.field("محفز رسمي", str(r["official_catalyst"])) if r.get("official_catalyst") else ""))
-    if len(rows) > MAX_ROWS:
-        blocks.append(ui.block(rtl_line(f"➕ و{len(rows) - MAX_ROWS} رموز أخرى مقاسة")))
-    note = ui.note("شموع 5د مكتملة أقدم من 16 دقيقة؛ استخدام شخصي لا يُعاد نشره؛ الشروط وصف لا احتمال نجاح ولا أمر تداول.")
-    return ui.pack(blocks, head, note)[0]
+    if len(rows) > shown:
+        blocks.append(ui.block(rtl_line(f"➕ و{len(rows) - shown} رموز أخرى مقاسة")))
+    return blocks
 
 
 def main() -> int:

@@ -162,3 +162,40 @@ None was selected: no proven gap they solve without lawful historical data.
 - **Alerts.** The delivery paths alert once on entering a problem state and once on recovery.
 - **Real data.** Before: 466 characters ending «حالة المحركات: قديم». After: 441 characters, «المسارات (جلسة
   الجمعة 4 ديسمبر): سُلِّم في الموعد 5 من 5».
+- **Status.** P0.1 and P0.2 are MERGED (PR #491, squash `41ef913`, 7/7 checks green).
+
+### P0.3 Telegram audit: lost pages, sender inventory, wording
+- **Lost pages (fixed).** Every `pack(...)[0]` in an owner reply silently dropped the later pages. Affected:
+  `/options`, `/smallcaps`, `/news`, `/market` (`scripts/telegram_commands.py`) and the private market scan
+  (`scripts/private_market_scan.py`).
+  - **Commands.** `messages()` returns every page as a whole message, up to `MAX_PARTS = 4`. Above that, three
+    pages go out plus a note «أُرسلت 3 من N رسائل؛ لم تُرسل البقية تجنبًا للإغراق».
+  - **`deliver_parts()`.** Sends pages in order through `deliver_private` (one receipt per page:
+    `cmd:<update>:<i>`) and stops at the first page not DELIVERED, so an UNCONFIRMED page is never resent.
+    The stored result is DELIVERED, the first page's own status, or PARTIAL, with `parts` and `delivered` counts.
+  - **Private scan.** Stays one message. When the rows do not fit, fewer are shown and the count of the rest is
+    stated (never cut mid-HTML). The last-bar time is shown in Riyadh time instead of raw UTC.
+- **Wording.** `volume Xx bucket median` read as «X× المعتاد» ("the usual"). It is the median of the same
+  maturity/moneyness bucket in the same snapshot, not a historical norm. It now reads «الحجم X× وسيط فئته في
+  اللقطة نفسها».
+- **OCC strikes (no regression).** NFLX270115C00062000 = CALL 62, NFLX270108C00065000 = 65,
+  GOOG270115P00380000 = 380 and GOOGL270115P00370000 = 370 stay pinned in `tests/test_occ.py`.
+- **Tests.**
+  - `tests/test_telegram_commands.py`: pages and the flood cap, order and stop on the first failure, and `serve`
+    sending every page.
+  - `tests/test_private_market_scan.py`: 40 long rows give one message ≤ 4096 with `check_html`, the Riyadh time
+    and the stated remainder.
+  - Full suite 2085 passed, 2 skipped. Ruff: no new findings (repo count unchanged at 435).
+- **TEST batch to the owner.** Not sent: no owner-only dispatch path was exercised from this session. The next
+  `/news` or `/options` from the owner runs the new path, and its result row (`parts`, `delivered`) is in
+  `telegram_commands_offset.json` on bot-state.
+
+#### Sender inventory (workflow triggers and last run from the Actions API, 2026-12-06 ~16:00Z)
+| Class | Senders (workflow) |
+|---|---|
+| ACTIVE (ran ≤ 7 days) | `send_ops_digest` (ops-digest), `send_fda_alerts` (fda-events), `send_catalyst_watchlist_alerts` + `send_keyless_official_context` (catalyst-watchlist), `send_material_news_alerts` + `send_free_macro_reminders` (company-news-watch), `send_contract_guardian_updates` + `send_focus_bot_status` + `send_omega_watch_alerts` (options-radar), `send_strict_options_alerts` + `run_signal_ledger` (options-contract-radar), `send_classical_direction_alerts` (classical-direction-radar), `run_options_hunter` (options-hunter, orchestrator), `run_smallcap_scan`, `private_market_scan` + `run_focus_options_private` (private-market-scan), `run_iex_stream`, `run_session_tracker`, `build_daily_plan`, `run_opening_fib_daily` / `run_opening_fib_shadow` (+ helper `telegram_owner_setup`), `alpaca_vcp_private`, `options_performance_auditor`, `run_weekly_official_brief`, `send_stock_intelligence_v10` + `send_options_intelligence_v8` (standalone-intelligence-v10; helpers `*_v7`), `send_radar_health`, `send_news_flash_24x7` (its Yahoo part stays gated), `telegram_watchdog_status`, `telegram_commands` |
+| IDLE (no run in 7 days, workflow kept) | `private_acceptance` (never run), `run_opening_fib_history` (11-19, manual), `run_realtime_options_intelligence` (10-02), `send_independent_path_alerts` (stock-radar 11-19; stock-telegram-alerts 08-16), `send_strict_options_alerts` via explosion-options-crosscheck (11-19) and options-telegram-alerts (08-16) |
+| BLOCKED (source gated by terms) | `fast_explosion_scan` (Nasdaq.com prices; last run 11-19). This also starves the legacy board (P0.1). |
+| LEGACY (no workflow runs it) | `options_radar/black_box_bot` (plain text `text[:4096]`, only `bot_server.py`), `sniper_webhook_server` (only `main.py`), `send_stock_intelligence_v8`, `send_arabic_alerts_with_options` → `arabic_explosion_notifier`, `telegram_notifier`, `telegram_status`, `explosion_intelligence`, `asymmetric_explosion` |
+
+LEGACY senders are left unchanged: they are not run, and editing them would add risk with no delivery benefit.
