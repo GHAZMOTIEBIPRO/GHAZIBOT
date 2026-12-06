@@ -1,6 +1,6 @@
 {
  "schema": "ghazi.platform_scorecards.v1",
- "generated_at": "2026-12-06T15:38:12.519967+00:00",
+ "generated_at": "2026-12-06T21:17:53.163954+00:00",
  "scorecards": {
   "SYSTEM_RELIABILITY": {
    "status": "MEASURED",
@@ -8,7 +8,7 @@
    "unit": "percent of completed runs (24 h)",
    "evidence": {
     "options-radar.yml": {
-     "success": 1
+     "success": 4
     },
     "stock-radar.yml": {},
     "options-contract-radar.yml": {
@@ -44,7 +44,7 @@
   },
   "DATA_COVERAGE": {
    "status": "MEASURED",
-   "value": 30.0,
+   "value": 20.0,
    "unit": "percent of capabilities",
    "evidence": {
     "index_prices": "LICENSE_BLOCKED",
@@ -56,7 +56,7 @@
     "classical_direction": "LICENSE_BLOCKED",
     "news_and_events": "AVAILABLE",
     "issuer_filings": "AVAILABLE",
-    "macro_positioning": "AVAILABLE"
+    "macro_positioning": "STALE"
    },
    "method": "a capability counts only when its published file is current, permitted and validated by timestamp",
    "note_ar": "التغطية تقيس توفر البيانات المسموح بها، لا جودتها التنبؤية."
@@ -101,9 +101,9 @@
    "value": null,
    "unit": "status",
    "evidence": {
-    "run_id": 47550320896,
+    "run_id": 47670015987,
     "conclusion": "success",
-    "at": "2026-12-05T17:52:07Z"
+    "at": "2026-12-06T15:57:04Z"
    },
    "method": "latest test workflow on main (Greeks oracle, gamma clock, guards, parsers)",
    "note_ar": "نجاح الاختبارات يثبت صحة الحسابات على حالات معروفة، لا وجود أفضلية تداول."
@@ -449,9 +449,9 @@
    "value": null,
    "unit": "status",
    "evidence": {
-    "last_sent_at": "2026-12-05T20:44:14.172876+00:00",
+    "last_sent_at": "2026-12-06T15:39:10.207319+00:00",
     "kind": "daily",
-    "message_id": 2061,
+    "message_id": 2062,
     "log": "state/telegram/ops_digest_state.json"
    },
    "method": "Telegram accepted a message and returned its message_id (ops digest delivery log)",
@@ -489,7 +489,7 @@
     "yahoo"
    ],
    "rows": 0,
-   "generated_at": "2026-12-05T18:18:18.771925+00:00",
+   "generated_at": "2026-12-06T15:58:14.538116+00:00",
    "last_run_at": null
   },
   "index_radar": {
@@ -505,8 +505,8 @@
     "yahoo"
    ],
    "rows": null,
-   "generated_at": "2026-12-05T18:18:00.390163+00:00",
-   "last_run_at": "2026-12-05T18:17:10Z"
+   "generated_at": "2026-12-06T16:30:17.559668+00:00",
+   "last_run_at": "2026-12-06T16:29:26Z"
   },
   "classical": {
    "label_ar": "الاتجاه الكلاسيكي",
@@ -522,7 +522,7 @@
    ],
    "rows": null,
    "generated_at": "2026-10-20T18:57:41.297165+00:00",
-   "last_run_at": "2026-12-05T18:16:50Z"
+   "last_run_at": "2026-12-06T16:29:07Z"
   },
   "catalysts": {
    "label_ar": "المحفزات الرسمية",
@@ -563,8 +563,8 @@
    "alerts": "NO_ALERT_PATH",
    "closed_gates": [],
    "rows": null,
-   "generated_at": "2026-12-05T18:17:44.191124+00:00",
-   "last_run_at": "2026-12-05T18:17:06Z"
+   "generated_at": "2026-12-06T16:29:49.063858+00:00",
+   "last_run_at": "2026-12-06T16:29:21Z"
   },
   "macro": {
    "label_ar": "الخزانة وCFTC",
