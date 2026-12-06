@@ -63,7 +63,9 @@ def test_digest_takes_confirmed_first_then_rotates_expiries():
 
 def test_reasons_are_arabic_with_the_same_numbers():
     assert ui.reason_ar("Vol/OI 0.79") == "الحجم 0.79× العقود المفتوحة"
-    assert ui.reason_ar("volume 6.2x bucket median") == "الحجم 6.2× المعتاد لفئته"
+    # a median of the bucket in one snapshot, not a historical "usual" level (owner audit 2026-12-06)
+    assert ui.reason_ar("volume 6.2x bucket median") == "الحجم 6.2× وسيط فئته في اللقطة نفسها"
+    assert "المعتاد" not in ui.reason_ar("volume 6.2x bucket median")
     assert ui.reason_ar("underlying +0.85% in the same direction") == "الأصل +0.85% بنفس الاتجاه"
     assert ui.reason_ar("<x>") == "&lt;x&gt;"
 

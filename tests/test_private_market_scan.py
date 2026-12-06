@@ -171,3 +171,24 @@ def test_a_failed_batch_is_reported_and_the_rest_continues():
     # 3 symbols in one batch of 100: the failing batch carries all, so nothing liquid remains
     assert pms_batch["status"] in ("DAILY_ALL_BATCHES_FAILED", "NO_MEASURABLE_CANDIDATES")
     assert pms_batch["daily_batches"]["failed"] >= 1
+
+
+def _scan_row(i):
+    return {"symbol": f"S{i:03d}", "direction": "UP", "feed": "iex", "official_catalyst": "x" * 600,
+            "momentum": {"change_pct": 5.0, "rvol_same_time": 3.0, "prior_high": 10, "prior_low": 9,
+                         "last_bar_end": "2026-10-26T14:55:00Z"},
+            "setup": {k: True for k in pms.SETUP_AR}}
+
+
+def test_scan_is_one_whole_message_with_riyadh_bar_time():
+    """Owner audit 2026-12-06: the scan used pack(...)[0] and silently dropped every later page."""
+    from options_radar.telegram_ar import check_html
+
+    cov = {"excluded": {}, "mode": "FULL_MARKET", "pick_basis": "absolute change", "universe": 9000,
+           "with_snapshots": 8000, "liquid": 3000, "shortlist": 40, "measured": 40, "with_daily_bars": 40,
+           "history_requested": 40}
+    text = pms.message([_scan_row(i) for i in range(40)], cov)
+    check_html(text)
+    assert len(text) <= 4096 and "5:55 م الرياض" in text and "UTC" not in text
+    shown = sum(f"S{i:03d}" in text for i in range(40))
+    assert 1 <= shown < pms.MAX_ROWS and f"➕ و{40 - shown} رموز أخرى مقاسة" in text

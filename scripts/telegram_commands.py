@@ -31,7 +31,10 @@ from pathlib import Path
 from typing import Any
 
 MAX_COMMANDS = 5
-COMMANDS = ("map", "stock", "levels", "market", "status", "confirm", "options", "smallcaps", "news", "gamma", "help")
+# A reply of several messages is sent whole and in order, never cut inside its HTML. Above this many
+# messages the first MAX_PARTS - 1 are sent with a note stating how many were left out.
+MAX_PARTS = 4
+COMMANDS =("map", "stock", "levels", "market", "status", "confirm", "options", "smallcaps", "news", "gamma", "help")
 SYMBOL = re.compile(r"^[A-Z][A-Z0-9]{0,5}(?:[.-][A-Z])?$")
 HELP_AR = ("الأوامر المتاحة (للمالك فقط):\n/map رمز — الخريطة السعرية\n/stock رمز — البطاقة التفصيلية\n"
            "/levels رمز — المستويات\n/market — ملخص المؤشرات والقياديين\n/status — حالة تقارير اليوم\n"
@@ -111,8 +114,24 @@ def _symbol_map(symbol: str, now, env) -> tuple[dict[str, Any], dict[str, Any]]:
     return bdp.pm.build_map(private["cards"].get(symbol) or {}, plan, premarket=plan.get("premarket")), plan
 
 
+def messages(parts: list[str]) -> dict[str, Any]:
+    """A reply of one or more whole messages ({'text'} or {'texts'}), never truncated mid-HTML."""
+    from options_radar.telegram_ar import rtl_line
+
+    parts = [p for p in parts if isinstance(p, str) and p.strip()]
+    if not parts:
+        return {"text": rtl_line("لا نتائج لعرضها الآن.")}
+    if len(parts) == 1:
+        return {"text": parts[0]}
+    if len(parts) <= MAX_PARTS:
+        return {"texts": parts}
+    shown = parts[:MAX_PARTS - 1]
+    note = rtl_line(f"ℹ️ أُرسلت {len(shown)} من {len(parts)} رسائل؛ لم تُرسل البقية تجنبًا للإغراق.")
+    return {"texts": [*shown, note], "left_out": len(parts) - len(shown)}
+
+
 def answer(command: str, arg: str | None, now, env, state_dir: Path) -> dict[str, Any]:
-    """Build the reply: {'text': ...} or {'photo': (png, caption)}."""
+    """Build the reply: {'text': ...}, {'texts': [...]} (whole messages, in order) or {'photo': (png, caption)}."""
     from options_radar import premarket_report as report
     from options_radar.telegram_ar import rtl_line
 
@@ -159,8 +178,7 @@ def answer(command: str, arg: str | None, now, env, state_dir: Path) -> dict[str
         if not all(decide("alpaca_indicative_options", use, env).allowed for use in ("fetch", "compute", "telegram_private")):
             return {"text": rtl_line("لا صلاحية لبيانات العقود الخاصة.")}
 
-        texts = hunter.render(hunter.hunt(env, now), now, limit=8)
-        return {"text": texts[0]}
+        return messages(hunter.render(hunter.hunt(env, now), now, limit=8))
     if command == "smallcaps":
         from scripts import run_smallcap_scan as small
 
@@ -173,8 +191,8 @@ def answer(command: str, arg: str | None, now, env, state_dir: Path) -> dict[str
             return {"text": rtl_line("الأسهم الصغيرة: لا جلسة اليوم.")}
         top = result["candidates"][:8]
         small.attach_sec_risk(top, env, data, result["open_at"].date())
-        texts = small.message(top, now, result["coverage"])  # a live reading now; no record of past alerts is kept
-        return {"text": texts[0][:3900]}
+        # a live reading now; no record of past alerts is kept
+        return messages(small.message(top, now, result["coverage"]))
     if command == "news":
         from options_radar import sec_current_feed as scf
         from scripts.build_daily_plan import DETAIL_INDEX_FUNDS, DETAIL_LEADERS
@@ -195,7 +213,7 @@ def answer(command: str, arg: str | None, now, env, state_dir: Path) -> dict[str
                                    f'<a href="{html.escape(e["url"], quote=True)}">المصدر</a>' if str(e.get("url") or "").startswith("https://")
                                    else ""))
                   for e in events]
-        return {"text": ui.pack(blocks, ui.title("📰", "إفصاحات SEC"), ui.note("إفصاح رسمي للمتابعة؛ ليس توصية."))[0]}
+        return messages(ui.pack(blocks, ui.title("📰", "إفصاحات SEC"), ui.note("إفصاح رسمي للمتابعة؛ ليس توصية.")))
     if command == "market":
         from scripts import build_daily_plan as bdp
         facts = bdp.calendar_facts(now)
@@ -203,8 +221,10 @@ def answer(command: str, arg: str | None, now, env, state_dir: Path) -> dict[str
         private = bdp.private_plans(facts, now, env=env, symbols=symbols)
         private["cards"] = bdp.cards_for(private, None, now, "NOT_REQUESTED")
         maps = {s: m for s, m in bdp.maps_for(private).items() if s in symbols}
-        return {"text": "\n".join([rtl_line("<b>ملخص عند الطلب</b> — شموع مكتملة متأخرة 16 دقيقة على الأقل"),
-                                   *(report.row(m) for m in maps.values())])[:3900]}
+        from options_radar import tg_layout as ui
+
+        head = rtl_line("<b>ملخص عند الطلب</b> — شموع مكتملة متأخرة 16 دقيقة على الأقل")
+        return messages(ui.pack(["\n" + report.row(m) for m in maps.values()], head))
     m, plan = _symbol_map(str(arg), now, env)
     if m.get("state") == "NO_DATA":
         return {"text": rtl_line(f"{arg}: لا بيانات — {m.get('reason')}")}
@@ -217,6 +237,32 @@ def answer(command: str, arg: str | None, now, env, state_dir: Path) -> dict[str
                                          f"{day_month_ar(str(m.get('data_as_of')))} — {clock_ar(now, NY)} نيويورك")
         return {"photo": (png, report.chart_caption(m))}
     return {"text": report.card(m, methods=True)}
+
+
+def deliver_parts(reply: dict[str, Any], deliver: Any) -> dict[str, Any]:
+    """Send every part in order; stop at the first part not DELIVERED (nothing is resent).
+
+    DELIVERED only when every part was; the first part's own status when it failed; PARTIAL when some
+    parts arrived before a failure or an unconfirmed send (the counts say which)."""
+    parts = reply.get("texts") or [reply.get("text", "")]
+    statuses: list[str] = []
+    for i, part in enumerate(parts):
+        statuses.append(str(deliver(part, i)))
+        if statuses[-1] != "DELIVERED":
+            break
+    delivered = sum(1 for s in statuses if s == "DELIVERED")
+    if delivered == len(parts):
+        status = "DELIVERED"
+    elif delivered == 0:
+        status = statuses[0]
+    else:
+        status = "PARTIAL"
+    out = {"status": status, "parts": len(parts), "delivered": delivered}
+    if status != "DELIVERED":
+        out["stopped_on"] = statuses[-1]
+    if reply.get("left_out"):
+        out["left_out"] = reply["left_out"]
+    return out
 
 
 def serve(env: dict[str, str], state_dir: Path) -> int:
@@ -245,15 +291,18 @@ def serve(env: dict[str, str], state_dir: Path) -> int:
             reply = answer(command, arg, now, env, state_dir)
         except Exception as exc:  # noqa: BLE001 - one failing command never blocks the others
             reply = {"text": f"تعذر تنفيذ /{command}: {type(exc).__name__}"}
+        sources = ["alpaca_iex", "alpaca_indicative_options"] if command in ("options", "gamma") else ["alpaca_iex"]
         if "photo" in reply:
             def send(_t, chat, r=reply):
                 return send_media_group([r["photo"]], chat_id=chat)
-        else:
-            def send(_t, chat, r=reply):
-                return send_html_message(r["text"], chat_id=chat)
-        sources = ["alpaca_iex", "alpaca_indicative_options"] if command in ("options", "gamma") else ["alpaca_iex"]
-        status = deliver_private(f"cmd:{update_id}", sources=sources, env=env, get_chat=get_chat, send=send)
-        results.append({"update_id": update_id, "command": command, "status": status})
+            status = deliver_private(f"cmd:{update_id}", sources=sources, env=env, get_chat=get_chat, send=send)
+            results.append({"update_id": update_id, "command": command, "status": status})
+            continue
+        row = {"update_id": update_id, "command": command,
+               **deliver_parts(reply, lambda part, i, uid=update_id, src=sources: deliver_private(
+                   f"cmd:{uid}:{i}", sources=src, env=env, get_chat=get_chat,
+                   send=lambda _t, chat, text=part: send_html_message(text, chat_id=chat)))}
+        results.append(row)
     # consumed even when not owner commands: strangers' messages are never answered or re-read
     offset_file.parent.mkdir(parents=True, exist_ok=True)
     offset_file.write_text(json.dumps({"next_offset": next_offset, "updated_at": now.isoformat(),
