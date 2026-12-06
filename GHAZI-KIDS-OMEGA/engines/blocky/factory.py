@@ -39,6 +39,10 @@ DISCLOSURE = ("رسوم متحركة ثلاثية الأبعاد أصلية مص
               "والقناة غير تابعة لأي لعبة أو شركة ألعاب.")
 MFK_NOTE = "مصنوع للأطفال: اختر «نعم، إنه مصنوع للأطفال» عند الرفع."
 BASE_TAGS = ["رسوم متحركة", "أطفال", "مكعبات", "كرتون", "قصص أطفال", "Shorts"]
+DISCLOSURE_EN = ("Original computer-made 3D animation (fully generated). Characters and worlds are the channel's own; "
+                 "this channel is not affiliated with any game or game company.")
+BASE_TAGS_EN = ["kids animation", "cartoon", "blocks", "shorts", "no talking"]
+MIN_SHOT_S, MAX_CUTS_PER_10S = 1.0, 6  # calm pacing: no rapid-fire cutting
 _lock = threading.Lock()
 
 
@@ -69,7 +73,8 @@ def remember(h: dict, spec: dict, hashes: list[str]) -> None:
     with _lock:
         if spec["signature"] not in h["signatures"]:
             h["signatures"].append(spec["signature"])
-        h["videos"][spec["id"]] = {"signature": spec["signature"], "hashes": hashes}
+        h["videos"][spec["id"]] = {"signature": spec["signature"], "hashes": hashes, "hero": (spec.get("cast") or [""])[0],
+                                   "category": spec.get("category", ""), "direction": spec.get("direction", spec.get("template"))}
         save_json(HISTORY, h)
 
 
@@ -126,10 +131,15 @@ def stage_audio(job: Job) -> None:
 
     def go():
         sp, m = job.spec, job.spec.get("music", {})
-        music = compose_music(sp["duration"] + 0.5, m.get("seed", 1), m.get("bpm", 104), m.get("root", 60))
-        effects = [(e["t"], sfx(e["kind"]) * 0.8) for e in sp.get("sfx", []) if e["t"] < sp["duration"] - 0.3]
+        if sp.get("score"):  # Phase VI: music that follows the story (engines/blocky/score.py)
+            from engines.blocky.score import compose_score, sfx2
+            music = compose_score(sp)
+            effects = [(e["t"], sfx2(e["kind"]) * 0.8) for e in sp.get("sfx", []) if e["t"] < sp["duration"] - 0.3]
+        else:
+            music = compose_music(sp["duration"] + 0.5, m.get("seed", 1), m.get("bpm", 104), m.get("root", 60))
+            effects = [(e["t"], sfx(e["kind"]) * 0.8) for e in sp.get("sfx", []) if e["t"] < sp["duration"] - 0.3]
         write_wav(p, mix(sp["duration"], music, [], effects))
-    job.run("AUDIO", p, go, (job.dir / "spec.json",))
+    job.run("AUDIO", p, go, (job.dir / "spec.json", BLOCKY / "score.py"))
 
 
 def stage_mux(job: Job, c: dict) -> None:
@@ -168,19 +178,36 @@ def qc(path: Path, c: dict) -> dict:
 
 def safety(spec: dict) -> dict:
     """Text gate over everything the viewer or the platform sees, plus structural rules for this format."""
-    texts = [spec["title"], spec["description"], " ".join(spec.get("tags", []))]
-    findings = [f for t in texts for f in check_text(t)]
+    texts = [spec["title"], spec["description"], " ".join(spec.get("tags", [])), spec.get("title_en", ""), spec.get("description_en", ""),
+             " ".join(spec.get("tags_en", []))]
+    findings = [f for t in texts if t for f in check_text(t)]
+    pace = pacing(spec)
+    if not pace["calm"]:
+        findings.append({"category": "pacing", "term": f"shots {pace}", "action": "HUMAN_REVIEW"})
     if spec.get("voice"):
         findings.append({"category": "voice", "term": "speech is not allowed in the silent format", "action": "BLOCK"})
-    flags = {"forced_replay_ending": False, "loud_jump_scare": False, "gambling_or_purchase": False}
+    flags = {"forced_replay_ending": False, "loud_jump_scare": False, "gambling_or_purchase": False,
+             "overstimulating_pace": not pace["calm"]}
     verdict = "BLOCK" if any(f["action"] == "BLOCK" for f in findings) else (
         "HUMAN_REVIEW" if findings else "PASS")
     return {"verdict": verdict, "findings": findings, "format_flags": flags}
 
 
+def pacing(spec: dict) -> dict:
+    """Shot lengths and cut rate: a calm Short for 6-9 year olds holds each shot at least a second."""
+    sh = sorted(spec.get("shots", []), key=lambda x: x["t0"])
+    lens = [x["t1"] - x["t0"] for x in sh]
+    worst = 0
+    for x in sh:
+        worst = max(worst, sum(1 for y in sh if x["t0"] <= y["t0"] < x["t0"] + 10))
+    shortest = round(min(lens), 2) if lens else 0
+    return {"calm": shortest >= MIN_SHOT_S and worst <= MAX_CUTS_PER_10S, "shortest_shot_s": shortest, "max_cuts_per_10s": worst}
+
+
 def rights(spec: dict) -> dict:
     assets = ASSETS_COMMON + [f"blocky:char:{c}" for c in spec.get("cast", [])]
-    names = [CAST[c]["name"] for c in spec.get("cast", [])] + [spec["title"]] + spec.get("tags", [])
+    names = [CAST[c]["name"] for c in spec.get("cast", [])] + [spec["title"]] + spec.get("tags", []) + \
+        [x for x in [spec.get("title_en")] + spec.get("tags_en", []) if x]
     r = check_manifest({"assets": assets, "names": names})
     return {**r, "asset_ids": assets}
 
@@ -243,7 +270,11 @@ def produce(spec: dict, work: Path, hist: dict, c: dict) -> dict:
 def metadata_row(spec: dict, rec: dict, c: dict, sha: str) -> dict:
     desc = f"{spec['description']}\n\n{DISCLOSURE}"
     tags = list(dict.fromkeys(spec.get("tags", []) + BASE_TAGS))
+    tags_en = list(dict.fromkeys(spec.get("tags_en", []) + BASE_TAGS_EN))
+    desc_en = f"{spec.get('description_en', '')}\n\n{DISCLOSURE_EN}".strip()
     return {"id": spec["id"], "file": f"{spec['id']}.mp4", "title": spec["title"], "description": desc, "tags": "، ".join(tags),
+            "title_en": spec.get("title_en", ""), "description_en": desc_en, "tags_en": ", ".join(tags_en),
+            "direction": spec.get("direction", spec["template"]), "theme": spec.get("theme", ""),
             "category": spec["category"], "template": spec["template"], "age_band": c["age_band"], "language": c["language"],
             "duration_s": rec.get("qc", {}).get("measured", {}).get("duration_s"), "made_for_kids": MFK_NOTE,
             "synthetic_disclosure": "نعم: محتوى مصنوع بالحاسوب بالكامل (فعّل إفصاح المحتوى المعدّل/الاصطناعي إن طلبته المنصة)",
@@ -296,6 +327,8 @@ def package(day: str, recs: list[dict], specs: dict, c: dict, out: Path) -> dict
     manifest = {"day": day, "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "uploaded": False,
                 "approved_by_human": False, "videos": [{k: v for k, v in r.items() if k != "hashes"} for r in recs], "metadata": rows}
     save_json(out / "manifest.json", manifest)
+    from engines.blocky.learn import write_template
+    write_template(day, ready, out)  # the owner fills in views after publishing: studio.py views import
     parts = make_zips(day, out, [r["file"] for r in ready], c["zip_part_mb"])
     return {"ready": len(ready), "quarantine": len(rows) - len(ready), "zips": parts}
 
@@ -304,7 +337,7 @@ def make_zips(day: str, out: Path, files: list[str], part_mb: float) -> list[dic
     """Standalone ZIP parts (each opens on a phone by itself), each under part_mb; metadata goes in every part."""
     for old in out.glob(f"GhaziKids_{day}_part*.zip"):
         old.unlink()
-    common = [out / "metadata.csv", out / "README_AR.md", out / "manifest.json"]
+    common = [p for p in (out / "metadata.csv", out / "README_AR.md", out / "manifest.json", out / "views_template.csv") if p.exists()]
     budget = part_mb * 1e6 - sum(p.stat().st_size for p in common) - 64e3
     groups, cur, size = [], [], 0.0
     for fn in files:
@@ -345,7 +378,7 @@ def run_batch(day: str, n: int | None = None, workers: int | None = None, only: 
     todo = n - len(specs)
     if todo > 0:
         sigs = set(hist["signatures"]) | {s["signature"] for s in specs.values()}
-        for s in generate(day, todo, sigs, start_index=len(existing) + 1, only=only):
+        for s in generate(day, todo, sigs, start_index=len(existing) + 1, only=only, directions_share=c.get("directions_share", 0.0)):
             specs[s["id"]] = s
     ru0, t0, busy0 = resource.getrusage(resource.RUSAGE_CHILDREN), time.time(), cpu_busy_s()
     recs, halted = [], None
@@ -369,6 +402,11 @@ def run_batch(day: str, n: int | None = None, workers: int | None = None, only: 
                "wall_s": round(wall, 1), "cpu_s_children": round((ru.ru_utime - ru0.ru_utime) + (ru.ru_stime - ru0.ru_stime), 1),
                "cpu_s_machine": round(cpu_busy_s() - busy0, 1), "cpus": os.cpu_count(),
                "peak_child_rss_mb": round(ru.ru_maxrss / 1024, 1)}
+    from engines.blocky.directions import theme_for
+    from engines.blocky.learn import report as learn_report
+    summary["theme"] = theme_for(day)["id"]
+    summary["learning"] = learn_report()
+    summary["directions"] = sorted({s.get("direction", s["template"]) for s in specs.values()})
     if recs:
         summary.update(package(day, recs, specs, c, out))
     summary["disk_mb"] = round(sum(p.stat().st_size for p in out.rglob("*") if p.is_file()) / 1e6, 1)

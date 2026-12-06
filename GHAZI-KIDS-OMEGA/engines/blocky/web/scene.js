@@ -26,11 +26,19 @@ const BIOMES = {
   autumn: { top: ['#9ccc65', '#a5c95a', '#c0ca33'], under: '#7b5134', hill: ['#d4a24c', '#c98f3c'], deco: 'autumn', air: 'leaves' },
   moon: { top: ['#cfd3dc', '#c3c8d3', '#d9dde5'], under: '#8d93a3', hill: ['#b7bdca', '#aab1bf'], deco: 'crystal', air: 'sparkle' },
   mushroom: { top: ['#7fcf8f', '#74c483', '#8ad99a'], under: '#6d4c41', hill: ['#a78bfa', '#9575cd'], deco: 'shroom', air: 'spores' },
+  // Phase VI worlds
+  reef: { top: ['#f2d7a6', '#ecd09a', '#f6dfb2'], under: '#c9a46a', hill: ['#ff8a80', '#80cbc4'], deco: 'coral', air: 'bubbles',
+    sky: ['#1b7fc0', '#7fd6f2'], fog: '#56bde3', fogNear: 16, fogFar: 58, tint: '#bfe9ff' },
+  sky: { top: ['#7ed957', '#74cf4d', '#88e060'], under: '#8a5a35', hill: ['#6cc24a', '#62b843'], deco: 'oak', shape: 'islands',
+    sky: ['#3d9cff', '#e6f6ff'], fog: '#dff2ff', fogNear: 40, fogFar: 110 },
+  toytown: { top: ['#a5d6a7', '#9ccc9c', '#b2dfb2'], under: '#8d6e63', hill: ['#ffcc80', '#ffab91'], deco: 'toyhouse', air: null },
+  jungle: { top: ['#43a047', '#388e3c', '#4caf50'], under: '#5d4037', hill: ['#2e7d32', '#1b5e20'], deco: 'jungle', air: 'pollen' },
 };
 const TIMES = {
   day: { skyTop: '#5fb7ff', skyBot: '#c8ecff', sun: '#fff6e0', sunI: 2.4, hemiI: 1.25, ground: '#9fbf7f', fog: '#c8ecff' },
   sunset: { skyTop: '#ff8a65', skyBot: '#ffd59e', sun: '#ffc48a', sunI: 2.0, hemiI: 1.0, ground: '#a07a5f', fog: '#ffd2a0' },
   night: { skyTop: '#0b1a3a', skyBot: '#25407a', sun: '#a9c4ff', sunI: 1.7, hemiI: 1.6, ground: '#3a4870', fog: '#1d3160' },
+  golden: { skyTop: '#6fb8ff', skyBot: '#ffe2ad', sun: '#ffd49a', sunI: 2.3, hemiI: 1.1, ground: '#b39a6a', fog: '#ffe3b8' },
 };
 
 // ---------------------------------------------------------------- textures
@@ -56,9 +64,15 @@ function faceTex(style, expr, skin) {
   const eye = (x, y) => {
     g.fillStyle = ink;
     if (expr === 'happy' || expr === 'celebrate') { g.lineWidth = 9; g.strokeStyle = ink; g.beginPath(); g.arc(x, y + 6, 11, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); return; }
-    const h = expr === 'surprised' ? 30 : expr === 'sleepy' ? 6 : 22, w = expr === 'surprised' ? 20 : 16;
+    if (expr === 'laugh' || expr === 'proud' || (expr === 'wink' && x > 64)) { g.lineWidth = 9; g.strokeStyle = ink; g.beginPath(); g.arc(x, y + 8, 11, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); return; }
+    if (expr === 'love') { g.beginPath(); g.moveTo(x, y + 12); g.bezierCurveTo(x - 22, y - 4, x - 8, y - 18, x, y - 6); g.bezierCurveTo(x + 8, y - 18, x + 22, y - 4, x, y + 12); g.fillStyle = '#ff4f7a'; g.fill(); return; }
+    const h = expr === 'surprised' ? 30 : expr === 'sleepy' ? 6 : expr === 'worried' ? 24 : 22, w = expr === 'surprised' ? 20 : 16;
     g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, 7); g.fill();
     if (style !== 'robot' && expr !== 'sleepy') { g.fillStyle = '#ffffff'; g.fillRect(x - 3, y - h / 2 + 4, 5, 6); }
+    if (style !== 'robot' && (expr === 'neutral' || expr === 'surprised' || expr === 'worried')) { // brows carry most of the feeling
+      g.strokeStyle = ink; g.lineWidth = 5; g.beginPath(); const by = y - h / 2 - 9 - (expr === 'surprised' ? 6 : 0), side = x < 64 ? -1 : 1;
+      if (expr === 'worried') { g.moveTo(x - 11, by + (side < 0 ? 4 : -4)); g.lineTo(x + 11, by + (side < 0 ? -4 : 4)); } else { g.moveTo(x - 10, by); g.lineTo(x + 10, by); }
+      g.stroke(); }
     if (expr === 'sad') { g.strokeStyle = ink; g.lineWidth = 5; g.beginPath(); g.moveTo(x - 12, y - 20); g.lineTo(x + 10, y - 26); g.stroke(); }
     if (expr === 'determined') { g.strokeStyle = ink; g.lineWidth = 6; g.beginPath(); g.moveTo(x - 13, y - 24); g.lineTo(x + 12, y - 17); g.stroke(); }
   };
@@ -69,6 +83,10 @@ function faceTex(style, expr, skin) {
   else if (expr === 'sad') { g.arc(64, 104, 14, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); }
   else if (expr === 'celebrate') { g.arc(64, 82, 16, 0.1, Math.PI - 0.1); g.closePath(); g.fill(); }
   else if (expr === 'determined') { g.moveTo(52, 92); g.lineTo(76, 92); g.stroke(); }
+  else if (expr === 'laugh') { g.moveTo(46, 80); g.quadraticCurveTo(64, 112, 82, 80); g.closePath(); g.fill(); g.fillStyle = '#ff8a9a'; g.beginPath(); g.ellipse(64, 95, 8, 5, 0, 0, TAU); g.fill(); }
+  else if (expr === 'worried') { g.moveTo(50, 94); g.quadraticCurveTo(57, 88, 64, 94); g.quadraticCurveTo(71, 100, 78, 94); g.stroke(); }
+  else if (expr === 'proud' || expr === 'wink') { g.moveTo(50, 84); g.quadraticCurveTo(68, 98, 82, 80); g.stroke(); }
+  else if (expr === 'love') { g.arc(64, 82, 13, 0.25, Math.PI - 0.25); g.stroke(); }
   else { g.arc(64, 82, 13, 0.25, Math.PI - 0.25); g.stroke(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; FACE_CACHE[key] = t; return t;
 }
@@ -199,6 +217,16 @@ function prop(def, R) {
     case 'sign': add(0.12, 1.2, 0.12, '#795548', 0, 0.6, 0); add(1.1, 0.6, 0.1, '#a1887f', 0, 1.2, 0); add(0.5, 0.12, 0.12, def.arrow || '#ffffff', 0.1, 1.2, 0.06); break;
     case 'trampoline': add(1.8, 0.14, 1.8, '#29b6f6', 0, 0.55, 0); for (const [x, z] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]]) add(0.12, 0.5, 0.12, '#455a64', x, 0.25, z); break;
     case 'bubblegun': add(0.6, 0.4, 0.4, '#ff80ab', 0, 1.0, 0); add(0.2, 0.2, 0.5, '#80deea', 0, 1.0, 0.4); break;
+    case 'domino': add(0.62, 1.3, 0.22, C || '#ef5350', 0, 0.65, 0); add(0.5, 0.06, 0.24, '#ffffff', 0, 0.65, 0.0); break;
+    case 'bell': add(0.14, 2.6, 0.14, '#6d4c41', -0.8, 1.3, 0); add(0.14, 2.6, 0.14, '#6d4c41', 0.8, 1.3, 0); add(1.8, 0.16, 0.16, '#6d4c41', 0, 2.6, 0);
+      { const b = pivot(0, 2.5, 0, box(0.7, 0.7, 0.7, C || '#ffca28', 0, -0.45, 0, { glow: '#8d6e00' })); b.add(box(0.9, 0.16, 0.9, C || '#ffca28', 0, -0.82, 0)); g.add(b); g.userData.bell = b; } break;
+    case 'door': add(1.5, 2.4, 0.3, '#8d6e63', 0, 1.2, -0.1); { const d = pivot(-0.6, 0, 0.1, box(1.2, 2.1, 0.12, C || '#42a5f5', 0.6, 1.05, 0)); d.add(box(0.14, 0.14, 0.1, '#ffd54f', 1.0, 1.05, 0.1)); g.add(d); g.userData.door = d; } break;
+    case 'sprout': add(0.9, 0.5, 0.9, '#a1887f', 0, 0.25, 0); add(0.7, 0.08, 0.7, '#5d4037', 0, 0.52, 0); add(0.08, 0.3, 0.08, '#66bb6a', 0, 0.7, 0); add(0.24, 0.06, 0.12, '#81c784', 0.1, 0.84, 0); break;
+    case 'can': add(0.5, 0.45, 0.4, C || '#4fc3f7', 0, 0.25, 0); add(0.1, 0.1, 0.5, C || '#4fc3f7', 0, 0.4, 0.4); add(0.3, 0.08, 0.08, '#0288d1', 0, 0.55, -0.1); break;
+    case 'pad': add(1.4, 0.2, 1.4, C || '#ffca28', 0, 0.1, 0); add(0.9, 0.06, 0.9, '#ffffff', 0, 0.22, 0, { glow: '#fff59d' }); break;
+    case 'hurdle': add(0.12, 0.8, 0.12, '#eceff1', -1.1, 0.4, 0); add(0.12, 0.8, 0.12, '#eceff1', 1.1, 0.4, 0); add(2.4, 0.2, 0.12, C || '#ef5350', 0, 0.75, 0); break;
+    case 'ramp': for (let i = 0; i < 4; i++) add(1.4, 0.3 * (i + 1), 0.6, C || '#90a4ae', 0, 0.15 * (i + 1), -0.9 + i * 0.6); break;
+    case 'pot': add(0.9, 0.6, 0.9, C || '#ff8a65', 0, 0.3, 0); add(1.0, 0.12, 1.0, '#ffab91', 0, 0.62, 0); add(0.7, 0.06, 0.7, '#5d4037', 0, 0.6, 0); break;
     default: add(0.6, 0.6, 0.6, C || '#bdbdbd', 0, 0.3, 0);
   }
   return g;
@@ -217,6 +245,19 @@ function decoTree(type, r, R) {
     const h = 2 + Math.floor(R() * 2), leaf = type === 'oak' ? ['#4caf50', '#43a047', '#66bb6a'] : type === 'autumn' ? ['#ff8f00', '#e65100', '#fbc02d'] : ['#2e7d32', '#388e3c', '#1b5e20'];
     add(0.6, h, 0.6, '#8d6e63', 0, h / 2, 0);
     for (let i = 0; i < 6; i++) add(1.2 + R() * 0.6, 1.0 + R() * 0.4, 1.2 + R() * 0.6, leaf[i % 3], (R() - 0.5) * 1.4, h + 0.3 + R() * 1.0, (R() - 0.5) * 1.4);
+  } else if (type === 'coral') {
+    const cs = ['#ff7043', '#f06292', '#ba68c8', '#4db6ac', '#ffd54f'];
+    for (let i = 0; i < 4; i++) { const h = 0.8 + R() * 2.2, c = cs[Math.floor(R() * cs.length)], x = (R() - 0.5) * 1.6, z = (R() - 0.5) * 1.6;
+      add(0.4, h, 0.4, c, x, h / 2, z); add(0.9, 0.3, 0.3, c, x + 0.3, h * 0.7, z); }
+    add(0.25, 2.8 + R(), 0.25, '#2e7d32', 1.2, 1.5, 0.3);
+  } else if (type === 'toyhouse') {
+    const w = 2 + Math.floor(R() * 2), c = ['#fff59d', '#b3e5fc', '#f8bbd0', '#c8e6c9'][Math.floor(R() * 4)], rf = ['#ef5350', '#5c6bc0', '#26a69a', '#ffa726'][Math.floor(R() * 4)];
+    add(w, 1.8, w, c, 0, 0.9, 0); for (let i = 0; i < 3; i++) add(w + 0.3 - i * 0.7, 0.4, w + 0.3 - i * 0.7, rf, 0, 2.0 + i * 0.4, 0);
+    add(0.5, 0.5, 0.06, '#81d4fa', 0, 1.1, w / 2 + 0.03);
+  } else if (type === 'jungle') {
+    const h = 4 + Math.floor(R() * 3); add(0.7, h, 0.7, '#6d4c41', 0, h / 2, 0);
+    for (const [x, z] of [[1.4, 0], [-1.4, 0], [0, 1.4], [0, -1.4], [0, 0]]) add(x ? 2.2 : 1.6, 0.35, z ? 2.2 : 1.6, R() < 0.5 ? '#2e7d32' : '#43a047', x, h + 0.2 - (x || z ? 0.4 : 0), z);
+    for (let i = 0; i < 2; i++) add(0.1, 2 + R() * 1.5, 0.1, '#558b2f', (R() - 0.5) * 2.4, h - 1.2, (R() - 0.5) * 2.4);
   } else if (type === 'pine') {
     add(0.5, 1.2, 0.5, '#6d4c41', 0, 0.6, 0);
     for (let i = 0; i < 4; i++) add(2.2 - i * 0.5, 0.6, 2.2 - i * 0.5, i % 2 ? '#2e7d32' : '#1b5e20', 0, 1.3 + i * 0.6, 0);
@@ -247,7 +288,11 @@ async function load(spec, W, H) {
   S.renderer = renderer;
   const scene = new THREE.Scene(); S.scene = scene;
   const T = TIMES[spec.world.time] || TIMES.day, B = BIOMES[spec.world.biome] || BIOMES.meadow;
-  scene.background = skyTex(T.skyTop, T.skyBot); scene.fog = new THREE.Fog(col(T.fog), 30, 78);
+  const skyC = B.sky && spec.world.time !== 'night' ? B.sky : [T.skyTop, T.skyBot];
+  scene.background = skyTex(skyC[0], skyC[1]); scene.fog = new THREE.Fog(col(B.fog && spec.world.time !== 'night' ? B.fog : T.fog), B.fogNear ?? 30, B.fogFar ?? 78);
+  // rim light from behind the action: separates characters from the background (no shadow, cheap)
+  const rim = new THREE.DirectionalLight(col(spec.world.time === 'sunset' || spec.world.time === 'golden' ? '#ffd0a0' : spec.world.time === 'night' ? '#9fb8ff' : '#e8f4ff'), spec.world.time === 'night' ? 0.9 : 0.7);
+  rim.position.set(-10, 9, -22); scene.add(rim);
   scene.add(new THREE.HemisphereLight(col(T.skyBot), col(T.ground), T.hemiI));
   const sun = new THREE.DirectionalLight(col(T.sun), T.sunI); sun.position.set(14, 24, 12); sun.castShadow = true;
   sun.shadow.mapSize.set(Q.shadow ?? 1536, Q.shadow ?? 1536); const sc = sun.shadow.camera; sc.left = -22; sc.right = 22; sc.top = 22; sc.bottom = -22; sc.near = 1; sc.far = 80;
@@ -280,12 +325,24 @@ function buildWorld(scene, world, B, T) {
   const cells = [];
   const river = world.river, inRiver = (x, z) => river && Math.abs(z - river.z) <= river.w / 2 && x > (river.x0 ?? -99) && x < (river.x1 ?? 99);
   const pathAt = (x, z) => world.path && Math.abs(z - world.path.z) <= world.path.w / 2;
+  const islands = (world.shape || B.shape) === 'islands';
+  const onIsland = (x, z) => { const ex = Math.sin(z * 0.7 + 1) * 1.2 + Math.sin(z * 0.23) * 1.5, ez = Math.sin(x * 0.6) * 1.0;
+    return Math.abs(x) <= 10 + ex && z >= -13 + ez && z <= 8 - ez; };
   for (let x = xs[0]; x <= xs[1]; x++) for (let z = zs[0]; z <= zs[1]; z++) {
+    if (islands && !onIsland(x, z)) continue;
     if (inRiver(x, z)) { cells.push([x, -2, z, B.under]); continue; }
     const h = heightAt(world, x, z);
     const top = pathAt(x, z) ? (world.path.color || '#c8a27a') : (h > 0 ? B.hill[(x + z + 99) % 2] : B.top[Math.floor(R() * 3)]);
     for (let y = Math.max(0, h - 1); y <= h; y++) cells.push([x, y - 1, z, y === h ? top : B.under]);
     if (h === 0 && R() < 0.06 && !pathAt(x, z)) cells.push(['f', x, z]);
+  }
+  if (islands) { // tapered rock under the main island, and small floating islands around it
+    for (let x = -11; x <= 11; x++) for (let z = -14; z <= 9; z++) { if (!onIsland(x, z)) continue;
+      const depth = Math.max(1, Math.floor(5 - (Math.abs(x) / 10 + Math.abs(z + 2.5) / 10.5) * 4 + R() * 1.5));
+      for (let y = 2; y <= depth; y++) cells.push([x, -y - 1 + 1, z, y > depth - 1 ? '#6d4c41' : B.under]); }
+    for (const [cx, cy, cz, r] of [[-17, 3, -16, 2], [15, 5, -22, 3], [-9, 8, -30, 3], [19, -1, -6, 2], [-20, -2, -4, 2]])
+      for (let x = -r; x <= r; x++) for (let z = -r; z <= r; z++) { if (x * x + z * z > r * r + 1) continue;
+        cells.push([cx + x, cy, cz + z, B.top[0]]); if (x * x + z * z < r * r - 1) cells.push([cx + x, cy - 1, cz + z, B.under]); }
   }
   const blocks = cells.filter(c => c[0] !== 'f');
   const im = new THREE.InstancedMesh(BOX, new THREE.MeshLambertMaterial({ map: EDGE }), blocks.length);
@@ -303,20 +360,23 @@ function buildWorld(scene, world, B, T) {
   for (let i = 0; i < n; i++) {
     const x = Math.round(lerp(xs[0] + 2, xs[1] - 2, R())), z = Math.round(lerp(zs[0] + 4, zs[1] - 1, R()));
     if (Math.abs(x) < 8 && z > -10 && z < 9) continue; if (inRiver(x, z) || pathAt(x, z)) continue;
+    if (islands && !onIsland(x, z)) continue;
+    if (world.path && Math.abs(z - world.path.z) < world.path.w / 2 + 3.5 && Math.abs(x) < 18) continue;  // keep tracks and finish lines visible
     const t = decoTree(B.deco, 0, R); t.position.set(x, heightAt(world, x, z), z); scene.add(t); (S.trees ||= []).push([x, z, heightAt(world, x, z) + 5.5]);
   }
   // clouds
   S.clouds = [];
   for (let i = 0; i < 7; i++) { const g = new THREE.Group(); for (let j = 0; j < 4; j++) g.add(box(2 + R() * 2, 0.8, 1.4 + R(), T === TIMES.night ? '#5c6b94' : '#ffffff', j * 1.4, R() * 0.4, R() * 0.6, { noShadow: true }));
-    g.position.set(lerp(-30, 30, R()), 13 + R() * 6, lerp(-45, -15, R())); g.userData.v = 0.2 + R() * 0.3; scene.add(g); S.clouds.push(g); }
+    g.position.set(lerp(-30, 30, R()), (islands && i % 2 ? -7 - R() * 4 : 13 + R() * 6), lerp(-45, -15, R())); g.userData.v = 0.2 + R() * 0.3; scene.add(g); S.clouds.push(g); }
   // ambient air: slow, soft particles that make the world feel alive (never flashing; positions are pure in t)
   const air = world.air ?? B.air ?? (world.biome === 'snow' ? 'snow' : world.time === 'night' ? 'fireflies' : null);
   S.air = [];
   if (air) {
     const AIR = { snow: ['#ffffff', 0.12, 0.6], leaves: ['#ff9800', 0.2, 0.45], sparkle: ['#e1f5fe', 0.09, 0.15], spores: ['#e1bee7', 0.1, 0.25],
+      bubbles: ['#e1f5fe', 0.16, -0.5], pollen: ['#fff59d', 0.08, 0.12],
       fireflies: ['#fff59d', 0.1, 0.05] }[air] || ['#ffffff', 0.1, 0.3];
     for (let i = 0; i < 70; i++) {
-      const glow = air === 'fireflies' || air === 'sparkle' || air === 'spores';
+      const glow = air === 'fireflies' || air === 'sparkle' || air === 'spores' || air === 'pollen';
       const m = box(AIR[1], AIR[1], air === 'leaves' ? 0.04 : AIR[1], air === 'leaves' ? ['#ff9800', '#f4511e', '#fbc02d'][i % 3] : AIR[0], 0, 0, 0,
         { noShadow: true, ...(glow ? { glow: AIR[0] } : {}) });
       m.userData = { x0: lerp(-9, 9, R()), z0: lerp(-12, 6, R()), y0: R() * 9, v: AIR[2] * (0.6 + R() * 0.8), ph: R() * 6.28, kind: air };
@@ -423,7 +483,20 @@ function updActor(id, a, t) {
   for (const act of sp.acts || []) {
     if (act.who !== id) continue; const k = (t - act.t) / (act.dur || 0.8); if (k < 0 || k > 1) continue;
     const d = act.do;
-    if (d === 'jump' || d === 'hop') { const hgt = act.h ?? (d === 'jump' ? 1.4 : 0.5); y += hgt * Math.sin(Math.PI * k); if (L.legL) { L.legL.rotation.x = -0.6; L.legR.rotation.x = 0.4; L.armL.rotation.x = -2.4; L.armR.rotation.x = -2.4; } sq = 1 + 0.12 * Math.sin(Math.PI * k); }
+    if (d === 'jump' || d === 'hop') { // anticipation crouch, stretched take-off, squash on landing
+      const hgt = act.h ?? (d === 'jump' ? 1.4 : 0.5), pre = d === 'jump' ? 0.18 : 0.1;
+      if (k < pre) { const c = Math.sin(Math.PI * k / pre); y -= 0.12 * c; sq = 1 - 0.16 * c; if (L.armL) { L.armL.rotation.x = 0.5 * c; L.armR.rotation.x = 0.5 * c; } }
+      else { const k2 = (k - pre) / (1 - pre); y += hgt * Math.sin(Math.PI * k2); sq = k2 < 0.25 ? 1.14 : k2 > 0.9 ? 0.86 : 1.04;
+        if (L.legL) { L.legL.rotation.x = -0.6; L.legR.rotation.x = 0.4; L.armL.rotation.x = -2.4; L.armR.rotation.x = -2.4; } } }
+    if (d === 'laugh') { y += Math.abs(Math.sin(k * TAU * 3)) * 0.12; bodyRotX = -0.08; expr = 'laugh'; if (L.armL) { L.armL.rotation.set(-0.4, 0, 0.5); L.armR.rotation.set(-0.4, 0, -0.5); } }
+    if (d === 'worried') { expr = 'worried'; if (L.armL) { L.armL.rotation.set(-1.6, 0, -0.5); L.armR.rotation.set(-1.6, 0, 0.5); } if (L.head) L.head.rotation.z = Math.sin(k * TAU) * 0.1; }
+    if (d === 'dance') { const b = Math.sin(k * TAU * (act.beats || 4)); bodyRotY = b * 0.35; y += Math.abs(b) * 0.12; expr = 'happy';
+      if (L.armL) { L.armL.rotation.set(0, 0, 1.4 + b * 0.8); L.armR.rotation.set(0, 0, -1.4 + b * 0.8); } if (L.tail) L.tail.rotation.y = b; }
+    if (d === 'clap' && L.armL) { const c = Math.abs(Math.sin(k * TAU * 3)); L.armL.rotation.set(-1.4, 0, -0.5 * c); L.armR.rotation.set(-1.4, 0, 0.5 * c); expr = 'happy'; }
+    if (d === 'proud') { expr = 'proud'; bodyRotX = -0.1; if (L.armL) { L.armL.rotation.set(0, 0, 0.5); L.armR.rotation.set(0, 0, -0.5); } }
+    if (d === 'wink') expr = 'wink';
+    if (d === 'love') expr = 'love';
+    if (d === 'peek') { bodyRotX = 0.3 * Math.sin(Math.PI * k); expr = 'surprised'; }
     if (d === 'wave' && L.armR) { L.armR.rotation.set(0, 0, -2.6 + Math.sin(k * TAU * 3) * 0.35); expr = 'happy'; }
     if (d === 'celebrate') { y += Math.abs(Math.sin(k * TAU * 2)) * 0.5; if (L.armL) { L.armL.rotation.set(0, 0, 2.7); L.armR.rotation.set(0, 0, -2.7); } expr = 'celebrate'; if (L.tail) L.tail.rotation.y = Math.sin(t * 18) * 0.6; }
     if (d === 'shake' && L.head) { L.head.rotation.y = Math.sin(k * TAU * 3) * 0.45; expr = act.expr || 'sad'; }
@@ -441,7 +514,7 @@ function updActor(id, a, t) {
     if (d === 'look') { yaw = (act.face ?? 0) * Math.PI / 180; a._yaw = yaw; }
     if (d === 'expr') expr = act.expr;
   }
-  if (blink && (expr === 'neutral' || expr === 'determined')) expr = 'sleepy';
+  if (blink && (expr === 'neutral' || expr === 'determined' || expr === 'worried')) expr = 'sleepy';
   a.root.position.set(p[0], y, p[2]); a.root.rotation.set(0, yaw + bodyRotY, 0); a.body.rotation.x = bodyRotX;
   a.body.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq)); a.setFace(expr);
   let sc = a.def.scaleKeys ? 1 : a.def.scale || 1;  // scaleKeys hold absolute scales
@@ -458,7 +531,8 @@ function updProp(g, t) {
   if (d.hide !== undefined) { const k = (t - d.hide) / 0.3; if (k >= 1) vis = false; else if (k > 0) s *= 1 - smooth(k); }
   if (d.moves) { const st = trackAt([{ t: -1e9, pos: pos }, ...d.moves.map(m => ({ t: m.t, pos: m.to, ease: m.ease }))], t); if (st) pos = st.p;
     if (st && st.moving && d.faceTravel) g.rotation.y = st.dir; }
-  if (d.carry) { const c = d.carry; if (t >= c.t0 && t <= (c.t1 ?? 1e9)) { const a = S.actors[c.who]; if (a) { const off = c.off || [0, a.height + 0.25, 0];
+  for (const c of [d.carry, ...(d.carries || [])]) { if (!c) continue; // several carriers in turn (chase: hero -> pet -> hero)
+    if (t >= c.t0 && t <= (c.t1 ?? 1e9)) { const a = S.actors[c.who]; if (a) { const off = c.off || [0, a.height + 0.25, 0];
     const yw = a.root.rotation.y; pos = [a.root.position.x + Math.sin(yw) * off[2] + Math.cos(yw) * off[0], a.root.position.y + off[1], a.root.position.z + Math.cos(yw) * off[2] - Math.sin(yw) * off[0]]; } } }
   if (d.ride) { const a = S.actors[d.ride.who]; if (a && t >= (d.ride.t0 ?? -1e9) && t <= (d.ride.t1 ?? 1e9)) {
     const yw = a._yaw ?? a.root.rotation.y, bk = d.ride.back || 0;
@@ -473,6 +547,10 @@ function updProp(g, t) {
   if (g.userData.gear) g.userData.gear.rotation.z = (d.gearFrom !== undefined && t > d.gearFrom) ? (t - d.gearFrom) * 4 : 0;
   if (d.wobble !== undefined) { const k = (t - d.wobble) / 1.2; if (k > 0 && k < 1) g.rotation.z = Math.sin(k * TAU * 3) * 0.12 * (1 - k); }
   if (d.fly !== undefined && t > d.fly) { const a = t - d.fly; g.position.y += 0.5 * 3.5 * a * a; }
+  if (d.topple !== undefined) { const k = clamp((t - d.topple) / 0.32), a = 1.32 * k * k; // falls forward along its facing
+    g.rotation.order = 'YXZ'; g.rotation.x = a; }
+  if (g.userData.bell) { const k = d.ring !== undefined ? (t - d.ring) / 1.6 : -1; g.userData.bell.rotation.z = k > 0 && k < 1 ? Math.sin(k * TAU * 3) * 0.5 * (1 - k) : 0; }
+  if (g.userData.door) { const k = d.open !== undefined ? easeOut(clamp((t - d.open) / 0.6)) : 0; g.userData.door.rotation.y = -k * 1.9; }
 }
 
 function updBuilds(t) {
@@ -480,9 +558,11 @@ function updBuilds(t) {
     const b = q.b; let k = (t - q.t) / 0.45;
     if (k < 0) { q.m.visible = false; continue; }
     q.m.visible = true; k = clamp(k); let y = q.y + 0.5 + (1 - bounceOut(k)) * 6, x = q.x, z = q.z, rx = 0, rz = 0, s = 1;
+    if (b.grow) { y = q.y + 0.5; s = Math.max(0.001, backOut(k)); }
     if (b.collapse !== undefined && t > b.collapse) { const a = t - b.collapse, R = rng(Math.floor(q.x * 7 + q.y * 131 + q.z * 13 + 5));
       const vx = (R() - 0.5) * 4, vz = (R() - 0.2) * 3; x += vx * a; z += vz * a; y = Math.max(0.5, y + 3 * a - 6 * a * a); rx = a * 4 * (R() - 0.5); rz = a * 4 * (R() - 0.5);
       s = 1 - smooth(clamp((a - 1.0) / 0.5)); if (s <= 0.001) { q.m.visible = false; continue; } }
+    if (b.grow && b.collapse === undefined) { q.m.position.set(x, y, z); q.m.rotation.set(0, 0, 0); q.m.scale.setScalar(s); continue; }
     q.m.position.set(x, y, z); q.m.rotation.set(rx, 0, rz); q.m.scale.setScalar(s);
   }
 }
@@ -512,7 +592,7 @@ function fitFrame(from, look, fov) {
 // it and the look point. The smallest crane-up that clears the view is found by bisection (continuous in t).
 function blockedAt(x, y, z, skip) {
   if (y < heightAt(S.spec.world, x, z) + 0.3) return true;
-  for (const [tx, tz, top] of S.trees) if (Math.abs(x - tx) < 1.5 && Math.abs(z - tz) < 1.5 && y < top) return true;
+  for (const [tx, tz, top] of S.trees) if (Math.abs(x - tx) < 2.1 && Math.abs(z - tz) < 2.1 && y < top) return true;
   for (const [id, a] of Object.entries(S.actors)) {
     if (skip.has(id)) continue; const s = a.root.scale.x, p = a.root.position; if (s < 0.15) continue;
     if (Math.hypot(x - p.x, z - p.z) < 0.55 * s + 0.15 && y > p.y - 0.1 && y < p.y + (a.height || 1.5) * s + 0.1) return true;
@@ -548,8 +628,9 @@ function updCamera(t) {
       yw = Math.atan2(Math.sin(yw), Math.cos(yw)); yw = Math.max(-1.75, Math.min(1.75, yw));
       const c = Math.cos(yw), s = Math.sin(yw), ox = o[0] * c + o[2] * s, oz = -o[0] * s + o[2] * c;
       from = [pr.x + ox, o[1], pr.z + oz]; look = [pr.x + lo[0], lo[1], pr.z + lo[2]]; } }
-  const fov = sh.fov || 50;
+  const fov = (sh.fov || 50) * (1 - (sh.push || 0) * k);
   if (!sh.follow && sh.fit !== false) from = fitFrame(from, look, fov);
+  if (!sh.still) { from = [from[0] + Math.sin(t * 0.71) * 0.07, from[1] + Math.sin(t * 0.53 + 1) * 0.05, from[2] + Math.sin(t * 0.37 + 2) * 0.05]; }
   from = clearView(from, look, sh.follow);
   const shake = sh.shake && t - sh.t0 < 0.5 ? Math.sin(t * 60) * 0.05 * (1 - (t - sh.t0) / 0.5) : 0;
   S.camera.fov = fov; S.camera.updateProjectionMatrix();
@@ -558,8 +639,11 @@ function updCamera(t) {
 }
 
 function overlay(t) {
-  const g = S.og, W = S.W, H = S.H; g.clearRect(0, 0, W, H); g.drawImage(S.renderer.domElement, 0, 0);
-  const sp = S.spec, title = sp.title;
+  const g = S.og, W = S.W, H = S.H; g.clearRect(0, 0, W, H);
+  g.filter = S.spec.grade || 'saturate(1.08) contrast(1.05)'; g.drawImage(S.renderer.domElement, 0, 0); g.filter = 'none';
+  const B = BIOMES[S.spec.world.biome] || {}; if (B.tint && S.spec.world.time !== 'night') { g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = B.tint; g.globalAlpha = 0.35; g.fillRect(0, 0, W, H); g.restore(); }
+  emotes(t);
+  const sp = S.spec, title = sp.titleCard ? sp.title : null;
   if (title) { const a = t < 0.3 ? t / 0.3 : t > 2.6 ? 1 - clamp((t - 2.6) / 0.5) : 1;
     if (a > 0) { g.save(); g.globalAlpha = a; const fs = Math.round(W * 0.062); g.font = `700 ${fs}px "Noto Kufi Arabic", "Noto Sans Arabic"`; g.direction = 'rtl'; g.textAlign = 'center';
       const tw = g.measureText(title).width, pw = tw + fs * 1.4, ph = fs * 1.9, x = W / 2, y = H * 0.14;
@@ -573,6 +657,28 @@ function overlay(t) {
   if (fade < 1) { g.fillStyle = `rgba(0,0,0,${1 - fade})`; g.fillRect(0, 0, W, H); }
 }
 
+// Comic emotes above heads (!, ?, z, stars): a wordless way to show what a character feels or thinks.
+const EMOTE = { surprised: '!', think: '?', sleep: 'z', dizzy: '*', worried: '!?', love: 'heart' };
+function emotes(t) {
+  const g = S.og, W = S.W, H = S.H, v = new THREE.Vector3();
+  for (const act of S.spec.acts || []) {
+    const e = act.emote ?? EMOTE[act.do]; if (!e) continue;
+    const k = (t - act.t) / Math.max(0.5, act.dur || 0.8); if (k < 0 || k > 1) continue;
+    const a = S.actors[act.who]; if (!a || !a.root.visible) continue;
+    v.set(a.root.position.x, a.root.position.y + (a.height || 1.4) * a.root.scale.y + 0.75, a.root.position.z).project(S.camera);
+    if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) continue;
+    const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H, pop = backOut(clamp(k * 5)), fade = 1 - smooth(clamp((k - 0.8) / 0.2));
+    const r = W * 0.05 * pop; if (r < 1) continue;
+    g.save(); g.globalAlpha = fade; g.translate(x, y + Math.sin(t * 6) * W * 0.004);
+    g.fillStyle = '#ffffff'; g.strokeStyle = '#263238'; g.lineWidth = Math.max(2, W * 0.006);
+    g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); g.stroke();
+    if (e === 'heart') { const h = r * 0.55; g.fillStyle = '#ff4f7a'; g.beginPath(); g.moveTo(0, h * 0.9); g.bezierCurveTo(-h * 1.6, -h * 0.2, -h * 0.6, -h * 1.4, 0, -h * 0.4); g.bezierCurveTo(h * 0.6, -h * 1.4, h * 1.6, -h * 0.2, 0, h * 0.9); g.fill(); }
+    else if (e === '*') { g.fillStyle = '#ffb300'; for (let i = 0; i < 3; i++) { const an = t * 5 + i * TAU / 3; g.beginPath(); g.arc(Math.cos(an) * r * 0.45, Math.sin(an) * r * 0.3, r * 0.17, 0, TAU); g.fill(); } }
+    else { g.fillStyle = e === 'z' ? '#5c6bc0' : '#e53935'; g.font = `900 ${Math.round(r * 1.25)}px "Noto Kufi Arabic", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 0, r * 0.06); }
+    g.restore();
+  }
+}
+
 function renderOnly(t) {
   for (const [id, a] of Object.entries(S.actors)) updActor(id, a, t);
   for (const g of S.props) updProp(g, t);
@@ -580,7 +686,7 @@ function renderOnly(t) {
   for (const c of S.clouds) { c.userData.x0 ??= c.position.x; c.position.x = c.userData.x0 + t * c.userData.v; }
   if (S.water) S.water.position.y = -0.4 + Math.sin(t * 2) * 0.03;
   for (const m of S.air || []) { const u = m.userData;
-    const y = u.kind === 'fireflies' || u.kind === 'sparkle' ? 0.6 + (u.y0 % 4) + Math.sin(t * 0.9 + u.ph) * 0.5 : ((u.y0 - u.v * t) % 9 + 9) % 9;
+    const y = u.kind === 'fireflies' || u.kind === 'sparkle' || u.kind === 'pollen' ? 0.6 + (u.y0 % 4) + Math.sin(t * 0.9 + u.ph) * 0.5 : ((u.y0 - u.v * t) % 9 + 9) % 9;
     m.position.set(u.x0 + Math.sin(t * 0.5 + u.ph) * 0.8, y, u.z0 + Math.cos(t * 0.4 + u.ph) * 0.5);
     m.rotation.set(t * 0.7 + u.ph, t * 0.5, 0); }
   updCamera(t); S.renderer.render(S.scene, S.camera);

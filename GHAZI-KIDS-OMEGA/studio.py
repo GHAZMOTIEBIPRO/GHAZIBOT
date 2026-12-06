@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from pathlib import Path
 
 
 def main(argv=None) -> int:
@@ -54,6 +55,9 @@ def main(argv=None) -> int:
     b.add_argument("--workers", type=int, default=None)
     b.add_argument("--only", default=None, help="comma-separated template names, e.g. bridge,train,gift")
     sub.add_parser("schedule", help="print the crontab line for a machine that stays on (installs nothing)")
+    vw = sub.add_parser("views", help="Phase VI: import the owner's real view data, or show what it teaches")
+    vw.add_argument("action", choices=["import", "report"])
+    vw.add_argument("file", nargs="?", help="views_template.csv (filled in) or a YouTube Studio content export (CSV)")
     args = ap.parse_args(argv)
 
     if args.cmd == "sheets":
@@ -84,6 +88,14 @@ def main(argv=None) -> int:
         day = args.day or time.strftime("%Y-%m-%d", time.gmtime())
         only = args.only.split(",") if args.only else None
         print(json.dumps(run_batch(day, args.n, args.workers, only), ensure_ascii=False, indent=1))
+    elif args.cmd == "views":
+        from engines.blocky import learn
+        if args.action == "import":
+            if not args.file:
+                print("usage: studio.py views import <file.csv>")
+                return 2
+            print(json.dumps(learn.import_csv(Path(args.file)), ensure_ascii=False, indent=1))
+        print(learn.report())
     elif args.cmd == "schedule":
         from engines.blocky.factory import schedule_line
         print("# Add to the crontab of a machine that stays switched on (this cloud session is not one):")

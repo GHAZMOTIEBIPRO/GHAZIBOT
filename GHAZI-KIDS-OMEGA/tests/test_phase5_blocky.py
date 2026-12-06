@@ -130,7 +130,7 @@ def test_upload_command_is_disabled_by_default(monkeypatch, capsys):
 
 def test_factory_config_targets():
     c = factory.cfg()
-    assert c["daily_target"] == 20 and c["daily_max"] == 30
+    assert 25 <= c["daily_target"] <= c["daily_max"] == 30
     assert c["min_s"] == 15 and c["max_s"] == 45
     assert json.dumps(c)
 

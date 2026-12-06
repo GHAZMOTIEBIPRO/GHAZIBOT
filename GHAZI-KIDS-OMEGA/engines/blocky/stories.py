@@ -762,41 +762,95 @@ QUEST_FOR = {"adventure": ["river", "maze", "tower", "wall"], "build": ["wall", 
              "animals": ["sleepy", "windy", "river"], "robots": ["tower", "wall", "bounce", "maze"]}
 
 
+def calm_shots(spec: dict, min_len: float = 1.7) -> None:
+    """Calm pacing for young viewers: a shot shorter than min_len is folded into the shot before it (or after it,
+    for the first), so the film cuts at most about every 1.7 s. Camera moves stretch; nothing is cut out of the story."""
+    sh = sorted(spec["shots"], key=lambda x: x["t0"])
+    out = []
+    for x in sh:
+        if out and x["t1"] - x["t0"] < min_len:
+            out[-1]["t1"] = x["t1"]
+        elif out and out[-1]["t1"] - out[-1]["t0"] < min_len:
+            x = {**x, "t0": out[-1]["t0"]}
+            out[-1] = x
+        else:
+            out.append(dict(x))
+    if len(out) > 1 and out[-1]["t1"] - out[-1]["t0"] < min_len:
+        out[-2]["t1"] = out.pop()["t1"]
+    spec["shots"] = out
+
+
 def generate(day: str, n: int, history: set[str], start_index: int = 1, only: list[str] | None = None,
-             quest_share: float = 0.65) -> list[dict]:
-    """n distinct stories for `day`. A story whose signature was made before (history) is never repeated."""
+             quest_share: float = 0.65, directions_share: float = 0.0) -> list[dict]:
+    """n distinct stories for `day`. A story whose signature was made before (history) is never repeated.
+
+    directions_share > 0 (Phase VI): that share of the batch uses the creative directions (engines/blocky/directions.py),
+    picked by the day's theme and by what the owner's real view data favours (engines/blocky/learn.py); the rest uses
+    composed quests and templates as before.
+    """
     seed0 = int(hashlib.sha256(f"{day}:{start_index}".encode()).hexdigest()[:8], 16)
     R = random.Random(seed0)
     order = []
+    n_dir = 0 if only else int(round(n * directions_share))
     if only:
         order = [(t, TEMPLATES[t][1]) for t in only]
     else:
-        for cat, k in plan_counts(n).items():
+        for cat, k in plan_counts(n - n_dir).items():
             ts = CAT_TEMPLATES[cat]
             order += [(ts[i % len(ts)], cat) for i in range(k)]
+    theme = None
+    if n_dir:
+        from engines.blocky.directions import DIRECTIONS, theme_for
+        from engines.blocky.learn import weights
+        theme = theme_for(day)
+        lw = weights("direction", list(DIRECTIONS))
+        used: dict[str, int] = {}
+        for _ in range(n_dir):
+            w = {d: (1.0 + theme["boost"].get(d, 0)) * lw[d] * (0.45 ** used.get(d, 0)) for d in DIRECTIONS}
+            pick = R.choices(list(w), weights=list(w.values()))[0]
+            used[pick] = used.get(pick, 0) + 1
+            order.append(("dir:" + pick, DIRECTIONS[pick][1]))
+    if not only:
         R.shuffle(order)
     specs, seen = [], set(history)
     for i, (tpl, cat) in enumerate(order):
         for attempt in range(40):
             seed = R.randint(1, 2**31 - 1)
             sid = f"bk-{day.replace('-', '')}-{start_index + i:02d}"
-            use_quest = not only and cat in QUEST_FOR and random.Random(seed + 7).random() < quest_share
-            s = Story(sid, seed, "quest" if use_quest else tpl, cat, random.Random(seed))
-            if use_quest:  # a freshly composed story (engines/blocky/quests.py) instead of a fixed template
-                from engines.blocky.quests import compose
-                QR = random.Random(seed + 1)
-                parts = {"obstacle": QR.choice(QUEST_FOR[cat])}
-                if cat == "robots":
-                    parts["hero"] = "tik"
-                if cat == "animals":
-                    parts["buddy"] = QR.choice(PETS)
-                spec = compose(s, QR, parts)
+            if tpl.startswith("dir:"):
+                from engines.blocky.directions import make
+                s = Story(sid, seed, tpl[4:], cat, random.Random(seed))
+                parts = {}
+                if theme and theme.get("worlds"):
+                    parts["world"] = random.Random(seed + 3).choice(theme["worlds"])
+                spec = make(tpl[4:], s, random.Random(seed + 1), parts)
             else:
-                spec = TEMPLATES[tpl][0](s, random.Random(seed + 1))
+                use_quest = not only and cat in QUEST_FOR and random.Random(seed + 7).random() < quest_share
+                s = Story(sid, seed, "quest" if use_quest else tpl, cat, random.Random(seed))
+                if use_quest:  # a freshly composed story (engines/blocky/quests.py) instead of a fixed template
+                    from engines.blocky.quests import compose
+                    QR = random.Random(seed + 1)
+                    parts = {"obstacle": QR.choice(QUEST_FOR[cat])}
+                    if cat == "robots":
+                        parts["hero"] = "tik"
+                    if cat == "animals":
+                        parts["buddy"] = QR.choice(PETS)
+                    if theme and theme.get("worlds"):
+                        parts["world"] = QR.choice([w for w in theme["worlds"] if w in ("moon",)] or ["moon"])
+                    spec = compose(s, QR, parts)
+                else:
+                    spec = TEMPLATES[tpl][0](s, random.Random(seed + 1))
             if spec["signature"] not in seen:
                 seen.add(spec["signature"])
-                spec["music"] = {"seed": seed % 100000, "bpm": random.Random(seed).choice([100, 104, 108, 112]),
-                                 "root": random.Random(seed + 2).choice([57, 60, 62, 64, 65])}
+                spec.setdefault("music", {"seed": seed % 100000, "bpm": random.Random(seed).choice([100, 104, 108, 112]),
+                                          "root": random.Random(seed + 2).choice([57, 60, 62, 64, 65])})
+                if directions_share > 0:  # Phase VI finish for every story in the batch
+                    from engines.blocky.bilingual import english
+                    spec.update(english(spec))
+                    spec["score"] = True
+                    calm_shots(spec)
+                    spec["theme"] = theme["id"] if theme else ""
+                    spec["render"].update(soft=True, shadow=1536)
                 specs.append(spec)
                 break
     return specs
