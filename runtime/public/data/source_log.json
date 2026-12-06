@@ -1,8 +1,8 @@
 {
  "schema": "ghazi.source_log.v1",
- "generated_at": "2026-12-05T21:18:05.327166+00:00",
+ "generated_at": "2026-12-06T08:52:49.639235+00:00",
  "window_days": 14,
- "window_start": "2026-11-21T21:18:05.327166+00:00",
+ "window_start": "2026-11-22T08:52:49.639235+00:00",
  "method": "One run = one published version of the producer's file (distinct generated_at) on bot-state. NOT_ATTEMPTED (gate, key, terms) is excluded from the ratio; a run that never wrote its file is not seen here (see workflow reliability).",
  "method_ar": "كل تشغيل = نسخة منشورة من ملف المصدر على bot-state خلال النافذة. التشغيل الموقوف بسبب شرط أو مفتاح لا يُحسب فشلًا ولا نجاحًا. نجاح الجلب لا يعني صحة التحليل.",
  "sources": [
@@ -94,7 +94,7 @@
     ]
    },
    "rights_key": "cboe_delayed",
-   "runs_seen": 321,
+   "runs_seen": 320,
    "attempted": 0,
    "succeeded": 0,
    "fully_ok": 0,
@@ -126,11 +126,11 @@
     ]
    },
    "rights_key": "sec_edgar",
-   "runs_seen": 50,
-   "attempted": 50,
+   "runs_seen": 49,
+   "attempted": 49,
    "succeeded": 24,
    "fully_ok": 24,
-   "success_ratio": 0.48,
+   "success_ratio": 0.49,
    "last_success_at": "2026-12-05T18:17:44.191124+00:00",
    "last_run_at": "2026-12-05T18:17:44.191124+00:00",
    "last_outcome": "OK",
@@ -510,7 +510,7 @@
     "unknown": []
    },
    "rights_key": "yahoo",
-   "runs_seen": 61,
+   "runs_seen": 60,
    "attempted": 0,
    "succeeded": 0,
    "fully_ok": 0,
