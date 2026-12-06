@@ -12,11 +12,13 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 SCHEMA = "ghazi.data_hub.v1"
+_NY = ZoneInfo("America/New_York")
 
 
 RIGHTS_KEYS = ("automated_access", "internal_analysis", "persistent_storage", "public_display_raw",
@@ -90,13 +92,17 @@ def _source_rights() -> dict[str, Any]:
             "providers": providers, "engines": provider_engines(providers)}
 
 
-def _source_gates() -> dict[str, Any]:
-    # Loaded by path: the package __init__ needs pandas, this job has none.
-    path = Path(__file__).resolve().parents[1] / "options_radar" / "source_permissions.py"
-    spec = importlib.util.spec_from_file_location("ghazi_source_permissions", path)
+def _by_path(name: str, file: str) -> Any:
+    # Loaded by path: the package __init__ installs data normalizers this job must not run.
+    path = Path(__file__).resolve().parents[1] / "options_radar" / file
+    spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module.gate_status()
+    return module
+
+
+def _source_gates() -> dict[str, Any]:
+    return _by_path("ghazi_source_permissions", "source_permissions.py").gate_status()
 
 # license_class:
 #   DERIVED_PUBLIC     - only derived research values are published
@@ -172,18 +178,27 @@ REGISTRY: list[dict[str, Any]] = [
     {"file": "stock_audit_public.json", "title_ar": "تدقيق نتائج الإشارات", "kind": "EVALUATION",
      "source": "سجل النتائج", "license_class": "INTERNAL_METRIC", "cadence_min": 1440,
      "limitations": "ليس نسبة نجاح تنفيذية"},
+    # clock ALWAYS: the producer runs every day (cron "* * *"), so weekends and holidays are not excused.
     {"file": "site_strength.json", "title_ar": "درجة الموثوقية", "kind": "EVALUATION",
-     "source": "تدقيق الأدلة", "license_class": "INTERNAL_METRIC", "cadence_min": 360,
+     "source": "تدقيق الأدلة", "license_class": "INTERNAL_METRIC", "cadence_min": 360, "clock": "ALWAYS",
      "limitations": "جاهزية بيانات وليست دقة تنبؤ"},
     {"file": "platform_scorecards.json", "title_ar": "مقاييس المنصة المستقلة", "kind": "EVALUATION",
      "source": "سجل التشغيل + الملفات المنشورة", "license_class": "INTERNAL_METRIC", "cadence_min": 360,
-     "limitations": "مقاييس منفصلة بلا رقم مجمّع؛ غير المقاس يظهر UNMEASURED"},
+     "clock": "ALWAYS", "limitations": "مقاييس منفصلة بلا رقم مجمّع؛ غير المقاس يظهر UNMEASURED"},
     {"file": "site_smoke.json", "title_ar": "فحص الموقع بالمتصفح", "kind": "OPERATIONS",
      "source": "متصفح آلي على الموقع المنشور", "license_class": "INTERNAL_METRIC", "cadence_min": 360,
-     "limitations": "يقيس سلامة العرض لا صحة البيانات"},
-    {"file": "live_dashboard_status.json", "title_ar": "حالة المحركات", "kind": "OPERATIONS",
-     "source": "سجل التشغيل", "license_class": "INTERNAL_METRIC", "cadence_min": 30,
-     "limitations": "تشغيل وليس جودة إشارة"},
+     "clock": "ALWAYS", "limitations": "يقيس سلامة العرض لا صحة البيانات"},
+    # The current engines: slot statuses of the owner-private ORACLE paths (session tracker, weekdays
+    # 10:00-18:30 New York). Their on-time judgement is the hub's "operations" block.
+    {"file": "oracle_status.json", "title_ar": "حالة مسارات ORACLE", "kind": "OPERATIONS",
+     "source": "سجل تسليم المسارات (حالات وأعداد فقط)", "license_class": "INTERNAL_METRIC", "cadence_min": 60,
+     "limitations": "قبول Telegram للرسالة لا يعني قراءتها؛ المحركات الحدثية حالتها خاصة (/status)"},
+    # Legacy board: its only inputs are the fast-explosion, stock and options-contract radars, whose
+    # sources are blocked by terms; they publish no artifact, so the board froze on 2026-11-28.
+    {"file": "live_dashboard_status.json", "title_ar": "لوحة المحركات القديمة", "kind": "OPERATIONS",
+     "source": "رادارات Yahoo/Nasdaq وسعر الخيارات (محجوبة)", "license_class": "TERMS_RESTRICTED",
+     "cadence_min": 30,
+     "limitations": "مصادرها محجوبة بالشروط فلا تُحدَّث؛ الحالة الحالية للمسارات في حالة مسارات ORACLE"},
 ]
 
 # One public state per dataset, from the recovery directive's taxonomy.
@@ -243,15 +258,41 @@ def _parse(value: Any) -> datetime | None:
 
 def _regular_hours(now: datetime) -> bool:
     """Approximate U.S. regular session window in UTC (13:30-21:00 covers
-    both EDT and EST); weekends excluded. Only used to pick a tolerance."""
+    both EDT and EST); weekends excluded. Fallback when the calendar is unavailable."""
     if now.weekday() >= 5:
         return False
     minutes = now.hour * 60 + now.minute
     return 13 * 60 + 30 <= minutes <= 21 * 60
 
 
-def assess(entry: dict[str, Any], payload: Any, now: datetime) -> dict[str, Any]:
+def _in_session(cal: Any, now: datetime) -> bool:
+    today = now.astimezone(_NY).date()
+    if not cal.is_session(today):
+        return False
+    open_at, close_at = cal.sessions[today]
+    return open_at <= now <= close_at
+
+
+def closed_minutes(cal: Any, stamp: datetime, now: datetime) -> float:
+    """Minutes between stamp and now that fall on New York days without an XNYS session (weekends,
+    exchange holidays). Days outside the loaded calendar fall back to the weekday rule."""
+    first = min(cal.sessions) if cal.sessions else None
+    total, day = 0.0, stamp.astimezone(_NY).date()
+    last = now.astimezone(_NY).date()
+    while day <= last:
+        closed = (day.weekday() >= 5) if first is None or day < first else not cal.is_session(day)
+        if closed:
+            start = datetime.combine(day, datetime.min.time(), _NY)
+            end = start + timedelta(days=1)
+            overlap = (min(now, end) - max(stamp, start)).total_seconds() / 60
+            total += max(0.0, overlap)
+        day += timedelta(days=1)
+    return total
+
+
+def assess(entry: dict[str, Any], payload: Any, now: datetime, cal: Any = None) -> dict[str, Any]:
     out = {k: entry[k] for k in ("file", "title_ar", "kind", "source", "license_class", "cadence_min", "limitations")}
+    out["clock"] = entry.get("clock", "MARKET")
     if payload is None:
         return {**out, "present": False, "freshness": "MISSING", "validation": "MISSING",
                 "rights_status": "UNKNOWN",
@@ -265,8 +306,19 @@ def assess(entry: dict[str, Any], payload: Any, now: datetime) -> dict[str, Any]
         freshness = "FUTURE_TIMESTAMP"
     else:
         factor = 3 * entry["cadence_min"]
-        tolerance = factor if _regular_hours(now) else max(factor, 72 * 60 if now.weekday() >= 5 else 18 * 60)
-        freshness = "FRESH" if age <= tolerance else "STALE"
+        if out["clock"] == "ALWAYS":
+            # 24x7 producers: a weekend or holiday is no excuse for a missing run
+            freshness = "FRESH" if age <= factor else "STALE"
+        elif cal is not None:
+            # weekday producers: time on closed exchange days does not count; outside the session an
+            # overnight gap is expected (orchestrator hours), never more than 18 h of market days
+            market_age = age - closed_minutes(cal, stamp, now)
+            out["market_age_minutes"] = round(market_age, 1)
+            tolerance = factor if _in_session(cal, now) else max(factor, 18 * 60)
+            freshness = "FRESH" if market_age <= tolerance else "STALE"
+        else:
+            tolerance = factor if _regular_hours(now) else max(factor, 72 * 60 if now.weekday() >= 5 else 18 * 60)
+            freshness = "FRESH" if age <= tolerance else "STALE"
     problems = []
     if isinstance(payload, dict):
         for key, expected in GUARDS.items():
@@ -287,15 +339,30 @@ def assess(entry: dict[str, Any], payload: Any, now: datetime) -> dict[str, Any]
             "schema": payload.get("schema") if isinstance(payload, dict) else None}
 
 
+def operations(ops: Any, cal: Any, oracle: Any, now: datetime) -> dict[str, Any]:
+    """The current delivery paths judged on the session calendar (single source of operational health)."""
+    if ops is None or cal is None:
+        return {"evaluated_at": now.isoformat(), "overall": "UNMEASURED",
+                "overall_ar": "غير مقاس: تقويم الجلسات غير متاح", "slots": {}}
+    return ops.evaluate(oracle, now, cal)
+
+
 def build(data_dir: Path, now: datetime) -> dict[str, Any]:
+    try:
+        ops = _by_path("ghazi_ops_status", "ops_status.py")
+        cal = ops.calendar_for(now, days_back=60)
+    except (ImportError, OSError, ValueError, KeyError):
+        ops = cal = None  # no exchange calendar: weekday rule, and operations reported UNMEASURED
     rows = []
+    payloads: dict[str, Any] = {}
     for entry in REGISTRY:
         path = data_dir / entry["file"]
         try:
             payload = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
         except (OSError, ValueError):
             payload = {"_unreadable": True}
-        row = assess(entry, payload, now)
+        payloads[entry["file"]] = payload
+        row = assess(entry, payload, now, cal)
         if isinstance(payload, dict) and payload.get("_unreadable"):
             row.update(validation="FAIL", validation_problems=["unreadable_json"], freshness="UNTIMED")
         row["data_state"] = data_state(row, payload)
@@ -304,14 +371,16 @@ def build(data_dir: Path, now: datetime) -> dict[str, Any]:
     counts: dict[str, int] = {}
     for row in rows:
         counts[row["freshness"]] = counts.get(row["freshness"], 0) + 1
+    ops_block = operations(ops, cal, payloads.get("oracle_status.json"), now)
     return {
         "schema": SCHEMA,
         "generated_at": now.isoformat(),
+        "operations": ops_block,
         "datasets": rows,
         "source_gates": _source_gates(),
         "source_rights": _source_rights(),
         "data_states": DATA_STATES,
-        "summary": {"total": len(rows), "freshness": counts,
+        "summary": {"total": len(rows), "freshness": counts, "operations": ops_block.get("overall"),
                     "data_states": {k: sum(r["data_state"] == k for r in rows)
                                     for k in DATA_STATES if any(r["data_state"] == k for r in rows)},
                     "rights": {k: sum(r.get("rights_status") == k for r in rows)

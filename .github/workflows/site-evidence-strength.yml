@@ -74,6 +74,9 @@ jobs:
             --free-options state/runtime/public/data/free_options_sources.json \
             --walk-forward state/state/stocks/stock_walk_forward.json \
             --output state/runtime/public/data/site_strength.json
+      - name: Exchange calendar for the session-aware operational status
+        # the hub judges freshness and the ORACLE delivery slots on the XNYS calendar (holidays, early closes)
+        run: python -m pip install -r app/requirements.txt
       - name: GHAZI Market Data Hub catalog (reads published files only)
         run: >-
           python app/scripts/build_data_hub.py

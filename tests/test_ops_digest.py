@@ -50,7 +50,7 @@ def test_outage_and_recovery_alert_once_and_licence_changes_do_not():
     prev = {"states": {"a": "DELAYED", "b": "SOURCE_UNAVAILABLE", "c": "DELAYED"}, "last_daily": "2026-10-21"}
     hub = _hub(a="STALE", b="HISTORICAL", c="LICENSE_BLOCKED")
     state, summary = digest.run(hub=hub, fda=None, smoke=None, state=prev, now=NOON, mode="scheduled", send=send)
-    assert summary["changes"] == {"down": ["a"], "back": ["b"]}
+    assert summary["changes"] == {"down": ["a"], "back": ["b"], "operations": None}
     assert len(send.sent) == 1 and "توقف" in send.sent[0] and "عاد للعمل" in send.sent[0]
     assert "&lt;a&gt;" in send.sent[0] and "<a>" not in send.sent[0].replace('<a href', '')
     assert "<c>" not in send.sent[0] and "&lt;c&gt;" not in send.sent[0]
@@ -68,10 +68,12 @@ def test_daily_digest_once_per_day_with_message_id_logged():
                                 now=NOON, mode="scheduled", send=send)
     assert summary["sent"] == ["daily"] and state["last_daily"] == "2026-10-21"
     text = send.sent[0]
-    assert "محجوبة بالترخيص 1" in text and "1 من 2 صفحات" in text and "جزيئات جديدة معتمدة 2" in text
-    assert "ليس توصية تداول" in text
-    assert "UTC" not in text and "GHAZI RADAR" not in text
-    assert state["delivery_log"][-1] == {"kind": "daily", "sent_at": NOON.isoformat(), "message_id": 101}
+    assert "محجوبة: 1" in text and "1/2 صفحات" in text and "اعتمادات جزيئات جديدة: 2" in text
+    # an operations report carries no trading disclaimer (owner, 2026-12-06): it is not about a trade
+    assert "توصية تداول" not in text
+    assert "UTC" not in text and "GHAZI RADAR" not in text and "BLACK BOX | حالة النظام" in text
+    assert state["delivery_log"][-1] == {"kind": "daily", "sent_at": NOON.isoformat(), "message_id": 101,
+                                         "status": "DELIVERED"}
     digest.run(hub=_hub(a="DELAYED", b="LICENSE_BLOCKED"), fda=fda, smoke=smoke, state=state,
                now=NOON + timedelta(hours=3), mode="scheduled", send=send)
     assert len(send.sent) == 1
@@ -123,3 +125,93 @@ def test_workflow_is_the_single_writer_and_only_sends_when_ready():
                if "telegram/ops_digest_state.json" in p.read_text(encoding="utf-8")]
     assert [p.name for p in writers] == ["ops-digest.yml"]
     assert "schedule" in wf[True] and "workflow_run" in wf[True]
+
+
+# --- receipts, delivery paths and the weekend status report (2026-12-06) ---------------------------------
+
+SUNDAY = datetime(2026, 12, 6, 12, 30, tzinfo=timezone.utc)
+SLOTS_OK = {k: {"label_ar": k, "state": "DELIVERED", "state_ar": "سُلِّم في موعده",
+                "sent_at": "2026-12-04T21:23:06+00:00"}
+            for k in ("EARLY", "FINAL", "OPENING", "LASTHOUR", "POSTCLOSE")}
+
+
+def _ops(overall="MARKET_CLOSED", slots=None):
+    return {"overall": overall, "overall_ar": "السوق مغلق", "reference_session": "2026-12-04",
+            "market": {"state": "CLOSED_WEEKEND", "state_ar": "عطلة أسبوعية"}, "slots": slots or SLOTS_OK}
+
+
+class Odd:
+    """Telegram answers in odd ways: no id, a bool id, or a timeout after the request left."""
+
+    def __init__(self, result=None, exc=None):
+        self.result, self.exc, self.calls = result, exc, 0
+
+    def __call__(self, text):
+        self.calls += 1
+        if self.exc:
+            raise self.exc
+        return self.result
+
+
+class ReadTimeout(Exception):
+    pass
+
+
+def test_receipt_gate_only_a_positive_int_message_id_is_delivered():
+    assert digest.receipt(lambda t: SimpleNamespace(message_id=5), "x") == ("DELIVERED", 5, None)
+    for result in (SimpleNamespace(message_id=None), SimpleNamespace(message_id=True),
+                   SimpleNamespace(message_id=0), SimpleNamespace()):
+        assert digest.receipt(Odd(result), "x")[0] == "UNCONFIRMED"
+    assert digest.receipt(Odd(exc=ReadTimeout("late")), "x")[0] == "UNCONFIRMED"
+    assert digest.receipt(Odd(exc=RuntimeError("Telegram rejected message")), "x")[0] == "FAILED"
+
+
+def test_unconfirmed_daily_is_logged_and_never_resent_blindly():
+    hub = {**_hub(a="DELAYED"), "operations": _ops()}
+    send = Odd(exc=ReadTimeout("read timed out"))
+    state, summary = digest.run(hub=hub, fda=None, smoke=None, state={"states": {"a": "DELAYED"}},
+                                now=SUNDAY, mode="scheduled", send=send)
+    assert summary["unconfirmed"] == ["daily"] and summary["sent"] == [] and summary["failed"] is None
+    assert state["last_daily"] == "2026-12-06" and state["delivery_log"][-1]["status"] == "UNCONFIRMED"
+    assert state["delivery_log"][-1]["message_id"] is None
+    digest.run(hub=hub, fda=None, smoke=None, state=state, now=SUNDAY.replace(hour=15), mode="scheduled", send=send)
+    assert send.calls == 1  # the same day's report is not sent again
+
+
+def test_weekend_status_report_layout_length_and_html():
+    hub = {"datasets": [{"file": f"d{i}", "data_state": "DELAYED", "title_ar": f"d{i}"} for i in range(15)]
+           + [{"file": f"b{i}", "data_state": "LICENSE_BLOCKED", "title_ar": f"b{i}"} for i in range(9)]
+           + [{"file": "s", "data_state": "STALE", "title_ar": "خرائط <x>", "age_minutes": 4000}],
+           "operations": _ops()}
+    fda = {"counts": {"new_molecule_approvals": 12, "class_i_recalls": 1, "matched_to_ticker": 65}}
+    smoke = {"generated_at": "2026-12-06T09:28:00Z", "production_matches_checkout": True,
+             "pages": {str(i): {"http_status": 200, "errors": []} for i in range(10)}}
+    send = Recorder()
+    digest.run(hub=hub, fda=fda, smoke=smoke, state={"states": {}}, now=SUNDAY, mode="scheduled", send=send)
+    text = send.sent[-1]
+    for part in ("BLACK BOX | حالة النظام", "الأحد 6 ديسمبر", "السوق: عطلة أسبوعية", "مجموعات البيانات: 25",
+                 "متاحة: 15 | محجوبة: 9", "تحتاج معالجة: 1", "التنبيه الفني", "خرائط &lt;x&gt;: قديم (منذ يومين)",
+                 "المسارات (جلسة الجمعة 4 ديسمبر)", "سُلِّم في الموعد: 5 من 5", "FDA | آخر 30 يومًا",
+                 "اعتمادات جزيئات جديدة: 12 | سحوبات الدرجة الأولى: 1", "أحداث مرتبطة بأسهم: 65",
+                 "الموقع: 10/10 صفحات تعمل", "آخر فحص: الأحد 6 ديسمبر 12:28 م الرياض", "فتح الموقع"):
+        assert part in text, part
+    assert len(text) <= 900 and "توصية تداول" not in text
+    from options_radar.telegram_ar import check_html, first_strong
+    check_html(text)
+    for line in filter(None, text.split("\n")):  # every non-empty line reads right to left
+        assert first_strong(line) in (None, "R") or line.startswith(chr(0x200F)), line
+
+
+def test_delivery_path_problem_alerts_once_and_recovery_alerts_once():
+    failed = {**SLOTS_OK, "POSTCLOSE": {"label_ar": "حصيلة ما بعد الإغلاق", "state": "FAILED",
+                                        "state_ar": "فشل أو لم يُسجَّل"}}
+    base = {"states": {"a": "DELAYED"}, "last_daily": "2026-12-06", "operations": "MARKET_CLOSED"}
+    send = Recorder()
+    hub = {**_hub(a="DELAYED"), "operations": _ops("FAILED", failed)}
+    state, summary = digest.run(hub=hub, fda=None, smoke=None, state=base, now=SUNDAY, mode="scheduled", send=send)
+    assert summary["changes"]["operations"] == "problem" and "حصيلة ما بعد الإغلاق: فشل" in send.sent[-1]
+    digest.run(hub=hub, fda=None, smoke=None, state=state, now=SUNDAY, mode="scheduled", send=send)
+    assert len(send.sent) == 1  # still failed: no repeat
+    state, summary = digest.run(hub={**_hub(a="DELAYED"), "operations": _ops()}, fda=None, smoke=None,
+                                state=state, now=SUNDAY, mode="scheduled", send=send)
+    assert summary["changes"]["operations"] == "recovered" and len(send.sent) == 2
