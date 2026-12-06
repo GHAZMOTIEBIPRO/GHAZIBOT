@@ -247,3 +247,43 @@ LEGACY senders are left unchanged: they are not run, and editing them would add 
   - Full suite 2097 passed, 2 skipped. Ruff: no new findings.
 - **Runtime.** Not yet RUNTIME_VERIFIED. The first real reading needs a regular session: Monday 2026-12-07, with
   `/options` and `/gamma` SPX/NDX between 09:30 and 16:00 New York.
+- **Status.**
+  - MERGED: PR #493, squash `cb321fb`, Tests green.
+  - DRY_RUN_VERIFIED: options-hunter push run 47668864519 ran `hunt()` and the budget screen on 56,441 real
+    contracts on the runner. The private render was validated and nothing was delivered. It was Sunday, so
+    the decision was HISTORICAL.
+
+### P2 Rights to historical option data (Alpaca, owner account)
+The probe is `scripts/probe_alpaca_option_history.py` with `.github/workflows/alpaca-option-history-probe.yml`. Run
+47669168770 (2026-12-06):
+- It was read-only and made each request once.
+- It printed only statuses, counts, field names and dates. Nothing was stored or bought.
+
+| Request (expired SPY contracts) | Result |
+|---|---|
+| Docs page (fetched by the runner) | History "since February 2024". Indicative = "a free derivative of the original OPRA feed: the quotes are not actual OPRA quotes"; its trades are "delayed by 15 minutes". OPRA "only available to subscribed users". Nothing about storage or redistribution. |
+| Daily bars, 2024-03-01..15 | HTTP 200, 11 bars, fields `o h l c v n vw t` |
+| 1-minute bars, 2024-03-14 session | HTTP 200, 281 bars of 390 minutes (a minute without trades has no bar) |
+| Trades, one hour | HTTP 200, 134 trades, fields `p s x c t` |
+| **Historical quotes (bid/ask)** | **HTTP 404: not offered** |
+| Contract that expired 2023-11 | HTTP 200, 0 bars: nothing before February 2024 |
+| Bars with `feed=opra` | HTTP 400: the bars endpoint does not accept the parameter. This is not a rights answer, and the call was not repeated. |
+
+**What this means**
+- **Option profitability stays BLOCKED.** There is no authorized historical bid/ask, so buying at the ask and
+  selling at the bid cannot be measured. Bars and trades are trade prices of a derived feed, not an executable
+  quote. No OHLC or Black-Scholes price stands in for them.
+- **Allowed research.** Signal timing on trade prices since 2024-02, labelled as such.
+- **Storage.** Storing that history needs a rights check first. The owner's attestation variable is the owner's
+  record, not Alpaca's permission. Nothing was stored.
+- **Underlying-only research.** Research on the underlying continues under `docs/PREREGISTRATION_PHASE4.md`
+  without changing its hypotheses: forward shadow from 2026-11-30, 40 sessions or more. No result is claimed
+  for the option premium.
+
+### Monday 2026-12-07 acceptance (scheduled check-in 18:20 New York, after POSTCLOSE)
+1. `verify_session_day --date 2026-12-07`: EARLY, FINAL, OPENING, LASTHOUR and POSTCLOSE.
+2. The data hub `operations` block for reference session 2026-12-07.
+3. The options digests: the budget decision, the quote age, and SPX/NDX Max Pain or expected move (or the gate
+   reason).
+4. Results of the owner's commands (`parts`, `delivered`).
+5. The ops-digest log: DELIVERED with a `message_id`, and no UNCONFIRMED resend.
