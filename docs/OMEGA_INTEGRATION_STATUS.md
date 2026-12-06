@@ -199,3 +199,51 @@ None was selected: no proven gap they solve without lawful historical data.
 | LEGACY (no workflow runs it) | `options_radar/black_box_bot` (plain text `text[:4096]`, only `bot_server.py`), `sniper_webhook_server` (only `main.py`), `send_stock_intelligence_v8`, `send_arabic_alerts_with_options` → `arabic_explosion_notifier`, `telegram_notifier`, `telegram_status`, `explosion_intelligence`, `asymmetric_explosion` |
 
 LEGACY senders are left unchanged: they are not run, and editing them would add risk with no delivery benefit.
+- **Status.** MERGED: PR #492, squash `7faa5af`, Tests green.
+
+### P1 Budget screen, per-contract quote age, Max Pain and expected move
+- **Budget screen.** `options_radar/budget_screen.py` is a research path separate from the activity radar.
+  - **Funnel.** Each stage is counted: scanned → two-sided → screenable → in budget → with activity.
+    - Screenable means not expired, spread ≤ 25 %, and the contract's own quote ≤ 15 min old at decision time.
+    - In budget means ask × official contract size within 200–300 $. Size unknown means no cost; 100 is never
+      assumed. The band is never widened.
+  - **Decisions.**
+    - WAIT names the stage that emptied the funnel; no contract is forced.
+    - Outside the session the result is HISTORICAL, with true counts and no current candidate.
+  - **Ranking.** Class, then narrower spread, then fresher quote, then volume. It is not a probability.
+  - **0DTE.** Today's 0DTE contracts get their own section.
+  - **Where it shows.** `hunt()` returns `budget`. `/options` shows the funnel and up to 3 candidates per section;
+    the scheduled digest shows the funnel and the decision only.
+- **Quote age per contract.** Every card shows «عمر العرض» ("quote age") from that contract's own quote time:
+  - at send time when rendered;
+  - at decision time otherwise.
+
+  A long sequential fetch therefore shows the larger age (tested). The chain's newest quote is no longer read as
+  every contract's freshness.
+- **Max Pain and expected move.** `options_radar/expiry_metrics.py` computes both, each with its own gate. They are
+  wired into `spx_runtime.context` for the 0DTE SPXW/NDXP expiry, the private path only.
+  - **Max Pain** is the minimum total intrinsic payout over the listed strikes of the whole expiry.
+    - Gate: one root and expiry; OI dated the previous session; official size known and equal; both sides
+      present; ≥ 5 strikes with OI; finite values.
+    - Ties are shown as a range.
+  - **Expected move** is the mid of the ATM straddle at the listed strike nearest the implied forward.
+    - Both legs must be two-sided, ≤ 120 s old and have a spread ≤ 25 %.
+    - It is labelled as a size, not a direction or a probability, and as relative to the forward (not cash).
+  - A failed gate shows «غير محسوب» ("not computed") instead of a number. Each metric is independent: an OI-date
+    mismatch hides Max Pain only.
+  - **Fixture.** On the 114-contract chain in `research/omega/compare_gex.py`, Max Pain = **6805**, matching
+    traders-edge-mcp@22576f237187 (`docs/omega/compare_gex_result.json`). This is an independent implementation:
+    no external code was copied.
+- **Not done in this batch.**
+  - The `classify` out-of-session quote-age rule is unchanged. The budget screen covers it by returning
+    HISTORICAL, and `render` already flags stale quotes.
+  - The deeper edge-case review of `gamma_sweep` (B.) is deferred.
+- **Tests.**
+  - `tests/test_budget_screen.py` (6): funnel counts, band edges 199/200/300/301, unknown size, stale or unknown
+    quote time, one-sided quotes, WAIT and HISTORICAL, 0DTE split, order, rendering.
+  - `tests/test_expiry_metrics.py` (5): the fixture 6805, a hand-computed case, ties, every gate reason, the
+    straddle and its gates.
+  - `tests/test_spx_runtime.py` (+1): both metrics wired with independent gates.
+  - Full suite 2097 passed, 2 skipped. Ruff: no new findings.
+- **Runtime.** Not yet RUNTIME_VERIFIED. The first real reading needs a regular session: Monday 2026-12-07, with
+  `/options` and `/gamma` SPX/NDX between 09:30 and 16:00 New York.
