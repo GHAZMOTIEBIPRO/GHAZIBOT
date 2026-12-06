@@ -75,14 +75,15 @@ document.addEventListener("click", async (e) => {
 </script>"""
 
 
-def card(r: dict, day: str) -> str:
+def card(r: dict, day: str, urls: dict | None = None) -> str:
     f = r["file"]
+    src = html.escape((urls or {}).get(f, f"b/{day}/{f}"))  # large days serve some videos as uploaded assets
     tags = "".join(f'<span class="tag">{html.escape(t)}</span>' for t in r["tags"].split("، ")[:5])
-    return (f'<article class="v"><video controls preload="none" playsinline poster="b/{day}/{r["id"]}.jpg" src="b/{day}/{f}"></video>'
+    return (f'<article class="v"><video controls preload="none" playsinline poster="b/{day}/{r["id"]}.jpg" src="{src}"></video>'
             f'<div><h3>{html.escape(r["title"])}</h3><p class="mute">{CAT_AR.get(r["category"], r["category"])} · {r["duration_s"]} ث · '
             f'<span class="ok">اجتاز كل الفحوص</span></p>{tags}'
             f'<details><summary>الوصف للنسخ</summary><textarea rows="5" readonly>{html.escape(r["description"])}</textarea></details>'
-            f'<button class="dl" data-src="b/{day}/{f}" data-name="{f}">تنزيل الفيديو</button></div></article>')
+            f'<button class="dl" data-src="{src}" data-name="{f}">تنزيل الفيديو</button></div></article>')
 
 
 def build(day: str, site: Path, urls: dict | None = None, days: list[str] | None = None) -> Path:
@@ -114,7 +115,7 @@ def build(day: str, site: Path, urls: dict | None = None, days: list[str] | None
     nav = ('<nav class="box" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>أيام أخرى:</b>'
            + ''.join(f'<a class="dl" href="batch-{d}.html"><bdi>{d}</bdi></a>' for d in sorted(others, reverse=True))
            + '</nav>') if others else ''
-    out.write_text(PAGE.format(days=nav, day=day, ready=len(ready), zips="".join(zips), cards="".join(card(r, day) for r in ready),
+    out.write_text(PAGE.format(days=nav, day=day, ready=len(ready), zips="".join(zips), cards="".join(card(r, day, urls) for r in ready),
                                quarantine=qhtml, wall=round(rep.get("wall_s", 0) / 60, 1), produced=rep.get("produced", len(ready)),
                                cpus=rep.get("cpus", 4), script=JS), encoding="utf-8")
     return out
