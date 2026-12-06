@@ -26,7 +26,7 @@ CAST = {
     "dubdub": {"name": "دبدوب", "kind": "bear", "palette": {"body": "#a1714f"}},
 }
 KIDS, BOTS, PETS, JELLIES = ["boko", "lulu", "nana"], ["tik"], ["miso", "koko", "bunduq", "dubdub"], ["jelly", "pinky"]
-BIOMES = ["meadow", "forest", "desert", "snow", "candy", "beach"]
+BIOMES = ["meadow", "forest", "desert", "snow", "candy", "beach", "autumn", "mushroom"]
 TIMES = ["day", "day", "day", "sunset", "night"]
 BRIGHT = ["#ef5350", "#ffca28", "#66bb6a", "#42a5f5", "#ab47bc", "#ff7043", "#26c6da"]
 FEM = {"lulu", "nana", "pinky"}  # girls: verbs and pronouns agree in Arabic
@@ -52,7 +52,8 @@ def H(c):
     return "ها" if c in FEM else "ه"
 
 
-BIOME_AR = {"meadow": "المرج", "forest": "الغابة", "desert": "الصحراء", "snow": "الثلج", "candy": "أرض الحلوى", "beach": "الشاطئ"}
+BIOME_AR = {"meadow": "المرج", "forest": "الغابة", "desert": "الصحراء", "snow": "الثلج", "candy": "أرض الحلوى", "beach": "الشاطئ",
+            "autumn": "غابة الخريف", "mushroom": "غابة الفطر", "moon": "القمر"}
 
 
 class Story:
@@ -757,7 +758,12 @@ def plan_counts(n: int) -> dict:
     return out
 
 
-def generate(day: str, n: int, history: set[str], start_index: int = 1, only: list[str] | None = None) -> list[dict]:
+QUEST_FOR = {"adventure": ["river", "maze", "tower", "wall"], "build": ["wall", "tower"], "comedy": ["windy", "bounce"],
+             "animals": ["sleepy", "windy", "river"], "robots": ["tower", "wall", "bounce", "maze"]}
+
+
+def generate(day: str, n: int, history: set[str], start_index: int = 1, only: list[str] | None = None,
+             quest_share: float = 0.65) -> list[dict]:
     """n distinct stories for `day`. A story whose signature was made before (history) is never repeated."""
     seed0 = int(hashlib.sha256(f"{day}:{start_index}".encode()).hexdigest()[:8], 16)
     R = random.Random(seed0)
@@ -774,8 +780,19 @@ def generate(day: str, n: int, history: set[str], start_index: int = 1, only: li
         for attempt in range(40):
             seed = R.randint(1, 2**31 - 1)
             sid = f"bk-{day.replace('-', '')}-{start_index + i:02d}"
-            s = Story(sid, seed, tpl, cat, random.Random(seed))
-            spec = TEMPLATES[tpl][0](s, random.Random(seed + 1))
+            use_quest = not only and cat in QUEST_FOR and random.Random(seed + 7).random() < quest_share
+            s = Story(sid, seed, "quest" if use_quest else tpl, cat, random.Random(seed))
+            if use_quest:  # a freshly composed story (engines/blocky/quests.py) instead of a fixed template
+                from engines.blocky.quests import compose
+                QR = random.Random(seed + 1)
+                parts = {"obstacle": QR.choice(QUEST_FOR[cat])}
+                if cat == "robots":
+                    parts["hero"] = "tik"
+                if cat == "animals":
+                    parts["buddy"] = QR.choice(PETS)
+                spec = compose(s, QR, parts)
+            else:
+                spec = TEMPLATES[tpl][0](s, random.Random(seed + 1))
             if spec["signature"] not in seen:
                 seen.add(spec["signature"])
                 spec["music"] = {"seed": seed % 100000, "bpm": random.Random(seed).choice([100, 104, 108, 112]),

@@ -29,21 +29,22 @@ h1,h2,h3{{font-family:"Noto Kufi Arabic",sans-serif;margin:0;line-height:1.3}}
 .top{{background:var(--teal);color:#fff;padding:20px max(5vw,16px)}}.top p{{margin:6px 0 0;opacity:.93}}
 main{{max-width:820px;margin:0 auto;padding:16px max(4vw,12px) 70px}}
 .box{{border:1px solid var(--line);border-radius:18px;padding:14px;margin:0 0 18px;background:var(--card)}}
-.zips a,.dl{{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;margin:4px 0 4px 8px;border-radius:999px;
+.zips a,.dl,button.dl{{border:0;cursor:pointer;display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;margin:4px 0 4px 8px;border-radius:999px;
 background:var(--teal);color:#fff;text-decoration:none;font:600 15px "Noto Kufi Arabic",sans-serif}}
-.grid{{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}}
+.grid{{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
 .v{{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card)}}
 .v video{{width:100%;aspect-ratio:9/16;display:block;background:#000}}.v div{{padding:10px}}
 .mute{{color:var(--mute);font-size:14px}}.tag{{display:inline-block;font-size:13px;padding:1px 9px;border-radius:999px;border:1px solid var(--line);margin:2px 0 2px 4px}}
 .ok{{color:var(--ok)}}.bad{{color:var(--bad)}}details{{margin-top:6px}}textarea{{width:100%;font:14px/1.5 inherit;border-radius:10px;border:1px solid var(--line);
 background:transparent;color:inherit;padding:8px}}
 </style></head><body>
-<header class="top"><h1>دفعة {day}: {ready} مقطعًا جاهزًا للمراجعة</h1>
+<header class="top"><h1>دفعة <bdi>{day}</bdi>: {ready} مقطعًا جاهزًا للمراجعة</h1>
 <p>رسوم مكعبات ثلاثية الأبعاد أصلية وصامتة للأطفال (6–9 سنوات). لم يُرفع أي مقطع؛ النشر قرارك أنت.</p></header>
 <main>
+{days}
 <section class="box"><h2>تنزيل اليوم كاملًا</h2>
 <p class="mute">كل جزء ملف ZIP مستقل يفتح وحده على الهاتف، وفيه metadata.csv (العناوين والأوصاف والوسوم) ودليل الرفع README_AR.md.</p>
-<div class="zips">{zips}</div>
+<div class="zips">{zips}<button class="dl" data-src="b/{day}/metadata.csv" data-name="GhaziKids_{day}_metadata.csv">جدول العناوين والأوصاف والوسوم (CSV)</button></div>
 <p class="mute">زمن الإنتاج المقاس: {wall} دقيقة لـ {produced} مقطعًا على {cpus} أنوية معالج، بدون بطاقة رسوميات وبدون أي خدمة مدفوعة.</p></section>
 <section><h2 style="margin:0 0 10px">المقاطع الجاهزة</h2><div class="grid">{cards}</div></section>
 {quarantine}
@@ -52,8 +53,26 @@ background:transparent;color:inherit;padding:8px}}
 <li>الشخصيات والعوالم والموسيقى أصلية ومولدة بالكود؛ لا أسماء ألعاب أو شخصيات مملوكة للغير.</li>
 <li>عند الرفع اختر «مصنوع للأطفال»، وأفصح عن أن المحتوى مصنوع بالحاسوب إن طلبت المنصة ذلك.</li>
 </ul></section>
+{script}
 </main></body></html>
 """
+
+JS = """<script>
+// Files are saved through the artifact's downloads capability (plain links cannot download inside the viewer).
+let dl = null;
+(async () => { try { dl = await claude.use("downloads"); } catch (e) { dl = null; }
+  if (!dl) document.querySelectorAll("[data-src]").forEach(b => { b.title = "افتح الصفحة في المتصفح لتنزيل الملفات"; }); })();
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-src]"); if (!b) return; e.preventDefault();
+  const label = b.dataset.label || b.textContent; b.dataset.label = label;
+  if (!dl) { b.textContent = "التنزيل غير متاح هنا؛ افتح الصفحة في المتصفح"; return; }
+  b.textContent = "جارٍ التحضير…";
+  try { const r = await fetch(b.dataset.src); if (!r.ok) throw { code: "fetch_" + r.status };
+    await dl.save({ filename: b.dataset.name, data: await r.blob() }); b.textContent = "تم الحفظ ✓";
+  } catch (err) { const c = err && err.code;
+    b.textContent = c === "declined" ? label : c === "host_unavailable" ? "افتح الصفحة في المتصفح لحفظ الملف" : "تعذّر التنزيل (" + (c || "خطأ") + ")، أعد المحاولة"; }
+});
+</script>"""
 
 
 def card(r: dict, day: str) -> str:
@@ -63,10 +82,11 @@ def card(r: dict, day: str) -> str:
             f'<div><h3>{html.escape(r["title"])}</h3><p class="mute">{CAT_AR.get(r["category"], r["category"])} · {r["duration_s"]} ث · '
             f'<span class="ok">اجتاز كل الفحوص</span></p>{tags}'
             f'<details><summary>الوصف للنسخ</summary><textarea rows="5" readonly>{html.escape(r["description"])}</textarea></details>'
-            f'<a class="dl" href="b/{day}/{f}" download>تنزيل الفيديو</a></div></article>')
+            f'<button class="dl" data-src="b/{day}/{f}" data-name="{f}">تنزيل الفيديو</button></div></article>')
 
 
-def build(day: str, site: Path) -> Path:
+def build(day: str, site: Path, urls: dict | None = None, days: list[str] | None = None) -> Path:
+    urls = urls or {}
     src = ROOT / "exports" / day
     man, rep = load_json(src / "manifest.json"), load_json(src / "batch_report.json", {}) or {}
     dest = site / "b" / day
@@ -79,20 +99,27 @@ def build(day: str, site: Path) -> Path:
                 shutil.copy2(p, dest / p.name)
     zips = []
     for z in rep.get("zips", []):
-        shutil.copy2(src / z["file"], dest / z["file"])
-        zips.append(f'<a href="b/{day}/{z["file"]}" download>الجزء {z["file"].rsplit("part", 1)[1][:-4]} ({len(z["videos"])} مقاطع، '
-                    f'{z["size_mb"]:.0f} م.ب)</a>')
+        if z["file"] not in urls:  # ZIPs are served as uploaded assets; without a URL the part is not offered
+            continue
+        zips.append(f'<button class="dl" data-src="{html.escape(urls[z["file"]])}" data-name="{z["file"]}">الجزء '
+                    f'{z["file"].rsplit("part", 1)[1][:-4]} ({len(z["videos"])} مقاطع، {z["size_mb"]:.0f} م.ب)</button>')
+    shutil.copy2(src / "metadata.csv", dest / "metadata.csv")
     q = [r for r in man["metadata"] if r["qc_status"] != "ready"]
     qhtml = ""
     if q:
         items = "".join(f"<li>{html.escape(r['id'])}: {html.escape(r['reasons'])}</li>" for r in q)
         qhtml = f'<section class="box"><h2 class="bad">معزولة ({len(q)})</h2><p class="mute">لم تجتز فحصًا إلزاميًا، فلا تُعرض للتنزيل.</p><ul>{items}</ul></section>'
     out = site / f"batch-{day}.html"
-    out.write_text(PAGE.format(day=day, ready=len(ready), zips="".join(zips), cards="".join(card(r, day) for r in ready),
+    others = [d for d in (days or []) if d != day]
+    nav = ('<nav class="box" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>أيام أخرى:</b>'
+           + ''.join(f'<a class="dl" href="batch-{d}.html"><bdi>{d}</bdi></a>' for d in sorted(others, reverse=True))
+           + '</nav>') if others else ''
+    out.write_text(PAGE.format(days=nav, day=day, ready=len(ready), zips="".join(zips), cards="".join(card(r, day) for r in ready),
                                quarantine=qhtml, wall=round(rep.get("wall_s", 0) / 60, 1), produced=rep.get("produced", len(ready)),
-                               cpus=rep.get("cpus", 4)), encoding="utf-8")
+                               cpus=rep.get("cpus", 4), script=JS), encoding="utf-8")
     return out
 
 
 if __name__ == "__main__":
-    print(build(sys.argv[1], Path(sys.argv[2])))
+    print(build(sys.argv[1], Path(sys.argv[2]), load_json(Path(sys.argv[3])) if len(sys.argv) > 3 else None,
+                sys.argv[4].split(",") if len(sys.argv) > 4 else None))

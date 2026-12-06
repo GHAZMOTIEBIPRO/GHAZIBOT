@@ -135,6 +135,30 @@ def test_factory_config_targets():
     assert json.dumps(c)
 
 
+def test_quest_composer_covers_every_part_and_stays_in_bounds():
+    import random
+
+    from engines.blocky.quests import ENDINGS, OBSTACLES, OPENINGS, WORLDS, compose
+    from engines.blocky.stories import Story
+    for i, ob in enumerate(OBSTACLES):
+        for j, op in enumerate(OPENINGS):
+            s = Story(f"q{i}{j}", i * 10 + j, "quest", "adventure", random.Random(i))
+            sp = compose(s, random.Random(j), {"obstacle": ob, "opening": op, "ending": list(ENDINGS)[(i + j) % len(ENDINGS)],
+                                               "world": WORLDS[(i + j) % len(WORLDS)]})
+            assert 15.0 <= sp["duration"] <= 45.0, (ob, op)
+            assert sp["shots"][0]["t0"] == 0 and sp["title"] and sp["description"].endswith(".")
+            assert all(c in CAST for c in sp["cast"])
+            if sp["world"]["biome"] == "moon":
+                assert sp["world"]["time"] == "night"
+
+
+def test_daily_batches_mix_composed_quests_with_templates():
+    specs = generate("2026-12-10", 25, set())
+    quests = [s for s in specs if s["template"] == "quest"]
+    assert 5 <= len(quests) <= 22
+    assert len({s["signature"] for s in specs}) == 25
+
+
 @pytest.mark.parametrize("name", ["race", "train"])
 def test_riders_sit_and_wagons_follow(name):
     sp = generate("2026-12-06", 1, set(), only=[name])[0]

@@ -23,6 +23,9 @@ const BIOMES = {
   candy: { top: ['#ffb3d1', '#ffc4dc', '#ffa6c9'], under: '#c77dff', hill: ['#b8f2e6', '#a8e6d8'], deco: 'lolly' },
   beach: { top: ['#f3dfa2', '#efd894', '#f7e6b5'], under: '#d8bb72', hill: ['#8fd16a', '#7fc45c'], deco: 'palm' },
   forest: { top: ['#4f9a3a', '#468f34', '#58a442'], under: '#6e4528', hill: ['#3f8530', '#377a2a'], deco: 'oakdark' },
+  autumn: { top: ['#9ccc65', '#a5c95a', '#c0ca33'], under: '#7b5134', hill: ['#d4a24c', '#c98f3c'], deco: 'autumn', air: 'leaves' },
+  moon: { top: ['#cfd3dc', '#c3c8d3', '#d9dde5'], under: '#8d93a3', hill: ['#b7bdca', '#aab1bf'], deco: 'crystal', air: 'sparkle' },
+  mushroom: { top: ['#7fcf8f', '#74c483', '#8ad99a'], under: '#6d4c41', hill: ['#a78bfa', '#9575cd'], deco: 'shroom', air: 'spores' },
 };
 const TIMES = {
   day: { skyTop: '#5fb7ff', skyBot: '#c8ecff', sun: '#fff6e0', sunI: 2.4, hemiI: 1.25, ground: '#9fbf7f', fog: '#c8ecff' },
@@ -203,8 +206,15 @@ function prop(def, R) {
 
 function decoTree(type, r, R) {
   const g = new THREE.Group(), add = (...a) => { const m = box(...a); g.add(m); return m; };
-  if (type === 'oak' || type === 'oakdark') {
-    const h = 2 + Math.floor(R() * 2), leaf = type === 'oak' ? ['#4caf50', '#43a047', '#66bb6a'] : ['#2e7d32', '#388e3c', '#1b5e20'];
+  if (type === 'crystal') {
+    const c = ['#80deea', '#ce93d8', '#fff59d'][Math.floor(R() * 3)];
+    for (let i = 0; i < 3; i++) { const h = 0.8 + R() * 1.6; const m = add(0.45, h, 0.45, c, (R() - 0.5) * 0.9, h / 2, (R() - 0.5) * 0.9, { glow: c }); m.rotation.z = (R() - 0.5) * 0.5; }
+  } else if (type === 'shroom') {
+    const h = 1.4 + R() * 1.6, cap = ['#ef5350', '#ab47bc', '#ffa726'][Math.floor(R() * 3)];
+    add(0.55, h, 0.55, '#fff3e0', 0, h / 2, 0); add(2.0, 0.6, 2.0, cap, 0, h + 0.25, 0); add(1.3, 0.4, 1.3, cap, 0, h + 0.7, 0);
+    add(0.3, 0.12, 0.3, '#ffffff', 0.5, h + 0.56, 0.3); add(0.3, 0.12, 0.3, '#ffffff', -0.4, h + 0.56, -0.4);
+  } else if (type === 'oak' || type === 'oakdark' || type === 'autumn') {
+    const h = 2 + Math.floor(R() * 2), leaf = type === 'oak' ? ['#4caf50', '#43a047', '#66bb6a'] : type === 'autumn' ? ['#ff8f00', '#e65100', '#fbc02d'] : ['#2e7d32', '#388e3c', '#1b5e20'];
     add(0.6, h, 0.6, '#8d6e63', 0, h / 2, 0);
     for (let i = 0; i < 6; i++) add(1.2 + R() * 0.6, 1.0 + R() * 0.4, 1.2 + R() * 0.6, leaf[i % 3], (R() - 0.5) * 1.4, h + 0.3 + R() * 1.0, (R() - 0.5) * 1.4);
   } else if (type === 'pine') {
@@ -299,6 +309,20 @@ function buildWorld(scene, world, B, T) {
   S.clouds = [];
   for (let i = 0; i < 7; i++) { const g = new THREE.Group(); for (let j = 0; j < 4; j++) g.add(box(2 + R() * 2, 0.8, 1.4 + R(), T === TIMES.night ? '#5c6b94' : '#ffffff', j * 1.4, R() * 0.4, R() * 0.6, { noShadow: true }));
     g.position.set(lerp(-30, 30, R()), 13 + R() * 6, lerp(-45, -15, R())); g.userData.v = 0.2 + R() * 0.3; scene.add(g); S.clouds.push(g); }
+  // ambient air: slow, soft particles that make the world feel alive (never flashing; positions are pure in t)
+  const air = world.air ?? B.air ?? (world.biome === 'snow' ? 'snow' : world.time === 'night' ? 'fireflies' : null);
+  S.air = [];
+  if (air) {
+    const AIR = { snow: ['#ffffff', 0.12, 0.6], leaves: ['#ff9800', 0.2, 0.45], sparkle: ['#e1f5fe', 0.09, 0.15], spores: ['#e1bee7', 0.1, 0.25],
+      fireflies: ['#fff59d', 0.1, 0.05] }[air] || ['#ffffff', 0.1, 0.3];
+    for (let i = 0; i < 70; i++) {
+      const glow = air === 'fireflies' || air === 'sparkle' || air === 'spores';
+      const m = box(AIR[1], AIR[1], air === 'leaves' ? 0.04 : AIR[1], air === 'leaves' ? ['#ff9800', '#f4511e', '#fbc02d'][i % 3] : AIR[0], 0, 0, 0,
+        { noShadow: true, ...(glow ? { glow: AIR[0] } : {}) });
+      m.userData = { x0: lerp(-9, 9, R()), z0: lerp(-12, 6, R()), y0: R() * 9, v: AIR[2] * (0.6 + R() * 0.8), ph: R() * 6.28, kind: air };
+      scene.add(m); S.air.push(m);
+    }
+  }
   if (world.time === 'night') { const st = new THREE.Group(); for (let i = 0; i < 90; i++) st.add(box(0.18, 0.18, 0.18, '#ffffff', lerp(-60, 60, R()), 18 + R() * 30, -60 - R() * 10, { plain: true, glow: '#ffffff', noShadow: true }));
     scene.add(st); const moon = box(3, 3, 0.5, '#fff8e1', 14, 30, -62, { plain: true, glow: '#fff8e1', noShadow: true }); scene.add(moon); }
   else { const s = box(4, 4, 0.5, world.time === 'sunset' ? '#ff7043' : '#fff59d', 16, 26, -64, { plain: true, glow: world.time === 'sunset' ? '#ff7043' : '#fff59d', noShadow: true }); scene.add(s); }
@@ -555,6 +579,10 @@ function renderOnly(t) {
   updBuilds(t); for (const f of S.fx) updFx(f, t);
   for (const c of S.clouds) { c.userData.x0 ??= c.position.x; c.position.x = c.userData.x0 + t * c.userData.v; }
   if (S.water) S.water.position.y = -0.4 + Math.sin(t * 2) * 0.03;
+  for (const m of S.air || []) { const u = m.userData;
+    const y = u.kind === 'fireflies' || u.kind === 'sparkle' ? 0.6 + (u.y0 % 4) + Math.sin(t * 0.9 + u.ph) * 0.5 : ((u.y0 - u.v * t) % 9 + 9) % 9;
+    m.position.set(u.x0 + Math.sin(t * 0.5 + u.ph) * 0.8, y, u.z0 + Math.cos(t * 0.4 + u.ph) * 0.5);
+    m.rotation.set(t * 0.7 + u.ph, t * 0.5, 0); }
   updCamera(t); S.renderer.render(S.scene, S.camera);
   S.renderer.getContext().finish();
 }
