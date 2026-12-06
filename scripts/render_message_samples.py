@@ -30,7 +30,7 @@ def _opt(contract, root, typ, strike, expiry, dte, cls, reasons, **kw):
             "type": typ, "strike": strike, "expiry": expiry, "dte": dte, "class": cls, "class_reasons": reasons,
             "bid": 3.10, "ask": 3.15, "mid": 3.125, "spread_pct": 0.016, "volume": 3002.0, "open_interest": 3811.0,
             "open_interest_date": "2026-11-27", "delta": 0.52, "iv": 0.36, "greeks_source": "provider_indicative",
-            "contract_size": 100.0}
+            "contract_size": 100.0, "quote_time": "2026-11-30T15:14:12+00:00"}
     base.update(kw)
     base["multiplier"] = base["contract_size"]
     return base
@@ -68,7 +68,12 @@ def options_result():
                        "8-30": [more[4], more[2]], "31-60": [rows[0]]},
             "coverage": {"contracts_seen": 66694, "unique_two_sided": 52166, "eligible": 39149,
                          "roots": ["GOOGL", "NFLX", "SPXW"] + [f"R{i}" for i in range(21)], "expiries": 171},
-            "freshness": {"newest_quote": "2026-11-30T15:14:52+00:00", "age_s": 8.0}, "in_session": True}
+            "freshness": {"newest_quote": "2026-11-30T15:14:52+00:00", "age_s": 8.0}, "in_session": True,
+            "budget": {"budget_usd": [200.0, 300.0], "max_quote_age_s": 900.0, "in_session": True,
+                       "funnel": {"scanned": 66694, "two_sided": 52166, "screenable": 30210, "in_budget": 1840,
+                                  "with_activity": 12},
+                       "decision": "CANDIDATES", "stopped_at": None, "today_0dte": [],
+                       "later": [{**more[4], "cost_usd": 300.0}]}}
 
 
 def smallcap_rows():

@@ -84,6 +84,7 @@ def context(root, snapshots, metadata, audit, now):
     out = spx_intelligence_shadow.assess(rows, root=root, expiry=expiry.isoformat(), reference=ref,
                                          reference_kind="implied_forward", expected_oi_date=expected,
                                          complete_chain=True)
+    out.update(_expiry_metrics(root, expiry.isoformat(), identities, snapshots, metadata, ref, expected, now))
     if out["status"] == "RESEARCH_ONLY":
         out.update(reference=ref, quote_as_of=forward["quotes_as_of"])
         # Flip only after the quality gate passed; same rows, frozen IV/OI/time, full revaluation on a grid.
@@ -99,6 +100,46 @@ def _num(value):
         return float(value)
     except (TypeError, ValueError):
         return None
+
+
+def _expiry_metrics(root, expiry, identities, snapshots, metadata, ref, expected_oi_date, now):
+    """Max Pain over the whole 0DTE expiry and the ATM straddle; each behind its own gate (expiry_metrics)."""
+    from options_radar import expiry_metrics
+
+    oi_rows, quote_rows = [], []
+    for symbol, p in identities.items():
+        api = metadata.get(symbol) if isinstance(metadata.get(symbol), dict) else {}
+        ident = occ.resolve(symbol, api) if api else None
+        oi_rows.append({"root": root, "expiry": expiry, "type": p["type"], "strike": p["strike"],
+                        "contract_size": (ident or {}).get("contract_size"),
+                        "open_interest": api.get("open_interest"), "open_interest_date": api.get("open_interest_date")})
+        q = (snapshots.get(symbol) or {}).get("latestQuote") or {}
+        quote_rows.append({"root": root, "expiry": expiry, "type": p["type"], "strike": p["strike"],
+                           "bid": q.get("bp"), "ask": q.get("ap"), "quote_time": q.get("t")})
+    return {"max_pain": expiry_metrics.max_pain(oi_rows, root=root, expiry=expiry, expected_oi_date=expected_oi_date),
+            "expected_move": expiry_metrics.expected_move(quote_rows, root=root, expiry=expiry, reference=ref, now=now,
+                                                          reference_kind="implied_forward", max_age_s=MAX_AGE)}
+
+
+def _metrics_ar(c):
+    """Lines for the two descriptive metrics; a gate failure says so instead of a number."""
+    lines = []
+    mp = c.get("max_pain") or {}
+    if mp.get("status") == "OK":
+        value = (tg_layout.num(mp["max_pain"], 0) if not mp["tie"]
+                 else f"{tg_layout.num(mp['range'][0], 0)}–{tg_layout.num(mp['range'][1], 0)} (تعادل)")
+        lines.append(tg_layout.field("Max Pain (أقل دفع افتراضي عند التسوية)", value))
+    elif mp:
+        lines.append(tg_layout.field("Max Pain", "غير محسوب (جودة OI)"))
+    move = c.get("expected_move") or {}
+    if move.get("status") == "OK":
+        lines.append(tg_layout.field("الحركة الضمنية حتى الإغلاق (straddle ATM)",
+                                     f"±{tg_layout.num(move['move'])} ({move['move_pct']:.2%})"))
+    elif move:
+        lines.append(tg_layout.field("الحركة الضمنية", "غير محسوبة (عرض ATM غير صالح)"))
+    if lines:
+        lines.append(tg_layout.line("وصف لمراكز OI والتسعير، ليس هدفاً ولا احتمالاً ولا نقطة جذب."))
+    return lines
 
 
 REGIME_AR = {"POSITIVE": "موجب (افتراضي)", "NEGATIVE": "سالب (افتراضي)", "MIXED": "مختلط"}
@@ -128,13 +169,15 @@ def compact_context(c):
     root = c["root"]
     label = "SPX" if root == "SPXW" else "NDX"
     if c["status"] != "RESEARCH_ONLY":
-        return tg_layout.field(f"{label} | غاما", REASONS.get(c.get("reason"), "بيانات غير كافية"))
+        return "\n".join([tg_layout.field(f"{label} | غاما", REASONS.get(c.get("reason"), "بيانات غير كافية")),
+                          *_metrics_ar(c)])
     return "\n".join([tg_layout.subject(f"{label} | غاما بحثية"),
                       tg_layout.field("الآجل الضمني (ليس النقدي)", tg_layout.num(c["reference"])),
                       tg_layout.line(f"Call Wall {c['call_wall']:,.0f}", f"Put Wall {c['put_wall']:,.0f}"),
                       tg_layout.field("Gamma Flip", _flip_ar(c)),
                       tg_layout.field("النظام", REGIME_AR.get(c.get("regime"), "غير محسوب")),
                       tg_layout.field("التغطية المرصودة", f"{c['observed_coverage']:.1%}"),
+                      *_metrics_ar(c),
                       tg_layout.line("نموذج افتراضي؛ لا يثبت مراكز صناع السوق أو اتجاه الدخول.")])
 
 

@@ -209,11 +209,19 @@ def hunt(env: dict[str, str], now: datetime) -> dict[str, Any]:
                     age = None
             except (TypeError, ValueError):
                 age = None
+            r["quote_age_s"] = age
             r["class"], r["class_reasons"] = ac.classify(
                 r, bucket_median_volume=medians.get((r["root"], ac.bucket(r["dte"]), r["type"]), 0.0),
                 underlying_change_pct=changes.get(r["underlying"]), quote_age_s=age, in_session=in_session)
+    from options_radar import budget_screen
+
+    budget = budget_screen.screen(
+        rows, contracts_seen=cover["contracts_seen"], at=observed_at, in_session=in_session,
+        classify_row=lambda r, age: ac.classify(
+            r, bucket_median_volume=medians.get((r["root"], ac.bucket(r["dte"]), r["type"]), 0.0),
+            underlying_change_pct=changes.get(r["underlying"]), quote_age_s=age, in_session=in_session))
     return {"ranked": ranked, "coverage": cover, "freshness": ac.freshness(rows, observed_at), "in_session": in_session,
-            "gamma_contexts": gamma_contexts}
+            "gamma_contexts": gamma_contexts, "budget": budget}
 
 
 MAX_CARDS = 5  # a scheduled digest shows the best five; /options shows more on demand
@@ -248,7 +256,23 @@ def budget_ar(cost: float | None) -> str:
     return "✅ ضمن نطاق 200–300$" if cost <= hi else "أعلى من نطاق 200–300$"
 
 
-def line(r: dict[str, Any]) -> str:
+def age_ar(seconds: float | None) -> str:
+    """This contract's own quote age: 42 ث / 7 د / 3 س; unknown is said, never guessed."""
+    if seconds is None:
+        return "غير معروف"
+    if seconds < 90:
+        return f"{seconds:.0f} ث"
+    return f"{seconds / 60:.0f} د" if seconds < 5400 else f"{seconds / 3600:.0f} س"
+
+
+def _quote_age(r: dict[str, Any], now: datetime | None) -> str:
+    """At send time when `now` is given (the decision-time age otherwise)."""
+    from options_radar.budget_screen import quote_age_s
+
+    return age_ar(quote_age_s(r, now) if now is not None else r.get("quote_age_s"))
+
+
+def line(r: dict[str, Any], now: datetime | None = None) -> str:
     """One contract card: the human contract name first, the raw OCC symbol last."""
     cost = indicative_cost(r)
     oi = f"{int(r['open_interest']):,}" if r.get("open_interest") else "غير متاح"
@@ -261,7 +285,8 @@ def line(r: dict[str, Any]) -> str:
         ui.subject(f"{contract_name(r)}{LRM}"),
         ui.line(f"📅 انتهاء: {ui.day_ar(r['expiry'])}", ui.days_left_ar(int(r["dte"]))),
         ui.field(f"{CLASS_ICON.get(r['class'], '•')} الحالة", ac.CLASS_AR[r["class"]]),
-        ui.line(f"💵 عرض/طلب: {r['bid']:.2f} / {r['ask']:.2f}", f"سبريد {r['spread_pct'] * 100:.0f}%"),
+        ui.line(f"💵 عرض/طلب: {r['bid']:.2f} / {r['ask']:.2f}", f"سبريد {r['spread_pct'] * 100:.0f}%",
+                f"عمر العرض {_quote_age(r, now)}"),
         ui.line(f"📦 حجم: {int(r['volume']):,}", f"OI: {oi}"),
         greeks,
         ui.line(f"💰 تكلفة تقريبية: {ui.usd(cost) if cost is not None else '—'}", budget_ar(cost)),
@@ -270,7 +295,7 @@ def line(r: dict[str, Any]) -> str:
     )
 
 
-def compact_line(r: dict[str, Any]) -> str:
+def compact_line(r: dict[str, Any], now: datetime | None = None) -> str:
     """Mobile digest: identity and cost first; full raw identifier and Greeks remain on /options."""
     cost = indicative_cost(r)
     oi = f"{int(r['open_interest']):,}" if r.get("open_interest") is not None else "—"
@@ -280,7 +305,7 @@ def compact_line(r: dict[str, Any]) -> str:
         ui.line(f"انتهاء: {ui.day_ar(r['expiry'])}", ui.days_left_ar(int(r["dte"]))),
         ui.line(f"الطلب {r['ask']:.2f}", f"التكلفة {ui.usd(cost) if cost is not None else 'غير متاحة'}"),
         ui.line(f"العرض {r['bid']:.2f}", f"الفرق {r['spread_pct'] * 100:.1f}%", f"حجم {int(r['volume']):,}"),
-        ui.line(f"OI {oi}", ac.CLASS_AR[r["class"]]),
+        ui.line(f"OI {oi}", ac.CLASS_AR[r["class"]], f"عمر العرض {_quote_age(r, now)}"),
         ui.field("السبب", reason),
     )
 
@@ -298,6 +323,32 @@ def pick(ranked: dict[str, list[dict[str, Any]]], only: tuple[str, ...] | None) 
     return out
 
 
+STAGE_AR = {"scanned": "فُحصت", "two_sided": "عرض ثنائي", "screenable": "مؤهلة للفحص",
+            "in_budget": "ضمن الميزانية", "with_activity": "بحالة نشاط"}
+DECISION_AR = {"WAIT": "قرار: انتظار — لا عقد يجتاز كل البوابات الآن",
+               "HISTORICAL": "خارج الجلسة: العروض تاريخية، لا مرشح راهن",
+               "CANDIDATES": "مرشحون للمتابعة (ليس تأكيد دخول)"}
+
+
+def budget_blocks(b: dict[str, Any], now: datetime, compact: bool = False) -> list[str]:
+    """The budget research screen: the funnel counts, the decision, then 0DTE today apart from later expiries."""
+    lo, hi = b["budget_usd"]
+    f = b["funnel"]
+    head = [ui.subject(f"🎯 فرز ميزانية {lo:,.0f}–{hi:,.0f}$ (بحثي)"),
+            ui.line(*(f"{STAGE_AR[s]} {f[s]:,}" for s in ("scanned", "two_sided", "screenable"))),
+            ui.line(*(f"{STAGE_AR[s]} {f[s]:,}" for s in ("in_budget", "with_activity"))),
+            rtl_line(DECISION_AR[b["decision"]] + (f" (توقف عند: {STAGE_AR[b['stopped_at']]})"
+                                                   if b.get("stopped_at") else ""))]
+    blocks = [ui.block(*head)]
+    if compact:
+        return blocks
+    for title, rows in (("اليوم 0DTE", b["today_0dte"]), ("انتهاءات لاحقة", b["later"])):
+        if rows:
+            blocks.append(ui.block(rtl_line(f"<b>{title}</b>")))
+            blocks.extend(compact_line(r, now) for r in rows)
+    return blocks
+
+
 def render(result: dict[str, Any], now: datetime, only: tuple[str, ...] | None = None,
            limit: int = MAX_CARDS, compact: bool = False) -> list[str]:
     fresh, cover = result["freshness"], result["coverage"]
@@ -307,11 +358,13 @@ def render(result: dict[str, Any], now: datetime, only: tuple[str, ...] | None =
                       ui.line(f"📊 مؤهل: {cover.get('eligible', 0):,}", f"أحدث عرض: {age}")]
                      + ([rtl_line("⚠️ <b>العروض قديمة — خارج الجلسة</b>")] if stale else []))
     chosen = pick(result["ranked"], only)
-    blocks = [(compact_line if compact else line)(r) for r in chosen[:limit]]
+    blocks = [(compact_line if compact else line)(r, now) for r in chosen[:limit]]
     if len(chosen) > limit:
         blocks.append(ui.block(rtl_line(f"➕ و{len(chosen) - limit} عقود أخرى مؤهلة — اطلبها بالأمر /options")))
     if not blocks:
         blocks.append(ui.block(rtl_line("لا عقود مؤهلة بنشاط جوهري الآن.")))
+    if result.get("budget"):
+        blocks.extend(budget_blocks(result["budget"], now, compact=compact))
     if result.get("gamma_contexts"):
         from options_radar.spx_runtime import compact_context
 
