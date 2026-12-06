@@ -48,6 +48,12 @@ def main(argv=None) -> int:
     r = sub.add_parser("research", help="YouTube market scan (needs YOUTUBE_API_KEY)")
     r.add_argument("--max-channels", type=int, default=200)
     sub.add_parser("market-sample", help="Phase III sample: 3 segments, Arabic+global Shorts -> data/research/*.csv/json")
+    b = sub.add_parser("batch", help="Phase V: make a day's batch of silent blocky Shorts -> exports/<day>/ (never uploads)")
+    b.add_argument("--n", type=int, default=None, help="videos to make (default daily_target, capped at daily_max)")
+    b.add_argument("--day", default=None, help="YYYY-MM-DD (default: today, UTC)")
+    b.add_argument("--workers", type=int, default=None)
+    b.add_argument("--only", default=None, help="comma-separated template names, e.g. bridge,train,gift")
+    sub.add_parser("schedule", help="print the crontab line for a machine that stays on (installs nothing)")
     args = ap.parse_args(argv)
 
     if args.cmd == "sheets":
@@ -71,7 +77,23 @@ def main(argv=None) -> int:
     elif args.cmd == "approve":
         from engines.publishing.approvals import record_decision
         print(json.dumps(record_decision(args.video_id, args.decision, args.by, args.note), indent=1))
+    elif args.cmd == "batch":
+        import time
+
+        from engines.blocky.factory import run_batch
+        day = args.day or time.strftime("%Y-%m-%d", time.gmtime())
+        only = args.only.split(",") if args.only else None
+        print(json.dumps(run_batch(day, args.n, args.workers, only), ensure_ascii=False, indent=1))
+    elif args.cmd == "schedule":
+        from engines.blocky.factory import schedule_line
+        print("# Add to the crontab of a machine that stays switched on (this cloud session is not one):")
+        print(schedule_line())
+        print("# Stop at any time: python studio.py control EMERGENCY_STOP   (resume: python studio.py control START)")
     elif args.cmd == "upload":
+        import os
+        if os.environ.get("GK_ENABLE_UPLOAD") != "1":
+            print("upload is disabled (Phase V: the owner uploads by hand). Set GK_ENABLE_UPLOAD=1 only on the owner's instruction.")
+            return 2
         from engines.publishing.youtube import upload_video
         print(json.dumps(upload_video(args.video_id, dry_run=args.dry_run), ensure_ascii=False, indent=1))
     elif args.cmd == "auth":
