@@ -49,7 +49,8 @@ def build(out: str, old_dir: str, extra_json: str) -> Path:
         old = _video(base, site, Path(old_dir) / f"{base}.mp4" if (Path(old_dir) / f"{base}.mp4").exists() else None)
         new = _video(new_id, site)
         plan = load_json(OUTPUTS / new_id / "shot_plan.json", {}) or {}
-        rows.append({"id": new_id, "title": script.get("title_ar"), "goal": script.get("description_ar") or script.get("learning_goal"), "age": script.get("age_band"),
+        rows.append({"id": new_id, "title": script.get("title_ar"),
+                     "goal": script.get("description_ar") or script.get("learning_goal"), "age": script.get("age_band"),
                      "before": old, "after": new, "extra": extra.get(new_id, {}), "extra_before": extra.get(base, {}),
                      "beats": [{k: s.get(k) for k in ("beat", "goal", "shot", "set", "time")} for s in plan.get("scenes", [])],
                      "issues": plan.get("issues", [])})
