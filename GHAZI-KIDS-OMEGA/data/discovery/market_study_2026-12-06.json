@@ -1,0 +1,193 @@
+{
+ "observed_at": "2026-12-06T23:51:16+00:00",
+ "source": "YouTube Data API v3, public metadata only",
+ "quota_units": 3715,
+ "videos": 2334,
+ "channels": 1972,
+ "made_for_kids_videos": 482,
+ "by_segment": {
+  "blocky_3d": {
+   "n": 166,
+   "median_views": 160590,
+   "median_views_per_day": 3330,
+   "median_duration_s": 28,
+   "made_for_kids_share": 0.11
+  },
+  "chain_reaction": {
+   "n": 181,
+   "median_views": 40904,
+   "median_views_per_day": 4739,
+   "median_duration_s": 13,
+   "made_for_kids_share": 0.03
+  },
+  "chart_entertainment": {
+   "n": 376,
+   "median_views": 4452812,
+   "median_views_per_day": 1640780,
+   "median_duration_s": 24,
+   "made_for_kids_share": 0.02
+  },
+  "chart_film_animation": {
+   "n": 579,
+   "median_views": 3054913,
+   "median_views_per_day": 1085035,
+   "median_duration_s": 49,
+   "made_for_kids_share": 0.02
+  },
+  "chart_gaming": {
+   "n": 3,
+   "median_views": 792566,
+   "median_views_per_day": 579092,
+   "median_duration_s": 145,
+   "made_for_kids_share": 0.0
+  },
+  "copy_dance": {
+   "n": 136,
+   "median_views": 3428388,
+   "median_views_per_day": 37527,
+   "median_duration_s": 90,
+   "made_for_kids_share": 0.75
+  },
+  "hide_and_seek": {
+   "n": 139,
+   "median_views": 414424,
+   "median_views_per_day": 4432,
+   "median_duration_s": 45,
+   "made_for_kids_share": 0.57
+  },
+  "magic_plant": {
+   "n": 170,
+   "median_views": 1280,
+   "median_views_per_day": 14,
+   "median_duration_s": 53,
+   "made_for_kids_share": 0.42
+  },
+  "obstacle_race": {
+   "n": 125,
+   "median_views": 39545,
+   "median_views_per_day": 1006,
+   "median_duration_s": 33,
+   "made_for_kids_share": 0.19
+  },
+  "runaway_chase": {
+   "n": 142,
+   "median_views": 49136,
+   "median_views_per_day": 473,
+   "median_duration_s": 41,
+   "made_for_kids_share": 0.47
+  },
+  "silent_comedy": {
+   "n": 152,
+   "median_views": 1700,
+   "median_views_per_day": 109,
+   "median_duration_s": 31,
+   "made_for_kids_share": 0.21
+  },
+  "surprise_box": {
+   "n": 165,
+   "median_views": 1466,
+   "median_views_per_day": 12,
+   "median_duration_s": 42,
+   "made_for_kids_share": 0.41
+  }
+ },
+ "duration_all": {
+  "0-15s": {
+   "n": 440,
+   "median_views_per_day": 14382
+  },
+  "16-30s": {
+   "n": 573,
+   "median_views_per_day": 250524
+  },
+  "31-45s": {
+   "n": 389,
+   "median_views_per_day": 25330
+  },
+  "46-60s": {
+   "n": 231,
+   "median_views_per_day": 164766
+  },
+  "61-180s": {
+   "n": 701,
+   "median_views_per_day": 39886
+  }
+ },
+ "duration_made_for_kids": {
+  "0-15s": {
+   "n": 48,
+   "median_views_per_day": 8
+  },
+  "16-30s": {
+   "n": 93,
+   "median_views_per_day": 2137
+  },
+  "31-45s": {
+   "n": 58,
+   "median_views_per_day": 19
+  },
+  "46-60s": {
+   "n": 44,
+   "median_views_per_day": 359
+  },
+  "61-180s": {
+   "n": 239,
+   "median_views_per_day": 667
+  }
+ },
+ "title_features_top_vs_rest": {
+  "title_len": {
+   "top": 49,
+   "rest": 58
+  },
+  "words": {
+   "top": 8,
+   "rest": 10
+  },
+  "emoji": {
+   "top": 0.59,
+   "rest": 0.57
+  },
+  "hashtag_shorts": {
+   "top": 0.24,
+   "rest": 0.23
+  },
+  "question": {
+   "top": 0.07,
+   "rest": 0.1
+  },
+  "exclaim": {
+   "top": 0.14,
+   "rest": 0.29
+  },
+  "caps_word": {
+   "top": 0.14,
+   "rest": 0.11
+  },
+  "arabic": {
+   "top": 0.06,
+   "rest": 0.29
+  }
+ },
+ "direction_prior": {
+  "observed_at": "2026-12-06T23:51:16+00:00",
+  "expires_at": "2027-01-05T23:51:16+00:00",
+  "weights": {
+   "chain": 1.5,
+   "copycat": 1.5,
+   "hideseek": 1.5,
+   "grow": 0.75,
+   "course": 1.0,
+   "chase": 0.75,
+   "guess": 0.75
+  },
+  "method": "1 + 0.5*log2(segment median views/day / median of segments), clipped 0.75..1.5, n>=8"
+ },
+ "applied": [
+  "direction mix tilted by the bounded prior (0.75..1.5) until it expires",
+  "upload titles: story + one emoji + 'silent blocky cartoon for kids' (kids top-100 median 66 chars, 62% emoji)",
+  "durations kept at 15-30 s: made-for-kids 16-30 s bucket had the highest median views/day"
+ ],
+ "not_measured": "retention, CTR, income, search volume; thumbnails/visual style (thumbnail host not reachable; videos are never downloaded)",
+ "caveat": "public counts only; no retention/CTR/earnings; search ranking is not demand; titles are studied, never copied"
+}

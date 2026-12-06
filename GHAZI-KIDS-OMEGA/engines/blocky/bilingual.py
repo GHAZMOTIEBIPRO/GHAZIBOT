@@ -43,3 +43,20 @@ def english(spec: dict) -> dict:
         return {"title_en": title, "description_en": desc, "tags_en": tags + [g, "quest"]}
     t, d = TPL_EN.get(spec["template"], ("A Blocky Adventure", "A short wordless adventure with blocky friends."))
     return {"title_en": t, "description_en": d, "tags_en": tags + [spec["template"]]}
+
+
+# Phase VII market study (data/research/phase7_sample_*.json, 2026-12-06): among 482 public made-for-kids Shorts the
+# 100 most watched per day had a median title of 66 characters and 62% carried an emoji; ours were ~20 characters.
+# So the upload title says what happens + one emoji + what the video is. One emoji only; no "viral"/"trending" bait.
+EMOJI = {"chain": "⚙️", "course": "🏁", "hideseek": "🙈", "guess": "🎁", "copycat": "🕺", "grow": "🌱", "chase": "💨",
+         "build": "🧱", "comedy": "😄", "adventure": "🗺️", "race": "🏁", "robots": "🤖", "animals": "🐾", "vehicles": "🚂"}
+FORMAT_AR = "كرتون مكعبات بلا كلام للأطفال"
+FORMAT_EN = "Silent Blocky Cartoon for Kids"
+
+
+def upload_titles(spec: dict) -> tuple[str, str]:
+    """Titles for the upload sheet (<= 100 characters, YouTube's limit); the story's own titles stay unchanged."""
+    e = EMOJI.get(spec.get("direction") or "", EMOJI.get(spec.get("category", ""), "✨"))
+    ar = f"{spec['title']} {e} | {FORMAT_AR}"
+    en = f"{spec.get('title_en') or 'A Blocky Adventure'} {e} | {FORMAT_EN}"
+    return ar[:100], en[:100]

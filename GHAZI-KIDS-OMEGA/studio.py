@@ -49,6 +49,7 @@ def main(argv=None) -> int:
     r = sub.add_parser("research", help="YouTube market scan (needs YOUTUBE_API_KEY)")
     r.add_argument("--max-channels", type=int, default=200)
     sub.add_parser("market-sample", help="Phase III sample: 3 segments, Arabic+global Shorts -> data/research/*.csv/json")
+    sub.add_parser("trends", help="Phase VII: study story shapes + most-popular charts (public data) -> direction prior")
     b = sub.add_parser("batch", help="Phase V: make a day's batch of silent blocky Shorts -> exports/<day>/ (never uploads)")
     b.add_argument("--n", type=int, default=None, help="videos to make (default daily_target, capped at daily_max)")
     b.add_argument("--day", default=None, help="YYYY-MM-DD (default: today, UTC)")
@@ -123,6 +124,11 @@ def main(argv=None) -> int:
     elif args.cmd == "market-sample":
         from engines.research.youtube_scan import segment_scan
         print(json.dumps(segment_scan(), ensure_ascii=False, indent=1))
+    elif args.cmd == "trends":
+        from engines.research.trends import run as run_trends
+        from engines.research.youtube_scan import purge_expired
+        purge_expired()
+        print(json.dumps(run_trends(), ensure_ascii=False, indent=1))
     elif args.cmd == "listen":
         from engines.common import OUTPUTS
         from engines.voice.qa import record_listening

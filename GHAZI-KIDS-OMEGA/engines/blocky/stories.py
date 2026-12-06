@@ -803,10 +803,12 @@ def generate(day: str, n: int, history: set[str], start_index: int = 1, only: li
         from engines.blocky.directions import DIRECTIONS, theme_for
         from engines.blocky.learn import weights
         theme = theme_for(day)
+        from engines.research.trends import prior_weights
         lw = weights("direction", list(DIRECTIONS))
+        mw = prior_weights(list(DIRECTIONS))  # market study (public YouTube data), neutral when missing or expired
         used: dict[str, int] = {}
         for _ in range(n_dir):
-            w = {d: (1.0 + theme["boost"].get(d, 0)) * lw[d] * (0.45 ** used.get(d, 0)) for d in DIRECTIONS}
+            w = {d: (1.0 + theme["boost"].get(d, 0)) * lw[d] * mw[d] * (0.45 ** used.get(d, 0)) for d in DIRECTIONS}
             pick = R.choices(list(w), weights=list(w.values()))[0]
             used[pick] = used.get(pick, 0) + 1
             order.append(("dir:" + pick, DIRECTIONS[pick][1]))

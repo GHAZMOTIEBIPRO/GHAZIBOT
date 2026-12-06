@@ -272,8 +272,10 @@ def metadata_row(spec: dict, rec: dict, c: dict, sha: str) -> dict:
     tags = list(dict.fromkeys(spec.get("tags", []) + BASE_TAGS))
     tags_en = list(dict.fromkeys(spec.get("tags_en", []) + BASE_TAGS_EN))
     desc_en = f"{spec.get('description_en', '')}\n\n{DISCLOSURE_EN}".strip()
-    return {"id": spec["id"], "file": f"{spec['id']}.mp4", "title": spec["title"], "description": desc, "tags": "، ".join(tags),
-            "title_en": spec.get("title_en", ""), "description_en": desc_en, "tags_en": ", ".join(tags_en),
+    from engines.blocky.bilingual import upload_titles
+    t_ar, t_en = upload_titles(spec) if spec.get("score") else (spec["title"], spec.get("title_en", ""))
+    return {"id": spec["id"], "file": f"{spec['id']}.mp4", "title": t_ar, "description": desc, "tags": "، ".join(tags),
+            "title_en": t_en, "description_en": desc_en, "tags_en": ", ".join(tags_en),
             "direction": spec.get("direction", spec["template"]), "theme": spec.get("theme", ""),
             "category": spec["category"], "template": spec["template"], "age_band": c["age_band"], "language": c["language"],
             "duration_s": rec.get("qc", {}).get("measured", {}).get("duration_s"), "made_for_kids": MFK_NOTE,
