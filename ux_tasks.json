@@ -1,0 +1,499 @@
+{
+ "data_sha": "754600ac512076b2e937b6d4534b99ad9c18f7c3",
+ "local_files": [
+  "nasdaq_listed.json",
+  "federal_register.json",
+  "catalyst_watchlist.json",
+  "week_agenda.json",
+  "source_log.json"
+ ],
+ "run_at_utc": "2026-12-07T02:17:32.032Z",
+ "tasks": [
+  {
+   "device": "phone",
+   "name": "find a stock by company name (keyboard only)",
+   "ok": true,
+   "ms": 2808,
+   "evidence": {
+    "suggestions": [
+     "NVDA",
+     "NVPS"
+    ]
+   }
+  },
+  {
+   "device": "phone",
+   "name": "understand why it appears",
+   "ok": true,
+   "ms": 9,
+   "evidence": {
+    "reasons": [
+     "عضو في S&P 500 · تقنية المعلومات · Semiconductors",
+     "مدرج في ناسداك · ناسداك Global Select · Common Stock (ملف NasdaqTrader)",
+     "إفصاح 8-K (من موقع الشركة): NVIDIA Corporation - 8-K - Current report filing (23 نوفمبر)"
+    ],
+    "font": "16px"
+   }
+  },
+  {
+   "device": "phone",
+   "name": "analysis availability is stated",
+   "ok": true,
+   "ms": 23,
+   "evidence": {
+    "facts": "آخر جلسة مكتملة4 ديسمبرعائد سندات 10 سنوات5.08%الفارق مع سنتين ⁦+22⁩ نقطة · 3 ديسمبرأحداث رسمية مهمة13آخر 7 أيام · حُدّثت هذه الدقيقةرموز حُللت سعريًا35معروفة 5,940 · لها أخبار 56 · جُلبت شموعها 35 · "
+   }
+  },
+  {
+   "device": "phone",
+   "name": "change the chart frame",
+   "ok": true,
+   "ms": 1604,
+   "evidence": {
+    "chart_state": "ready",
+    "frame_interval": "60",
+    "frame_symbol": "NASDAQ:NVDA"
+   }
+  },
+  {
+   "device": "phone",
+   "name": "Arabic search",
+   "ok": true,
+   "ms": 1975,
+   "evidence": {
+    "name": "NVDA",
+    "sector_hits": [
+     "LLY",
+     "PFE",
+     "UNH",
+     "MRNA"
+    ]
+   }
+  },
+  {
+   "device": "phone",
+   "name": "a valid symbol outside S&P 500 opens with verified listing",
+   "ok": true,
+   "ms": 1715,
+   "evidence": {
+    "name": "SoundHound AI, Inc."
+   }
+  },
+  {
+   "device": "phone",
+   "name": "an unknown valid symbol is marked unverified, not named",
+   "ok": true,
+   "ms": 910,
+   "evidence": {
+    "reason": "لماذا يظهررمز من بحثك غير موجود في قوائمنا (S&P 500 وملف ناسداك)؛ قد يكون مدرجًا في بورصة أخرى. لم نتحقق من اسم الشركة أو بورصتها."
+   }
+  },
+  {
+   "device": "phone",
+   "name": "open the original news",
+   "ok": true,
+   "ms": 946,
+   "evidence": {
+    "first_link": "https://clinicaltrials.gov/study/NCT06447662",
+    "http_status": 200,
+    "distribution": "توزيع 101 خبرًا حسب المصدر: openFDA 55 · Company IR 20 · Federal Register 14 · ClinicalTrials.gov 8 · SEC EDGAR 4"
+   }
+  },
+  {
+   "device": "phone",
+   "name": "Federal Register notices not tied to a stock",
+   "ok": true,
+   "ms": 583,
+   "evidence": {
+    "rows": 80
+   }
+  },
+  {
+   "device": "phone",
+   "name": "official company news (IR feeds) with links to the company's own site",
+   "ok": true,
+   "ms": 585,
+   "evidence": {
+    "rows": 20,
+    "sample": [
+     {
+      "symbol": "GD",
+      "text": "GDGeneral Dynamics Corporation2 ديسمبرGeneral Dynamics Board Declares Dividendتمويل أو ديون أو توزيعاتتاريخ الحدث 2 ديسم",
+      "link": "https://investorrelations.gd.com/news/press-release-details/2026/General-Dynamics-Board-Declares-Dividend-a6a4883d5/default.aspx"
+     },
+     {
+      "symbol": "AMD",
+      "text": "AMDAdvanced Micro Devices, Inc.2 ديسمبرAMD and HPE Accelerate AI Deployment and Enterprise Modernization for Customersخب",
+      "link": "https://ir.amd.com/news-events/press-releases/detail/1308/amd-and-hpe-accelerate-ai-deployment-and-enterprise-modernization-for-customers"
+     },
+     {
+      "symbol": "XOM",
+      "text": "XOMExxon Mobil Corporation1 ديسمبرExxonMobil provides 2027 guidance and reaffirms 2030 plansتوقعات الشركةتاريخ الحدث 1 د",
+      "link": "https://investor.exxonmobil.com/company-information/press-releases/detail/1218/exxonmobil-provides-2027-guidance-and-reaffirms-2030-plans"
+     }
+    ]
+   }
+  },
+  {
+   "device": "phone",
+   "name": "catalysts tab and Nasdaq listing flags",
+   "ok": true,
+   "ms": 1142,
+   "evidence": {
+    "catalyst_rows": 7,
+    "flag_rows": 333,
+    "sample": "تنبيه ناسداك: دون متطلبات الإدراج المستمر",
+    "note": "من ملف «Nasdaq Listed» في NasdaqTrader (أُنشئ 7 ديسمبر): 387 ورقة عليها رمز حالة مالية؛ المعروض 333 سهمًا: 305 «دون متطلبات الإدراج المستمر» (D)، 17 «متأخرة في تقديم التقارير الدورية» (E)، 11 «دون متطلبات الإدراج ومتأخرة",
+    "code_meanings": 4
+   }
+  },
+  {
+   "device": "phone",
+   "name": "a Federal Register risk event on the stock page",
+   "ok": true,
+   "ms": 1622,
+   "evidence": {
+    "link": "https://www.federalregister.gov/documents/2026/12/04/2026-24634/airworthiness-directives-the-boeing-company-airplanes",
+    "impact_shown_as_unassessed": true
+   }
+  },
+  {
+   "device": "phone",
+   "name": "phone back button closes the stock and keeps the list position",
+   "ok": true,
+   "ms": 2373,
+   "evidence": {
+    "row": "MRK",
+    "row_top_before": 343,
+    "row_top_after": 343,
+    "scroll_before": 700,
+    "scroll_after": 1529,
+    "focus": "gr-row-open"
+   }
+  },
+  {
+   "device": "phone",
+   "name": "Escape closes the stock panel",
+   "ok": true,
+   "ms": 884,
+   "evidence": {
+    "closed": true
+   }
+  },
+  {
+   "device": "phone",
+   "name": "each tab keeps its scroll position",
+   "ok": true,
+   "ms": 933,
+   "evidence": {
+    "restored": 500
+   }
+  },
+  {
+   "device": "phone",
+   "name": "app sections: radar, watchlist, more",
+   "ok": true,
+   "ms": 3433,
+   "evidence": {
+    "radar_rows": 40,
+    "first_tag": "أولوية 62/100",
+    "agenda": "أجندة الأسبوع7 ديسمبرBA · يسري مفعول وثيقة رسمية: ⚠ توجيه صلاحية طيران إلزامي (FAA) · «Airworthiness Directives; The Boeing Company Airplanes» (تاريخ في وثيقة Federal Register) المصدر ↗مواعيد من مصادر",
+    "watch_before": 0,
+    "watch_after": [
+     "NVDA"
+    ],
+    "glossary_terms": 11
+   }
+  },
+  {
+   "device": "phone",
+   "name": "platform state: run health, data quality and signal performance apart",
+   "ok": true,
+   "ms": 1278,
+   "evidence": {
+    "blocks": [
+     {
+      "state": "good",
+      "title": "✓ سلامة التشغيل",
+      "mark": "✓",
+      "line": "نجح 100% من التشغيلات المكتملة خلال 24 ساعة."
+     },
+     {
+      "state": "partial",
+      "title": "◐ جودة البيانات وتغطيتها",
+      "mark": "◐",
+      "line": "تعمل 12 مصادر (1 جزئيًا)، و4 موقوفة بشرط أو مفتاح."
+     },
+     {
+      "state": "partial",
+      "title": "◐ أداء الإشارات المقاس",
+      "mark": "◐",
+      "line": "لا أفضلية مثبتة للإشارات حتى الآن، فلا تُعرض كتوصيات."
+     }
+    ],
+    "summary_fact": "حالة البيانات◐ تعمل جزئيًاتعمل 12 مصادر (1 جزئيًا)، و4 موقوفة بشرط أو مفتاح."
+   }
+  },
+  {
+   "device": "phone",
+   "name": "light theme is saved across a reload",
+   "ok": true,
+   "ms": 2936,
+   "evidence": {
+    "theme_after_reload": "light",
+    "body_bg": "rgb(244, 246, 250)"
+   }
+  },
+  {
+   "device": "phone",
+   "name": "position-size calculator from the user's own numbers",
+   "ok": true,
+   "ms": 447,
+   "evidence": {
+    "result": "شراء (الوقف تحت الدخول) · عدد الأسهم: 40 · قيمة المركز: 2,000 دولار · الخسارة عند الوقف: 100 دولار (الوقف يبعد 5%) · عند الهدف: 240 دولار، أي 2.4 ضعف المخاطرة"
+   }
+  },
+  {
+   "device": "desktop",
+   "name": "find a stock by company name (keyboard only)",
+   "ok": true,
+   "ms": 2813,
+   "evidence": {
+    "suggestions": [
+     "NVDA",
+     "NVPS"
+    ]
+   }
+  },
+  {
+   "device": "desktop",
+   "name": "understand why it appears",
+   "ok": true,
+   "ms": 7,
+   "evidence": {
+    "reasons": [
+     "عضو في S&P 500 · تقنية المعلومات · Semiconductors",
+     "مدرج في ناسداك · ناسداك Global Select · Common Stock (ملف NasdaqTrader)",
+     "إفصاح 8-K (من موقع الشركة): NVIDIA Corporation - 8-K - Current report filing (23 نوفمبر)"
+    ],
+    "font": "16px"
+   }
+  },
+  {
+   "device": "desktop",
+   "name": "analysis availability is stated",
+   "ok": true,
+   "ms": 4,
+   "evidence": {
+    "facts": "آخر جلسة مكتملة4 ديسمبرعائد سندات 10 سنوات5.08%الفارق مع سنتين ⁦+22⁩ نقطة · 3 ديسمبرأحداث رسمية مهمة13آخر 7 أيام · حُدّثت قبل دقيقة واحدةرموز حُللت سعريًا35معروفة 5,940 · لها أخبار 56 · جُلبت شموعها 3"
+   }
+  },
+  {
+   "device": "desktop",
+   "name": "change the chart frame",
+   "ok": true,
+   "ms": 997,
+   "evidence": {
+    "chart_state": "ready",
+    "frame_interval": "60",
+    "frame_symbol": "NASDAQ:NVDA"
+   }
+  },
+  {
+   "device": "desktop",
+   "name": "Arabic search",
+   "ok": true,
+   "ms": 1995,
+   "evidence": {
+    "name": "NVDA",
+    "sector_hits": [
+     "LLY",
+     "PFE",
+     "UNH",
+     "MRNA"
+    ]
+   }
+  },
+  {
+   "device": "desktop",
+   "name": "a valid symbol outside S&P 500 opens with verified listing",
+   "ok": true,
+   "ms": 1585,
+   "evidence": {
+    "name": "SoundHound AI, Inc."
+   }
+  },
+  {
+   "device": "desktop",
+   "name": "an unknown valid symbol is marked unverified, not named",
+   "ok": true,
+   "ms": 1325,
+   "evidence": {
+    "reason": "لماذا يظهررمز من بحثك غير موجود في قوائمنا (S&P 500 وملف ناسداك)؛ قد يكون مدرجًا في بورصة أخرى. لم نتحقق من اسم الشركة أو بورصتها."
+   }
+  },
+  {
+   "device": "desktop",
+   "name": "open the original news",
+   "ok": true,
+   "ms": 795,
+   "evidence": {
+    "first_link": "https://clinicaltrials.gov/study/NCT06447662",
+    "http_status": 200,
+    "distribution": "توزيع 101 خبرًا حسب المصدر: openFDA 55 · Company IR 20 · Federal Register 14 · ClinicalTrials.gov 8 · SEC EDGAR 4"
+   }
+  },
+  {
+   "device": "desktop",
+   "name": "Federal Register notices not tied to a stock",
+   "ok": true,
+   "ms": 633,
+   "evidence": {
+    "rows": 80
+   }
+  },
+  {
+   "device": "desktop",
+   "name": "official company news (IR feeds) with links to the company's own site",
+   "ok": true,
+   "ms": 614,
+   "evidence": {
+    "rows": 20,
+    "sample": [
+     {
+      "symbol": "GD",
+      "text": "GDGeneral Dynamics Corporation2 ديسمبرGeneral Dynamics Board Declares Dividendتمويل أو ديون أو توزيعاتتاريخ الحدث 2 ديسم",
+      "link": "https://investorrelations.gd.com/news/press-release-details/2026/General-Dynamics-Board-Declares-Dividend-a6a4883d5/default.aspx"
+     },
+     {
+      "symbol": "AMD",
+      "text": "AMDAdvanced Micro Devices, Inc.2 ديسمبرAMD and HPE Accelerate AI Deployment and Enterprise Modernization for Customersخب",
+      "link": "https://ir.amd.com/news-events/press-releases/detail/1308/amd-and-hpe-accelerate-ai-deployment-and-enterprise-modernization-for-customers"
+     },
+     {
+      "symbol": "XOM",
+      "text": "XOMExxon Mobil Corporation1 ديسمبرExxonMobil provides 2027 guidance and reaffirms 2030 plansتوقعات الشركةتاريخ الحدث 1 د",
+      "link": "https://investor.exxonmobil.com/company-information/press-releases/detail/1218/exxonmobil-provides-2027-guidance-and-reaffirms-2030-plans"
+     }
+    ]
+   }
+  },
+  {
+   "device": "desktop",
+   "name": "catalysts tab and Nasdaq listing flags",
+   "ok": true,
+   "ms": 1162,
+   "evidence": {
+    "catalyst_rows": 7,
+    "flag_rows": 333,
+    "sample": "تنبيه ناسداك: دون متطلبات الإدراج المستمر",
+    "note": "من ملف «Nasdaq Listed» في NasdaqTrader (أُنشئ 7 ديسمبر): 387 ورقة عليها رمز حالة مالية؛ المعروض 333 سهمًا: 305 «دون متطلبات الإدراج المستمر» (D)، 17 «متأخرة في تقديم التقارير الدورية» (E)، 11 «دون متطلبات الإدراج ومتأخرة",
+    "code_meanings": 4
+   }
+  },
+  {
+   "device": "desktop",
+   "name": "a Federal Register risk event on the stock page",
+   "ok": true,
+   "ms": 1652,
+   "evidence": {
+    "link": "https://www.federalregister.gov/documents/2026/12/04/2026-24634/airworthiness-directives-the-boeing-company-airplanes",
+    "impact_shown_as_unassessed": true
+   }
+  },
+  {
+   "device": "desktop",
+   "name": "app sections: radar, watchlist, more",
+   "ok": true,
+   "ms": 3030,
+   "evidence": {
+    "radar_rows": 40,
+    "first_tag": "أولوية 62/100",
+    "agenda": "أجندة الأسبوع7 ديسمبرBA · يسري مفعول وثيقة رسمية: ⚠ توجيه صلاحية طيران إلزامي (FAA) · «Airworthiness Directives; The Boeing Company Airplanes» (تاريخ في وثيقة Federal Register) المصدر ↗مواعيد من مصادر",
+    "watch_before": 0,
+    "watch_after": [
+     "NVDA"
+    ],
+    "glossary_terms": 11
+   }
+  },
+  {
+   "device": "desktop",
+   "name": "platform state: run health, data quality and signal performance apart",
+   "ok": true,
+   "ms": 1312,
+   "evidence": {
+    "blocks": [
+     {
+      "state": "good",
+      "title": "✓ سلامة التشغيل",
+      "mark": "✓",
+      "line": "نجح 100% من التشغيلات المكتملة خلال 24 ساعة."
+     },
+     {
+      "state": "partial",
+      "title": "◐ جودة البيانات وتغطيتها",
+      "mark": "◐",
+      "line": "تعمل 12 مصادر (1 جزئيًا)، و4 موقوفة بشرط أو مفتاح."
+     },
+     {
+      "state": "partial",
+      "title": "◐ أداء الإشارات المقاس",
+      "mark": "◐",
+      "line": "لا أفضلية مثبتة للإشارات حتى الآن، فلا تُعرض كتوصيات."
+     }
+    ],
+    "summary_fact": "حالة البيانات◐ تعمل جزئيًاتعمل 12 مصادر (1 جزئيًا)، و4 موقوفة بشرط أو مفتاح."
+   }
+  },
+  {
+   "device": "desktop",
+   "name": "light theme is saved across a reload",
+   "ok": true,
+   "ms": 3104,
+   "evidence": {
+    "theme_after_reload": "light",
+    "body_bg": "rgb(244, 246, 250)"
+   }
+  },
+  {
+   "device": "desktop",
+   "name": "position-size calculator from the user's own numbers",
+   "ok": true,
+   "ms": 577,
+   "evidence": {
+    "result": "شراء (الوقف تحت الدخول) · عدد الأسهم: 40 · قيمة المركز: 2,000 دولار · الخسارة عند الوقف: 100 دولار (الوقف يبعد 5%) · عند الهدف: 240 دولار، أي 2.4 ضعف المخاطرة"
+   }
+  },
+  {
+   "device": "phone",
+   "name": "offline: last saved data with its time, no live prices",
+   "ok": true,
+   "ms": 1903,
+   "evidence": {
+    "banner": "غير متصل · تُعرض آخر بيانات محفوظة (حُفظت هذه الدقيقة). الأسعار لا تُخزَّن ولا تُعرض دون اتصال.",
+    "rows": 4,
+    "manifest": {
+     "name": "غازي رادار",
+     "display": "standalone",
+     "icons": 4
+    }
+   }
+  },
+  {
+   "device": "phone",
+   "name": "a new service worker version takes over and the page reloads once",
+   "ok": true,
+   "ms": 3847,
+   "evidence": {
+    "shell_before": [
+     "ghazi-shell-2026-12-07-1"
+    ],
+    "shell_after": [
+     "ghazi-shell-ux-update-test"
+    ],
+    "reloads": 1
+   }
+  }
+ ]
+}
