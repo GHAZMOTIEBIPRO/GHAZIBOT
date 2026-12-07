@@ -135,9 +135,25 @@ CLASS_AR = {"EARLY_WATCH": "مراقبة مبكرة", "UNUSUAL_ACTIVITY": "نش�
             "CONFIRMED_BY_AVAILABLE_DATA": "نشاط مؤكد إرشادياً (ليس تأكيد دخول)", "EXTENDED": "ممتد (متأخر)", "REJECTED": "مرفوض"}
 
 
+OFF_SESSION = "outside the session: historical snapshot, not live"
+
+
 def classify(r: dict[str, Any], *, bucket_median_volume: float, underlying_change_pct: float | None,
              quote_age_s: float | None, in_session: bool) -> tuple[str, list[str]]:
-    """One class per contract with its reasons. Observed activity only: buyer/seller intent is unknown."""
+    """One class per contract with its reasons. Observed activity only: buyer/seller intent is unknown.
+    Outside the regular session (holiday, weekend, before the open, after an early or normal close) the
+    snapshot is history: nothing is confirmed and the first reason says so."""
+    cls, reasons = _classify(r, bucket_median_volume=bucket_median_volume,
+                             underlying_change_pct=underlying_change_pct, quote_age_s=quote_age_s, in_session=in_session)
+    if in_session or cls == "REJECTED":
+        return cls, reasons
+    if cls == "CONFIRMED_BY_AVAILABLE_DATA":
+        cls = "UNUSUAL_ACTIVITY"
+    return cls, [OFF_SESSION, *reasons]
+
+
+def _classify(r: dict[str, Any], *, bucket_median_volume: float, underlying_change_pct: float | None,
+              quote_age_s: float | None, in_session: bool) -> tuple[str, list[str]]:
     reasons: list[str] = []
     if r["spread_pct"] > MAX_SPREAD:
         return "REJECTED", ["spread above 25 % of mid"]
