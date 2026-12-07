@@ -172,13 +172,17 @@ def answer(command: str, arg: str | None, now, env, state_dir: Path) -> dict[str
 
         return {"text": gamma_report(str(arg), now, env)}
     if command == "options":
-        from scripts import run_options_hunter as hunter
         from options_radar.output_policy import decide
+        from scripts import run_options_hunter as hunter
 
         if not all(decide("alpaca_indicative_options", use, env).allowed for use in ("fetch", "compute", "telegram_private")):
             return {"text": rtl_line("لا صلاحية لبيانات العقود الخاصة.")}
 
-        return messages(hunter.render(hunter.hunt(env, now), now, limit=8))
+        from datetime import datetime, timezone
+
+        result = hunter.hunt(env, now)
+        # ages are measured at send time: collecting the chains takes many seconds
+        return messages(hunter.render(result, max(now, datetime.now(timezone.utc)), limit=8))
     if command == "smallcaps":
         from scripts import run_smallcap_scan as small
 

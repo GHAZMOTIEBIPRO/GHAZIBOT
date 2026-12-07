@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from statistics import median
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -167,12 +167,33 @@ def model_greeks(rows: list[dict[str, Any]], snaps_by: dict[str, dict], now: dat
     return statuses
 
 
+def session_state(now: datetime) -> dict[str, Any]:
+    """The regular session from the XNYS calendar (holidays, early closes). Fails closed: when the
+    calendar cannot be read nothing is treated as live (`in_session` False, the day itself unknown)."""
+    try:
+        from options_radar.market_clock import market_clock_state
+
+        s = market_clock_state(now)
+        close = datetime.fromisoformat(s.regular_close) if s.regular_close else None
+    except Exception:  # noqa: BLE001 - any calendar fault means "not in session", never a guessed session
+        return {"in_session": False, "is_session_day": None, "close": None, "calendar": "UNAVAILABLE"}
+    return {"in_session": bool(s.is_regular_open), "is_session_day": bool(s.is_session), "close": close,
+            "calendar": "XNYS"}
+
+
+def dte_anchor(now: datetime, close: datetime | None) -> date:
+    """Today's contracts settle at the close (13:00 New York on an early close): DTE then counts from the
+    next calendar day. Without a close (no session today, or no calendar) 16:00 New York is used."""
+    ny = now.astimezone(NY)
+    after = now >= close if close is not None else ny.hour >= 16
+    return ny.date() + timedelta(days=1 if after else 0)
+
+
 def hunt(env: dict[str, str], now: datetime) -> dict[str, Any]:
     headers = {"APCA-API-KEY-ID": env["ALPACA_API_KEY"].strip(), "APCA-API-SECRET-KEY": env["ALPACA_SECRET_KEY"].strip()}
-    now_ny = now.astimezone(NY)
-    # after 16:00 New York today's contracts have settled: DTE counts from the next calendar day
-    today = now_ny.date() + timedelta(days=1 if now_ny.hour >= 16 else 0)
-    in_session = now_ny.weekday() < 5 and (9, 30) <= (now_ny.hour, now_ny.minute) < (16, 0)
+    session = session_state(now)
+    today = dte_anchor(now, session["close"])
+    in_session = session["in_session"]
     rows: list[dict[str, Any]] = []
     snaps_by: dict[str, dict] = {}
     pages: dict[str, int] = {}
@@ -221,7 +242,7 @@ def hunt(env: dict[str, str], now: datetime) -> dict[str, Any]:
             r, bucket_median_volume=medians.get((r["root"], ac.bucket(r["dte"]), r["type"]), 0.0),
             underlying_change_pct=changes.get(r["underlying"]), quote_age_s=age, in_session=in_session))
     return {"ranked": ranked, "coverage": cover, "freshness": ac.freshness(rows, observed_at), "in_session": in_session,
-            "gamma_contexts": gamma_contexts, "budget": budget}
+            "calendar": session["calendar"], "gamma_contexts": gamma_contexts, "budget": budget}
 
 
 MAX_CARDS = 5  # a scheduled digest shows the best five; /options shows more on demand
@@ -352,11 +373,18 @@ def budget_blocks(b: dict[str, Any], now: datetime, compact: bool = False) -> li
 def render(result: dict[str, Any], now: datetime, only: tuple[str, ...] | None = None,
            limit: int = MAX_CARDS, compact: bool = False) -> list[str]:
     fresh, cover = result["freshness"], result["coverage"]
-    stale = fresh["age_s"] is None or fresh["age_s"] > 900
-    age = "غير متاح" if fresh["age_s"] is None else f"قبل {fresh['age_s']:.0f} ث"
+    from options_radar.budget_screen import quote_age_s
+
+    # the newest quote's age at `now` (the send time), not at collection: chains take many seconds
+    age_s = quote_age_s({"quote_time": fresh["newest_quote"]}, now) if fresh.get("newest_quote") else fresh["age_s"]
+    stale = age_s is None or age_s > 900
+    age = "غير متاح" if age_s is None else f"قبل {age_ar(age_s)}"
+    if not result.get("in_session", True):
+        warn = [rtl_line("⚠️ <b>خارج الجلسة — العروض لقطة تاريخية، لا تأكيد</b>")]
+    else:
+        warn = [rtl_line("⚠️ <b>العروض أقدم من 15 دقيقة</b>")] if stale else []
     head = "\n".join([ui.title("🔎", "رصد عقود"), rtl_line(ui.times(now)),
-                      ui.line(f"📊 مؤهل: {cover.get('eligible', 0):,}", f"أحدث عرض: {age}")]
-                     + ([rtl_line("⚠️ <b>العروض قديمة — خارج الجلسة</b>")] if stale else []))
+                      ui.line(f"📊 مؤهل: {cover.get('eligible', 0):,}", f"أحدث عرض: {age}")] + warn)
     chosen = pick(result["ranked"], only)
     blocks = [(compact_line if compact else line)(r, now) for r in chosen[:limit]]
     if len(chosen) > limit:
@@ -405,6 +433,10 @@ def main() -> int:
     if start is None and not dry:
         print("options hunter: outside the digest windows")
         return 0
+    if session_state(now)["is_session_day"] is False and not dry:
+        # weekday dispatch on an exchange holiday: no session, so no digest (public calendar fact only)
+        print("options hunter: not an XNYS session day: no digest")
+        return 0
     if not dry:
         window, prev = rw.previous_success(env, "options-hunter.yml", now, day_start=start - timedelta(hours=8))
         if window == "UNKNOWN":
@@ -415,13 +447,16 @@ def main() -> int:
             return 0
     result = hunt(env, now)
     # Public log: coverage and freshness only; classes describe the chain (indicative, Alpaca): Telegram only.
-    print("options hunter:", json.dumps({"coverage": result["coverage"], "freshness": result["freshness"]}))
+    print("options hunter:", json.dumps({"coverage": result["coverage"], "freshness": result["freshness"],
+                                         "in_session": result["in_session"], "calendar": result["calendar"]}))
+    # quote ages and the message time are measured when the digest is rendered for sending, not at run start
+    sent_at = datetime.now(timezone.utc)
     if dry:
-        render(result, now, only=ALERT_CLASSES, compact=True)  # validate HTML, never print private values
+        render(result, sent_at, only=ALERT_CLASSES, compact=True)  # validate HTML, never print private values
         print("options hunter: private render validated (dry run)")
         print("options hunter: run complete (dry run)")
         return 0
-    statuses = rw.send_in_order(render(result, now, only=ALERT_CLASSES, compact=True), lambda text: deliver_private(
+    statuses = rw.send_in_order(render(result, sent_at, only=ALERT_CLASSES, compact=True), lambda text: deliver_private(
         text, sources=["alpaca_iex", "alpaca_indicative_options"], env=env, get_chat=get_chat,
         send=lambda t, chat: send_html_message(t, chat_id=chat)))
     print("options hunter: digest statuses", ",".join(sorted(set(statuses))))  # always sent: says nothing about the chain

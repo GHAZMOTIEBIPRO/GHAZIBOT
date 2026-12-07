@@ -99,6 +99,7 @@ _REASONS = (
     (re.compile(r"^volume ([\d.]+)x bucket median$"), lambda m: f"الحجم {m.group(1)}× وسيط فئته في اللقطة نفسها"),
     (re.compile(r"^underlying ([+-][\d.]+)% in the same direction$"), lambda m: f"الأصل {m.group(1)}% بنفس الاتجاه"),
     (re.compile(r"^mid already >= 2x the prior close.*$"), lambda m: "السعر تضاعف عن إغلاق أمس: الحركة حدثت"),
+    (re.compile(r"^outside the session: historical snapshot.*$"), lambda m: "خارج الجلسة: لقطة تاريخية لا تأكيد"),
 )
 
 
