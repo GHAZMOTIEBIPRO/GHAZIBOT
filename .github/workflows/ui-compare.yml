@@ -100,7 +100,7 @@ jobs:
       - name: Bot acceptance on real outputs (offline)
         working-directory: after
         run: |
-          pip install "requests>=2.32,<3"
+          pip install -r requirements.txt
           python -m scripts.bot_acceptance --state-dir ../state
       - name: Store the images on the ui-review branch
         working-directory: after

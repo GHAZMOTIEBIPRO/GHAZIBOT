@@ -810,7 +810,7 @@
     return card;
   }
 
-  const TAB_TITLES = { indices: "المؤشرات", leaders: "القياديات", small: "أسهم ذات محفزات", options: "الخيارات", news: "الأخبار",
+  const TAB_TITLES = { indices: "المؤشرات", leaders: "القياديات", small: "أسهم ذات محفزات", options: "العقود والخيارات", news: "الأخبار",
     radar: "الرادار", watch: "متابعتي", more: "المزيد" };
   // Rows for the radar (review priority across every list) and the watchlist.
   function nameOf(symbol, top) {
@@ -1030,7 +1030,9 @@
       const reason = options && options.reason_ar ? options.reason_ar : null;
       extra.append(compactState("سلاسل الخيارات غير معروضة حاليًا",
         GAP_AR + ": جلب أسعار العقود آليًا ونشرها للعموم. لذلك لا نعرض نشاط العقود أو مستويات Gamma.",
-        [...OPTION_DATA_KINDS.map(([k, v]) => `${k}: ${v}`), ...(reason ? [reason] : []), "التفاصيل الكاملة في مركز البيانات."]));
+        [...OPTION_DATA_KINDS.map(([k, v]) => `${k}: ${v}`), ...(reason ? [reason] : []),
+          "قراءات العقود الإرشادية تصل إلى المالك وحده في محادثة تليجرام الخاصة (/options)، ولا تُنشر هنا.",
+          "التفاصيل الكاملة في مركز البيانات."]));
       extra.append(calculatorCard());
     } else if (state.tab === "news") {
       // Chips where they fit on one line; one dropdown on narrow screens.
@@ -1113,7 +1115,8 @@
       el("p", null, "أدخل أرقام العقد من منصتك. لا تستخدم بيانات سوق، ولا تشمل القيمة الزمنية قبل الانتهاء أو العمولات."));
     const form = el("form", "gr-form");
     const field = (label, input) => { const l = el("label", null, label); l.append(input); form.append(l); return input; };
-    const type = field("نوع العقد", select([["CALL", "CALL (حق الشراء)"], ["PUT", "PUT (حق البيع)"]], "CALL", "نوع العقد", () => calc()));
+    // short option text: a half-width select on a 360px phone cannot hold «CALL (حق الشراء)»
+    const type = field("نوع العقد (شراء/بيع)", select([["CALL", "CALL شراء"], ["PUT", "PUT بيع"]], "CALL", "نوع العقد", () => calc()));
     const num = (ph) => { const i = el("input"); i.type = "number"; i.step = "any"; i.min = "0"; i.inputMode = "decimal"; i.placeholder = ph; i.dir = "ltr"; return i; };
     const strike = field("سعر التنفيذ", num("مثال 200")), premium = field("سعر العقد للسهم", num("مثال 3.5"));
     const contracts = field("عدد العقود", num("1")), spot = field("سعر السهم الآن (اختياري)", num("مثال 195"));
@@ -1366,8 +1369,9 @@
     });
   }
 
-  // Each tab keeps its own scroll position. App sections: السوق (four sub-tabs), الرادار, الأخبار, متابعتي, المزيد.
-  const MARKET_TABS = ["indices", "leaders", "small", "options"];
+  // Each tab keeps its own scroll position. App sections: السوق (four sub-tabs: المؤشرات، القياديات،
+  // المحفزات، متابعتي), الرادار, العقود, الأخبار, المزيد.
+  const MARKET_TABS = ["indices", "leaders", "small", "watch"];
   const sectionOf = (tab) => (MARKET_TABS.includes(tab) ? "market" : tab);
   function syncSection() {
     const section = sectionOf(state.tab);
@@ -1411,9 +1415,19 @@
     root.navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then((reg) => reg.update()).catch(() => { /* site works without it */ });
   }
 
+  // The list container is a list only while it holds list items: a loading or empty message is plain
+  // text, and a role="list" with no listitem is an invalid tree for screen readers (axe aria-required-children).
+  function syncListRole() {
+    const list = $("gr-list");
+    if (!list) return;
+    if (list.querySelector(':scope > [role="listitem"]')) list.setAttribute("role", "list");
+    else list.removeAttribute("role");
+  }
+
   async function start() {
     // Back/forward only open or close the stock view; the browser must not move the list.
     if ("scrollRestoration" in root.history) root.history.scrollRestoration = "manual";
+    if (root.MutationObserver && $("gr-list")) new root.MutationObserver(syncListRole).observe($("gr-list"), { childList: true });
     renderWatch();
     const params = new URLSearchParams(root.location.search);
     const linked = String(params.get("s") || params.get("chart") || "").toUpperCase();

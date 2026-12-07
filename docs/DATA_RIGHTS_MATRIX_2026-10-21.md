@@ -115,3 +115,8 @@ Markdown pricing page (see `docs/TWELVE_DATA_READINESS.md`).
 - **Public analysis.** GHAZI's own published analysis uses only VERIFIED public sources: openFDA, Treasury, CFTC, the Fed, GDELT, and SEC once access works.
 - **Twelve Data.** Once a key is added, its data stays internal research only. Any public output needs a Redistribution Rights Add-On or a written agreement. Persistent storage is limited to the periods in its documentation, and the guard caches in memory only.
 - **Tiingo.** A Paid Plan would be the only route in the text to publishing non-substitutable derived scores. It is conditional, and is not pursued because it is a paid service.
+
+## 4. Delta 2026-12-07 (batch 3)
+No source was added, re-enabled or widened. Alpaca stays owner-private; its option history has no bid/ask
+(HTTP 404, run 47669168770), so option profitability stays BLOCKED. The candidates run in batch 3 (QuantLib,
+Hypothesis, talipp) used synthetic inputs only. Details: `docs/OMEGA_INTEGRATION_STATUS.md`, batch 3.
