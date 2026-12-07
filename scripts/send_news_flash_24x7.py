@@ -400,7 +400,7 @@ def format_message(record: dict[str, Any]) -> str:
     reasons = [html.escape(str(x)) for x in (record.get("material_reasons") or [])[:3]] \
         if isinstance(record.get("material_reasons"), list) else []
     lines = [
-        f"📰 <b>BLACK BOX | خبر جوهري • {html.escape(str(record.get('symbol') or ''))}</b>",
+        f"📰 <b>BLACK BOX Ω | خبر جوهري • {html.escape(str(record.get('symbol') or ''))}</b>",
         f"{bias_icon} {bias_ar}{ui.DOT}{status_icon} {html.escape(status_text)}",
         "",
         f"<b>{html.escape(str(record.get('headline') or '')[:300])}</b>",

@@ -71,7 +71,7 @@ def test_daily_digest_once_per_day_with_message_id_logged():
     assert "محجوبة: 1" in text and "1/2 صفحات" in text and "اعتمادات جزيئات جديدة: 2" in text
     # an operations report carries no trading disclaimer (owner, 2026-12-06): it is not about a trade
     assert "توصية تداول" not in text
-    assert "UTC" not in text and "GHAZI RADAR" not in text and "BLACK BOX | حالة النظام" in text
+    assert "UTC" not in text and "GHAZI RADAR" not in text and "BLACK BOX Ω | حالة النظام" in text
     assert state["delivery_log"][-1] == {"kind": "daily", "sent_at": NOON.isoformat(), "message_id": 101,
                                          "status": "DELIVERED"}
     digest.run(hub=_hub(a="DELAYED", b="LICENSE_BLOCKED"), fda=fda, smoke=smoke, state=state,
@@ -189,7 +189,7 @@ def test_weekend_status_report_layout_length_and_html():
     send = Recorder()
     digest.run(hub=hub, fda=fda, smoke=smoke, state={"states": {}}, now=SUNDAY, mode="scheduled", send=send)
     text = send.sent[-1]
-    for part in ("BLACK BOX | حالة النظام", "الأحد 6 ديسمبر", "السوق: عطلة أسبوعية", "مجموعات البيانات: 25",
+    for part in ("BLACK BOX Ω | حالة النظام", "الأحد 6 ديسمبر", "السوق: عطلة أسبوعية", "مجموعات البيانات: 25",
                  "متاحة: 15 | محجوبة: 9", "تحتاج معالجة: 1", "التنبيه الفني", "خرائط &lt;x&gt;: قديم (منذ يومين)",
                  "المسارات (جلسة الجمعة 4 ديسمبر)", "سُلِّم في الموعد: 5 من 5", "FDA | آخر 30 يومًا",
                  "اعتمادات جزيئات جديدة: 12 | سحوبات الدرجة الأولى: 1", "أحداث مرتبطة بأسهم: 65",

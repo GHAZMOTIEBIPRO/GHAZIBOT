@@ -144,7 +144,7 @@ def message(event: dict[str, Any]) -> str:
     name, why, watch = ar.event_kind(str(event["kind"]))
     source = ar.SOURCE_AR.get(str(event["source"]), e(event["source"]))
     lines = [
-        f"📌 <b>BLACK BOX | حدث رسمي</b> • {ar.ticker(event['symbol'])}",
+        f"📌 <b>BLACK BOX Ω | حدث رسمي</b> • {ar.ticker(event['symbol'])}",
         f"<b>{e(name)}</b>" + (" ⚠️ خطر تخفيف" if event["dilution_risk"] else ""),
         "",
         f"🏷 التفاصيل: {ar.ltr_tokens(e(event['label']))}",

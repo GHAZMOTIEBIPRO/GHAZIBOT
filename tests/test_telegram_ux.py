@@ -24,7 +24,7 @@ def test_every_message_follows_the_grammar(title, texts):
         check_html(text)
         assert len(text) <= 4096
         lines = _lines(text)
-        assert "BLACK BOX |" in lines[0]  # what this message is, on line one
+        assert "BLACK BOX Ω |" in lines[0]  # what this message is, on line one
         assert max(len(x) for x in lines) <= 130  # no wall-of-text lines on a phone
         assert sum("ℹ️" in x for x in lines) == 1 and text.count("توصية") <= 1  # one short note, not five
         assert "bucket median" not in text and "_" not in re.sub(r"<[^>]+>|https?://\S+", "", text)
@@ -99,7 +99,7 @@ def test_pack_splits_between_blocks_and_repeats_header_and_note():
     blocks = [ui.block(ui.subject(f"S{i}"), "x" * 300) for i in range(30)]
     out = ui.pack(blocks, ui.title("🔎", "اختبار"), ui.note("ملاحظة"))
     assert len(out) >= 3 and all(len(t) <= ui.MAX_CHARS for t in out)
-    assert all("BLACK BOX | اختبار" in t and "ملاحظة" in t for t in out) and "(تابع)" in out[1]
+    assert all("BLACK BOX Ω | اختبار" in t and "ملاحظة" in t for t in out) and "(تابع)" in out[1]
     assert sum(t.count("<b>S") for t in out) == 30
 
 

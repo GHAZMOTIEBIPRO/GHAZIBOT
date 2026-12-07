@@ -287,3 +287,58 @@ The probe is `scripts/probe_alpaca_option_history.py` with `.github/workflows/al
    reason).
 4. Results of the owner's commands (`parts`, `delivered`).
 5. The ops-digest log: DELIVERED with a `message_id`, and no UNCONFIRMED resend.
+
+## Batch 3 — 2026-12-07 (`GHAZI_OMEGA_PRO_DEVELOPMENT.md`, base main `276361e`)
+
+### PRO-P0a Session, quote age and classification outside the session (MERGED #495, `276361e`)
+- **Before.**
+  - `hunt()` decided the session with `weekday()` and fixed 09:30–16:00 hours.
+  - The orchestrator dispatches digests every weekday, so an exchange holiday or the hours after an early close
+    counted as a live session.
+  - `classify` could return CONFIRMED_BY_AVAILABLE_DATA outside the session.
+  - Ages were measured at the start of the run, not at send time.
+- **After.**
+  - `session_state` uses XNYS (`options_radar.market_clock`); any calendar fault fails closed.
+  - `dte_anchor` uses the real close.
+  - Outside the session nothing is confirmed, and the first reason is «خارج الجلسة: لقطة تاريخية لا تأكيد».
+  - There is no digest on an exchange holiday.
+  - The digest and `/options` render at the send time.
+- **Tests.** `tests/test_options_session.py` (7): the regular session and the 08:30 pre-open slot, Christmas,
+  the 2026-11-27 early close and its DTE anchor, a calendar failure, classification outside the session, the
+  header age at send time, and no digest on a holiday.
+- **Runtime (runner dry run 47730036039, Monday 01:40Z).** The log printed `"in_session": false, "calendar": "XNYS"`
+  with the newest quote from Friday's close, and the private render validated. No private value is in the public log.
+
+### PRO-P0b Telegram: one message model, digest sample A, Rich Messages pilot
+- **Message model.** `options_radar/tg_message.py` has `Message`/`Card`: title, status, status facts, cards,
+  sections, actions and disclaimer, as plain text.
+  - `to_html` is the production baseline (sendMessage, `tg_layout.pack`).
+  - `to_rich` writes rich HTML for sendRichMessage.
+  - Both escape every value. The facts are the same in both, which a test checks.
+- **Options digest (scheduled, owner-private) on sample A.** The decision is read first, and WAIT is the status
+  when nothing passes («انتظار — لا عقد اجتاز حد العمر والفرق والميزانية»).
+  - Card rows: name · type and strike, then expiry, then bid | ask, then cost | spread, then quote age | activity,
+    then the reason.
+  - The activity word is about this snapshot only («مرتفع في اللقطة», never «مبكر»).
+  - The rest is folded into short lines, followed by the funnel and `/options /gamma` for the details.
+  - The raw OCC symbol, Greeks, volume and OI stay on `/options`.
+- **Synthetic before/after** (`scripts/render_message_samples.py` through the production renderer): 1,547 → 1,156
+  characters in one message. The decision line moved from the end of the message to line 3.
+- **Shared layout.**
+  - One brand, «BLACK BOX Ω»: three senders that wrote the title by hand now match `tg_layout.title`.
+  - A message that splits says «صفحة 1/2» and «صفحة 2/2 (تابع)».
+- **Rich Messages schema.**
+  - Read from the official docs on the runner (runs 47729314239 and 47730651543): `sendRichMessage` needs
+    `chat_id` and `rich_message` = InputRichMessage{`html` | `markdown` | `blocks`, `is_rtl`, `skip_entity_detection`}.
+  - Limits: 32,768 characters, 500 blocks, 20 table columns.
+  - It was added in Bot API 10.1 (2026-06-11); the latest is 10.5 (2026-11-22).
+  - `allow_paid_broadcast` exists and is never sent.
+- **Pilot.**
+  - `scripts/telegram_rich_pilot.py` and `telegram-rich-pilot.yml`: workflow_dispatch with `send=true` only.
+    A push renders only, with no token in the job.
+  - It sends ONE synthetic TEST batch to the owner's verified private chat (`destination_status`), silently:
+    the rich message, then the same model as HTML for a side-by-side look.
+  - An explicit refusal is recorded and the HTML copy is still sent. An ambiguous outcome stops the batch.
+  - The log holds status words only.
+  - Production senders stay on HTML until the owner's phone confirms the rich rendering. A Bot API receipt
+    proves acceptance, not how Android draws it.

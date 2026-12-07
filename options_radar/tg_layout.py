@@ -1,7 +1,7 @@
 """BLACK BOX Telegram layout: one visual grammar for every message (mobile first, Arabic first).
 
 Grammar (owner, Telegram UX brief):
-  line 1  icon + "BLACK BOX | <message kind>"       - what this is
+  line 1  icon + "BLACK BOX Ω | <message kind>"       - what this is
   line 2  the subject in bold (ticker, CALL 620 ...)  - what it is about
   then    short sections separated by one blank line, at most 2-3 facts per line, labels in Arabic
   last    ONE short note (indicative / not a recommendation) - never repeated per item
@@ -17,10 +17,11 @@ from typing import Any
 from options_radar.telegram_ar import MONTHS_AR, NEW_YORK, RIYADH, clock_ar, rtl_line
 
 DOT = " • "
+BRAND = "BLACK BOX Ω"
 
 
 def title(icon: str, kind: str) -> str:
-    return rtl_line(f"{icon} <b>BLACK BOX | {kind}</b>")
+    return rtl_line(f"{icon} <b>{BRAND} | {kind}</b>")
 
 
 def subject(text: str) -> str:
@@ -103,13 +104,18 @@ _REASONS = (
 )
 
 
-def reason_ar(reason: str) -> str:
-    """The classifier's English reason in Arabic (same numbers, no new facts)."""
+def reason_text(reason: str) -> str:
+    """The classifier's English reason in Arabic, as plain text (same numbers, no new facts)."""
     for pattern, fmt in _REASONS:
         m = pattern.match(str(reason))
         if m:
             return fmt(m)
-    return html.escape(str(reason))
+    return str(reason)
+
+
+def reason_ar(reason: str) -> str:
+    """reason_text, escaped for Telegram HTML."""
+    return html.escape(reason_text(reason), quote=False)
 
 
 FLAG_AR = {
@@ -125,7 +131,8 @@ MAX_CHARS = 3900
 
 def pack(blocks: list[str], header: str, footer: str = "") -> list[str]:
     """Whole blocks into as few messages as fit; every message keeps the header and the one-line footer,
-    so each one stands alone (a continuation says so). Raises if a single block cannot fit."""
+    so each one stands alone; with more than one, each says its page (1/2, 2/2 (تابع)). Raises if a single
+    block cannot fit."""
     from options_radar.telegram_ar import check_html
 
     tail = f"\n\n{footer}" if footer else ""
@@ -137,9 +144,10 @@ def pack(blocks: list[str], header: str, footer: str = "") -> list[str]:
             body = []
         body.append(b)
     messages.append(body)
-    out = []
+    out, n = [], len(messages)
     for i, part in enumerate(messages):
-        head = header if i == 0 else header + "\n" + rtl_line("<i>(تابع)</i>")
+        page = f"صفحة {i + 1}/{n}" + (" (تابع)" if i else "")
+        head = header if n == 1 else header + "\n" + rtl_line(f"<i>{page}</i>")
         text = head + "".join(part) + tail
         if len(text) > 4096:
             raise ValueError("a single block exceeds Telegram's limit")
