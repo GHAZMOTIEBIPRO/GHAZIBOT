@@ -13,6 +13,7 @@ const { chromium } = require("playwright");
       const res = await page.goto(host, { waitUntil: "domcontentloaded", timeout: 45000 });
       row.http = res ? res.status() : null;
       row.script = await page.$eval('script[src*="radar.js"]', (e) => e.getAttribute("src")).catch(() => null);
+      row.tabs = await page.$$eval("[data-gr-section]", (els) => els.map((e) => e.textContent.trim()).filter(Boolean)).catch(() => null);
       await page.waitForFunction(() => document.querySelectorAll("#gr-facts .gr-fact").length > 1, null, { timeout: 30000 }).catch(() => {});
       row.data_fact = await page.$$eval("#gr-facts .gr-fact", (els) => (els.map((e) => e.textContent).find((t) => /حالة البيانات/.test(t)) || "").slice(0, 220));
       await page.click('[data-gr-section="more"]');

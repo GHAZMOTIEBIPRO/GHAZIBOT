@@ -380,6 +380,14 @@ The probe is `scripts/probe_alpaca_option_history.py` with `.github/workflows/al
   - `tests/test_workflow_dependencies.py` missed it because `from scripts import X as bot` was read as a module
     named "X as bot". The test now drops the alias and flags the step, and the step installs `requirements.txt`.
 - **Not run.** Lighthouse.
+- **Merged** as #497 (`a42b527`, together with PRO-P2). Gates before the merge, on `f2ec84f`:
+  - Tests 47734256901 and the security audit 47734256871;
+  - ui-compare 47734268580: 37/37 tasks, and the offline acceptance step now completes.
+- **Production (RUNTIME VERIFIED).** Vercel status success at 02:19Z. Live probe run 47734866772 (log-only) found
+  the same result on ghazibot.vercel.app and ghazir.vercel.app:
+  - HTTP 200 and `radar.js?v=20261207-1`;
+  - the tabs «السوق | الرادار | العقود | الأخبار | المزيد»;
+  - the platform card with 3 blocks and 16 source rows.
 
 ### PRO-P2 Candidates tested in isolation (`docs/omega/PRO_CANDIDATES.md`)
 - **Isolation.** A separate venv with wheels only, run with `env -i` (no secrets), `unshare -rn` (no network) and
