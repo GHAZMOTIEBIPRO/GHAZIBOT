@@ -12,8 +12,8 @@ const css = fs.readFileSync(path.join(__dirname, "../public/radar.css"), "utf8")
 // --- page contract: order and the five tabs ---
 const order = ["gr-top", "gr-summary", "gr-tabs", "gr-main"].map((c) => html.indexOf(`class="${c}`));
 assert.ok(order.every((i, k) => i > 0 && (k === 0 || i > order[k - 1])), "top bar, summary, tabs, content in that order");
-for (const t of ["indices", "leaders", "small", "options"]) assert.ok(html.includes(`data-gr-tab="${t}"`), t);
-for (const t of ["market", "radar", "news", "watch", "more"]) assert.ok(html.includes(`data-gr-section="${t}"`), t);
+for (const t of ["indices", "leaders", "small", "watch"]) assert.ok(html.includes(`data-gr-tab="${t}"`), t);
+for (const t of ["market", "radar", "options", "news", "more"]) assert.ok(html.includes(`data-gr-section="${t}"`), t);
 assert.ok(html.includes('rel="manifest"') && html.includes("apple-touch-icon"), "installable");
 assert.ok(!/class="hero"|eyebrow|terminal-intro/.test(html), "no long intro block before the data");
 assert.ok(html.includes('href="./classic.html?panel=trust"'), "data center link (rights, logs, operations)");

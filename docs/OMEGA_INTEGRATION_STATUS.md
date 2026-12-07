@@ -342,3 +342,33 @@ The probe is `scripts/probe_alpaca_option_history.py` with `.github/workflows/al
   - The log holds status words only.
   - Production senders stay on HTML until the owner's phone confirms the rich rendering. A Bot API receipt
     proves acceptance, not how Android draws it.
+- **Pilot result (MERGED #496 `11b612eb2`; dispatched once, run 47731731824, 01:51Z, silent).** The log shows
+  `rich DELIVERED` and `html DELIVERED`: Telegram accepted both, each with a positive `message_id`.
+  - **Not proven:** how the Android client draws the rich message. That needs the owner's look at the two TEST
+    messages.
+
+### PRO-P1 Site: real-browser audit, the five tabs, accessibility
+- **Harness.** Local Chromium (Playwright) on `public/`, with public data from `bot-state/runtime/public/data`
+  (54 files, git) routed in place of raw.githubusercontent.
+  - Widths: 360×800, 393×870, 412×915, 768×1024 and 1280×800.
+  - Checks: horizontal overflow, navigation tap targets under 44px, console errors, same-origin 404s, and axe-core
+    4.10.2 serious/critical violations.
+  - The production domains are refused by this container's proxy; they are checked on the runner after deploy.
+- **Before (main `11b612e`).**
+  - Watchlist section: `aria-required-children` (critical) on `#gr-list`, a role=list holding only an
+    empty-state paragraph.
+  - `/spx/`: `color-contrast` (serious) in the footer, #52617a at 10px on #050b14 (about 3.2:1).
+  - Four footer links were 22px tall, at every width.
+  - `/spx/` requested `data/options_latest.json` (404 on every load): no public options file exists.
+- **After.** axe serious/critical = 0 on all 40 page/section × width checks; no overflow; no target under 44px;
+  the 404 is gone.
+- **Navigation per the tasking document.** Bottom tabs «السوق | الرادار | العقود | الأخبار | المزيد».
+  - «متابعتي» (with its count) is the fourth market sub-tab, in the slot the options sub-tab left: still one tap
+    from «السوق».
+  - «العقود» shows the public truth: chains are not published, contract readings reach the owner only in the
+    private Telegram chat (/options), plus the expiry calculator.
+  - The calculator's contract-type select no longer clips at 360px.
+  - The PWA manifest already carries 192/512 icons and a maskable icon; the service-worker shell version and the
+    asset versions are bumped.
+- **Tests.** `tests/radar_ui.cjs` (the tab contract); `scripts/ux_tasks.cjs` (the watchlist task now opens
+  «السوق» → «متابعتي»).

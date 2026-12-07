@@ -277,13 +277,13 @@ async function run(device) {
     const agenda = await page.$eval(".gr-agenda", (e) => e.textContent).catch(() => "");
     if (process.env.UX_LOCAL_DATA) must(/أجندة الأسبوع/.test(agenda) && /(تقويم بورصة نيويورك|أعلنته الشركة|Federal Register|لا مواعيد معلنة)/.test(agenda), "agenda " + agenda.slice(0, 120));
     await shot(page, `ux-${device}-radar.png`);
-    await page.click('[data-gr-section="watch"]'); await page.waitForTimeout(300);
+    await page.click('[data-gr-section="market"]'); await page.click("#gr-tab-watch"); await page.waitForTimeout(300);
     const before = await page.$$eval("#gr-list [data-gr-symbol]", (els) => els.length);
     await search("NVDA"); await page.keyboard.press("Enter");
     await page.waitForFunction(() => document.getElementById("gr-d-symbol").textContent === "NVDA");
     if ((await page.getAttribute("#gr-d-watch", "aria-pressed")) !== "true") await page.click("#gr-d-watch");
     await closeIfPhone();
-    await page.click('[data-gr-section="watch"]'); await page.waitForTimeout(300);
+    await page.click('[data-gr-section="market"]'); await page.click("#gr-tab-watch"); await page.waitForTimeout(300);
     const after = await page.$$eval("#gr-list [data-gr-symbol]", (els) => els.map((e) => e.dataset.grSymbol));
     const badge = await page.$eval("#gr-watch-count", (e) => e.textContent);
     must(after.includes("NVDA") && badge !== "", "watchlist " + after.join(","));

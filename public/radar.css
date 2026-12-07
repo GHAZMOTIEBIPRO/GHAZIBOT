@@ -124,6 +124,10 @@ h1, h2, h3 { margin: 0; line-height: 1.35; text-wrap: balance; }
 .gr-tabs button { min-height: 48px; padding: 0 var(--s1); border: 0; border-bottom: 3px solid transparent;
   background: none; color: var(--text-2); font-size: var(--t-md); font-weight: 500; white-space: nowrap; }
 .gr-tabs button[aria-selected="true"] { color: var(--text); font-weight: 700; border-bottom-color: var(--accent); }
+/* the watchlist count beside «متابعتي» */
+.gr-tabs b { display: inline-block; min-width: 18px; margin-inline-start: 4px; padding: 0 4px; border-radius: 999px;
+  background: var(--accent); color: var(--on-accent); font-size: 11px; line-height: 18px; text-align: center; }
+.gr-tabs b:empty, .gr-tabs b[data-n="0"] { display: none; }
 
 /* Layout */
 .gr-main { max-width: 1400px; margin: 0 auto; padding: var(--s4); }
@@ -263,7 +267,9 @@ body { padding-bottom: calc(var(--bnav-h) + env(safe-area-inset-bottom)); }
 /* Footer */
 .gr-foot { max-width: 1400px; margin: var(--s5) auto 0; padding: var(--s4); border-top: 1px solid var(--line);
   color: var(--text-3); font-size: var(--t-sm); }
-.gr-foot nav { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); margin-bottom: var(--s2); }
+.gr-foot nav { display: flex; flex-wrap: wrap; gap: 0 var(--s4); margin-bottom: var(--s2); }
+/* a finger-sized target (44px) for every footer link, not only the text line */
+.gr-foot nav a { display: inline-flex; align-items: center; min-height: 44px; }
 .gr-foot p { margin: 0; max-width: 90ch; }
 
 @media (max-width: 479px) {
