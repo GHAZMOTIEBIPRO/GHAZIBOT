@@ -26,4 +26,4 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install "requests>=2.32,<3"
-      - run: python scripts/probe_telegram_rich.py 24000
+      - run: python scripts/probe_telegram_rich.py 24000 '^## (sendRichMessage|RichMessage|InputRichMessage|LinkPreviewOptions)\b'

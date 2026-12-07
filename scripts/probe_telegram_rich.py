@@ -1,7 +1,8 @@
 """Log-only read of Telegram's public Bot API documentation: the rich-message method and types, and the
 changelog entries that mention them. No token, no request to the bot API, nothing stored or sent.
 
-Usage: python scripts/probe_telegram_rich.py [max_chars]
+Usage: python scripts/probe_telegram_rich.py [max_chars] [heading_regex]
+  heading_regex narrows the API page to the headings it matches (default: any heading with 'rich').
 """
 from __future__ import annotations
 
@@ -27,12 +28,12 @@ def text_of(page: str) -> list[str]:
     return out
 
 
-def sections(lines: list[str]) -> list[str]:
-    """Every heading whose title mentions 'rich', with the lines up to the next heading."""
+def sections(lines: list[str], heading: re.Pattern[str] = WORDS) -> list[str]:
+    """Every heading matching `heading` (default: mentions 'rich'), with the lines up to the next heading."""
     out, keep = [], False
     for line in lines:
         if line.startswith("## "):
-            keep = bool(WORDS.search(line))
+            keep = bool(heading.search(line))
         if keep:
             out.append(line)
     return out
@@ -40,7 +41,10 @@ def sections(lines: list[str]) -> list[str]:
 
 def main() -> int:
     limit = int(sys.argv[1]) if len(sys.argv) > 1 else 20000
+    heading = re.compile(sys.argv[2]) if len(sys.argv) > 2 else WORDS
     for name, url in PAGES.items():
+        if name == "changelog" and len(sys.argv) > 2:
+            continue  # a narrowed read is about the API page only
         try:
             r = requests.get(url, timeout=20, headers={"User-Agent": "docs-probe"})
         except requests.RequestException as exc:
@@ -51,7 +55,7 @@ def main() -> int:
             continue
         lines = text_of(r.text)
         if name == "api":
-            picked = sections(lines)
+            picked = sections(lines, heading)
         else:
             picked = [x for x in lines if WORDS.search(x) or x.startswith("## ")][:120]
         out = "\n".join(picked)
