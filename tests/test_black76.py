@@ -69,3 +69,34 @@ def test_model_greeks_refuse_stale_parity_and_stale_contract(monkeypatch):
     row["quote_time"] = stale
     h.model_greeks([row], {}, now)
     assert row["delta"] is None
+
+
+# Independent oracle: QuantLib 1.44 (BSD-3-Clause), run once in an isolated environment (no network, no
+# secrets) by docs/omega/PRO_CANDIDATES.md. The premium is QuantLib's Black-76 price, so our solver
+# must recover sigma and the Greeks from a price it did not compute. Theta is Richardson-extrapolated
+# on QuantLib prices. Tolerances are half a unit of each output's rounding plus solver slack.
+# F, K, T (years), r, call, premium, reference
+QUANTLIB_1_44 = [
+    (6000.0, 6000.0, 1 / 365, 0.0, True, 18.79338573,
+     {"iv": 0.15, "delta": 0.5015661155, "gamma": 0.008468580929, "vega": 1.252885946, "theta": -9.396643788}),
+    (6000.0, 6060.0, 3 / 365, 0.045, True, 11.09578828,
+     {"iv": 0.15, "delta": 0.2341704133, "gamma": 0.003758257704, "vega": 1.668048625, "theta": -4.168753806}),
+    (6000.0, 5820.0, 3 / 365, 0.0, False, 10.6007115,
+     {"iv": 0.3, "delta": -0.1285002774, "gamma": 0.001285947735, "vega": 1.141498811, "theta": -5.707494727}),
+    (7690.0, 7767.0, 30 / 365, 0.045, False, 173.9769251,
+     {"iv": 0.15, "delta": -0.5810835615, "gamma": 0.001175653332, "vega": 8.571396944, "theta": -2.12139988}),
+    (5000.0, 4850.0, 0.25 / 365, 0.0, False, 0.7704399203,
+     {"iv": 0.6, "delta": -0.02573187103, "gamma": 0.0007626064035, "vega": 0.07834997296, "theta": -9.40199517}),
+    (7690.0, 7690.0, 0.5, 0.045, True, 169.6609389,
+     {"iv": 0.08, "delta": 0.499906889, "gamma": 0.0008963206317, "vega": 21.2019626, "theta": -0.4437834071}),
+]
+TOL = {"iv": 1e-4, "delta": 1e-4, "gamma": 1e-6, "vega": 1e-4, "theta": 1e-4}
+
+
+def test_greeks_match_quantlib_reference():
+    for f, k, t, r, call, premium, ref in QUANTLIB_1_44:
+        g = b.greeks(premium=premium, forward=f, strike=k, years=t, rate=r, call=call)
+        assert g["status"] == "OK", (f, k, t)
+        for name, want in ref.items():
+            # theta also gets a relative allowance: its reference is a finite difference.
+            assert abs(g[name] - want) <= TOL[name] + 1e-6 * abs(want), (name, f, k, t, g[name], want)

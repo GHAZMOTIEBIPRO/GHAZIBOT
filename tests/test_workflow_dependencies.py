@@ -44,7 +44,8 @@ def _imports_package(script: str, seen: set[str] | None = None) -> bool:
     if PACKAGE_IMPORT.search(text):
         return True
     for module, names, plain in SCRIPT_IMPORT.findall(text):
-        targets = [plain] if plain else [module] if module else [n.strip() for n in names.split(",")]
+        # `from scripts import a as b, c` names modules a and c; drop any `as` alias.
+        targets = [plain] if plain else [module] if module else [n.split()[0] for n in names.split(",") if n.split()]
         if any(_imports_package(t, seen) for t in targets if t):
             return True
     return False

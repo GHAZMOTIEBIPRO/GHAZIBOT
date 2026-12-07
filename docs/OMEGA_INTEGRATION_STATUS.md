@@ -372,3 +372,43 @@ The probe is `scripts/probe_alpaca_option_history.py` with `.github/workflows/al
     asset versions are bumped.
 - **Tests.** `tests/radar_ui.cjs` (the tab contract); `scripts/ux_tasks.cjs` (the watchlist task now opens
   «السوق» → «متابعتي»).
+- **Runner (ui-compare run 47732556439, branch head `3b0978b`).** `37/37 tasks passed` on real public data,
+  `page_errors: 0`.
+  - The job then failed in its last step: the offline bot acceptance installed only `requests` and stopped on
+    `ModuleNotFoundError: dotenv`.
+  - The cause predates this batch: the last green run was 2026-10-29, before the senders imported `options_radar`.
+  - `tests/test_workflow_dependencies.py` missed it because `from scripts import X as bot` was read as a module
+    named "X as bot". The test now drops the alias and flags the step, and the step installs `requirements.txt`.
+- **Not run.** Lighthouse.
+
+### PRO-P2 Candidates tested in isolation (`docs/omega/PRO_CANDIDATES.md`)
+- **Isolation.** A separate venv with wheels only, run with `env -i` (no secrets), `unshare -rn` (no network) and
+  `python -I`. Synthetic inputs only.
+- **QuantLib 1.44 (BSD-3).** It closes a real gap: Black-76 had only self-consistency tests.
+  - On 1,680 cases, the 1,216 quotable ones agree on IV, delta, gamma, vega and theta within rounding.
+  - Six QuantLib cases are now frozen in `tests/test_black76.py`, and a mutation check fails as it should.
+  - QuantLib is not a runtime dependency.
+- **Hypothesis 6.170.32 (MPL-2.0).** Message-model properties (limits, escaping, page markers, no lost card):
+  - 3,800 examples in all, including 385 oversize blocks and 337 rich messages over the limit;
+  - no defect, and not added to CI.
+- **talipp 2.7.0 (MIT).** Identical to `daily_plan` after warm-up, and the batch recompute costs 147 µs per run:
+  no gap, so it is not integrated.
+- **River.** Not run: no proven gap, and a causal check needs a lawful stored intraday series.
+
+### PRO-P3 Analysis: what changed and what stays BLOCKED
+- **Outside the session.** `classify` never confirms outside the session (PRO-P0a).
+- **Activity wording.** Snapshot-only activity is worded «مرتفع في اللقطة», so a cross-sectional snapshot is never
+  presented as early or historical evidence (PRO-P0b).
+- **Contract selection.** Budget, quote age and spread gate before any card (P1 of batch 2).
+- **Contract acceleration and causal experiments.** BLOCKED for the option premium: there is no authorized
+  historical bid/ask (see the P2 rights probe).
+  - The underlying-only forward shadow continues under `docs/PREREGISTRATION_PHASE4.md` (from 2026-11-30,
+    40 sessions or more). No result is claimed before that.
+
+### Data-rights delta (batch 3)
+No source was added, re-enabled or widened:
+- Alpaca stays owner-private.
+- Option bid/ask history stays absent (HTTP 404, run 47669168770).
+- Yahoo, Nasdaq.com, Stooq and Cboe stay gated; BLS and FRED automation stay gated.
+- The Telegram Bot API rich-message pilot carries no market data. QuantLib, Hypothesis and talipp were run on
+  synthetic inputs only.
