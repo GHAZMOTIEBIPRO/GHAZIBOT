@@ -8,6 +8,7 @@ import yaml
 
 from scripts.relay_dependent_workflows import (
     LIVE_STATUS,
+    OPS_DIGEST,
     RELAYS,
     STOCK_VAULT,
     STRENGTH,
@@ -116,6 +117,16 @@ def test_strength_score_refreshes_after_charts_or_walk_forward():
     assert [item["workflow"] for item in walk] == [STRENGTH]
     assert _plan({"stock-walk-forward.yml": {"id": 7, "updated_at": _iso(5)}},
                  last={STRENGTH: _stamp(2)}) == []
+
+
+def test_strength_run_relays_the_ops_digest_unless_workflow_run_already_did():
+    # Bot-dispatched strength runs raise no workflow_run, so the digest (change alerts, and the daily after
+    # 12:00 UTC) depends on this relay; a genuine workflow_run start newer than the source wins (no duplicate).
+    run = {STRENGTH: {"id": 11, "updated_at": _iso(6)}}
+    assert _plan(run, artifacts={STRENGTH: False}) == [
+        {"workflow": OPS_DIGEST, "inputs": {}, "source": STRENGTH, "source_run_id": 11}]
+    assert _plan(run, last={OPS_DIGEST: _stamp(5)}) == []
+    assert _plan({STRENGTH: {"id": 11, "updated_at": _iso(1)}}) == []  # grace period
 
 
 def test_vault_titles_name_their_kind_for_relay_dedup():
