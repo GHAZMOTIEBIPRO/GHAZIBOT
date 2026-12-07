@@ -545,7 +545,8 @@ def d_course(s: Story, R, parts):
 # ------------------------------------------------------------------ 6. copycat dance (on the beat)
 def d_copycat(s: Story, R, parts):
     kid = parts.get("hero") or R.choice(KIDS)
-    bot = "tik"
+    bot = parts.get("buddy") or R.choice(BOTS + BOTS + PETS)  # the copier: a robot, or a pet (2026-12-07: more variety)
+    is_bot = bot in BOTS
     world, time = pick_world(R, parts.get("world"), parts.get("time"))
     s.world(world, time, lamps=[[-5, -3], [5, -3]] if time == "night" else None)
     bpm = parts.get("bpm") or R.choice([100, 104, 108])
@@ -600,15 +601,101 @@ def d_copycat(s: Story, R, parts):
     s.shot(t2 + 12 * beat, t2 + 16 * beat, **{"from": [-1.0, 2.0, 4.6]}, to=[-0.6, 2.0, 4.2], look=[0, 1.3, 0.5])
     sweep(s, t2 + 16 * beat, dur, look=(0, 1.3, 0.5), r=6.0, y=2.4, a0=0.45, a1=-0.45)
     mv_ar = {"wave": "التلويح", "jump": "القفز", "clap": "التصفيق", "nod": "هز الرأس"}
-    title = R.choice([f"{N(bot)} {V(bot, 'يقلد')} {N(kid)}", "الروبوت المقلّد", f"رقصة {N(kid)} و{N(bot)}"])
-    title_en = R.choice([f"{E(bot)} Copies {E(kid)}!", "The Copycat Robot", f"{E(kid)} and {E(bot)}'s Dance-Off"])
+    title = R.choice([f"{N(bot)} {V(bot, 'يقلد')} {N(kid)}", "الروبوت المقلّد" if is_bot else f"{N(bot)} المقلّد",
+                      f"رقصة {N(kid)} و{N(bot)}"])
+    title_en = R.choice([f"{E(bot)} Copies {E(kid)}!", "The Copycat Robot" if is_bot else f"Copycat {E(bot)}",
+                         f"{E(kid)} and {E(bot)}'s Dance-Off"])
     desc = (f"{V(kid, 'يرقص')} {N(kid)} و{V(bot, 'يقلد')} {N(bot)} كل حركة على الإيقاع: {mv_ar[moves[0]]} ثم {mv_ar[moves[1]]}… "
             f"لكن الدوران يكون أكثر من اللازم! {V(bot, 'يدوخ')} {N(bot)} قليلًا ثم {V2(kid, bot, 'يرقصان')} معًا.")
     desc_en = (f"{E(kid)} dances and {E(bot)} copies every move on the beat... until {E(bot)} spins a bit too much and gets dizzy! "
                f"Then they dance together.")
-    return finish(s, dur, title, desc, ["رقص", "روبوت", "تقليد", "كوميديا", "إيقاع"], [kid, bot], moves + [over],
-                  title_en, desc_en, ["dance", "copycat", "robot", "funny", "rhythm"], "copycat",
+    return finish(s, dur, title, desc, ["رقص", "روبوت" if is_bot else "حيوانات", "تقليد", "كوميديا", "إيقاع"], [kid, bot], moves + [over],
+                  title_en, desc_en, ["dance", "copycat", "robot" if is_bot else "pets", "funny", "rhythm"], "copycat",
                   {"hero": kid, "buddy": bot, "moves": moves, "over": over, "world": world, "time": time, "bpm": bpm})
+
+
+# ------------------------------------------------------------------ 6b. freeze dance (owner brief 2026-12-07: dance/music led the market study)
+def d_freeze(s: Story, R, parts):
+    """Everyone dances; the music stops and everyone freezes... except the little one, who cannot stop (rule of three)."""
+    a = parts.get("hero") or R.choice(KIDS)
+    b = parts.get("buddy") or R.choice([k for k in KIDS + BOTS if k != a])
+    c = parts.get("pet") or R.choice(PETS + JELLIES)
+    world, time = pick_world(R, parts.get("world"), parts.get("time"))
+    s.world(world, time, lamps=[[-5, -3], [5, -3]] if time == "night" else None)
+    bpm = parts.get("bpm") or R.choice([96, 100, 104])
+    beat = 60 / bpm
+    pose = parts.get("pose") or R.choice(["proud", "surprised", "wink"])
+    s.actor(a, -1.8, 0.4, face=15)
+    s.actor(b, 1.8, 0.4, face=-15)
+    s.actor(c, 0.0, -0.9, face=0)  # behind the pair: never blocks their medium shots
+    s.act(a, 0.4, "wave", 1.0)
+    s.act(b, 0.6, "wave", 1.0)
+    s.act(c, 0.8, "hop", 0.6)
+    t, rests = 2.0, []
+    for rnd in range(3):
+        span = 8 * beat
+        for who in (a, b, c):
+            s.act(who, t, "dance", span, beats=4)
+        t += span
+        r0, r1 = t, t + 2.2
+        rests.append([round(r0, 2), round(r1, 2)])
+        s.sfx(r0, "slide_down")
+        s.act(a, r0 + 0.05, pose, 2.0)
+        s.act(b, r0 + 0.05, pose, 2.0)
+        if rnd == 0:
+            s.act(c, r0 + 0.05, pose, 2.0)
+        elif rnd == 1:  # a tiny wobble, nobody notices
+            s.act(c, r0 + 0.6, "dizzy", 1.0)
+        else:  # the little one keeps dancing in the silence
+            s.act(c, r0 + 0.1, "dance", 2.0, beats=3)
+            s.turn(a, r0 + 0.9, 60)
+            s.turn(b, r0 + 0.9, -60)
+            s.act(a, r0 + 1.0, "surprised", 0.8)
+            s.act(b, r0 + 1.0, "surprised", 0.8)
+            s.act(c, r1 - 0.3, "wink", 0.8)
+            s.sfx(r1 - 0.3, "giggle_tune")
+        s.sfx(r1, "slide_up")
+        t = r1
+    s.act(a, t, "laugh", 1.4)
+    s.act(b, t, "laugh", 1.4)
+    s.turn(a, t + 1.4, 15)
+    s.turn(b, t + 1.4, -15)
+    t += 1.6
+    for who in (a, b, c):
+        s.act(who, t, "dance", 8 * beat, beats=4)
+    s.fx(t + 4 * beat, "sparkle", 0, 2.6, 0.8, n=26)
+    s.sfx(t + 4 * beat, "sparkle")
+    t += 8 * beat
+    for who in (a, b):
+        s.act(who, t, "clap", 1.2)
+    s.act(c, t, "proud", 1.2)
+    dur = t + 1.6
+    s.spec["music"] = {"seed": R.randint(1, 99999), "bpm": bpm, "root": R.choice([57, 60, 62, 64, 65]), "phase": 0.0,
+                       "style": "dance", "rests": rests}
+    est(s, 0, 2.0, look=(0, 1.1, 0.8), wide=0.6)
+    for rnd, (r0, r1) in enumerate(rests):
+        d0 = r0 - 8 * beat
+        if rnd == 0:
+            medium(s, d0, r0, a, side=-1)
+        elif rnd == 1:
+            medium(s, d0, r0, b, side=1)
+        else:
+            s.shot(d0, r0, **{"from": [0, 2.4, 6.2]}, to=[0, 2.2, 5.6], look=[0, 1.1, 0.8])
+        if rnd < 2:
+            s.shot(r0, r1, **{"from": [0, 2.2, 5.4]}, to=[0, 2.1, 5.2], look=[0, 1.0, 0.9], still=True)
+        else:
+            close(s, r0, r1, c, side=1)
+    medium(s, rests[2][1], rests[2][1] + 1.6, a, side=-1)
+    sweep(s, rests[2][1] + 1.6, dur, look=(0, 1.2, 0.8), r=6.2, y=2.5, a0=0.5, a1=-0.5)
+    title = R.choice([f"لعبة التماثيل مع {N(c)}", f"{N(c)} لا {V(c, 'يستطيع')} التوقف عن الرقص!", "رقصة التوقف"])
+    title_en = R.choice([f"Freeze Dance with {E(c)}", f"{E(c)} Can't Stop Dancing!", "Freeze Dance Party"])
+    desc = (f"{N(a)} و{N(b)} و{N(c)} يرقصون، وعندما تتوقف الموسيقى يتجمد الجميع… إلا {N(c)}! "
+            f"هل تستطيع أنت أن تتجمد عندما تتوقف الموسيقى؟")
+    desc_en = (f"{E(a)}, {E(b)} and {E(c)} dance, and when the music stops everyone freezes... except {E(c)}! "
+               f"Can you freeze when the music stops?")
+    return finish(s, dur, title, desc, ["رقص", "لعبة التماثيل", "موسيقى", "ضحك", WORLD_AR[world]], [a, b, c], ["freeze", pose],
+                  title_en, desc_en, ["freeze dance", "dance", "music", "funny", "movement game"], "freeze",
+                  {"hero": a, "buddy": b, "pet": c, "pose": pose, "world": world, "time": time, "bpm": bpm})
 
 
 # ------------------------------------------------------------------ 7. hide and seek
@@ -688,7 +775,8 @@ def d_hideseek(s: Story, R, parts):
 
 
 DIRECTIONS = {"chain": (d_chain, "build"), "chase": (d_chase, "comedy"), "grow": (d_grow, "adventure"), "guess": (d_guess, "comedy"),
-              "course": (d_course, "race"), "copycat": (d_copycat, "robots"), "hideseek": (d_hideseek, "animals")}
+              "course": (d_course, "race"), "copycat": (d_copycat, "robots"), "hideseek": (d_hideseek, "animals"),
+              "freeze": (d_freeze, "comedy")}
 
 # Daily creative themes: each batch leans toward one, so every day tests a different idea (spec Phase VI).
 THEMES = [

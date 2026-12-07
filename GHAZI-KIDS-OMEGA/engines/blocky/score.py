@@ -135,6 +135,13 @@ def compose_score(spec: dict) -> np.ndarray:
                     _add(out, t, _shaker(step), 0.03 if pos % 2 else 0.018)
         t += beat / 2
         step += 1
+    # rests (freeze dance): the music stops for these windows with a short ramp, so the silence is the gag, not a click
+    if m.get("rests"):
+        g = np.ones(len(out), dtype=np.float32)
+        tt = np.arange(len(out)) / SR
+        for a, b in m["rests"]:
+            g = np.minimum(g, np.clip(np.maximum((a - tt) / 0.08, (tt - b) / 0.08), 0, 1).astype(np.float32))
+        out *= g
     # stingers that answer the picture
     for a in spec.get("acts", []):
         if a["do"] == "surprised":

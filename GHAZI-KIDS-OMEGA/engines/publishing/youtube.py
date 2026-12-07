@@ -117,7 +117,14 @@ def verify(service, yt_id: str) -> dict:
             "processingStatus": it.get("processingDetails", {}).get("processingStatus")}
 
 
+def manual_only() -> bool:
+    """PUBLISH_MODE=manual_only (owner brief 2026-12-07): the owner publishes by hand; no code path reaches YouTube."""
+    return (load_json(CONFIGS / "publish_policy.json") or {}).get("publish_mode", "manual_only") == "manual_only"
+
+
 def upload_video(video_id: str, dry_run: bool = False, service=None, media_factory=None) -> dict:
+    if manual_only() and not dry_run and service is None:  # a real API client is never built in manual_only
+        raise PermissionError("PUBLISH_MODE=manual_only: uploads are done by the owner by hand")
     ensure_running()
     with db() as con:
         v = con.execute("SELECT * FROM videos WHERE id=?", (video_id,)).fetchone()

@@ -1,6 +1,6 @@
 {
-  "_note": "Phase V daily Shorts factory. daily_target is a goal, not a promise: the batch stops early on a STOP/PAUSE control and never lowers QC to fill it. Measured capacity is in reports/PHASE5_REPORT.md. Phase VI: half of each batch uses the creative directions (engines/blocky/directions.py).",
-  "daily_target": 26,
+  "_note": "Daily Shorts factory. daily_target is a goal, not a promise: the batch never lowers QC to fill it. portfolio (owner brief 2026-12-07) is the creative mix per 30 videos, scaled to the batch size; publishing is manual_only (configs/publish_policy.json).",
+  "daily_target": 25,
   "daily_max": 30,
   "workers": 4,
   "render_scale": 0.6667,
@@ -10,7 +10,17 @@
   "true_peak": -1.5,
   "zip_part_mb": 30,
   "max_repair_attempts": 1,
-  "age_band": "6-9",
+  "age_band": "4-9",
   "language": "ar + en metadata (silent: no speech, no on-screen text)",
-  "directions_share": 0.5
+  "directions_share": 0.5,
+  "portfolio": {
+    "freeze": 3,
+    "copycat": 4,
+    "chain": 6,
+    "hideseek": 5,
+    "cat:build": 5,
+    "course": 2,
+    "cat:race": 2,
+    "explore": 3
+  }
 }

@@ -96,7 +96,7 @@ def test_resume_redoes_a_stage_whose_file_is_missing_or_changed(tmp_path):
 
 def test_zip_parts_stay_under_the_limit_and_each_opens_alone(tmp_path):
     (tmp_path / "ready").mkdir()
-    for f in ("metadata.csv", "README_AR.md", "manifest.json"):
+    for f in ("metadata.csv", "upload_guide_ar.md", "manifest.json"):
         (tmp_path / f).write_text("x")
     files = []
     for i in range(5):
@@ -110,7 +110,7 @@ def test_zip_parts_stay_under_the_limit_and_each_opens_alone(tmp_path):
         z = tmp_path / p["file"]
         assert z.stat().st_size < 1.0e6
         names = zipfile.ZipFile(z).namelist()
-        assert "metadata.csv" in names and "README_AR.md" in names
+        assert "metadata.csv" in names and "upload_guide_ar.md" in names
 
 
 def test_batch_stops_on_control_and_never_uploads(monkeypatch, tmp_path):
@@ -125,7 +125,7 @@ def test_upload_command_is_disabled_by_default(monkeypatch, capsys):
     import studio
     monkeypatch.delenv("GK_ENABLE_UPLOAD", raising=False)
     assert studio.main(["upload", "bk-20261206-01"]) == 2
-    assert "disabled" in capsys.readouterr().out
+    assert "manual_only" in capsys.readouterr().out
 
 
 def test_factory_config_targets():

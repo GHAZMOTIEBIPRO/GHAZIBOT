@@ -780,8 +780,38 @@ def calm_shots(spec: dict, min_len: float = 1.7) -> None:
     spec["shots"] = out
 
 
+def portfolio_order(portfolio: dict[str, int], n: int, R: random.Random) -> list[tuple[str, str]]:
+    """Scale the per-30 mix to n (largest remainder) and turn it into story slots.
+    Keys: a direction name; "cat:<category>" for templates/quests of that category; "explore" for one-off experiments
+    (guess / grow / chase, the least used first)."""
+    from engines.blocky.directions import DIRECTIONS
+    total = sum(portfolio.values())
+    raw = {k: v * n / total for k, v in portfolio.items()}
+    cnt = {k: int(x) for k, x in raw.items()}
+    for k in sorted(raw, key=lambda k: -(raw[k] - cnt[k]))[: n - sum(cnt.values())]:
+        cnt[k] += 1
+    order = []
+    explore = ["guess", "grow", "chase"]
+    R.shuffle(explore)
+    for k, c in cnt.items():
+        for i in range(c):
+            if k.startswith("cat:"):
+                ts = CAT_TEMPLATES[k[4:]]
+                order.append((ts[(i + R.randrange(len(ts))) % len(ts)], k[4:]))
+            elif k == "explore":
+                d = explore[i % len(explore)]
+                order.append(("dir:" + d, DIRECTIONS[d][1]))
+            else:
+                order.append(("dir:" + k, DIRECTIONS[k][1]))
+    R.shuffle(order)
+    return order
+
+
+MIN_DURATION = 16.0  # market study 2026-12-06: made-for-kids Shorts of 16-30 s had the highest median views/day
+
+
 def generate(day: str, n: int, history: set[str], start_index: int = 1, only: list[str] | None = None,
-             quest_share: float = 0.65, directions_share: float = 0.0) -> list[dict]:
+             quest_share: float = 0.65, directions_share: float = 0.0, portfolio: dict | None = None) -> list[dict]:
     """n distinct stories for `day`. A story whose signature was made before (history) is never repeated.
 
     directions_share > 0 (Phase VI): that share of the batch uses the creative directions (engines/blocky/directions.py),
@@ -792,7 +822,9 @@ def generate(day: str, n: int, history: set[str], start_index: int = 1, only: li
     R = random.Random(seed0)
     order = []
     n_dir = 0 if only else int(round(n * directions_share))
-    if only:
+    if portfolio and not only:  # owner brief 2026-12-07: a fixed creative mix per day, scaled to n
+        order, n_dir = portfolio_order(portfolio, n, R), 0
+    elif only:
         order = [(t, TEMPLATES[t][1]) for t in only]
     else:
         for cat, k in plan_counts(n - n_dir).items():
@@ -846,12 +878,16 @@ def generate(day: str, n: int, history: set[str], start_index: int = 1, only: li
                 seen.add(spec["signature"])
                 spec.setdefault("music", {"seed": seed % 100000, "bpm": random.Random(seed).choice([100, 104, 108, 112]),
                                           "root": random.Random(seed + 2).choice([57, 60, 62, 64, 65])})
-                if directions_share > 0:  # Phase VI finish for every story in the batch
+                if (directions_share > 0 or portfolio) and spec["duration"] < MIN_DURATION:  # hold the happy ending a moment
+                    spec["duration"] = MIN_DURATION
+                    last = max(spec["shots"], key=lambda x: x["t1"])
+                    last["t1"] = MIN_DURATION
+                if directions_share > 0 or portfolio:  # Phase VI finish for every story in the batch
                     from engines.blocky.bilingual import english
                     spec.update(english(spec))
                     spec["score"] = True
                     calm_shots(spec)
-                    spec["theme"] = theme["id"] if theme else ""
+                    spec["theme"] = theme["id"] if theme else ("portfolio" if portfolio else "")
                     spec["render"].update(soft=True, shadow=1536)
                 specs.append(spec)
                 break

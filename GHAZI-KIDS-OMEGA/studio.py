@@ -104,6 +104,11 @@ def main(argv=None) -> int:
         print("# Stop at any time: python studio.py control EMERGENCY_STOP   (resume: python studio.py control START)")
     elif args.cmd == "upload":
         import os
+
+        from engines.publishing.youtube import manual_only
+        if manual_only():
+            print("PUBLISH_MODE=manual_only: this project never uploads; the owner publishes by hand.")
+            return 2
         if os.environ.get("GK_ENABLE_UPLOAD") != "1":
             print("upload is disabled (Phase V: the owner uploads by hand). Set GK_ENABLE_UPLOAD=1 only on the owner's instruction.")
             return 2

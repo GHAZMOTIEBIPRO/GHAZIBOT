@@ -377,7 +377,7 @@ def test_18_emergency_stop_halts_everything(tmp_state):
     with pytest.raises(Halted):
         produce(str(SCRIPTS[0]))
     with pytest.raises(Halted):
-        upload_video("anything")
+        upload_video("anything", dry_run=True)
     with pytest.raises(Halted):
         set_control("RESUME")  # latched: needs an explicit START
     assert set_control("START")["state"] == "RUNNING"
