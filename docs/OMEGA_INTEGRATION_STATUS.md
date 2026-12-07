@@ -458,3 +458,6 @@ Read from `bot-state` (`0ee74a7`, 23:11Z) and the public run logs. Status words,
      `workflow_run` already started it. The digest's concurrency group and its `last_daily` check keep one daily
      per day.
    - **Test.** `test_strength_run_relays_the_ops_digest_unless_workflow_run_already_did`.
+   - **RUNTIME VERIFIED after the merge (#501, `6287afc`).** The relay dispatched the digest at 23:33:55Z
+     (run 47945579896, success, actor `github-actions[bot]`). On `bot-state`, `last_daily = 2026-12-07`, and the
+     newest log entry is `kind daily`, DELIVERED with a `message_id`, at 23:34:33Z.
