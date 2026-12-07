@@ -50,6 +50,7 @@ def main(argv=None) -> int:
     r.add_argument("--max-channels", type=int, default=200)
     sub.add_parser("market-sample", help="Phase III sample: 3 segments, Arabic+global Shorts -> data/research/*.csv/json")
     sub.add_parser("trends", help="Phase VII: study story shapes + most-popular charts (public data) -> direction prior")
+    sub.add_parser("trends-snapshot", help="re-read view counts of the last study: measured views/hour since the previous snapshot")
     b = sub.add_parser("batch", help="Phase V: make a day's batch of silent blocky Shorts -> exports/<day>/ (never uploads)")
     b.add_argument("--n", type=int, default=None, help="videos to make (default daily_target, capped at daily_max)")
     b.add_argument("--day", default=None, help="YYYY-MM-DD (default: today, UTC)")
@@ -129,6 +130,9 @@ def main(argv=None) -> int:
     elif args.cmd == "market-sample":
         from engines.research.youtube_scan import segment_scan
         print(json.dumps(segment_scan(), ensure_ascii=False, indent=1))
+    elif args.cmd == "trends-snapshot":
+        from engines.research.trends import snapshot
+        print(json.dumps(snapshot(), ensure_ascii=False, indent=1))
     elif args.cmd == "trends":
         from engines.research.trends import run as run_trends
         from engines.research.youtube_scan import purge_expired

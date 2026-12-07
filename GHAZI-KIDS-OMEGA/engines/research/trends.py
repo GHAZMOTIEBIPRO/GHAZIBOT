@@ -192,6 +192,46 @@ def run(session=requests) -> dict:
     return {**r, "direction_prior": prior["weights"]}
 
 
+def snapshot(session=requests, max_ids: int = 1000) -> dict:
+    """Measured velocity: re-read view counts of the latest sample (1 quota unit per 50 videos) and compare with the
+    previous snapshot: delta views / delta hours. This is real growth, unlike views/age. Kept with the raw rows (30 days)."""
+    if not _key_available():
+        return {"ok": False, "reason": "no YouTube Data API key available; nothing collected"}
+    samples = sorted((DATA / "research").glob("phase7_sample_*.json"))
+    if not samples:
+        return {"ok": False, "reason": "no sample yet: run `studio.py trends` first"}
+    data = load_json(samples[-1], {})
+    rows = sorted(data["rows"], key=lambda r: (not r["made_for_kids"], -r["views_per_day_hist_avg"]))[:max_ids]
+    now = dt.datetime.now(dt.timezone.utc)
+    views, units = {}, 0
+    ids = [r["video_id"] for r in rows]
+    for i in range(0, len(ids), 50):
+        for v in _get(session, "videos", part="statistics", id=",".join(ids[i:i + 50])).get("items", []):
+            views[v["id"]] = int(v["statistics"].get("viewCount", 0))
+        units += 1
+    snaps = data.setdefault("snapshots", [])
+    if not snaps or snaps[0]["at"] != data["summary"]["observed_at"]:  # the study itself is the first snapshot
+        snaps.insert(0, {"at": data["summary"]["observed_at"], "views": {r["video_id"]: r["views"] for r in rows}})
+    if len(snaps) > 1 and (now - dt.datetime.fromisoformat(snaps[-1]["at"])).total_seconds() < 3600:
+        snaps.pop()  # keep at most one snapshot per hour
+    snaps.append({"at": now.isoformat(timespec="seconds"), "views": views})
+    out = {"ok": True, "videos": len(views), "quota_units": units, "snapshots": len(snaps)}
+    if len(snaps) >= 2:
+        a, b = snaps[0], snaps[-1]  # growth since the study
+        hours = (dt.datetime.fromisoformat(b["at"]) - dt.datetime.fromisoformat(a["at"])).total_seconds() / 3600
+        seg = {r["video_id"]: r["segment"] for r in rows}
+        per = {}
+        for vid, v in b["views"].items():
+            if vid in a["views"] and hours > 0:
+                per.setdefault(seg.get(vid, "?"), []).append((v - a["views"][vid]) / hours)
+        data["velocity"] = {"from": a["at"], "to": b["at"], "hours": round(hours, 1),
+                            "median_views_per_hour": {s: _med(x) for s, x in per.items()},
+                            "n": {s: len(x) for s, x in per.items()}}
+        out["velocity"] = data["velocity"]
+    save_json(samples[-1], data)
+    return out
+
+
 def prior_weights(names: list[str], now: dt.datetime | None = None) -> dict:
     """Direction weights from the last market study; neutral 1.0 when missing or expired (data older than 30 days)."""
     p = load_json(PRIOR, {}) or {}

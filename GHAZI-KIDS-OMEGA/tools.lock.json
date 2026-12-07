@@ -1,0 +1,17 @@
+{
+  "_note": "Tools considered for the owner brief of 2026-12-07. 'in_use' = runs in the pipeline today; 'not_adopted' = reviewed, not installed (reason given); 'deferred' = not reviewed yet. Nothing here was installed from an unreviewed script.",
+  "checked_at": "2026-12-07",
+  "tools": [
+    {"name": "three.js", "kind": "library", "version": "0.170", "license": "MIT", "status": "in_use", "why": "the renderer: rig, materials, soft shadows, camera"},
+    {"name": "FFmpeg", "kind": "tool", "license": "LGPL/GPL build from apt", "status": "in_use", "why": "encode, loudnorm -16 LUFS / TP -1.5, ffprobe QC"},
+    {"name": "Playwright Chromium (headless, SwiftShader)", "kind": "tool", "version": "1.63.0", "license": "Apache-2.0", "status": "in_use", "why": "frame rendering without GPU"},
+    {"name": "YouTube Data API v3", "kind": "service (public data, read-only key via session proxy)", "status": "in_use", "why": "market study + measured velocity snapshots (engines/research/trends.py)"},
+    {"name": "Rapier / cannon-es", "kind": "library", "status": "not_adopted", "why": "the domino, ball and bell chains are keyframed and deterministic already; a physics engine adds no visible gain yet. Revisit for marble runs."},
+    {"name": "Tween.js / Theatre.js", "kind": "library", "status": "not_adopted", "why": "the scene already uses deterministic keyframes as a pure function of t"},
+    {"name": "Remotion", "kind": "library", "status": "not_adopted", "why": "commercial licence terms (see remotion-license skill)"},
+    {"name": "KayKit / Kenney / Poly Haven (CC0)", "kind": "assets", "status": "deferred", "why": "would need per-pack licence files, glTF loading and a review that the look stays our own"},
+    {"name": "librosa beat tracking", "kind": "library", "status": "deferred", "why": "the score is composed on a known beat grid from the story timeline; an audio-side check is a future QC step"},
+    {"name": "vidIQ MCP", "kind": "MCP", "status": "not_adopted", "why": "generation and most tools are paid credits; spend cap is 0"},
+    {"name": "OpenMontage / Kinocut / community skill packs", "kind": "skills/MCP", "status": "deferred", "why": "not reviewed in a sandbox yet; community packs are not a security guarantee"}
+  ]
+}

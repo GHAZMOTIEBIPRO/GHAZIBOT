@@ -69,6 +69,16 @@ def test_collect_analyse_and_prior_are_bounded(tmp_path, monkeypatch):
     assert set(trends.prior_weights(list(DIRECTIONS), now=later).values()) == {1.0}  # expired data is not used
 
 
+def test_snapshot_measures_growth_since_the_study(tmp_path, monkeypatch):
+    monkeypatch.setenv("GK_YT_KEY_VIA_PROXY", "1")
+    monkeypatch.setattr(trends, "DATA", tmp_path)
+    monkeypatch.setattr(trends, "PRIOR", tmp_path / "market_prior.json")
+    trends.run(session=FakeAPI())
+    r = trends.snapshot(session=FakeAPI())
+    assert r["ok"] and r["snapshots"] == 2 and "median_views_per_hour" in r["velocity"]
+    assert trends.snapshot(session=FakeAPI())["snapshots"] == 2  # one snapshot per hour at most
+
+
 def test_no_key_collects_nothing(monkeypatch):
     monkeypatch.delenv("GK_YT_KEY_VIA_PROXY", raising=False)
     monkeypatch.delenv("YOUTUBE_API_KEY", raising=False)
