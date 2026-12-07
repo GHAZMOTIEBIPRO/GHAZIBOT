@@ -19,9 +19,12 @@ from engines.common import ROOT, load_json  # noqa: E402
 KIND_AR = {"chain": "تفاعل متسلسل", "chase": "مطاردة مضحكة", "grow": "البذرة السحرية", "guess": "خمّن المفاجأة", "course": "سباق حواجز",
            "copycat": "رقص وتقليد", "hideseek": "غميضة", "quest": "مغامرة مركّبة", "bridge": "مغامرة", "key": "مغامرة", "race": "سباق",
            "train": "مركبات", "house": "بناء", "sort": "ألغاز", "hat": "كوميديا", "gift": "مفاجأة", "trampoline": "كوميديا",
-           "chick": "حيوانات", "ball": "حيوانات", "machine": "روبوتات", "rocket": "روبوتات"}
+           "chick": "حيوانات", "ball": "حيوانات", "machine": "روبوتات", "rocket": "روبوتات",
+           "freeze": "رقصة التوقف"}
 THEME_AR = {"chain_reactions": "تفاعلات متسلسلة", "comedy_gags": "كوميديا صامتة", "surprise_reveals": "مفاجآت وتخمين",
-            "sports_day": "يوم الرياضة", "new_worlds": "عوالم جديدة", "friendship": "صداقة ومساعدة"}
+            "sports_day": "يوم الرياضة", "new_worlds": "عوالم جديدة", "friendship": "صداقة ومساعدة",
+            "portfolio": "مزيج متوازن حسب دراسة السوق"}
+NATIVE_NOTE = "الرسم الأصلي 720×1280 مكبّر إلى 1080×1920."
 
 CSS = """:root{color-scheme:light dark;--bg:light-dark(#f6f8fa,#0f171e);--ink:light-dark(#1d2433,#eef3f6);--mute:light-dark(#5b6475,#9fb0bd);
 --teal:#14a89b;--line:light-dark(#e1e6ec,#273340);--card:light-dark(#fff,#151f28);--chip:light-dark(#eef3f6,#1c2833);--bad:#d64545}
@@ -117,7 +120,8 @@ def day_section(day: str, site: Path, urls: dict) -> tuple[str, list[str], int]:
     if q:
         items = "".join(f"<li>{html.escape(r['id'])}: {html.escape(r['reasons'])}</li>" for r in q)
         qhtml = f'<div class="box"><b class="bad">معزولة ({len(q)})</b><span class="mute"> لم تجتز فحصًا إلزاميًا، فلا تُعرض للتنزيل.</span><ul>{items}</ul></div>'
-    theme = THEME_AR.get(rep.get("theme", ""), "")
+    tid = "portfolio" if ready and all(r.get("theme") == "portfolio" for r in ready) else rep.get("theme", "")
+    theme = THEME_AR.get(tid, "")
     head = (f'<div class="dayhead"><h2>دفعة <bdi>{day}</bdi></h2><span class="mute">{len(ready)} مقطعًا جاهزًا'
             f'{" · اتجاه اليوم: " + theme if theme else ""} · زمن الإنتاج {round(rep.get("wall_s", 0) / 60, 1)} دقيقة</span></div>')
     nz = sum(1 for z in rep.get("zips", []) if z["file"] in urls)
@@ -129,7 +133,8 @@ def day_section(day: str, site: Path, urls: dict) -> tuple[str, list[str], int]:
     return body, kinds, len(ready)
 
 
-def build(site: Path, urls: dict, days: list[str]) -> Path:
+def build(site: Path, urls: dict, days: list[str], link: str = "") -> Path:
+    """link: optional "label|url" shown under the header (e.g. the archive page of earlier batches)."""
     days = sorted(days, reverse=True)
     sections, kinds, total = [], [], 0
     for d in days:
@@ -145,7 +150,11 @@ def build(site: Path, urls: dict, days: list[str]) -> Path:
     page = (f'<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
             f'<title>غازي كيدز — التحميلات</title><style>{CSS}</style></head><body>'
             f'<header class="top"><h1>غازي كيدز: {total} مقطعًا جاهزًا في {len(days)} دفعات</h1>'
-            f'<p>رسوم مكعبات ثلاثية الأبعاد أصلية بلا كلام ولا نص على الشاشة، للأطفال 6–9 سنوات. لم يُرفع أي مقطع؛ النشر قرارك أنت.</p></header>'
+            f'<p>رسوم مكعبات ثلاثية الأبعاد أصلية بلا كلام ولا نص على الشاشة، للأطفال 4–9 سنوات. لم يُرفع أي مقطع؛ النشر قرارك أنت. '
+            f'{NATIVE_NOTE}</p>'
+            + (f'<p><a style="color:#fff;font-weight:700" href="{html.escape(link.split("|", 1)[1])}" target="_blank" rel="noopener">'
+               f'{html.escape(link.split("|", 1)[0])}</a></p>' if "|" in link else "")
+            + '</header>'
             f'<div class="sticky"><nav class="bar" aria-label="الأيام">{chips}</nav><nav class="bar" aria-label="الأنواع">{kchips}</nav></div><main>'
             + "".join(sections)
             + '<section class="box"><h2>ملاحظات</h2><ul class="mute">'
@@ -159,4 +168,5 @@ def build(site: Path, urls: dict, days: list[str]) -> Path:
 
 
 if __name__ == "__main__":
-    print(build(Path(sys.argv[1]), json.loads(Path(sys.argv[2]).read_text()) if len(sys.argv) > 2 else {}, sys.argv[3].split(",")))
+    print(build(Path(sys.argv[1]), json.loads(Path(sys.argv[2]).read_text()) if len(sys.argv) > 2 else {}, sys.argv[3].split(","),
+                sys.argv[4] if len(sys.argv) > 4 else ""))

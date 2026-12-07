@@ -1,3 +1,30 @@
+# Owner brief 2026-12-07 (ULTIMATE CREATIVE STUDIO), status
+- **Publishing:** `PUBLISH_MODE=manual_only` (`configs/publish_policy.json`).
+  - No code path builds a YouTube client. The `studio.py upload` command refuses (tests: `tests/test_phase8_studio.py`).
+- **Batch 2026-12-09:** 25 made, 24 `ready_for_owner_review`, 1 quarantined (duplicate).
+  - Run: 27.2 min wall-clock on 4 CPUs.
+  - Native render 720×1280, upscaled to 1080×1920.
+  - Native 1080p measured on the same story: 638 s versus about 180 s per video, so it is not the default.
+- **Mix per 30 videos:** dance 7, chain 6, hide-and-seek 5, build 5, race 4, experiments 3.
+  - The mix is scaled to the batch size.
+  - New freeze-dance story. Copycat now has a varied cast.
+  - Minimum length 16 s.
+- **Delivery:** each ZIP part holds the videos, `metadata.csv`/`metadata.json`, `SHA256SUMS.txt`, `upload_guide_ar.md`,
+  `licenses_summary.md` and `manifest.json`.
+  - Every part is reopened and verified before delivery.
+- **Pages:**
+  - New batches: https://claude.ai/artifact/WwU3mKdLWeFNfZwApU6Nb5
+  - Archive for 6–8 Dec: https://claude.ai/artifact/YPNkxGiYvffRMZYFZBzx72
+  - The archive page reached its 1 GB asset limit.
+- **Market:** study of 2026-12-06 (2,334 Shorts, 482 made for kids).
+  - Measured velocity: `studio.py trends-snapshot`, 20 quota units.
+  - The prior expires after 30 days. Raw rows stay out of git.
+- **Tools:** reviewed and recorded in `tools.lock.json`. No new dependency was installed.
+- **Not done:**
+  - English or Arabic narration. Batches stay silent.
+  - The daily schedule. It needs a merge to main by the owner.
+  - Paid cost: 0.
+
 # Phase IV (2026-12-06): see `reports/PHASE4_REPORT.md`
 - 4 rebuilt prototypes (story_v2 world renderer, director, sound director): all gates PASS, awaiting your review on the page.
 - Voice: held-out v2 WER 1.5 % (target ≤ 5 %, met), 0 critical words missed. Human listening is still pending.
