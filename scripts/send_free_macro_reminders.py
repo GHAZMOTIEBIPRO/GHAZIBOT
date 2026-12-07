@@ -62,7 +62,7 @@ def format_macro_message(row: dict[str, Any]) -> str:
     when = html.escape(str(row.get("scheduled_at") or "")[:40])
     left = int(row.get("minutes_to_release") or 0)
     return (
-        "📆 <b>BLACK BOX | تنبيه حدث اقتصادي أمريكي</b>\n"
+        "📆 <b>BLACK BOX Ω | تنبيه حدث اقتصادي أمريكي</b>\n"
         f"الإصدار: <b>{title}</b>\n"
         f"موعد النشر الرسمي: <b>{when}</b> (UTC)\n"
         f"متبقٍ نحو <b>{left} دقيقة</b>.\n"

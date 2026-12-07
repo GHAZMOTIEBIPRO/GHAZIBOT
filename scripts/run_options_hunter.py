@@ -346,6 +346,7 @@ def pick(ranked: dict[str, list[dict[str, Any]]], only: tuple[str, ...] | None) 
 
 STAGE_AR = {"scanned": "فُحصت", "two_sided": "عرض ثنائي", "screenable": "مؤهلة للفحص",
             "in_budget": "ضمن الميزانية", "with_activity": "بحالة نشاط"}
+STAGES = tuple(STAGE_AR)
 DECISION_AR = {"WAIT": "قرار: انتظار — لا عقد يجتاز كل البوابات الآن",
                "HISTORICAL": "خارج الجلسة: العروض تاريخية، لا مرشح راهن",
                "CANDIDATES": "مرشحون للمتابعة (ليس تأكيد دخول)"}
@@ -370,8 +371,79 @@ def budget_blocks(b: dict[str, Any], now: datetime, compact: bool = False) -> li
     return blocks
 
 
+# The digest's activity word is about this snapshot only (cross-sectional), never a claim about timing.
+ACTIVITY_AR = {"CONFIRMED_BY_AVAILABLE_DATA": "مؤكد إرشادياً", "UNUSUAL_ACTIVITY": "غير اعتيادي",
+               "EARLY_WATCH": "مرتفع في اللقطة", "EXTENDED": "ممتد"}
+STATUS_AR = {"WAIT": "انتظار — لا عقد اجتاز حد العمر والفرق والميزانية",
+             "HISTORICAL": "خارج الجلسة — لقطة تاريخية، لا مرشح راهن",
+             "CANDIDATES": "مراقبة فقط — مرشحون ضمن الميزانية، ليس تأكيد دخول"}
+DIGEST_NOTE = ("رصد لا توصية؛ أسعار Alpaca إرشادية غير تنفيذية وليست OPRA؛ OI من الجلسة السابقة؛ "
+               "اتجاه الصفقة غير معروف.")
+
+
+def budget_card(r: dict[str, Any], now: datetime):
+    """Sample A card: name and type first, expiry, bid | ask, cost | spread, quote age | activity, reason."""
+    from options_radar.tg_message import Card
+
+    cost = r.get("cost_usd") if r.get("cost_usd") is not None else indicative_cost(r)
+    return Card(
+        subject=contract_name(r).replace(" — ", " · "),
+        rows=((ui.days_left_ar(int(r["dte"])), ui.day_ar(r["expiry"])),
+              (f"العرض {r['bid']:.2f}", f"الطلب {r['ask']:.2f}"),
+              (f"التكلفة {ui.usd(cost) if cost is not None else 'غير متاحة'}", f"الفرق {r['spread_pct'] * 100:.1f}%"),
+              (f"عمر العرض {_quote_age(r, now)}", f"النشاط: {ACTIVITY_AR.get(r['class'], ac.CLASS_AR[r['class']])}")),
+        reason="؛ ".join(ui.reason_text(x) for x in r["class_reasons"][:2]))
+
+
+def digest_message(result: dict[str, Any], now: datetime, only: tuple[str, ...] | None = ALERT_CLASSES):
+    """The scheduled digest as one typed message: the budget decision is read first (WAIT is the status when
+    no contract passes age, spread and budget), then the candidates, then the rest folded into short lines."""
+    from options_radar.budget_screen import quote_age_s
+    from options_radar.tg_message import Message
+
+    fresh = result["freshness"]
+    age_s = quote_age_s({"quote_time": fresh["newest_quote"]}, now) if fresh.get("newest_quote") else fresh["age_s"]
+    b = result.get("budget") or {}
+    lo, hi = b.get("budget_usd") or BUDGET_USD
+    decision = b.get("decision") or ("CANDIDATES" if result.get("in_session", True) else "HISTORICAL")
+    if not result.get("in_session", True):
+        decision = "HISTORICAL"
+    facts = [f"الميزانية {lo:,.0f}–{hi:,.0f}$", f"أحدث عرض: {'غير متاح' if age_s is None else 'قبل ' + age_ar(age_s)}"]
+    if decision == "WAIT" and b.get("stopped_at"):
+        facts.append(f"توقف عند: {STAGE_AR[b['stopped_at']]}")
+    if result.get("in_session", True) and (age_s is None or age_s > 900):
+        facts.append("⚠️ العروض أقدم من 15 دقيقة")
+    picks = [*b.get("today_0dte", []), *b.get("later", [])] if decision == "CANDIDATES" else []
+    cards = tuple(budget_card(r, now) for r in picks)
+    shown = {r["contract"] for r in picks}
+    others = [r for r in pick(result["ranked"], only) if r["contract"] not in shown]
+    sections = []
+    if others:
+        lines = [f"{contract_name(r)} • {ui.days_left_ar(int(r['dte']))} • الطلب {r['ask']:.2f} • "
+                 f"{ACTIVITY_AR.get(r['class'], r['class'])}" for r in others[:MAX_CARDS]]
+        if len(others) > MAX_CARDS:
+            lines.append(f"و{len(others) - MAX_CARDS} عقود أخرى — /options")
+        sections.append(("نشاط لافت خارج فرز الميزانية", tuple(lines)))
+    if b.get("funnel"):
+        f = b["funnel"]
+        sections.append(("قمع الفرز", tuple(" • ".join(f"{STAGE_AR[s]} {f[s]:,}" for s in part)
+                                            for part in (STAGES[:3], STAGES[3:]))))
+    extra: tuple[str, ...] = ()
+    if result.get("gamma_contexts"):
+        from options_radar.spx_runtime import compact_context
+
+        extra = tuple(compact_context(c) for c in result["gamma_contexts"])
+    return Message(icon="🔎", kind="رادار العقود", at=now, data_kind="بيانات إرشادية", status=STATUS_AR[decision],
+                   status_facts=tuple(facts), cards=cards, sections=tuple(sections), actions=("/options", "/gamma"),
+                   disclaimer=DIGEST_NOTE, extra_html=extra)
+
+
 def render(result: dict[str, Any], now: datetime, only: tuple[str, ...] | None = None,
            limit: int = MAX_CARDS, compact: bool = False) -> list[str]:
+    if compact:
+        from options_radar.tg_message import to_html
+
+        return to_html(digest_message(result, now, only))
     fresh, cover = result["freshness"], result["coverage"]
     from options_radar.budget_screen import quote_age_s
 

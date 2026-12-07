@@ -72,7 +72,7 @@ def options_result():
             "budget": {"budget_usd": [200.0, 300.0], "max_quote_age_s": 900.0, "in_session": True,
                        "funnel": {"scanned": 66694, "two_sided": 52166, "screenable": 30210, "in_budget": 1840,
                                   "with_activity": 12},
-                       "decision": "CANDIDATES", "stopped_at": None, "today_0dte": [],
+                       "decision": "CANDIDATES", "stopped_at": None, "today_0dte": [{**rows[1], "cost_usd": 250.0}],
                        "later": [{**more[4], "cost_usd": 300.0}]}}
 
 

@@ -132,6 +132,53 @@ def send_html_message(
     raise RuntimeError("Telegram send exhausted retries")
 
 
+RICH_MAX_CHARS = 32768  # Bot API "Rich Message Limits"
+
+
+class RichRejected(RuntimeError):
+    """Telegram answered and refused the rich message (HTTP 4xx, ok false): nothing was accepted."""
+
+
+def send_rich_message(
+    rich_html: str,
+    *,
+    token: str | None = None,
+    chat_id: str | None = None,
+    timeout: int = TELEGRAM_TIMEOUT_SECONDS,
+    disable_notification: bool = False,
+) -> TelegramSendResult:
+    """One sendRichMessage call (Bot API 10.1+): rich_message = InputRichMessage{html, is_rtl}.
+
+    A single attempt: a transport error after the POST is ambiguous and is raised (UNCONFIRMED for
+    the caller, never resent); an explicit refusal raises RichRejected so the caller may fall back once.
+    allow_paid_broadcast is never sent.
+    """
+    import json
+
+    bot_token, destination = _credentials(token, chat_id)
+    if not rich_html.strip():
+        raise ValueError("rich message is empty")
+    if len(rich_html) > RICH_MAX_CHARS:
+        raise ValueError("rich message exceeds the Bot API limit")
+    response = requests.post(
+        _telegram_url(bot_token, "sendRichMessage"),
+        data={
+            "chat_id": destination,
+            "rich_message": json.dumps({"html": rich_html, "is_rtl": True, "skip_entity_detection": True},
+                                       ensure_ascii=False),
+            "disable_notification": "true" if disable_notification else "false",
+        },
+        timeout=timeout,
+    )
+    if 400 <= response.status_code < 500 and response.status_code != 429:
+        raise RichRejected(f"Telegram refused the rich message (HTTP {response.status_code})")
+    response.raise_for_status()
+    body: Any = response.json()
+    if not isinstance(body, dict) or body.get("ok") is not True:
+        raise RichRejected("Telegram refused the rich message")
+    return TelegramSendResult(message_id=_message_id(body), attempts=1)
+
+
 def edit_html_message(
     message_id: int,
     text: str,
