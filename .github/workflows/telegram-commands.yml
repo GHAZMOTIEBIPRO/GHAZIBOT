@@ -39,9 +39,11 @@ jobs:
       - name: Peek for owner commands (reads, does not consume)
         id: peek
         run: |
-          count="$(python3 app/scripts/telegram_commands.py peek | awk '/^PENDING/{print $2}')"
+          # Log the peek line itself: "PENDING 0" alone cannot tell no commands from an unreachable bot.
+          line="$(python3 app/scripts/telegram_commands.py peek | grep -m1 '^PENDING' || true)"
+          count="$(awk '{print $2}' <<< "$line")"
           echo "pending=${count:-0}" >> "$GITHUB_OUTPUT"
-          echo "pending=${count:-0}"
+          echo "peek: ${line:-PENDING 0 (no output)}"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         if: steps.peek.outputs.pending != '0'
         with:

@@ -28,6 +28,7 @@ MAX_SOURCE_AGE_MINUTES = 180.0
 LIVE_STATUS = "live-dashboard-status.yml"
 STOCK_VAULT = "stock-state-vault.yml"
 STRENGTH = "site-evidence-strength.yml"
+OPS_DIGEST = "ops-digest.yml"
 
 
 @dataclass(frozen=True)
@@ -90,6 +91,12 @@ RELAYS: tuple[Relay, ...] = (
     )),
     Relay("free-options-sources.yml", None, (
         Target(STRENGTH),
+    )),
+    # The Data Hub publishes straight to bot-state. The ops digest follows it by workflow_run, which GitHub
+    # never raises for the strength runs this relay dispatches (19 of 20 on 2026-12-07), and its own cron
+    # fired 8.5 h late or not at all, so the daily digest was missing. Dispatch mode = scheduled.
+    Relay(STRENGTH, None, (
+        Target(OPS_DIGEST),
     )),
 )
 

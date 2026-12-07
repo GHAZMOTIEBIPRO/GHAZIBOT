@@ -420,3 +420,41 @@ No source was added, re-enabled or widened:
 - Yahoo, Nasdaq.com, Stooq and Cboe stay gated; BLS and FRED automation stay gated.
 - The Telegram Bot API rich-message pilot carries no market data. QuantLib, Hypothesis and talipp were run on
   synthetic inputs only.
+
+### Monday 2026-12-07 acceptance (read-only, 23:20Z, after POSTCLOSE)
+Read from `bot-state` (`0ee74a7`, 23:11Z) and the public run logs. Status words, times and counts only.
+
+1. **`verify_session_day --date 2026-12-07`: RUNTIME VERIFIED.** All five stages PASS: DELIVERED inside their
+   windows, 0 UNCONFIRMED. Accepted times, New York:
+   - EARLY 08:32 (5/5 messages) and FINAL 09:02 (5/5);
+   - OPENING 10:04, LASTHOUR 15:07 and POSTCLOSE 16:27.
+2. **Data Hub `operations`.** `overall = DELIVERED`, `reference_session = 2026-12-07`, all five slots DELIVERED,
+   `evaluated_at` 22:19Z.
+3. **Options digests: DELIVERY VERIFIED (Telegram accepted).** Five scheduled digests, each logging
+   `digest statuses DELIVERED`:
+   - runs 47851804906, 47867362385, 47886127494, 47900967520 and 47913169023;
+   - 10:15, 11:30, 13:03, 14:31 and 15:35 New York.
+   - Every run logged `in_session: true` and calendar XNYS, with the newest quote under 1 s old at hunt time and
+     a two-sided share of 0.84–0.85.
+   - **Not checked from here:** the budget decision, quote ages and gamma context. They are in the private
+     message only; the renderer tests cover them, and the owner's look confirms them.
+4. **Owner commands.**
+   - From 12-06 21:00Z to 12-07 23:30Z, 82 command-bot runs succeeded and none answered a command; the other two ended as `startup_failure` (19:14Z)
+     and with no conclusion (19:26Z). So no `/options`, `/gamma` or `/news` result exists for the day.
+   - The offset file has never been committed to `bot-state`.
+   - The peek step logged only `pending=0`, so "no command" could not be told from "Telegram unreachable". The
+     step now logs the peek line itself.
+5. **Ops digest daily: NOT DELIVERED for 2026-12-07 (as of 23:20Z).**
+   - `last_daily = 2026-12-06`. No UNCONFIRMED, and no resend.
+   - **Cause (run history).** The digest follows the Evidence workflow by `workflow_run`:
+     - Only one scheduled Evidence run fired today (09:50Z), and its digest at 09:51Z was before the 12:00Z
+       window.
+     - The other 19 Evidence runs were started by the orchestrator's relay with `GITHUB_TOKEN`. GitHub raises no
+       `workflow_run` for those.
+     - The digest's own cron (12:23Z) fired at 21:01Z, 20:43Z and 20:44Z on 12-04..12-06, and not at all by 23:20Z
+       today.
+   - **Fix.** `scripts/relay_dependent_workflows.py` relays the strength run to `ops-digest.yml` (dispatch mode
+     `scheduled`). The relay's grace period and the newest-start check stop a duplicate when a genuine
+     `workflow_run` already started it. The digest's concurrency group and its `last_daily` check keep one daily
+     per day.
+   - **Test.** `test_strength_run_relays_the_ops_digest_unless_workflow_run_already_did`.
