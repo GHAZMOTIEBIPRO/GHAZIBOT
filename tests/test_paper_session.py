@@ -309,6 +309,12 @@ def test_a_contract_rejected_twice_for_a_passing_reason_is_retired_for_that_stra
         s.review_and_fill(cands, {"W": quote(1.5, 2.5, T0)}, T0)  # spread too wide, twice
     assert s.books["S1_production"].rejected == {"DATA_GUARD:SPREAD_WIDE": 2}
     assert [c.decision.instrument_id for c in s.scout(3, [row("W"), row("X")], T0)] == ["X"]  # the slot is freed
+    full = session(strategies=("S1_production",), picks=1, limits={**ps.LIMITS, "max_open_risk": 1.0})
+    for n in (1, 2, 3):  # the book's cap says nothing about the contract: it is never retired for it
+        full.review_and_fill(full.scout(n, [row("Z")], T0), {"Z": quote(2.4, 2.5, T0)}, T0)
+    (reason, count), = full.books["S1_production"].rejected.items()
+    assert reason.startswith("RISK:") and reason != "RISK:RISK_LIMITS_MISSING" and count == 3
+    assert ps._num(10 ** 400) and not ps._num(float("nan")) and not ps._num(True)
 
 
 def test_a_round_marks_open_positions_after_its_scan(monkeypatch):
@@ -325,7 +331,13 @@ def test_a_round_marks_open_positions_after_its_scan(monkeypatch):
 
 
 def test_a_provider_refusal_stops_the_session_and_the_summary_says_so(monkeypatch, capsys):
+    import signal
+
+    import pytest
+
     from scripts import run_paper_session as runner
+
+    monkeypatch.setattr(runner.signal, "signal", lambda *a: None)  # keep pytest's own SIGTERM handling
 
     monkeypatch.setenv("ALPACA_API_KEY", "k")
     monkeypatch.setenv("ALPACA_SECRET_KEY", "s")
@@ -343,6 +355,18 @@ def test_a_provider_refusal_stops_the_session_and_the_summary_says_so(monkeypatc
     out = capsys.readouterr().out
     assert '"stopped": "PROVIDER_REFUSED 403"' in out and "owner report NOT_SENT_DRY_RUN" in out
 
+    def cancelled(*a, **k):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(runner, "run_round", cancelled)
+    with pytest.raises(KeyboardInterrupt):
+        runner.main()
+    out = capsys.readouterr().out
+    assert '"stopped": "INTERRUPTED KeyboardInterrupt"' in out and "owner report" not in out  # nothing sent
+    with pytest.raises(SystemExit) as term:
+        runner._terminated(signal.SIGTERM, None)
+    assert term.value.code == 128 + signal.SIGTERM
+
 
 def test_one_failed_round_is_recorded_and_the_session_still_reports(monkeypatch, capsys):
     from scripts import run_paper_session as runner
@@ -353,6 +377,7 @@ def test_one_failed_round_is_recorded_and_the_session_still_reports(monkeypatch,
     monkeypatch.setenv("PAPER_SESSION_DRY_RUN", "true")
     monkeypatch.setattr(runner.hunter, "session_state", lambda now: {"is_session_day": True, "close": None})
     monkeypatch.setattr(runner.hunter, "_get", runner.hunter._get)  # main() installs the guard: restore after
+    monkeypatch.setattr(runner.signal, "signal", lambda *a: None)  # and a SIGTERM handler: keep pytest's own
 
     def boom(*a, **k):
         raise KeyError("x")

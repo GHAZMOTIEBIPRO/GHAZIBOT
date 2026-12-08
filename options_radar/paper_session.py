@@ -58,6 +58,7 @@ LASTING_REJECTIONS = ("ANALYST:MULTIPLIER_UNKNOWN", "ANALYST:SIDE_UNKNOWN", "ANA
 MAX_PASSING_REJECTIONS = 2  # a contract rejected this often by one strategy is retired for the day: a reason that
 # passes in name (a wide spread, the move already made) can persist, and a deterministic pick would re-propose it
 # every round and starve the strategy's other candidates
+CONTRACT_REJECTION_ROLES = ("DATA_GUARD:", "SKEPTIC:", "GATEKEEPER:EVIDENCE")  # about the contract's own data
 MAX_SPREAD = 0.25
 MIN_MINUTES_TO_TIME_STOP = 30
 DECISION_TTL = timedelta(minutes=10)
@@ -90,7 +91,9 @@ def _age(t: datetime | None, now: datetime) -> float | None:
 
 
 def _num(x: Any) -> bool:
-    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        return False
+    return isinstance(x, int) or math.isfinite(x)  # an int is finite (isfinite overflows on a huge one)
 
 
 def fresh_quote(q: dict[str, Any] | None, now: datetime, max_age_s: float) -> tuple[dict[str, Any] | None, str]:
@@ -269,11 +272,15 @@ class PaperSession:
 
     # --- review, gate and fill -----------------------------------------------------------------------------
     def _retire(self, c: Candidate, key: str) -> None:
-        """A contract leaves this strategy's pool for the day after a fill, a lasting rejection, or its
-        MAX_PASSING_REJECTIONS-th passing one (a stale quote or the risk cap may clear by the next round)."""
+        """After a rejection: a lasting one retires the contract for this strategy today, and so does its
+        MAX_PASSING_REJECTIONS-th rejection about the contract itself (DATA_GUARD, SKEPTIC). RISK and timing
+        reasons describe the book or the clock, not the contract, and are not counted. (A fill retires it in
+        `_review_one`.)"""
         book, cid = self.books[c.strategy], c.decision.instrument_id
         if key in LASTING_REJECTIONS:
             book.traded.add(cid)
+            return
+        if not key.startswith(CONTRACT_REJECTION_ROLES):
             return
         book.passing[cid] = book.passing.get(cid, 0) + 1
         if book.passing[cid] >= MAX_PASSING_REJECTIONS:

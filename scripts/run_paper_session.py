@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import os
+import signal
 import time
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
@@ -172,6 +173,10 @@ def deliver_owner(session: ps.PaperSession, public: dict[str, Any], env: dict[st
                            send=lambda t, chat: send_html_message(t, chat_id=chat))
 
 
+def _terminated(signum: int, frame: Any) -> None:
+    raise SystemExit(128 + signum)  # unwinds through main's handlers, so `finally` prints what was gathered
+
+
 def main() -> int:
     env = dict(os.environ)
     if not all(decide(source, use, env).allowed for source in ("alpaca_iex", "alpaca_indicative_options")
@@ -192,6 +197,7 @@ def main() -> int:
         print("paper session: dispatched too early for the job timeout: nothing started")
         return 0
     guard_market_data_refusals()
+    signal.signal(signal.SIGTERM, _terminated)  # a cancel or the job timeout still prints the summary
     session = ps.PaperSession(day=day.isoformat(), time_stop=time_stop)
     code, stopped = 0, None
     try:
