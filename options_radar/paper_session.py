@@ -85,6 +85,19 @@ def fresh_quote(q: dict[str, Any] | None, now: datetime, max_age_s: float) -> tu
     return {"bid": float(bid), "ask": float(ask), "t": t, "age_s": age}, ""
 
 
+AGE_BUCKETS = ((5.0, "<=5s"), (15.0, "<=15s"), (60.0, "<=60s"), (300.0, "<=300s"), (900.0, "<=900s"))
+
+
+def _age_bucket(q: dict[str, Any] | None, now: datetime) -> str:
+    t = _ts((q or {}).get("t"))
+    if t is None:
+        return "no_quote_time"
+    age = (now - t).total_seconds()
+    if age < 0:
+        return "future"
+    return next((label for edge, label in AGE_BUCKETS if age <= edge), ">900s")
+
+
 @dataclass
 class Candidate:
     strategy: str
@@ -185,6 +198,7 @@ class PaperSession:
         self.filled_ids: set[str] = set()
         self.rounds: dict[str, str] = {}
         self.polls = {"polls": 0, "stale_marks": 0}
+        self.quote_ages: dict[str, int] = {}  # how fresh the free feed is when an entry is checked (counts)
 
     # --- SCOUT -------------------------------------------------------------------------------------------
     def scout(self, round_no: int, rows: list[dict[str, Any]], at: datetime) -> list[Candidate]:
@@ -220,7 +234,9 @@ class PaperSession:
 
     def review_and_fill(self, candidates: list[Candidate], quotes: dict[str, dict[str, Any]], now: datetime) -> None:
         for c in candidates:
-            self._review_one(c, quotes.get(c.decision.instrument_id), now)
+            q = quotes.get(c.decision.instrument_id)
+            _count(self.quote_ages, _age_bucket(q, now))
+            self._review_one(c, q, now)
 
     def _review_one(self, c: Candidate, quote: dict[str, Any] | None, now: datetime) -> None:
         d, r, book = c.decision, c.row, self.books[c.strategy]
@@ -320,6 +336,7 @@ class PaperSession:
     # --- public summary: counts and R only ------------------------------------------------------------------
     def summary(self) -> dict[str, Any]:
         out: dict[str, Any] = {"day": self.day, "rounds": dict(sorted(self.rounds.items())), "polls": self.polls,
+                               "entry_quote_age": dict(sorted(self.quote_ages.items())),
                                "assumptions": ASSUMPTIONS, "strategies": {}}
         for name, b in self.books.items():
             rs = [t["r"] for t in b.closed]

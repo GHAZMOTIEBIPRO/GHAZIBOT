@@ -135,6 +135,8 @@ def test_summary_is_counts_and_r_only():
     assert out["log"]["verified"] and out["log"]["entries"] > 0
     assert set(out["strategies"]) == set(ps.STRATEGIES)
     assert out["assumptions"]["feed"] == "alpaca_indicative_not_opra"
+    # one entry check per proposal, as counts: S3 (flagged row) and S5 (underlying already moved) propose nothing
+    assert sum(out["entry_quote_age"].values()) == sum(v["proposed"] for v in out["strategies"].values()) == 4
 
 
 def test_budget_screen_keeps_in_budget_rows_only_on_request():
