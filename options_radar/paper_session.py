@@ -8,7 +8,8 @@ quotes; this module holds no network or file code.
 Each decision round, for every strategy, the same agents and the same limits apply:
 - SCOUT (one per strategy) proposes up to `picks` contracts from the in-budget set:
   S0 random control (seeded), S1 production activity flag, S2 shadow peer-band flag, S3 in budget but not
-  flagged, S4 production flag whose type agrees with the underlying's move today;
+  flagged, S4 production flag whose type agrees with the underlying's move today, S5 production flag before
+  the move (underlying still within 0.3 %, contract premium not yet up 25 % on its prior close);
 - ANALYST checks the plan: a known multiplier, a live expiry, and enough time before the time stop;
 - DATA_GUARD reads a quote taken AFTER the decision: two-sided, not crossed, age <= FRESH_QUOTE_S, spread
   within the screen's bound;
@@ -37,8 +38,11 @@ from typing import Any
 
 from options_radar import decision_gate as dg
 
-STRATEGIES = ("S0_random_control", "S1_production", "S2_shadow_peer_band", "S3_unflagged", "S4_aligned")
+STRATEGIES = ("S0_random_control", "S1_production", "S2_shadow_peer_band", "S3_unflagged", "S4_aligned",
+              "S5_early")
 ACTIVE = ("CONFIRMED_BY_AVAILABLE_DATA", "UNUSUAL_ACTIVITY", "EARLY_WATCH")
+EARLY_MAX_MOVE_PCT = 0.3  # the same 0.3 % the classifier uses for "underlying in the same direction"
+EARLY_MAX_PREMIUM_GAIN = 1.25
 FEE_PER_CONTRACT_SIDE = 0.65  # assumed retail schedule, not a broker quote
 STOP_FRACTION = 0.5
 TARGET_MULTIPLE = 1.5
@@ -154,7 +158,21 @@ def pick(strategy: str, rows: list[dict[str, Any]], *, n: int, seed: str) -> lis
         return sorted((r for r in rows if r.get("class") not in ACTIVE), key=_spread_key)[:n]
     if strategy == "S4_aligned":
         return sorted((r for r in rows if r.get("class") in ACTIVE and _aligned(r)), key=_class_key("class"))[:n]
+    if strategy == "S5_early":
+        return sorted((r for r in rows if r.get("class") in ACTIVE and _not_moved_yet(r)), key=_class_key("class"))[:n]
     raise ValueError(f"unknown strategy {strategy}")
+
+
+def _not_moved_yet(r: dict[str, Any]) -> bool:
+    """Early-detection hypothesis: activity BEFORE the move. The underlying has moved less than EARLY_MAX_MOVE_PCT
+    today and the contract's mid is at most EARLY_MAX_PREMIUM_GAIN x its prior close. Unknown inputs are excluded."""
+    change, prev_close = r.get("underlying_change_pct"), r.get("prev_close")
+    if not isinstance(change, (int, float)) or isinstance(change, bool):
+        return False
+    if not isinstance(prev_close, (int, float)) or isinstance(prev_close, bool) or prev_close <= 0:
+        return False
+    mid = (r["bid"] + r["ask"]) / 2
+    return abs(change) < EARLY_MAX_MOVE_PCT and mid <= EARLY_MAX_PREMIUM_GAIN * prev_close
 
 
 class PaperSession:

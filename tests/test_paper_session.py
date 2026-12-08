@@ -110,6 +110,10 @@ def test_strategies_pick_by_their_own_rule_and_random_is_reproducible():
     assert ids(ps.pick("S4_aligned", rows, n=5, seed="x")) == ["P1", "P2"]  # the put on an up day is not aligned
     assert ps.pick("S0_random_control", rows, n=2, seed="d:1") == ps.pick("S0_random_control", rows[::-1], n=2,
                                                                           seed="d:1")
+    early = [row("QUIET", change=0.1, prev_close=2.2), row("MOVED", change=0.9, prev_close=2.2),
+             row("PUMPED", change=0.1, prev_close=1.5), row("NOPREV", change=0.1),
+             row("FLAT_UNFLAGGED", cls="REJECTED", change=0.0, prev_close=2.4)]
+    assert ids(ps.pick("S5_early", early, n=5, seed="x")) == ["QUIET"]
 
 
 def test_a_contract_is_proposed_once_per_strategy_per_day():
