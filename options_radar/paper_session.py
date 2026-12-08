@@ -52,6 +52,8 @@ TARGET_MULTIPLE = 1.5
 FRESH_QUOTE_S = 60.0  # entry evidence
 MARK_QUOTE_S = 180.0  # a mark or exit needs a quote no older than this (polls are 120 s apart)
 AGED_EXIT_QUOTE_S = 900.0  # at the time stop only: a quiet contract's standing quote, the screen's own bound
+CLOCK_SKEW_S = 2.0  # a provider stamp this far ahead of the runner's clock is drift, not a future quote
+LASTING_REJECTIONS = ("ANALYST:MULTIPLIER_UNKNOWN", "ANALYST:SIDE_UNKNOWN", "ANALYST:EXPIRED_CONTRACT")
 MAX_SPREAD = 0.25
 MIN_MINUTES_TO_TIME_STOP = 30
 DECISION_TTL = timedelta(minutes=10)
@@ -72,29 +74,57 @@ def _ts(value: Any) -> datetime | None:
     return t if t.tzinfo is not None else None
 
 
+def _age(t: datetime | None, now: datetime) -> float | None:
+    """Seconds since the quote; a stamp up to CLOCK_SKEW_S ahead of our clock (NTP drift) counts as 0, a stamp
+    further ahead is unknown (None), never fresh."""
+    if t is None:
+        return None
+    age = (now - t).total_seconds()
+    if age < -CLOCK_SKEW_S:
+        return None
+    return max(age, 0.0)
+
+
+def _num(x: Any) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+
 def fresh_quote(q: dict[str, Any] | None, now: datetime, max_age_s: float) -> tuple[dict[str, Any] | None, str]:
     """(quote, "") when two-sided, not crossed and no older than max_age_s at `now`; else (None, reason)."""
     if not q:
         return None, "NO_QUOTE"
     bid, ask, t = q.get("bid"), q.get("ask"), _ts(q.get("t"))
-    if not all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in (bid, ask)) or bid <= 0 or ask <= 0:
+    if not (_num(bid) and _num(ask)) or bid <= 0 or ask <= 0:
         return None, "NOT_TWO_SIDED"
     if bid > ask:
         return None, "CROSSED"
     if t is None:
         return None, "NO_QUOTE_TIME"
-    age = (now - t).total_seconds()
-    if age < 0 or age > max_age_s:
+    age = _age(t, now)
+    if age is None or age > max_age_s:
         return None, "QUOTE_STALE"
     return {"bid": float(bid), "ask": float(ask), "t": t, "age_s": age}, ""
 
 
+def exit_bid(q: dict[str, Any] | None, now: datetime, max_age_s: float) -> float | None:
+    """The bid an exit can be booked at: a timed quote no older than max_age_s whose bid is 0 (worthless) or
+    positive and not above a positive ask. The ask may be missing: selling needs only the bid."""
+    if not q:
+        return None
+    bid, ask = q.get("bid"), q.get("ask")
+    age = _age(_ts(q.get("t")), now)
+    if age is None or age > max_age_s or not _num(bid) or bid < 0:
+        return None
+    if _num(ask) and ask > 0 and bid > ask:
+        return None  # crossed: not a price to book
+    if bid == 0 and not (_num(ask) and ask > 0):
+        return None  # an empty book, not a zero bid
+    return float(bid)
+
+
 def _zero_bid(q: dict[str, Any] | None, now: datetime) -> bool:
     """A fresh quote (time within MARK_QUOTE_S) whose bid is exactly 0 and ask positive."""
-    if not q or q.get("bid") != 0 or not isinstance(q.get("ask"), (int, float)) or q["ask"] <= 0:
-        return False
-    t = _ts(q.get("t"))
-    return t is not None and 0 <= (now - t).total_seconds() <= MARK_QUOTE_S
+    return exit_bid(q, now, MARK_QUOTE_S) == 0.0
 
 
 AGE_BUCKETS = ((5.0, "<=5s"), (15.0, "<=15s"), (60.0, "<=60s"), (300.0, "<=300s"), (900.0, "<=900s"))
@@ -104,8 +134,8 @@ def _age_bucket(q: dict[str, Any] | None, now: datetime) -> str:
     t = _ts((q or {}).get("t"))
     if t is None:
         return "no_quote_time"
-    age = (now - t).total_seconds()
-    if age < 0:
+    age = _age(t, now)
+    if age is None:
         return "future"
     return next((label for edge, label in AGE_BUCKETS if age <= edge), ">900s")
 
@@ -219,8 +249,7 @@ class PaperSession:
             pool = [r for r in rows if r["contract"] not in book.traded]
             for r in pick(strategy, pool, n=self.picks, seed=f"{self.day}:{round_no}:{strategy}"):
                 d = self._decision(strategy, round_no, r, at)
-                book.proposed += 1
-                book.traded.add(r["contract"])
+                book.proposed += 1  # `traded` is marked at a fill or a lasting rejection, not here: a contract
                 self.log = dg.log_append(self.log, "DISCOVERED", dg.decision_hash(d), at, {"strategy": strategy})
                 out.append(Candidate(strategy, d, r))
         return out
@@ -239,8 +268,11 @@ class PaperSession:
 
     # --- review, gate and fill -----------------------------------------------------------------------------
     def _reject(self, c: Candidate, role: str, reason: str, now: datetime) -> None:
+        # rejected for a passing reason (a stale quote, the risk cap) may be proposed again in a later round
         c.state = dg.transition(c.state, "REJECTED")
         _count(self.books[c.strategy].rejected, f"{role}:{reason}")
+        if f"{role}:{reason}" in LASTING_REJECTIONS:
+            self.books[c.strategy].traded.add(c.decision.instrument_id)
         self.log = dg.log_append(self.log, "REJECTED", dg.decision_hash(c.decision), now,
                                  {"strategy": c.strategy, "role": role, "reason": reason})
 
@@ -299,6 +331,7 @@ class PaperSession:
             return None
         c.state = dg.transition(c.state, "PAPER_FILLED")
         self.filled_ids.add(d.decision_id)
+        book.traded.add(d.instrument_id)
         book.filled += 1
         book.open.append(Position(c.strategy, d.decision_id, d.instrument_id, q["ask"], d.multiplier, d.fees, now,
                                   best_bid=q["bid"], worst_bid=q["bid"], last_bid=q["bid"], decision_hash=h))
@@ -329,21 +362,20 @@ class PaperSession:
                     self._close(book, p, bid, "TARGET", now)
 
     def close_all(self, quotes: dict[str, dict[str, Any]], now: datetime) -> None:
-        """The time stop, at the bid. A quiet contract's standing quote (older than a poll, within the screen's
-        900 s) is used and labelled; a zero bid exits at 0; no usable quote counts as a total loss (fail closed)."""
+        """The time stop, at the bid (`exit_bid`: the ask may be missing; a fresh zero bid exits at 0). A quiet
+        contract's standing quote (older than a poll, within the screen's 900 s) is used and labelled; no bookable
+        bid counts as a total loss (fail closed, labelled apart)."""
         for book in self.books.values():
             for p in list(book.open):
                 raw = quotes.get(p.instrument_id)
-                q, _ = fresh_quote(raw, now, MARK_QUOTE_S)
-                reason = "TIME_STOP"
-                if q is None:
-                    q, _ = fresh_quote(raw, now, AGED_EXIT_QUOTE_S)
-                    reason = "TIME_STOP_QUOTE_AGED"
-                if q is None:
+                bid, reason = exit_bid(raw, now, MARK_QUOTE_S), "TIME_STOP"
+                if bid is None:
+                    bid, reason = exit_bid(raw, now, AGED_EXIT_QUOTE_S), "TIME_STOP_QUOTE_AGED"
+                if bid is None:
                     self._close(book, p, 0.0, "NO_EXIT_QUOTE_TOTAL_LOSS", now)
                     continue
-                p.best_bid, p.worst_bid = max(p.best_bid, q["bid"]), min(p.worst_bid, q["bid"])
-                self._close(book, p, q["bid"], reason, now)
+                p.best_bid, p.worst_bid = max(p.best_bid, bid), min(p.worst_bid, bid)
+                self._close(book, p, bid, reason, now)
 
     def _close(self, book: Book, p: Position, exit_bid: float, reason: str, now: datetime) -> None:
         pnl = (exit_bid - p.entry) * p.multiplier - p.fees
@@ -397,11 +429,18 @@ EXIT_AR = {"STOP": "وقف", "TARGET": "هدف", "TIME_STOP": "وقت", "TIME_ST
            "NO_EXIT_QUOTE_TOTAL_LOSS": "بلا عرض = خسارة كاملة"}
 
 
-def owner_message(day: str, perf: dict[str, dict[str, Any]], public: dict[str, Any]) -> str:
-    """Fixed Arabic template over computed facts (no model call). Owner-private only: it carries R figures."""
+def owner_message(day: str, perf: dict[str, dict[str, Any]], public: dict[str, Any],
+                  stopped: str | None = None) -> str:
+    """Fixed Arabic template over computed facts (no model call). Owner-private only: it carries R figures.
+    A session that stopped early, or left positions unvalued, says so first: its figures are partial."""
     from html import escape
 
     lines = [f"🧪 <b>جلسة ورقية — {escape(day)}</b>", "محاكاة داخلية فقط: لا أوامر ولا وسيط.", ""]
+    still_open = sum(s.get("open", 0) for s in (public.get("strategies") or {}).values())
+    if stopped or still_open:
+        why = f" ({escape(stopped)})" if stopped else ""
+        lines += [(f"⚠️ الجلسة لم تكتمل{why}: {still_open} مركز مفتوح لم يُقيَّم. الأرقام أدناه جزئية "
+                   "ولا تُستخدم في المقارنة."), ""]
     for name, p in perf.items():
         label = escape(STRATEGY_AR.get(name, name))
         if not p["closed"]:
@@ -412,7 +451,7 @@ def owner_message(day: str, perf: dict[str, dict[str, Any]], public: dict[str, A
         lines.append(f"• {label}: {p['closed']} صفقة · ربح {p['wins']} / خسارة {p['losses']} · "
                      f"متوسط {p['expectancy_r']:+.2f}R · PF {pf} · ({escape(exits)})")
     ages = public.get("entry_quote_age") or {}
-    lines += ["", "عمر عرض الدخول: " + escape(", ".join(f"{k}: {v}" for k, v in ages.items()) or "—"),
+    lines += ["", "عمر عرض الدخول: " + (escape(", ".join(f"{k}: {v}" for k, v in ages.items())) or "—"),
               ("التنفيذ مفترض: شراء عند الطلب وبيع عند العرض، عمولة 0.65$ للعقد لكل جهة، أسعار Alpaca إرشادية "
                "وليست OPRA."),
               "جلسة واحدة لا تثبت شيئاً: لا استنتاج قبل 30 صفقة مغلقة لكل استراتيجية."]

@@ -97,6 +97,8 @@ def run_round(session: ps.PaperSession, n: int, env: dict[str, str], headers: di
     started = utcnow()
     result = hunter.hunt(env, started, keep_in_budget=True)
     scan_s = round((utcnow() - started).total_seconds(), 1)
+    if session.open_instruments():  # the scan took time: mark the open positions before anything new
+        session.mark(quotes(session.open_instruments(), headers), utcnow())
     if not result["in_session"] and not dry:
         return {"status": "SKIPPED_NOT_IN_SESSION", "scan_s": scan_s}
     rows = (result.get("budget") or {}).get("in_budget_rows") or []
@@ -139,10 +141,11 @@ def guard_market_data_refusals() -> None:
 
 
 def exit_quotes(symbols: list[str], headers: dict[str, str]) -> dict[str, dict[str, Any]]:
-    """The time stop has no later poll: up to EXIT_TRIES fetches, EXIT_RETRY_S apart, for symbols still missing."""
+    """The time stop has no later poll: up to EXIT_TRIES fetches, EXIT_RETRY_S apart, for every symbol whose quote
+    is still missing or not bookable (no fresh bid)."""
     got: dict[str, dict[str, Any]] = {}
     for attempt in range(EXIT_TRIES):
-        missing = [s for s in symbols if s not in got]
+        missing = [s for s in symbols if ps.exit_bid(got.get(s), utcnow(), ps.MARK_QUOTE_S) is None]
         if not missing:
             break
         if attempt:
@@ -151,11 +154,14 @@ def exit_quotes(symbols: list[str], headers: dict[str, str]) -> dict[str, dict[s
     return got
 
 
-def deliver_owner(session: ps.PaperSession, public: dict[str, Any], env: dict[str, str], dry: bool) -> str:
+def deliver_owner(session: ps.PaperSession, public: dict[str, Any], env: dict[str, str], dry: bool,
+                  stopped: str | None = None) -> str:
     """R figures go to the owner's private chat only (telegram_private); a dry run renders and sends nothing."""
-    text = ps.owner_message(session.day, session.performance(), public)
+    text = ps.owner_message(session.day, session.performance(), public, stopped)
     if dry or not any(b.closed for b in session.books.values()):
         return "NOT_SENT_DRY_RUN" if dry else "NOT_SENT_NO_CLOSED_TRADES"
+    if not decide("alpaca_indicative_options", "telegram_private", env).allowed:
+        return "NOT_SENT_POLICY"  # private alerts not authorized: the counts in the log are the whole output
     from options_radar.output_policy import deliver_private
     from scripts.telegram_transport import get_chat, send_html_message
 
@@ -184,7 +190,7 @@ def main() -> int:
         return 0
     guard_market_data_refusals()
     session = ps.PaperSession(day=day.isoformat(), time_stop=time_stop)
-    code = 0
+    code, stopped = 0, None
     try:
         for n, t in enumerate(rounds, 1):
             key = f"r{n}"
@@ -207,18 +213,21 @@ def main() -> int:
             monitor(session, headers, until=time_stop)
         session.close_all(exit_quotes(session.open_instruments(), headers), utcnow())
     except Refused as exc:
-        print(f"paper session: PROVIDER_REFUSED {exc}: stopped, not retried; open positions left unvalued")
+        stopped = f"PROVIDER_REFUSED {exc}"
+        print(f"paper session: {stopped}: stopped, not retried; open positions left unvalued")
         code = 1
     except Exception as exc:  # noqa: BLE001 - the counts gathered so far are still printed below
-        print(f"paper session: FAILED {type(exc).__name__}: open positions left unvalued")
+        stopped = f"FAILED {type(exc).__name__}"
+        print(f"paper session: {stopped}: open positions left unvalued")
         code = 1
     finally:
         public = session.public_summary()
         public["dry_run"] = dry
+        public["stopped"] = stopped
         print("paper session: summary", json.dumps(public))
         step_summary("## Options paper session (in memory; operational counts only)\n\n```json\n"
                      + json.dumps(public, indent=1) + "\n```\n")
-    status = deliver_owner(session, public, env, dry)
+    status = deliver_owner(session, public, env, dry, stopped)
     print("paper session: owner report", status)  # a status only: the report itself is owner-private
     if status.startswith("NOT_SENT"):
         return code

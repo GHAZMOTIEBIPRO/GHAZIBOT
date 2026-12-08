@@ -121,10 +121,46 @@ def test_strategies_pick_by_their_own_rule_and_random_is_reproducible():
     assert ids(ps.pick("S5_early", early, n=5, seed="x")) == ["QUIET"]
 
 
-def test_a_contract_is_proposed_once_per_strategy_per_day():
+def test_a_contract_is_traded_once_but_a_passing_rejection_lets_it_be_proposed_again():
     s = session(strategies=("S1_production",), picks=1)
-    assert len(s.scout(1, [row("A")], T0)) == 1
-    assert s.scout(2, [row("A")], T0 + timedelta(hours=1)) == []
+    cands = s.scout(1, [row("A")], T0)
+    s.review_and_fill(cands, {"A": quote(2.4, 2.5, T0, age_s=600)}, T0)  # stale: a property of that moment
+    assert s.books["S1_production"].rejected == {"DATA_GUARD:QUOTE_STALE": 1}
+    later = T0 + timedelta(hours=1)
+    again = s.scout(2, [row("A")], later)
+    assert len(again) == 1
+    s.review_and_fill(again, {"A": quote(2.4, 2.5, later)}, later)
+    assert s.books["S1_production"].filled == 1
+    assert s.scout(3, [row("A")], later + timedelta(hours=1)) == []  # filled: never bought twice in a day
+    nosize = session(strategies=("S1_production",), picks=1)
+    nosize.review_and_fill(nosize.scout(1, [row("N", size=None)], T0), {}, T0)
+    assert nosize.scout(2, [row("N", size=None)], later) == []  # a lasting defect is not proposed again
+
+
+def test_quote_time_tolerates_small_clock_skew_only():
+    ahead = lambda s: {"bid": 2.4, "ask": 2.5, "t": (T0 + timedelta(seconds=s)).isoformat()}
+    assert ps.fresh_quote(ahead(1), T0, 60)[0]["age_s"] == 0.0
+    assert ps.fresh_quote(ahead(5), T0, 60) == (None, "QUOTE_STALE")
+    assert ps.exit_bid(ahead(5), T0, 60) is None
+
+
+def test_exit_bid_needs_only_the_bid_and_refuses_crossed_or_empty_books():
+    t = (T0 - timedelta(seconds=3)).isoformat()
+    assert ps.exit_bid({"bid": 1.2, "ask": None, "t": t}, T0, 60) == 1.2
+    assert ps.exit_bid({"bid": 0, "ask": 0.05, "t": t}, T0, 60) == 0.0
+    assert ps.exit_bid({"bid": 0, "ask": None, "t": t}, T0, 60) is None
+    assert ps.exit_bid({"bid": 1.3, "ask": 1.2, "t": t}, T0, 60) is None
+    assert ps.exit_bid({"bid": 1.2, "ask": 1.3}, T0, 60) is None  # no quote time: not bookable
+
+
+def test_time_stop_books_a_bid_without_an_ask_and_a_fresh_zero_bid_at_zero():
+    s = session(strategies=("S1_production",), picks=2)
+    s.review_and_fill(s.scout(1, [row("A"), row("B")], T0), {k: quote(2.4, 2.5, T0) for k in "AB"}, T0)
+    t = (STOP - timedelta(seconds=2)).isoformat()
+    s.close_all({"A": {"bid": 2.2, "ask": None, "t": t}, "B": {"bid": 0, "ask": 0.05, "t": t}}, STOP)
+    closed = sorted((t["reason"], round(t["r"], 6)) for t in s.books["S1_production"].closed)
+    assert [c[0] for c in closed] == ["TIME_STOP", "TIME_STOP"]
+    assert closed[0][1] == -1.0 and closed[1][1] < 0  # B at 0 is the whole premium and both fees
 
 
 def test_public_summary_is_operational_counts_and_performance_stays_private():
@@ -213,12 +249,34 @@ def test_exit_quotes_retry_only_what_is_missing(monkeypatch):
 
     def fake_quotes(symbols, headers):
         calls.append(list(symbols))
-        return {s: {"bid": 1, "ask": 1.1, "t": "x"} for s in symbols if len(calls) > 1 or s == "A"}
+        t = runner.utcnow().isoformat()
+        first = {"A": {"bid": 1, "ask": 1.1, "t": t}, "B": {"bid": 1, "ask": 1.1, "t": "x"}}  # B has no usable time
+        return {s: (first[s] if len(calls) == 1 else {"bid": 1, "ask": 1.1, "t": t}) for s in symbols}
 
     monkeypatch.setattr(runner, "quotes", fake_quotes)
     monkeypatch.setattr(runner.time, "sleep", lambda s: None)
-    assert set(runner.exit_quotes(["A", "B"], {})) == {"A", "B"}
-    assert calls == [["A", "B"], ["B"]]
+    got = runner.exit_quotes(["A", "B"], {})
+    assert calls == [["A", "B"], ["B"]]  # the unbookable B is asked again, A is not
+    assert all(ps.exit_bid(got[s], runner.utcnow(), ps.MARK_QUOTE_S) == 1.0 for s in "AB")
+
+
+def test_an_incomplete_session_says_so_and_policy_denial_sends_nothing(monkeypatch):
+    from scripts import run_paper_session as runner
+
+    s = session(strategies=("S1_production",), picks=2)
+    s.review_and_fill(s.scout(1, [row("A"), row("B")], T0), {k: quote(2.4, 2.5, T0) for k in "AB"}, T0)
+    later = T0 + timedelta(minutes=5)
+    s.mark({"A": quote(3.9, 4.0, later)}, later)  # A reaches its target; B is still open when the session stops
+    public = s.public_summary()
+    assert public["strategies"]["S1_production"]["closed"] == 1 and public["strategies"]["S1_production"]["open"] == 1
+    text = ps.owner_message(s.day, s.performance(), public, "PROVIDER_REFUSED 403")
+    assert "الجلسة لم تكتمل (PROVIDER_REFUSED 403): 1 مركز مفتوح" in text and "جزئية" in text
+    assert "لم تكتمل" in ps.owner_message(s.day, s.performance(), public)  # an open position alone also says so
+    complete = session(strategies=("S1_production",), picks=1)
+    assert "لم تكتمل" not in ps.owner_message(complete.day, complete.performance(), complete.public_summary())
+    for name in ("ALPACA_PRIVATE_ALERTS_AUTHORIZED", "ALPACA_INTERNAL_DATA_USE_AUTHORIZED"):
+        monkeypatch.delenv(name, raising=False)
+    assert runner.deliver_owner(s, public, {}, dry=False, stopped="x") == "NOT_SENT_POLICY"
 
 
 def test_one_failed_round_is_recorded_and_the_session_still_reports(monkeypatch, capsys):
@@ -239,4 +297,5 @@ def test_one_failed_round_is_recorded_and_the_session_still_reports(monkeypatch,
     assert runner.main() == 0
     out = capsys.readouterr().out
     assert '"status": "FAILED:KeyError"' in out and "paper session: summary" in out
+    assert '"stopped": null' in out  # one failed round is not a stopped session
     assert "owner report NOT_SENT_DRY_RUN" in out
