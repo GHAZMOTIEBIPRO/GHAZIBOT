@@ -6,10 +6,11 @@ order submission). The roles are separate identities checked in code, not by pro
 - each approval binds the exact decision hash. Any change to the instrument, side, size, premium, trigger,
   invalidation, targets, exit plan or expiry changes the hash, so earlier approvals no longer apply;
 - RISK may only reduce the size, and a reduction is a new version that needs fresh approvals;
-- the EXECUTOR fills, in local simulation only, an order identical to the approved version, and only once;
+- the EXECUTOR fills, in local simulation only, an order identical to the approved version, only while the
+  decision is APPROVED_PAPER, and only once per decision_id (a later version of a filled decision is refused);
 - a pre-execution record in the hash-chained audit log is required, and a broken chain blocks everything;
-- missing risk limits, an active kill switch, incomplete, stale or conflicting evidence, or an expired
-  decision block execution (fail closed).
+- missing or non-finite risk limits, an unread account, an active or unknown kill switch, incomplete, stale or
+  conflicting evidence, an unzoned clock or an expired decision block execution (fail closed).
 
 Independence level, stated rather than assumed: these are deterministic checks over separate identities. They
 are not separate models, and an approval is only as independent as whoever supplies it.
@@ -21,6 +22,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime
 from typing import Any
@@ -129,41 +131,63 @@ def _approval_reasons(d: Decision, h: str, approvals: list[Approval]) -> list[st
     return reasons
 
 
+ACCOUNT_KEYS = ("open_risk", "realized_loss_today", "positions")  # magnitudes >= 0 (a loss is positive)
+
+
+def _finite(value: Any, *, positive: bool) -> bool:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        return False
+    return value > 0 if positive else value >= 0
+
+
+def _aware(value: Any) -> bool:
+    return isinstance(value, datetime) and value.tzinfo is not None and value.utcoffset() is not None
+
+
 def _risk_reasons(d: Decision, limits: dict[str, Any], account: dict[str, Any]) -> list[str]:
-    if account.get("kill_switch", True):
-        return ["KILL_SWITCH"]  # unknown kill-switch state counts as active
-    if any(not isinstance(limits.get(k), (int, float)) or limits[k] <= 0 for k in LIMIT_KEYS):
+    if account.get("kill_switch") is not False:
+        return ["KILL_SWITCH"]  # active, missing or unknown all stop
+    if not all(_finite(limits.get(k), positive=True) for k in LIMIT_KEYS):
         return ["RISK_LIMITS_MISSING"]
+    if not all(_finite(account.get(k), positive=False) for k in ACCOUNT_KEYS):
+        return ["ACCOUNT_STATE_MISSING"]  # an unread account is never treated as empty
     loss = d.max_loss()
     checks = (("MAX_POSITION", d.quantity > limits["max_position"]),
               ("MAX_TRADE_LOSS", loss > limits["max_trade_loss"]),
-              ("MAX_OPEN_RISK", account.get("open_risk", 0.0) + loss > limits["max_open_risk"]),
-              ("MAX_DAILY_LOSS", account.get("realized_loss_today", 0.0) + loss > limits["max_daily_loss"]),
-              ("MAX_POSITIONS", account.get("positions", 0) >= limits["max_positions"]))
+              ("MAX_OPEN_RISK", account["open_risk"] + loss > limits["max_open_risk"]),
+              ("MAX_DAILY_LOSS", account["realized_loss_today"] + loss > limits["max_daily_loss"]),
+              ("MAX_POSITIONS", account["positions"] >= limits["max_positions"]))
     return [name for name, failed in checks if failed]
 
 
-def may_execute_paper(d: Decision, *, evidence: dict[str, Any], approvals: list[Approval], limits: dict[str, Any],
-                      account: dict[str, Any], log: list[dict], now: datetime, filled: set[str]) -> list[str]:
-    """Every failing rule as a reason code; an empty list is the only 'may execute (paper)'."""
+def may_execute_paper(d: Decision, *, state: str, evidence: dict[str, Any], approvals: list[Approval],
+                      limits: dict[str, Any], account: dict[str, Any], log: list[dict], now: datetime,
+                      filled: set[str]) -> list[str]:
+    """Every failing rule as a reason code; an empty list is the only 'may execute (paper)'.
+
+    `state` is the decision's current lifecycle state; only APPROVED_PAPER may fill. `filled` holds the
+    decision_id of every decision already filled: one fill per decision, whatever later version appears."""
     h = decision_hash(d)
     reasons: list[str] = []
+    if state != "APPROVED_PAPER":
+        reasons.append("STATE_NOT_APPROVED_PAPER")
     if d.mode != "PAPER":
         reasons.append("LIVE_DISABLED")
     if d.side not in SIDES:
         reasons.append("SIDE_OUT_OF_SCOPE")
-    if not (d.quantity > 0 and d.multiplier > 0 and d.unit_premium > 0 and d.fees >= 0):
+    if not (isinstance(d.quantity, int) and d.quantity > 0 and isinstance(d.multiplier, int) and d.multiplier > 0
+            and _finite(d.unit_premium, positive=True) and _finite(d.fees, positive=False)):
         reasons.append("INVALID_SIZE_OR_PRICE")
-    if now >= d.expires_at:
-        reasons.append("EXPIRED")
+    if not (_aware(now) and _aware(d.expires_at)) or now >= d.expires_at:
+        reasons.append("EXPIRED")  # an unzoned clock or expiry cannot be compared: never treated as valid
     if not evidence.get("complete"):
         reasons.append("EVIDENCE_INCOMPLETE")
     if evidence.get("conflict"):
         reasons.append("EVIDENCE_CONFLICT")
     as_of = evidence.get("as_of")
-    age = (now - as_of).total_seconds() if isinstance(as_of, datetime) else None
+    age = (now - as_of).total_seconds() if _aware(as_of) and _aware(now) else None
     max_age = limits.get("max_quote_age_s")
-    if age is None or age < 0 or not isinstance(max_age, (int, float)) or age > max_age:
+    if age is None or age < 0 or not _finite(max_age, positive=True) or age > max_age:
         reasons.append("EVIDENCE_STALE")
     reasons += _approval_reasons(d, h, approvals)
     reasons += _risk_reasons(d, limits, account)
@@ -171,7 +195,7 @@ def may_execute_paper(d: Decision, *, evidence: dict[str, Any], approvals: list[
         reasons.append("AUDIT_LOG_BROKEN")
     elif not any(e["event"] == "PRE_EXECUTION" and e["decision_hash"] == h for e in log):
         reasons.append("NO_PRE_EXECUTION_RECORD")
-    if h in filled:
+    if d.decision_id in filled:
         reasons.append("DUPLICATE_ORDER")
     return reasons
 

@@ -30,7 +30,8 @@ def approvals(d, actors=None, verdicts=None):
 
 def gate(d, **kw):
     log = g.log_append([], "PRE_EXECUTION", g.decision_hash(d), NOW - timedelta(seconds=5))
-    args = {"evidence": {"complete": True, "conflict": False, "as_of": NOW - timedelta(seconds=10)},
+    args = {"state": "APPROVED_PAPER",
+            "evidence": {"complete": True, "conflict": False, "as_of": NOW - timedelta(seconds=10)},
             "approvals": approvals(d), "limits": LIMITS, "account": ACCOUNT, "log": log, "now": NOW, "filled": set()}
     return {**args, **kw}
 
@@ -87,11 +88,16 @@ def test_executor_refuses_any_order_that_differs_from_the_approved_version():
     assert "MISSING_APPROVAL:RISK" in g.may_execute_paper(edited, **gate(edited, approvals=approvals(d)))
 
 
-def test_risk_limits_fail_closed():
+def test_risk_limits_and_account_state_fail_closed():
     d = decision()
-    assert g.may_execute_paper(d, **gate(d, limits={**LIMITS, "max_daily_loss": None})) == ["RISK_LIMITS_MISSING"]
-    assert g.may_execute_paper(d, **gate(d, account={**ACCOUNT, "kill_switch": True})) == ["KILL_SWITCH"]
+    for bad in (None, float("nan"), float("inf"), True, 0):
+        assert g.may_execute_paper(d, **gate(d, limits={**LIMITS, "max_trade_loss": bad})) == ["RISK_LIMITS_MISSING"]
+    for switch in (True, None, "false", 0):  # only an explicit False lets the gate continue
+        assert g.may_execute_paper(d, **gate(d, account={**ACCOUNT, "kill_switch": switch})) == ["KILL_SWITCH"]
     assert g.may_execute_paper(d, **gate(d, account={"open_risk": 0.0})) == ["KILL_SWITCH"]  # unknown state
+    for broken in ({"kill_switch": False}, {**ACCOUNT, "open_risk": None}, {**ACCOUNT, "positions": float("nan")},
+                   {**ACCOUNT, "realized_loss_today": -50.0}):  # unread, unknown, or a loss with the wrong sign
+        assert g.may_execute_paper(d, **gate(d, account=broken)) == ["ACCOUNT_STATE_MISSING"]
     big = decision(quantity=2)
     assert {"MAX_TRADE_LOSS"} <= set(g.may_execute_paper(big, **gate(big)))
     tiny = {**LIMITS, "max_trade_loss": 1000.0}
@@ -111,6 +117,12 @@ def test_evidence_must_be_complete_fresh_and_consistent_and_the_decision_unexpir
         assert g.may_execute_paper(d, **gate(d, evidence={**ev, "as_of": as_of})) == ["EVIDENCE_STALE"]
     late = decision(expires_at=NOW)
     assert "EXPIRED" in g.may_execute_paper(late, **gate(late))
+    naive = NOW.replace(tzinfo=None)  # an unzoned clock fails closed instead of raising
+    assert g.may_execute_paper(d, **gate(d, evidence={**ev, "as_of": naive - timedelta(seconds=5)})) == \
+        ["EVIDENCE_STALE"]
+    unzoned = decision(expires_at=naive + timedelta(hours=1))
+    assert "EXPIRED" in g.may_execute_paper(unzoned, **gate(unzoned))
+    assert {"EXPIRED", "EVIDENCE_STALE"} <= set(g.may_execute_paper(d, **gate(d, now=naive)))
 
 
 def test_the_audit_log_is_required_before_execution_and_tamper_evident():
@@ -127,9 +139,18 @@ def test_the_audit_log_is_required_before_execution_and_tamper_evident():
     assert not g.log_verify(dropped)
 
 
-def test_one_fill_per_approved_version():
+def test_one_fill_per_decision_whatever_version_follows():
+    d = decision(quantity=2)
+    wide = {**LIMITS, "max_trade_loss": 1000.0}
+    assert g.paper_fill(d, order(d), **gate(d, filled={"d1"}, limits=wide))["reasons"] == ["DUPLICATE_ORDER"]
+    smaller = g.risk_reduce(d, 1)  # a fresh, fully approved version of an already filled decision
+    assert g.paper_fill(smaller, order(smaller), **gate(smaller, filled={"d1"}))["reasons"] == ["DUPLICATE_ORDER"]
+
+
+def test_only_an_approved_paper_decision_fills():
     d = decision()
-    assert g.paper_fill(d, order(d), **gate(d, filled={g.decision_hash(d)}))["reasons"] == ["DUPLICATE_ORDER"]
+    for state in ("CANCELLED", "REJECTED", "EXPIRED", "WAIT_TRIGGER", "PAPER_FILLED"):
+        assert g.paper_fill(d, order(d), **gate(d, state=state))["reasons"] == ["STATE_NOT_APPROVED_PAPER"]
 
 
 def test_state_machine_has_no_way_back_from_a_terminal_state():

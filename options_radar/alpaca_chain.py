@@ -182,7 +182,7 @@ DELTA_BANDS = (0.10, 0.25, 0.40, 0.60)  # |delta| edges: far OTM, OTM, near OTM,
 
 def delta_band(r: dict[str, Any]) -> str:
     d = r.get("delta")
-    if not isinstance(d, (int, float)):
+    if isinstance(d, bool) or not isinstance(d, (int, float)) or not math.isfinite(d):
         return "unknown"
     return f"d{sum(1 for edge in DELTA_BANDS if abs(d) >= edge)}"
 

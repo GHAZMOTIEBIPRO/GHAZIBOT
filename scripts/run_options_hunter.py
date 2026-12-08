@@ -84,6 +84,7 @@ def open_interest(underlying: str, until: str, headers: dict[str, str], *, audit
     # Probe 2026-12-08 (run 48004170678): underlying_symbols=SPXW -> 0 contracts; root_symbol=SPXW -> the
     # whole 7-day chain with OI. NDXP has no inventory under any filter (provider gap, not pagination).
     selector = {"root_symbol": underlying} if underlying in INDEX_WEEKLIES else {"underlying_symbols": underlying}
+    empty_listing = False
     for base in TRADING:
         token = None
         for _ in range(10):
@@ -105,12 +106,16 @@ def open_interest(underlying: str, until: str, headers: dict[str, str], *, audit
             if token and token == prior:  # token loop: incomplete inventory
                 break
             if not token:
-                if audit is not None:
-                    # every page read and none listed: a complete but empty inventory (the provider lists none)
-                    audit["contracts_complete" if out else "contracts_empty"] = True
+                if out and audit is not None:
+                    audit["contracts_complete"] = True
+                empty_listing = empty_listing or not out
                 break
         if out:
-            return out
+            break
+    if audit is not None:
+        # Empty only when no host returned a contract and one host read its whole listing: the provider lists
+        # none. A later host that returns the chain clears it; a failed page never counts as empty.
+        audit["contracts_empty"] = empty_listing and not out
     return out
 
 
@@ -256,8 +261,7 @@ def public_diagnostics(result: dict[str, Any]) -> dict[str, Any]:
     no contract, no level."""
     budget = result.get("budget") or {}
     return {"gamma": {c["root"]: f"{c.get('status')}:{c.get('reason') or '-'}" for c in result.get("gamma_contexts") or []},
-            "budget_funnel": budget.get("funnel"), "budget_decision": budget.get("decision"),
-            "activity_shadow": budget.get("activity_shadow")}
+            "budget_funnel": budget.get("funnel"), "activity_shadow": budget.get("activity_shadow")}
 
 
 MAX_CARDS = 5  # a scheduled digest shows the best five; /options shows more on demand
@@ -533,7 +537,9 @@ def main() -> int:
             print("options hunter: digest already sent for this window")
             return 0
     result = hunt(env, now)
-    # Public log: coverage and freshness only; classes describe the chain (indicative, Alpaca): Telegram only.
+    # Public log: aggregate counts and statuses only (coverage, freshness, the budget funnel's stage counts, the
+    # activity-rule tallies, the gamma status and reason per index root). No contract, price, level, ranking
+    # or decision: those go to the owner's Telegram only.
     print("options hunter:", json.dumps({"coverage": result["coverage"], "freshness": result["freshness"],
                                          "in_session": result["in_session"], "calendar": result["calendar"],
                                          **public_diagnostics(result)}))

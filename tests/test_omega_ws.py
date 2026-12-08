@@ -52,6 +52,25 @@ def test_a_complete_but_empty_inventory_is_named_not_called_pagination(monkeypat
     assert rt.context("NDXP", {}, {}, {"snapshots_complete": True}, NOW)["reason"] == "INCOMPLETE_PAGINATION"
 
 
+def test_a_later_host_that_returns_the_chain_clears_empty(monkeypatch):
+    contract = {"symbol": "SPXW261208C06000000", "open_interest": "12"}
+
+    def fake_get(url, params, headers):  # paper lists nothing, live lists the chain
+        return 200, {"option_contracts": [] if "paper-api" in url else [contract], "next_page_token": None}
+
+    monkeypatch.setattr(hunter, "_get", fake_get)
+    audit = {}
+    assert set(hunter.open_interest("SPXW", "2026-12-15", {}, audit=audit)) == {"SPXW261208C06000000"}
+    assert audit == {"contracts_complete": True, "contracts_empty": False}
+
+    def failing(url, params, headers):  # paper fails, live refuses: unknown, never "empty"
+        return (500, None) if "paper-api" in url else (401, None)
+
+    monkeypatch.setattr(hunter, "_get", failing)
+    hunter.open_interest("NDXP", "2026-12-15", {}, audit=audit)
+    assert audit == {"contracts_complete": False, "contracts_empty": False}
+
+
 def _r(root="AAA", dte=3, typ="CALL", volume=10.0, delta=None):
     return {"root": root, "dte": dte, "type": typ, "volume": volume, "delta": delta}
 
@@ -64,8 +83,8 @@ def test_group_medians_match_the_previous_bucket_loop_and_bands_split_moneyness(
         vols = [r["volume"] for r in rows if (r["root"], ac.bucket(r["dte"]), r["type"]) == key and r["volume"] > 0]
         old[key] = median(vols) if vols else 0.0
     assert ac.group_medians(rows, ac.bucket_key) == old
-    assert [ac.delta_band(_r(delta=d)) for d in (0.05, 0.1, 0.3, -0.45, 0.6, None)] == \
-        ["d0", "d1", "d2", "d3", "d4", "unknown"]
+    assert [ac.delta_band(_r(delta=d)) for d in (0.05, 0.1, 0.3, -0.45, 0.6, None, float("nan"), True)] == \
+        ["d0", "d1", "d2", "d3", "d4", "unknown", "unknown", "unknown"]
     peers = ac.group_medians(rows, ac.peer_key)
     assert peers[("AAA", "2-7", "CALL", "d3")] == 55.0 and peers[("AAA", "2-7", "CALL", "d0")] == 4.0
 
