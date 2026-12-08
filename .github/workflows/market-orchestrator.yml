@@ -214,6 +214,12 @@ jobs:
           if (( $(date -u +%u) <= 5 && in_digest )); then
             dispatch_if_stale options-hunter.yml 30 "Options digest"
           fi
+          # Owner-private in-memory options paper session: one run per session day, started before its first
+          # round (10:45 New York). 25 minutes of staleness covers this 20-minute window exactly once, and an
+          # earlier run that started nothing (a manual dispatch before 10:10 exits at once) does not block it.
+          if (( $(date -u +%u) <= 5 && ny_hm >= 1020 && ny_hm <= 1040 )); then
+            dispatch_if_stale paper-session.yml 25 "Options paper session"
+          fi
           }
 
           passes="${ORCHESTRATOR_PASSES:-1}"

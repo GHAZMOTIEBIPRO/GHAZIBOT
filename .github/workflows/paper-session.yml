@@ -1,0 +1,60 @@
+name: GHAZI Options paper session (owner-private, in memory)
+
+# scripts/run_paper_session.py: one regular session of paper decisions. Fills at a fresh Alpaca indicative
+# ask, exits at the bid, for six strategies through the same agents and limits:
+#   S0 random control; S1 the production activity flag; S2 the shadow peer-band flag; S3 in budget but
+#   unflagged; S4 flag aligned with the underlying; S5 flag before the move.
+# Local simulation only: no broker order of any kind. Nothing is stored. The public log and step summary
+# carry operational counts only; the R results go once to the owner's private chat. The orchestrator
+# dispatches it once per session day (10:20-10:40 New York).
+# A push on a branch other than main runs one dry round: no message. A push to main must not count as the
+# day's run, because the orchestrator's staleness check reads main's runs.
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore:
+      - main
+      - bot-state
+    paths:
+      - "options_radar/paper_session.py"
+      - "options_radar/budget_screen.py"
+      - "options_radar/decision_gate.py"
+      - "scripts/run_paper_session.py"
+      - "scripts/run_options_hunter.py"
+      - ".github/workflows/paper-session.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  # a branch push's dry run never shares a queue with (or cancels) the day's live run
+  group: ghazi-paper-session-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  session:
+    runs-on: ubuntu-latest
+    # 10:20 New York dispatch to the 15:45 time stop is about 330 minutes; the runner refuses an earlier start.
+    timeout-minutes: 345
+    env:
+      ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+      ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+      ALPACA_INTERNAL_DATA_USE_AUTHORIZED: ${{ vars.ALPACA_INTERNAL_DATA_USE_AUTHORIZED || 'false' }}
+      ALPACA_PRIVATE_ALERTS_AUTHORIZED: ${{ vars.ALPACA_PRIVATE_ALERTS_AUTHORIZED || 'false' }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_OWNER_CHAT_ID: ${{ secrets.TELEGRAM_OWNER_CHAT_ID }}
+      TELEGRAM_OWNER_USERNAME: ${{ vars.TELEGRAM_OWNER_USERNAME }}
+      PAPER_SESSION_DRY_RUN: ${{ github.event_name == 'push' && 'true' || 'false' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: app
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - run: pip install -r app/requirements.txt
+      - name: Paper session (in memory; dry round on a branch push)
+        run: |
+          cd app
+          python -m scripts.run_paper_session

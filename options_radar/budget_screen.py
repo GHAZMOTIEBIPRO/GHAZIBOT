@@ -92,8 +92,11 @@ def screen(rows: list[dict[str, Any]], *, contracts_seen: int, at: datetime, in_
            classify_row: Callable[[dict[str, Any], float | None], tuple[str, list[str]]],
            budget: tuple[float, float] = BUDGET_USD, max_age_s: float = MAX_QUOTE_AGE_S,
            per_section: int = 3,
-           shadow_classify_row: Callable[[dict[str, Any], float | None], tuple[str, list[str]]] | None = None
-           ) -> dict[str, Any]:
+           shadow_classify_row: Callable[[dict[str, Any], float | None], tuple[str, list[str]]] | None = None,
+           keep_in_budget: bool = False) -> dict[str, Any]:
+    """`keep_in_budget` adds `in_budget_rows` (every in-budget row with its production class and, when a shadow
+    rule is given, its shadow class) for the in-memory paper session only. The key holds contracts and prices:
+    it is never logged, stored or sent."""
     lo, hi = budget
     two_sided = [r for r in rows if r.get("bid") and r.get("ask") and 0 < r["bid"] <= r["ask"]]
     screenable = []
@@ -103,10 +106,14 @@ def screen(rows: list[dict[str, Any]], *, contracts_seen: int, at: datetime, in_
             screenable.append({**r, "quote_age_s": age})
     in_budget = [{**r, "cost_usd": cost(r)} for r in screenable if cost(r) is not None and lo <= cost(r) <= hi]
     active = []
+    labelled = []
     for r in in_budget:
         cls, reasons = classify_row(r, r["quote_age_s"])
         if cls in CLASS_ORDER:
             active.append({**r, "class": cls, "class_reasons": reasons})
+        if keep_in_budget:
+            shadow = shadow_classify_row(r, r["quote_age_s"])[0] if shadow_classify_row is not None else None
+            labelled.append({**r, "class": cls, "class_reasons": reasons, "shadow_class": shadow})
     active.sort(key=_rank_key)
     counts = dict(zip(STAGES, (contracts_seen, len(two_sided), len(screenable), len(in_budget), len(active)),
                       strict=True))
@@ -114,6 +121,8 @@ def screen(rows: list[dict[str, Any]], *, contracts_seen: int, at: datetime, in_
                            "in_session": in_session, "funnel": counts, "today_0dte": [], "later": []}
     if shadow_classify_row is not None:
         out["activity_shadow"] = activity_shadow(in_budget, active, shadow_classify_row)
+    if keep_in_budget:
+        out["in_budget_rows"] = labelled
     if not in_session:
         return {**out, "decision": "HISTORICAL", "stopped_at": None}
     if not active:

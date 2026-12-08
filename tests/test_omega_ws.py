@@ -52,14 +52,24 @@ def test_a_complete_but_empty_inventory_is_named_not_called_pagination(monkeypat
     assert rt.context("NDXP", {}, {}, {"snapshots_complete": True}, NOW)["reason"] == "INCOMPLETE_PAGINATION"
 
 
-def test_a_later_host_that_returns_the_chain_clears_empty(monkeypatch):
+def test_a_host_that_read_its_whole_listing_ends_the_search_and_a_refused_host_falls_through(monkeypatch):
     contract = {"symbol": "SPXW261208C06000000", "open_interest": "12"}
+    hosts = []
 
-    def fake_get(url, params, headers):  # paper lists nothing, live lists the chain
+    def paper_empty(url, params, headers):  # paper accepts the key and lists nothing: the live host is never asked
+        hosts.append(url.split("/v2")[0])
         return 200, {"option_contracts": [] if "paper-api" in url else [contract], "next_page_token": None}
 
-    monkeypatch.setattr(hunter, "_get", fake_get)
+    monkeypatch.setattr(hunter, "_get", paper_empty)
     audit = {}
+    assert hunter.open_interest("NDXP", "2026-12-15", {}, audit=audit) == {}
+    assert hosts == ["https://paper-api.alpaca.markets"]  # no 401 from the live host on every digest run
+    assert audit == {"contracts_complete": False, "contracts_empty": True}
+
+    def live_keys(url, params, headers):  # paper refuses live keys: the live host lists the chain
+        return (401, None) if "paper-api" in url else (200, {"option_contracts": [contract], "next_page_token": None})
+
+    monkeypatch.setattr(hunter, "_get", live_keys)
     assert set(hunter.open_interest("SPXW", "2026-12-15", {}, audit=audit)) == {"SPXW261208C06000000"}
     assert audit == {"contracts_complete": True, "contracts_empty": False}
 

@@ -96,10 +96,12 @@ def test_workflows_with_alpaca_secrets_never_publish_private_data():
     # metadata (statuses, counts, ages) or method statistics only - checked below
     # alpaca-option-history-probe.yml (2026-12-06): read-only, prints statuses, counts, field names and dates
     # only (tests/test_probe_alpaca_option_history.py) - checked below
+    # paper-session.yml (2026-12-08): read-only, in memory, no Telegram, no bot-state; prints counts and R only
+    # (tests/test_paper_session.py)
     assert sorted(with_keys) == ["alpaca-iex-vcp-private.yml", "alpaca-option-history-probe.yml",
                                  "alpaca-private-probe.yml", "daily-plan.yml", "iex-stream.yml",
                                  "opening-fib-daily.yml", "opening-fib-history.yml", "opening-fib-shadow.yml",
-                                 "options-hunter.yml",
+                                 "options-hunter.yml", "paper-session.yml",
                                  "private-acceptance.yml", "private-data-access.yml", "private-market-scan.yml",
                                  "probe-realtime-entitlements.yml", "research-confirmation-frames.yml",
                                  "session-tracker.yml", "settings-check.yml", "smallcap-scan.yml",

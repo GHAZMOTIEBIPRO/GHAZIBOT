@@ -160,6 +160,11 @@ def _risk_reasons(d: Decision, limits: dict[str, Any], account: dict[str, Any]) 
     return [name for name, failed in checks if failed]
 
 
+def risk_reasons(d: Decision, limits: dict[str, Any], account: dict[str, Any]) -> list[str]:
+    """The RISK role's own check, the same rules the gate re-applies at execution time."""
+    return _risk_reasons(d, limits, account)
+
+
 def may_execute_paper(d: Decision, *, state: str, evidence: dict[str, Any], approvals: list[Approval],
                       limits: dict[str, Any], account: dict[str, Any], log: list[dict], now: datetime,
                       filled: set[str]) -> list[str]:
