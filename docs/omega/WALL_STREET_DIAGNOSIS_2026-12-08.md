@@ -83,8 +83,8 @@ The slot markers on bot-state (12-07) match the design:
 **Change considered and rejected (round 2).**
 - *The change:* dispatch the tracker on every orchestrator pass.
 - *Expected effect:* the cadence wait p95 falls from about 11 to about 5.5 minutes.
-- *Cost:* about 2× the runs (more than 40 extra Actions runs per session).
-- *Why rejected:* the repository's own pre-registered study records that the 16-minute delay already turns the best stage rule negative (`session_tracker.py`: V5 +0.004R → −0.074R with a 16-minute delay). Shaving minutes off the cadence does not change that verdict, and the cost is certain.
+- *Cost:* about 2× the runs (more than 40 extra runs per session). *Corrected in phase 2:* Actions minutes are free for public repositories, so the cost is load, not money: twice the requests on the shared Alpaca limit (200 requests/minute) and on the orchestrator.
+- *Why rejected:* the repository's own pre-registered study records that the 16-minute delay already turns the best stage rule negative (`session_tracker.py`: V5 +0.004R → −0.074R with a 16-minute delay). Shaving minutes off the cadence does not change that verdict, and the added load is certain.
 
 **The lever that would change the verdict is the data floor.** Real-time consolidated (SIP) data is a paid entitlement. That is the **owner's decision**; no subscription was added. The free alternative would be IEX real-time, a single venue. It needs its own pre-registered study before any switch, because RVOL on one venue is not RVOL on the tape.
 
@@ -138,7 +138,7 @@ A deterministic, paper-only gate, enforced in code rather than in prompt wording
 
 **Maximum loss.** Full premium × the contract's own multiplier × quantity + fees. Neither a stop nor a multiplier of 100 is assumed.
 
-**Status.** CODED + TESTED (`tests/test_decision_gate.py`, 10 tests). **Not wired to any delivery path.** The production digests are research and attention states, and no execution path exists. Independence level: separate identities checked deterministically, not separate models.
+**Status.** CODED + TESTED (`tests/test_decision_gate.py`, 11 tests). **Not wired to any delivery path.** Phase 2 wires it into the in-memory paper session only (`PHASE2_2026-12-08.md`). The production digests are research and attention states, and no execution path exists. Independence level: separate identities checked deterministically, not separate models.
 
 ## 6. Not done, blocked, and owner-only
 
