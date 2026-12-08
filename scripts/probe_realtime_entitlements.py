@@ -184,8 +184,14 @@ def contracts_inventory(headers: dict[str, str], now: datetime) -> dict[str, Any
         audit: dict = {}
         snaps, pages = hunter.chain(root, until, headers, audit=audit)
         meta = hunter.open_interest(root, until, headers, audit=audit)
+        unmatched: dict[str, int] = {}
+        for s in snaps:
+            if s not in meta:
+                expiry = str((pr.parse_occ(s) or {}).get("expiry"))
+                unmatched[expiry] = unmatched.get(expiry, 0) + 1
         row: dict[str, Any] = {"hunter_audit": audit, "snapshot_pages": pages, "snapshots": len(snaps),
-                               "contracts": len(meta), "snapshots_with_contract": sum(1 for s in snaps if s in meta)}
+                               "contracts": len(meta), "snapshots_with_contract": sum(1 for s in snaps if s in meta),
+                               "unmatched_by_expiry": dict(sorted(unmatched.items()))}
         filters = {"underlying=root": {"underlying_symbols": root}, "root_symbol": {"root_symbol": root}}
         if index:
             filters["underlying=index"] = {"underlying_symbols": index}
