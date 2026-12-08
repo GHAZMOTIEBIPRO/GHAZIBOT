@@ -110,11 +110,13 @@ def open_interest(underlying: str, until: str, headers: dict[str, str], *, audit
                     audit["contracts_complete"] = True
                 empty_listing = empty_listing or not out
                 break
-        if out:
+        # A host that answered with its whole listing (even an empty one) accepted the key: the other host would
+        # refuse it (paper keys get 401 on the live host), so it is not asked. Only a failed host falls through.
+        if out or empty_listing:
             break
     if audit is not None:
         # Empty only when no host returned a contract and one host read its whole listing: the provider lists
-        # none. A later host that returns the chain clears it; a failed page never counts as empty.
+        # none. A failed page never counts as empty.
         audit["contracts_empty"] = empty_listing and not out
     return out
 

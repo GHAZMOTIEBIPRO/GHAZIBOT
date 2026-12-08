@@ -80,23 +80,28 @@ def test_risk_limits_cap_open_positions_per_book():
 
 
 def test_time_stop_exits_at_bid_and_missing_quote_is_a_total_loss():
+    s = session(strategies=("S1_production",), picks=3)
+    cands = s.scout(1, [row("A"), row("B"), row("C")], T0)
+    now = T0 + timedelta(seconds=10)
+    s.review_and_fill(cands, {k: quote(2.4, 2.5, now) for k in "ABC"}, now)
+    # A fresh; C quiet (standing quote 250 s old, within the screen's 900 s); B no quote at all
+    s.close_all({"A": quote(2.0, 2.1, STOP), "C": quote(2.3, 2.4, STOP, age_s=250)}, STOP)
+    closed = {t["reason"]: t for t in s.books["S1_production"].closed}
+    assert set(closed) == {"TIME_STOP", "TIME_STOP_QUOTE_AGED", "NO_EXIT_QUOTE_TOTAL_LOSS"}
+    assert abs(closed["NO_EXIT_QUOTE_TOTAL_LOSS"]["r"] + 1.0) < 1e-9  # premium and both fees lost: exactly -1R
+    assert closed["TIME_STOP_QUOTE_AGED"]["r"] > -0.1  # not booked as a total loss
+
+
+def test_stale_marks_are_counted_not_used_and_a_fresh_zero_bid_is_a_stop():
     s = session(strategies=("S1_production",), picks=2)
     cands = s.scout(1, [row("A"), row("B")], T0)
-    now = T0 + timedelta(seconds=10)
-    s.review_and_fill(cands, {"A": quote(2.4, 2.5, now), "B": quote(2.4, 2.5, now)}, now)
-    s.close_all({"A": quote(2.0, 2.1, STOP)}, STOP)
-    closed = {t["reason"]: t for t in s.books["S1_production"].closed}
-    assert set(closed) == {"TIME_STOP", "NO_EXIT_QUOTE_TOTAL_LOSS"}
-    assert abs(closed["NO_EXIT_QUOTE_TOTAL_LOSS"]["r"] + 1.0) < 1e-9  # premium and both fees lost: exactly -1R
-
-
-def test_stale_marks_are_counted_not_used():
-    s = session(strategies=("S1_production",), picks=1)
-    cands = s.scout(1, [row("A")], T0)
-    s.review_and_fill(cands, {"A": quote(2.4, 2.5, T0)}, T0)
+    s.review_and_fill(cands, {"A": quote(2.4, 2.5, T0), "B": quote(2.4, 2.5, T0)}, T0)
     later = T0 + timedelta(minutes=30)
-    s.mark({"A": quote(0.1, 0.2, later, age_s=600)}, later)  # a stale collapse is not an observed stop
-    assert s.polls == {"polls": 1, "stale_marks": 1} and len(s.books["S1_production"].open) == 1
+    s.mark({"A": quote(0.1, 0.2, later, age_s=600), "B": {"bid": 0, "ask": 0.05, "t": later.isoformat()}}, later)
+    book = s.books["S1_production"]
+    assert s.polls == {"polls": 1, "stale_marks": 1}  # A's stale collapse is not an observed stop
+    assert [p.instrument_id for p in book.open] == ["A"] and book.closed[0]["reason"] == "STOP"
+    assert abs(book.closed[0]["r"] + 1.0) < 1e-9
 
 
 def test_strategies_pick_by_their_own_rule_and_random_is_reproducible():
@@ -122,21 +127,27 @@ def test_a_contract_is_proposed_once_per_strategy_per_day():
     assert s.scout(2, [row("A")], T0 + timedelta(hours=1)) == []
 
 
-def test_summary_is_counts_and_r_only():
+def test_public_summary_is_operational_counts_and_performance_stays_private():
     s = session(picks=1)
     rows = [row("SPY261209C00700000", ask=2.5, shadow="EARLY_WATCH")]
     cands = s.scout(1, rows, T0)
     s.review_and_fill(cands, {"SPY261209C00700000": quote(2.41, 2.47, T0)}, T0)
     s.close_all({"SPY261209C00700000": quote(2.13, 2.2, STOP)}, STOP)
-    out = s.summary()
+    out = s.public_summary()
     text = json.dumps(out)
-    for private in ("SPY261209C00700000", "2.47", "2.13", "2.41"):
+    for private in ("SPY261209C00700000", "2.47", "2.13", "2.41", "expectancy", "r_sorted", "profit_factor",
+                    "wins", "exits", "mfe"):
         assert private not in text
     assert out["log"]["verified"] and out["log"]["entries"] > 0
     assert set(out["strategies"]) == set(ps.STRATEGIES)
     assert out["assumptions"]["feed"] == "alpaca_indicative_not_opra"
     # one entry check per proposal, as counts: S3 (flagged row) and S5 (underlying already moved) propose nothing
     assert sum(out["entry_quote_age"].values()) == sum(v["proposed"] for v in out["strategies"].values()) == 4
+    perf = s.performance()
+    assert perf["S1_production"]["closed"] == 1 and perf["S1_production"]["expectancy_r"] < 0
+    message = ps.owner_message(s.day, perf, out)
+    assert "جلسة ورقية" in message and "S1 المصنّف الحالي" in message and "SPY261209C00700000" not in message
+    assert "2.47" not in message and "30 صفقة" in message
 
 
 def test_budget_screen_keeps_in_budget_rows_only_on_request():
@@ -174,7 +185,58 @@ def test_runner_time_stop_refusal_and_workflow_never_counts_a_main_push(monkeypa
 
     with open(".github/workflows/paper-session.yml", encoding="utf-8") as fh:
         text = fh.read()
-    assert "branches-ignore:\n      - main" in text and "contents: read" in text
-    assert "TELEGRAM" not in text and "ref: bot-state" not in text
+    assert "branches-ignore:\n      - main" in text and "contents: read" in text and "ref: bot-state" not in text
+    assert "ghazi-paper-session-${{ github.event_name }}" in text  # a dry run never cancels the live run
     with open(".github/workflows/market-orchestrator.yml", encoding="utf-8") as fh:
-        assert 'dispatch_if_stale paper-session.yml 600 "Options paper session"' in fh.read()
+        assert 'dispatch_if_stale paper-session.yml 25 "Options paper session"' in fh.read()
+
+
+def test_scan_refusal_from_market_data_stops_but_a_trading_host_401_falls_through(monkeypatch):
+    import pytest
+
+    from scripts import run_paper_session as runner
+
+    def plain(url, params, headers):
+        return (403, None) if url.startswith(runner.hunter.DATA) else (401, None)
+
+    monkeypatch.setattr(runner.hunter, "_get", plain)
+    runner.guard_market_data_refusals()
+    assert runner.hunter._get("https://api.alpaca.markets/v2/options/contracts", {}, {}) == (401, None)
+    with pytest.raises(runner.Refused):
+        runner.hunter._get(f"{runner.hunter.DATA}/v1beta1/options/snapshots/SPY", {}, {})
+
+
+def test_exit_quotes_retry_only_what_is_missing(monkeypatch):
+    from scripts import run_paper_session as runner
+
+    calls = []
+
+    def fake_quotes(symbols, headers):
+        calls.append(list(symbols))
+        return {s: {"bid": 1, "ask": 1.1, "t": "x"} for s in symbols if len(calls) > 1 or s == "A"}
+
+    monkeypatch.setattr(runner, "quotes", fake_quotes)
+    monkeypatch.setattr(runner.time, "sleep", lambda s: None)
+    assert set(runner.exit_quotes(["A", "B"], {})) == {"A", "B"}
+    assert calls == [["A", "B"], ["B"]]
+
+
+def test_one_failed_round_is_recorded_and_the_session_still_reports(monkeypatch, capsys):
+    from scripts import run_paper_session as runner
+
+    monkeypatch.setenv("ALPACA_API_KEY", "k")
+    monkeypatch.setenv("ALPACA_SECRET_KEY", "s")
+    monkeypatch.setenv("ALPACA_INTERNAL_DATA_USE_AUTHORIZED", "true")
+    monkeypatch.setenv("PAPER_SESSION_DRY_RUN", "true")
+    monkeypatch.setattr(runner.hunter, "session_state", lambda now: {"is_session_day": True, "close": None})
+    monkeypatch.setattr(runner.hunter, "_get", runner.hunter._get)  # main() installs the guard: restore after
+
+    def boom(*a, **k):
+        raise KeyError("x")
+
+    monkeypatch.setattr(runner, "run_round", boom)
+    monkeypatch.setattr(runner, "quotes", lambda symbols, headers: {})
+    assert runner.main() == 0
+    out = capsys.readouterr().out
+    assert '"status": "FAILED:KeyError"' in out and "paper session: summary" in out
+    assert "owner report NOT_SENT_DRY_RUN" in out

@@ -24,9 +24,12 @@ What it is not, stated in every summary:
 - the feed is Alpaca indicative, not OPRA; a fill at its ask is an assumption, quote size and queue unknown;
 - a stop is checked on each poll, so a gap through it exits at the next observed bid;
 - fees are an assumed FEE_PER_CONTRACT_SIDE per contract per side;
-- no exit quote at the time stop counts as a total loss (fail closed, counted separately).
+- at the time stop a quiet contract's standing quote (up to 900 s old) is used and labelled; no usable quote
+  counts as a total loss (fail closed, counted separately); a fresh zero bid is a stop at 0.
 Results are R multiples of the full premium at risk (premium x multiplier + fees). Dollars, prices and
-contracts never leave memory; `summary()` returns counts and R statistics only.
+contracts never leave memory. `public_summary()` is operational counts only (the public log);
+`performance()` and `owner_message()` carry R figures and go to the owner's private chat only, because
+publishing derived Alpaca data is UNVERIFIED in `output_policy`.
 """
 from __future__ import annotations
 
@@ -48,6 +51,7 @@ STOP_FRACTION = 0.5
 TARGET_MULTIPLE = 1.5
 FRESH_QUOTE_S = 60.0  # entry evidence
 MARK_QUOTE_S = 180.0  # a mark or exit needs a quote no older than this (polls are 120 s apart)
+AGED_EXIT_QUOTE_S = 900.0  # at the time stop only: a quiet contract's standing quote, the screen's own bound
 MAX_SPREAD = 0.25
 MIN_MINUTES_TO_TIME_STOP = 30
 DECISION_TTL = timedelta(minutes=10)
@@ -83,6 +87,14 @@ def fresh_quote(q: dict[str, Any] | None, now: datetime, max_age_s: float) -> tu
     if age < 0 or age > max_age_s:
         return None, "QUOTE_STALE"
     return {"bid": float(bid), "ask": float(ask), "t": t, "age_s": age}, ""
+
+
+def _zero_bid(q: dict[str, Any] | None, now: datetime) -> bool:
+    """A fresh quote (time within MARK_QUOTE_S) whose bid is exactly 0 and ask positive."""
+    if not q or q.get("bid") != 0 or not isinstance(q.get("ask"), (int, float)) or q["ask"] <= 0:
+        return False
+    t = _ts(q.get("t"))
+    return t is not None and 0 <= (now - t).total_seconds() <= MARK_QUOTE_S
 
 
 AGE_BUCKETS = ((5.0, "<=5s"), (15.0, "<=15s"), (60.0, "<=60s"), (300.0, "<=300s"), (900.0, "<=900s"))
@@ -301,7 +313,11 @@ class PaperSession:
         self.polls["polls"] += 1
         for book in self.books.values():
             for p in list(book.open):
-                q, _ = fresh_quote(quotes.get(p.instrument_id), now, MARK_QUOTE_S)
+                raw = quotes.get(p.instrument_id)
+                if _zero_bid(raw, now):  # a fresh quote with no bid: the premium is gone, the stop is breached
+                    self._close(book, p, 0.0, "STOP", now)
+                    continue
+                q, _ = fresh_quote(raw, now, MARK_QUOTE_S)
                 if q is None:
                     self.polls["stale_marks"] += 1
                     continue
@@ -313,15 +329,21 @@ class PaperSession:
                     self._close(book, p, bid, "TARGET", now)
 
     def close_all(self, quotes: dict[str, dict[str, Any]], now: datetime) -> None:
-        """The time stop: exit at a fresh bid, or count a total loss when there is none (fail closed)."""
+        """The time stop, at the bid. A quiet contract's standing quote (older than a poll, within the screen's
+        900 s) is used and labelled; a zero bid exits at 0; no usable quote counts as a total loss (fail closed)."""
         for book in self.books.values():
             for p in list(book.open):
-                q, _ = fresh_quote(quotes.get(p.instrument_id), now, MARK_QUOTE_S)
+                raw = quotes.get(p.instrument_id)
+                q, _ = fresh_quote(raw, now, MARK_QUOTE_S)
+                reason = "TIME_STOP"
+                if q is None:
+                    q, _ = fresh_quote(raw, now, AGED_EXIT_QUOTE_S)
+                    reason = "TIME_STOP_QUOTE_AGED"
                 if q is None:
                     self._close(book, p, 0.0, "NO_EXIT_QUOTE_TOTAL_LOSS", now)
-                else:
-                    p.best_bid, p.worst_bid = max(p.best_bid, q["bid"]), min(p.worst_bid, q["bid"])
-                    self._close(book, p, q["bid"], "TIME_STOP", now)
+                    continue
+                p.best_bid, p.worst_bid = max(p.best_bid, q["bid"]), min(p.worst_bid, q["bid"])
+                self._close(book, p, q["bid"], reason, now)
 
     def _close(self, book: Book, p: Position, exit_bid: float, reason: str, now: datetime) -> None:
         pnl = (exit_bid - p.entry) * p.multiplier - p.fees
@@ -333,30 +355,65 @@ class PaperSession:
                             "hold_min": (now - p.opened_at).total_seconds() / 60})
         self.log = dg.log_append(self.log, "CLOSED", p.decision_hash, now, {"strategy": p.strategy, "reason": reason})
 
-    # --- public summary: counts and R only ------------------------------------------------------------------
-    def summary(self) -> dict[str, Any]:
-        out: dict[str, Any] = {"day": self.day, "rounds": dict(sorted(self.rounds.items())), "polls": self.polls,
-                               "entry_quote_age": dict(sorted(self.quote_ages.items())),
-                               "assumptions": ASSUMPTIONS, "strategies": {}}
+    # --- summaries ----------------------------------------------------------------------------------------------
+    def public_summary(self) -> dict[str, Any]:
+        """Operational counts only, for the public log (`output_policy`: publish_derived for Alpaca data is
+        UNVERIFIED, so no performance figure is published): rounds, polls, entry quote ages, proposals, fills,
+        rejection reasons, open/closed counts, the audit chain."""
+        return {"day": self.day, "rounds": dict(sorted(self.rounds.items())), "polls": self.polls,
+                "entry_quote_age": dict(sorted(self.quote_ages.items())), "assumptions": ASSUMPTIONS,
+                "strategies": {name: {"proposed": b.proposed, "filled": b.filled,
+                                      "rejected": dict(sorted(b.rejected.items())), "closed": len(b.closed),
+                                      "open": len(b.open)} for name, b in self.books.items()},
+                "log": {"entries": len(self.log), "verified": dg.log_verify(self.log),
+                        "head": self.log[-1]["hash"][:12] if self.log else None}}
+
+    def performance(self) -> dict[str, dict[str, Any]]:
+        """R statistics per strategy, derived from Alpaca quotes: the owner's private chat only, never a log."""
+        out = {}
         for name, b in self.books.items():
             rs = [t["r"] for t in b.closed]
             wins, losses = [x for x in rs if x > 0], [x for x in rs if x <= 0]
             exits: dict[str, int] = {}
             for t in b.closed:
                 _count(exits, t["reason"])
-            out["strategies"][name] = {
-                "proposed": b.proposed, "filled": b.filled, "rejected": dict(sorted(b.rejected.items())),
-                "closed": len(b.closed), "open": len(b.open), "exits": dict(sorted(exits.items())),
-                # sorted, unitless trade results: lets later sessions be pooled from the logs, names no contract
-                "r_sorted": sorted(round(x, 3) for x in rs),
+            out[name] = {
+                "filled": b.filled, "closed": len(b.closed), "exits": dict(sorted(exits.items())),
                 "wins": len(wins), "losses": len(losses),
                 "win_rate": round(len(wins) / len(rs), 3) if rs else None,
                 "expectancy_r": round(mean(rs), 3) if rs else None, "sum_r": round(sum(rs), 3) if rs else 0.0,
                 "profit_factor": round(sum(wins) / -sum(losses), 3) if losses and sum(losses) < 0 else None,
                 "mfe_r_mean": round(mean(t["mfe_r"] for t in b.closed), 3) if rs else None,
                 "mae_r_mean": round(mean(t["mae_r"] for t in b.closed), 3) if rs else None,
-                "hold_min_median": round(median(t["hold_min"] for t in b.closed), 1) if rs else None}
-        out["log"] = {"entries": len(self.log), "verified": dg.log_verify(self.log),
-                      "head": self.log[-1]["hash"][:12] if self.log else None}
-        out["sample_note"] = "one session; fewer than 30 closed trades per strategy supports no inference"
+                "hold_min_median": round(median(t["hold_min"] for t in b.closed), 1) if rs else None,
+                "r_sorted": sorted(round(x, 3) for x in rs)}
         return out
+
+
+STRATEGY_AR = {"S0_random_control": "S0 عشوائي (ضابط)", "S1_production": "S1 المصنّف الحالي",
+               "S2_shadow_peer_band": "S2 الظل (نطاق دلتا)", "S3_unflagged": "S3 بلا إشارة",
+               "S4_aligned": "S4 متوافق مع السهم", "S5_early": "S5 مبكر قبل الحركة"}
+EXIT_AR = {"STOP": "وقف", "TARGET": "هدف", "TIME_STOP": "وقت", "TIME_STOP_QUOTE_AGED": "وقت (عرض قديم)",
+           "NO_EXIT_QUOTE_TOTAL_LOSS": "بلا عرض = خسارة كاملة"}
+
+
+def owner_message(day: str, perf: dict[str, dict[str, Any]], public: dict[str, Any]) -> str:
+    """Fixed Arabic template over computed facts (no model call). Owner-private only: it carries R figures."""
+    from html import escape
+
+    lines = [f"🧪 <b>جلسة ورقية — {escape(day)}</b>", "محاكاة داخلية فقط: لا أوامر ولا وسيط.", ""]
+    for name, p in perf.items():
+        label = escape(STRATEGY_AR.get(name, name))
+        if not p["closed"]:
+            lines.append(f"• {label}: لا صفقات مغلقة")
+            continue
+        pf = "—" if p["profit_factor"] is None else f"{p['profit_factor']:.2f}"
+        exits = "، ".join(f"{EXIT_AR.get(k, k)} {v}" for k, v in p["exits"].items())
+        lines.append(f"• {label}: {p['closed']} صفقة · ربح {p['wins']} / خسارة {p['losses']} · "
+                     f"متوسط {p['expectancy_r']:+.2f}R · PF {pf} · ({escape(exits)})")
+    ages = public.get("entry_quote_age") or {}
+    lines += ["", "عمر عرض الدخول: " + escape(", ".join(f"{k}: {v}" for k, v in ages.items()) or "—"),
+              ("التنفيذ مفترض: شراء عند الطلب وبيع عند العرض، عمولة 0.65$ للعقد لكل جهة، أسعار Alpaca إرشادية "
+               "وليست OPRA."),
+              "جلسة واحدة لا تثبت شيئاً: لا استنتاج قبل 30 صفقة مغلقة لكل استراتيجية."]
+    return "\n".join(lines)
