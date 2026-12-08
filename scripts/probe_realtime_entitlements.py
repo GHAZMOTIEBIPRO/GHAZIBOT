@@ -9,6 +9,8 @@ Checks:
 - option chain snapshots, feed=indicative, for SPY, QQQ (ETF options) and SPX, NDX (index options)
 - put-call parity forward quality for the nearest SPXW / NDXP expiry (options_radar.parity_reference):
   status, strikes, dispersion, spread, quote age, and for SPX the ratio to 10 x SPY - never the level
+- contract inventory (Trading API) for SPXW / NDXP / SPY under each filter, with the options hunter's own
+  completeness flags: counts, root and underlying names, OI dates - never a contract or a value
 """
 from __future__ import annotations
 
@@ -141,6 +143,59 @@ def parity(underlying: str, root: str, headers: dict[str, str], now: datetime, s
     return {"status": "NO_EXPIRY_WITHIN_7_DAYS"}
 
 
+TRADING = (("paper", "https://paper-api.alpaca.markets"), ("live", "https://api.alpaca.markets"))
+
+
+def _contracts_page(base: str, params: dict[str, Any], headers: dict[str, str]) -> dict[str, Any]:
+    """First page of the Trading API contract inventory: counts, roots, underlyings and OI dates only."""
+    try:
+        r = requests.get(base + "/v2/options/contracts", params={**params, "limit": 10000}, headers=headers, timeout=25)
+    except requests.RequestException as exc:
+        return {"http": -1, "error": type(exc).__name__}
+    out: dict[str, Any] = {"http": r.status_code}
+    try:
+        body = r.json()
+    except ValueError:
+        return out
+    if r.status_code == 200 and isinstance(body, dict):
+        items = [c for c in body.get("option_contracts") or [] if isinstance(c, dict)]
+        out.update(contracts=len(items), more_pages=bool(body.get("next_page_token")),
+                   roots=sorted({str(c.get("root_symbol")) for c in items})[:5],
+                   underlyings=sorted({str(c.get("underlying_symbol")) for c in items})[:5],
+                   with_open_interest=sum(1 for c in items if c.get("open_interest") not in (None, "")),
+                   open_interest_dates=sorted({str(c["open_interest_date"]) for c in items
+                                               if c.get("open_interest_date")})[-3:])
+    elif isinstance(body, dict):
+        out["message"] = str(body.get("message") or "")[:120]
+    return out
+
+
+def contracts_inventory(headers: dict[str, str], now: datetime) -> dict[str, Any]:
+    """Why the 0DTE gamma says INCOMPLETE_PAGINATION: the hunter's own audit flags for SPXW/NDXP (SPY as the
+    control), then the contract endpoint under each filter (by root, by index, by root_symbol). Counts only."""
+    from datetime import timedelta
+    from zoneinfo import ZoneInfo
+
+    from scripts import run_options_hunter as hunter
+
+    until = (now.astimezone(ZoneInfo("America/New_York")).date() + timedelta(days=7)).isoformat()
+    out: dict[str, Any] = {}
+    for root, index in (("SPXW", "SPX"), ("NDXP", "NDX"), ("SPY", None)):
+        audit: dict = {}
+        snaps, pages = hunter.chain(root, until, headers, audit=audit)
+        meta = hunter.open_interest(root, until, headers, audit=audit)
+        row: dict[str, Any] = {"hunter_audit": audit, "snapshot_pages": pages, "snapshots": len(snaps),
+                               "contracts": len(meta), "snapshots_with_contract": sum(1 for s in snaps if s in meta)}
+        filters = {"underlying=root": {"underlying_symbols": root}, "root_symbol": {"root_symbol": root}}
+        if index:
+            filters["underlying=index"] = {"underlying_symbols": index}
+        for host, base in TRADING:
+            for name, params in filters.items():
+                row[f"{host}:{name}"] = _contracts_page(base, {**params, "expiration_date_lte": until}, headers)
+        out[root] = row
+    return out
+
+
 def main() -> int:
     env = os.environ
     if not decide("alpaca_iex", "fetch", env).allowed or not env.get("ALPACA_API_KEY"):
@@ -154,7 +209,8 @@ def main() -> int:
               "stocks_iex_latest": stocks("iex", headers, now), "stocks_sip_latest": stocks("sip", headers, now),
               "options_indicative": {u: chain(u, headers, now) for u in ("SPY", "QQQ", "SPX", "NDX", "SPXW", "NDXP", "XSP")},
               "parity_forward_quality": {"SPXW": parity("SPXW", "SPXW", headers, now, spy),
-                                         "NDXP": parity("NDXP", "NDXP", headers, now, None)}}
+                                         "NDXP": parity("NDXP", "NDXP", headers, now, None)},
+              "contracts_inventory": contracts_inventory(headers, now)}
     text = json.dumps(result, indent=1)
     print("Realtime entitlement probe (metadata only):", text)
     if env.get("GITHUB_STEP_SUMMARY"):
