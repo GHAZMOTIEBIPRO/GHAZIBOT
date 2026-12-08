@@ -96,8 +96,14 @@ def run_round(session: ps.PaperSession, n: int, env: dict[str, str], headers: di
     candidates = session.scout(n, rows, utcnow())
     fresh = quotes(sorted({c.decision.instrument_id for c in candidates}), headers)
     session.review_and_fill(candidates, fresh, utcnow())
-    return {"status": "RAN", "scan_s": scan_s, "in_budget": len(rows), "proposed": len(candidates),
-            "funnel": (result.get("budget") or {}).get("funnel")}
+    out = {"status": "RAN", "scan_s": scan_s, "in_budget": len(rows), "proposed": len(candidates),
+           "funnel": (result.get("budget") or {}).get("funnel")}
+    if dry:  # prove the multi-contract quote endpoint and its parsing before a live day (counts only)
+        sample = [r["contract"] for items in (result.get("ranked") or {}).values() for r in items][:5]
+        got = quotes(sample, headers)
+        parsed = sum(1 for q in got.values() if ps.fresh_quote(q, utcnow(), 10.0 ** 9)[0] is not None)
+        out["quote_probe"] = {"requested": len(sample), "returned": len(got), "two_sided_with_time": parsed}
+    return out
 
 
 def step_summary(text: str) -> None:
