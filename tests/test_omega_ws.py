@@ -127,6 +127,21 @@ def test_public_diagnostics_carry_statuses_and_counts_only():
                          "activity_shadow": {"in_budget": 1}}}
     out = hunter.public_diagnostics(result)
     assert out["gamma"] == {"SPXW": "RESEARCH_ONLY:-", "NDXP": "INSUFFICIENT_EVIDENCE:NO_CONTRACT_INVENTORY"}
+    assert out["gamma_gate"] == {}  # no gate counts were computed: nothing invented
     text = json.dumps(out)
     for private in ("6012", "6020", "6050", "2.4", "today_0dte"):
         assert private not in text
+
+
+def test_the_gamma_gate_counts_say_which_condition_failed_and_nothing_else():
+    """2026-12-08 in session: SPXW read CHAIN_OR_OI_QUALITY with no way to tell low quote coverage from bad OI."""
+    ctx = {"root": "SPXW", "status": "INSUFFICIENT_EVIDENCE", "reason": "CHAIN_OR_OI_QUALITY", "eligible": 120,
+           "valid": 54, "missing_oi": 3, "stale_oi": 0, "observed_coverage": 0.45, "reference": 6020.1,
+           "call_wall": None, "max_pain": {"strike": 6000.0}}
+    out = hunter.public_diagnostics({"gamma_contexts": [ctx, {"root": "NDXP", "reason": "NO_CONTRACT_INVENTORY"}]})
+    assert out["gamma_gate"] == {"SPXW": {"eligible": 120, "valid": 54, "missing_oi": 3, "stale_oi": 0,
+                                          "no_gamma": 63, "coverage": 0.45}}
+    text = json.dumps(out)
+    assert "6020" not in text and "6000" not in text and "max_pain" not in text
+    assert hunter.gamma_gate_counts({"eligible": 0, "valid": 0, "missing_oi": 0, "stale_oi": 0})["coverage"] is None
+    assert hunter.gamma_gate_counts({"eligible": True, "valid": 1, "missing_oi": 0, "stale_oi": 0}) is None
