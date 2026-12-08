@@ -44,6 +44,9 @@ def context(root, snapshots, metadata, audit, now):
     if session is None:
         return {**base, "reason": "OUTSIDE_REGULAR_SESSION"}
     expiry, close, expected = session
+    if root in ROOTS.values() and audit.get("snapshots_complete") and audit.get("contracts_empty"):
+        # every page was read and the provider lists no contract (and so no OI) for this root
+        return {**base, "reason": "NO_CONTRACT_INVENTORY"}
     if root not in ROOTS.values() or not all(audit.get(k) for k in ("snapshots_complete", "contracts_complete")):
         return {**base, "reason": "INCOMPLETE_PAGINATION"}
     years = (close - now).total_seconds() / (365 * 86400)
@@ -158,6 +161,7 @@ def _flip_ar(c):
 
 REASONS = {"OUTSIDE_REGULAR_SESSION": "خارج الجلسة العادية",
            "INCOMPLETE_PAGINATION": "لم تكتمل صفحات العقود",
+           "NO_CONTRACT_INVENTORY": "المزوّد لا ينشر قائمة عقود ولا OI لهذا المؤشر",
            "NO_0DTE": "لا عقود يومية",
            "FORWARD_QUALITY": "جودة الآجل الضمني غير كافية",
            "INVENTORY_MISMATCH": "هوية أو تغطية العقود غير متطابقة",

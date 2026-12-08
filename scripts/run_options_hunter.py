@@ -17,7 +17,6 @@ from __future__ import annotations
 import json
 import os
 from datetime import date, datetime, timedelta, timezone
-from statistics import median
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -80,10 +79,15 @@ def open_interest(underlying: str, until: str, headers: dict[str, str], *, audit
     out: dict[str, dict[str, Any]] = {}
     if audit is not None:
         audit['contracts_complete'] = False
+        audit['contracts_empty'] = False
+    # Index weeklies are listed under the index, not under their root: SPXW contracts carry underlying SPX.
+    # Probe 2026-12-08 (run 48004170678): underlying_symbols=SPXW -> 0 contracts; root_symbol=SPXW -> the
+    # whole 7-day chain with OI. NDXP has no inventory under any filter (provider gap, not pagination).
+    selector = {"root_symbol": underlying} if underlying in INDEX_WEEKLIES else {"underlying_symbols": underlying}
     for base in TRADING:
         token = None
         for _ in range(10):
-            params = {"underlying_symbols": underlying, "expiration_date_lte": until, "limit": 10000,
+            params = {**selector, "expiration_date_lte": until, "limit": 10000,
                       **({"page_token": token} if token else {})}
             code, body = _get(f"{base}/v2/options/contracts", params, headers)
             if code != 200 or not isinstance(body, dict):
@@ -101,8 +105,9 @@ def open_interest(underlying: str, until: str, headers: dict[str, str], *, audit
             if token and token == prior:  # token loop: incomplete inventory
                 break
             if not token:
-                if audit is not None and out:
-                    audit["contracts_complete"] = True
+                if audit is not None:
+                    # every page read and none listed: a complete but empty inventory (the provider lists none)
+                    audit["contracts_complete" if out else "contracts_empty"] = True
                 break
         if out:
             return out
@@ -217,10 +222,8 @@ def hunt(env: dict[str, str], now: datetime) -> dict[str, Any]:
     cover = ac.coverage(snaps_by, rows, rejects, pages)
     cover["index_forwards"] = index_forwards
     changes = underlying_changes(headers)
-    medians: dict[tuple, float] = {}
-    for key in {(r["root"], ac.bucket(r["dte"]), r["type"]) for r in rows}:
-        vols = [r["volume"] for r in rows if (r["root"], ac.bucket(r["dte"]), r["type"]) == key and r["volume"] > 0]
-        medians[key] = median(vols) if vols else 0.0
+    medians = ac.group_medians(rows, ac.bucket_key)
+    peer_medians = ac.group_medians(rows, ac.peer_key)  # shadow H-C1: measured in the log, never sent
     ranked = ac.rank(rows)
     for items in ranked.values():
         for r in items:
@@ -232,17 +235,29 @@ def hunt(env: dict[str, str], now: datetime) -> dict[str, Any]:
                 age = None
             r["quote_age_s"] = age
             r["class"], r["class_reasons"] = ac.classify(
-                r, bucket_median_volume=medians.get((r["root"], ac.bucket(r["dte"]), r["type"]), 0.0),
+                r, bucket_median_volume=medians.get(ac.bucket_key(r), 0.0),
                 underlying_change_pct=changes.get(r["underlying"]), quote_age_s=age, in_session=in_session)
     from options_radar import budget_screen
 
     budget = budget_screen.screen(
         rows, contracts_seen=cover["contracts_seen"], at=observed_at, in_session=in_session,
         classify_row=lambda r, age: ac.classify(
-            r, bucket_median_volume=medians.get((r["root"], ac.bucket(r["dte"]), r["type"]), 0.0),
+            r, bucket_median_volume=medians.get(ac.bucket_key(r), 0.0),
+            underlying_change_pct=changes.get(r["underlying"]), quote_age_s=age, in_session=in_session),
+        shadow_classify_row=lambda r, age: ac.classify(
+            r, bucket_median_volume=peer_medians.get(ac.peer_key(r), 0.0),
             underlying_change_pct=changes.get(r["underlying"]), quote_age_s=age, in_session=in_session))
     return {"ranked": ranked, "coverage": cover, "freshness": ac.freshness(rows, observed_at), "in_session": in_session,
             "calendar": session["calendar"], "gamma_contexts": gamma_contexts, "budget": budget}
+
+
+def public_diagnostics(result: dict[str, Any]) -> dict[str, Any]:
+    """Log-safe: gamma status and reason per index root, and the budget funnel's stage counts. No value,
+    no contract, no level."""
+    budget = result.get("budget") or {}
+    return {"gamma": {c["root"]: f"{c.get('status')}:{c.get('reason') or '-'}" for c in result.get("gamma_contexts") or []},
+            "budget_funnel": budget.get("funnel"), "budget_decision": budget.get("decision"),
+            "activity_shadow": budget.get("activity_shadow")}
 
 
 MAX_CARDS = 5  # a scheduled digest shows the best five; /options shows more on demand
@@ -520,7 +535,8 @@ def main() -> int:
     result = hunt(env, now)
     # Public log: coverage and freshness only; classes describe the chain (indicative, Alpaca): Telegram only.
     print("options hunter:", json.dumps({"coverage": result["coverage"], "freshness": result["freshness"],
-                                         "in_session": result["in_session"], "calendar": result["calendar"]}))
+                                         "in_session": result["in_session"], "calendar": result["calendar"],
+                                         **public_diagnostics(result)}))
     # quote ages and the message time are measured when the digest is rendered for sending, not at run start
     sent_at = datetime.now(timezone.utc)
     if dry:

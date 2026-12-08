@@ -53,10 +53,47 @@ def _rank_key(r: dict[str, Any]) -> tuple:
             r["contract"])
 
 
+def _trigger(reasons: list[str]) -> str:
+    """Which rule fired first: Vol/OI or volume relative to the baseline (the off-session note is skipped)."""
+    for x in reasons or []:
+        if x.startswith("Vol/OI"):
+            return "vol_oi"
+        if x.startswith("volume"):
+            return "volume"
+    return "other"
+
+
+def activity_shadow(in_budget: list[dict[str, Any]], active: list[dict[str, Any]],
+                    shadow_classify_row: Callable[[dict[str, Any], float | None], tuple[str, list[str]]]) -> dict:
+    """Counts only, for the public log: how the production rule and a shadow rule label the same in-budget
+    contracts, and which trigger (Vol/OI or relative volume) fired. Nothing here is sent or ranked."""
+    shadow = []
+    for r in in_budget:
+        cls, reasons = shadow_classify_row(r, r["quote_age_s"])
+        if cls in CLASS_ORDER:
+            shadow.append((r["contract"], cls, reasons))
+    base_ids = {r["contract"] for r in active}
+    return {"in_budget": len(in_budget),
+            "production": {"active": len(active), "by_class": _tally(r["class"] for r in active),
+                           "by_trigger": _tally(_trigger(r["class_reasons"]) for r in active)},
+            "shadow_peer_delta_band": {"active": len(shadow), "by_class": _tally(c for _, c, _ in shadow),
+                                       "by_trigger": _tally(_trigger(x) for _, _, x in shadow),
+                                       "also_in_production": sum(1 for k, _, _ in shadow if k in base_ids)}}
+
+
+def _tally(values) -> dict[str, int]:
+    out: dict[str, int] = {}
+    for v in values:
+        out[v] = out.get(v, 0) + 1
+    return dict(sorted(out.items()))
+
+
 def screen(rows: list[dict[str, Any]], *, contracts_seen: int, at: datetime, in_session: bool,
            classify_row: Callable[[dict[str, Any], float | None], tuple[str, list[str]]],
            budget: tuple[float, float] = BUDGET_USD, max_age_s: float = MAX_QUOTE_AGE_S,
-           per_section: int = 3) -> dict[str, Any]:
+           per_section: int = 3,
+           shadow_classify_row: Callable[[dict[str, Any], float | None], tuple[str, list[str]]] | None = None
+           ) -> dict[str, Any]:
     lo, hi = budget
     two_sided = [r for r in rows if r.get("bid") and r.get("ask") and 0 < r["bid"] <= r["ask"]]
     screenable = []
@@ -75,6 +112,8 @@ def screen(rows: list[dict[str, Any]], *, contracts_seen: int, at: datetime, in_
                       strict=True))
     out: dict[str, Any] = {"budget_usd": list(budget), "max_quote_age_s": max_age_s, "decided_at": at.isoformat(),
                            "in_session": in_session, "funnel": counts, "today_0dte": [], "later": []}
+    if shadow_classify_row is not None:
+        out["activity_shadow"] = activity_shadow(in_budget, active, shadow_classify_row)
     if not in_session:
         return {**out, "decision": "HISTORICAL", "stopped_at": None}
     if not active:
