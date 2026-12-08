@@ -1,8 +1,8 @@
 {
  "schema": "ghazi.source_log.v1",
- "generated_at": "2026-12-08T19:48:31.434811+00:00",
+ "generated_at": "2026-12-08T20:17:56.920421+00:00",
  "window_days": 14,
- "window_start": "2026-11-24T19:48:31.434811+00:00",
+ "window_start": "2026-11-24T20:17:56.920421+00:00",
  "method": "One run = one published version of the producer's file (distinct generated_at) on bot-state. NOT_ATTEMPTED (gate, key, terms) is excluded from the ratio; a run that never wrote its file is not seen here (see workflow reliability).",
  "method_ar": "كل تشغيل = نسخة منشورة من ملف المصدر على bot-state خلال النافذة. التشغيل الموقوف بسبب شرط أو مفتاح لا يُحسب فشلًا ولا نجاحًا. نجاح الجلب لا يعني صحة التحليل.",
  "sources": [
@@ -100,10 +100,10 @@
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2026-12-08T19:25:02.159183+00:00",
+   "last_run_at": "2026-12-08T20:11:53.012167+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "SOURCE_TERMS_BLOCKED",
-   "last_commit": "325b883f37"
+   "last_commit": "a129d596f2"
   },
   {
    "key": "sec_edgar",
@@ -128,14 +128,14 @@
    "rights_key": "sec_edgar",
    "runs_seen": 49,
    "attempted": 49,
-   "succeeded": 32,
-   "fully_ok": 32,
-   "success_ratio": 0.653,
-   "last_success_at": "2026-12-08T16:05:05.182067+00:00",
-   "last_run_at": "2026-12-08T16:05:05.182067+00:00",
+   "succeeded": 33,
+   "fully_ok": 33,
+   "success_ratio": 0.673,
+   "last_success_at": "2026-12-08T20:11:42.146958+00:00",
+   "last_run_at": "2026-12-08T20:11:42.146958+00:00",
    "last_outcome": "OK",
    "last_detail": "OK",
-   "last_commit": "d786ba6e12"
+   "last_commit": "d9f5d8cdae"
   },
   {
    "key": "company_ir_feeds",
@@ -510,7 +510,7 @@
     "unknown": []
    },
    "rights_key": "yahoo",
-   "runs_seen": 61,
+   "runs_seen": 60,
    "attempted": 0,
    "succeeded": 0,
    "fully_ok": 0,
