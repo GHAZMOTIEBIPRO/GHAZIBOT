@@ -199,7 +199,8 @@ def dte_anchor(now: datetime, close: datetime | None) -> date:
     return ny.date() + timedelta(days=1 if after else 0)
 
 
-def hunt(env: dict[str, str], now: datetime) -> dict[str, Any]:
+def hunt(env: dict[str, str], now: datetime, *, keep_in_budget: bool = False) -> dict[str, Any]:
+    """`keep_in_budget` (paper session only) keeps the in-budget rows in memory; the digest never sets it."""
     headers = {"APCA-API-KEY-ID": env["ALPACA_API_KEY"].strip(), "APCA-API-SECRET-KEY": env["ALPACA_SECRET_KEY"].strip()}
     session = session_state(now)
     today = dte_anchor(now, session["close"])
@@ -251,7 +252,10 @@ def hunt(env: dict[str, str], now: datetime) -> dict[str, Any]:
             underlying_change_pct=changes.get(r["underlying"]), quote_age_s=age, in_session=in_session),
         shadow_classify_row=lambda r, age: ac.classify(
             r, bucket_median_volume=peer_medians.get(ac.peer_key(r), 0.0),
-            underlying_change_pct=changes.get(r["underlying"]), quote_age_s=age, in_session=in_session))
+            underlying_change_pct=changes.get(r["underlying"]), quote_age_s=age, in_session=in_session),
+        keep_in_budget=keep_in_budget)
+    for r in budget.get("in_budget_rows") or []:
+        r["underlying_change_pct"] = changes.get(r["underlying"])
     return {"ranked": ranked, "coverage": cover, "freshness": ac.freshness(rows, observed_at), "in_session": in_session,
             "calendar": session["calendar"], "gamma_contexts": gamma_contexts, "budget": budget}
 
