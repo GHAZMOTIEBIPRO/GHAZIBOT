@@ -1,8 +1,8 @@
 {
  "schema": "ghazi.source_log.v1",
- "generated_at": "2026-12-08T21:04:50.079071+00:00",
+ "generated_at": "2026-12-08T21:57:44.160759+00:00",
  "window_days": 14,
- "window_start": "2026-11-24T21:04:50.079071+00:00",
+ "window_start": "2026-11-24T21:57:44.160759+00:00",
  "method": "One run = one published version of the producer's file (distinct generated_at) on bot-state. NOT_ATTEMPTED (gate, key, terms) is excluded from the ratio; a run that never wrote its file is not seen here (see workflow reliability).",
  "method_ar": "كل تشغيل = نسخة منشورة من ملف المصدر على bot-state خلال النافذة. التشغيل الموقوف بسبب شرط أو مفتاح لا يُحسب فشلًا ولا نجاحًا. نجاح الجلب لا يعني صحة التحليل.",
  "sources": [
@@ -28,10 +28,10 @@
     ]
    },
    "rights_key": "alpaca",
-   "runs_seen": 47,
-   "attempted": 47,
-   "succeeded": 47,
-   "fully_ok": 47,
+   "runs_seen": 46,
+   "attempted": 46,
+   "succeeded": 46,
+   "fully_ok": 46,
    "success_ratio": 1.0,
    "last_success_at": "2026-12-08T14:03:58.574194+00:00",
    "last_run_at": "2026-12-08T14:03:58.574194+00:00",
@@ -100,10 +100,10 @@
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2026-12-08T20:58:27.441169+00:00",
+   "last_run_at": "2026-12-08T21:44:59.644816+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "SOURCE_TERMS_BLOCKED",
-   "last_commit": "4c999c860c"
+   "last_commit": "0f7acbfeff"
   },
   {
    "key": "sec_edgar",
@@ -516,10 +516,10 @@
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2026-12-08T19:47:54.975084+00:00",
+   "last_run_at": "2026-12-08T21:44:44.352936+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "SOURCE_TERMS_BLOCKED",
-   "last_commit": "b1095cdd0c"
+   "last_commit": "782649ae27"
   }
  ],
  "research_only": true
