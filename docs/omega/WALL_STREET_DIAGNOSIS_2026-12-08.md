@@ -48,6 +48,16 @@ The probe is `scripts/probe_realtime_entitlements.py` → `contracts_inventory`.
 - If the provider's OI date has not moved by the time of a scheduled digest, the gate holds gamma at `CHAIN_OR_OI_QUALITY`. That is the correct outcome, not a defect.
 - Runtime check: the hunter's public log now carries `gamma: {SPXW: status:reason, NDXP: status:reason}`.
 
+**RUNTIME VERIFIED, 2026-12-08 in session** (orchestrator-dispatched digest on main, run 48091745858, started
+15:17Z = 10:17 New York, digest DELIVERED; public log line, counts only):
+- SPXW: `INSUFFICIENT_EVIDENCE:CHAIN_OR_OI_QUALITY`. The pagination failure did not recur: the chain reached the
+  quality gate. Which part of the gate failed (coverage, missing OI or stale OI) is not in that log line; the gate's
+  counts are now logged (PHASE2 §8), so the next session says which.
+- NDXP: `INSUFFICIENT_EVIDENCE:NO_CONTRACT_INVENTORY`, as expected.
+- `coverage.with_open_interest`: 28,855 of 58,934 contracts seen.
+- `budget_funnel`: 58,934 scanned → 49,967 two-sided → 40,992 screenable → 979 in budget → 662 with activity.
+- `activity_shadow`: present (production 662 active, shadow 511, overlap 506; PHASE2 §8).
+
 **NDX.** GEX, walls and the flip stay **UNAVAILABLE**: no OI source is authorized. NDX is never substituted with QQQ. A QQQ proxy would have to be labelled as a different instrument, and none is shown.
 
 ## 3. P0-B: latency (session tracker)
