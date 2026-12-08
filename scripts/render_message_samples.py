@@ -79,9 +79,12 @@ def options_result():
 def smallcap_rows():
     return [{"symbol": "ABCD", "stage": "BREAKOUT_WATCH", "stage_ar": "مراقبة اختراق", "price": 4.62, "move_pct": 18.4,
              "rvol_time_adjusted": 6.3, "levels": {"trigger": 4.80, "targets": [5.10, 5.45, 5.80], "invalidation": 4.20},
-             "risk_flags": [], "score": 71,
+             "risk_flags": [], "score": 71, "tier": "MAIN",
+             "explosion": {"tier": "MAIN", "shares_bucket": "10M_TO_50M", "flags": [],
+                           "outstanding_value_approx_usd": 85_470_000},
              "sec_risk": {"dilution": "CAPACITY_ONLY", "filings": {"SHELF_REGISTERED": {"filed": "2026-10-02"}},
                           "other_risks": {}, "shares_outstanding": {"shares": 18500000, "as_of": "2026-11-03"},
+                          "public_float": {"usd": 41_200_000.0, "as_of": "2026-06-30"}, "short_interest": "GATED",
                           "float_shares": "UNKNOWN", "halt_status": "UNKNOWN", "opportunity_confirmed": False}},
             {"symbol": "WXYZ", "stage": "EARLY_ACTIVITY", "stage_ar": "نشاط مبكر", "price": 1.87, "move_pct": 7.1,
              "rvol_time_adjusted": 3.4, "levels": {"trigger": 2.05, "targets": [2.30], "invalidation": 1.70},
@@ -172,7 +175,7 @@ def build() -> list[tuple[str, list[str]]]:
 
     pre, maps = premarket()
     intraday, post = session(maps)
-    cov = {"universe": 3367, "snapshots": 3366, "prefiltered": 421, "eligible": 420}
+    cov = {"universe": 3367, "snapshots": 3366, "prefiltered": 421, "eligible": 420, "isolated_under_050": 37}
     return [("A. خبر جوهري", [flash.format_message(news_record())]),
             ("B. رصد عقود الخيارات (ملخص)", h.render(options_result(), NOW, only=("UNUSUAL_ACTIVITY", "CONFIRMED_BY_AVAILABLE_DATA"))),
             ("C. رادار الأسهم الصغيرة", small.message(smallcap_rows(), NOW, cov)),

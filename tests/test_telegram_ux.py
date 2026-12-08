@@ -75,7 +75,11 @@ def test_smallcap_card_is_short_and_keeps_every_sec_fact():
     assert lines[lines.index("ABCD • 4.62 • +18.4%") + 1] == "👀 مراقبة اختراق • RVOL 6.3×"
     assert "🏁 الأهداف: T1 5.10 • T2 5.45 • T3 5.80" in lines and "⚠️ تنبيه: تقسيم عكسي حديث" in lines
     joined = "\n".join(lines)
-    assert "تسجيل رف S-3/F-3 2026-10-02" in joined and "18.5 مليون" in joined and "الحرة والتوقف: غير متاح" in joined
+    assert "تسجيل رف S-3/F-3 2026-10-02" in joined and "18.5 مليون" in joined
+    assert "🚫 غير متاح: الأسهم الحرة، التوقف، الاقتراض • الشورت: محجوب" in joined
+    # EXPLOSION Ω: tier and supply bucket, and the public float as dated dollars, never as a share count
+    assert "💥 EXPLOSION Ω: فئة 0.50–10$ • 10–50 مليون سهم قائم" in joined
+    assert "قيمة غير المطلعين 41.2 مليون$ (2026-06-30)" in joined and "دون 0.50$ معزول (لا تنبيه): 37" in joined
 
 
 def test_postclose_says_what_worked_and_the_full_scorecard():
@@ -113,6 +117,7 @@ def test_compact_digest_hides_raw_symbol_but_keeps_cost_and_identity():
 
 def test_material_news_uses_owner_mobile_layout():
     import pandas as pd
+
     from scripts.send_material_news_alerts import _format
 
     message = _format(pd.Series({"symbol": "TEST", "category": "Registered direct offering",

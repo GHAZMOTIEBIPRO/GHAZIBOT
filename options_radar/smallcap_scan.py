@@ -14,7 +14,8 @@ Stages (first match wins; EXTENDED is never an "early" detection):
   BREAKOUT_WATCH  price within 3 % below the 20d high, RVOL >= 1.5
   EARLY_ACTIVITY  RVOL >= 2, move < 8 %
   COMPRESSION     20d range <= 60 % of the 60d range and RVOL < 1.5
-Eligibility: price 1-20, IEX dollar volume today >= $150k, 20 completed sessions, not an ETF.
+Eligibility: price 0.50-20 (under 0.50 isolated, never alerted), IEX dollar volume today >= $150k,
+20 completed sessions, not an ETF.
 Levels: trigger = 20d high, T1/T2/T3 = trigger + 1/2/3 ATR14, invalidation = trigger - 1 ATR14.
 """
 from __future__ import annotations
@@ -22,9 +23,10 @@ from __future__ import annotations
 from itertools import pairwise
 from typing import Any
 
+from options_radar import explosion_omega
 from options_radar.microcap_hunter import assess_microcap_candidate
 
-PRICE_MIN, PRICE_MAX = 1.0, 20.0
+PRICE_MIN, PRICE_MAX = 0.50, 20.0  # 0.50-10 is EXPLOSION Ω (explosion_omega.tier); below 0.50 is isolated
 MIN_IEX_DOLLAR_VOLUME = 150_000
 # CONFIRMED_MOVE is a price/volume state, never a confirmed opportunity: halts, dilution (SEC shelf/ATM/
 # warrants) and float are not checked on this path, and missing risk data blocks any promotion (owner,
@@ -53,7 +55,7 @@ def evaluate(symbol: str, snapshot: dict[str, Any], history: list[dict[str, floa
     price = trade.get("p") or day.get("c")
     prev_close = history[-1]["c"]
     if not price or not (PRICE_MIN <= price <= PRICE_MAX):
-        return {**base, "eligible": False, "reason": "price outside 1-20"}
+        return {**base, "eligible": False, "reason": "price outside 0.50-20"}
     volume = float(day.get("v") or 0)
     dollar = volume * float(day.get("vw") or price)
     if dollar < MIN_IEX_DOLLAR_VOLUME:
@@ -86,6 +88,7 @@ def evaluate(symbol: str, snapshot: dict[str, Any], history: list[dict[str, floa
                   "targets": [round(high20 + k * atr, 2) for k in (1, 2, 3)],
                   "method": "trigger = 20-session high; targets +1/+2/+3 ATR14; invalidation trigger - 1 ATR14"}
     return {**base, "eligible": True, "stage": stage, "stage_ar": STAGE_AR.get(stage), "opportunity_confirmed": False,
+            "tier": explosion_omega.tier(price),
             "unchecked_risks": list(UNCHECKED_RISKS), "price": round(price, 4),
             "price_time": trade.get("t"), "move_pct": round(move, 2), "rvol_time_adjusted": round(rvol, 2),
             "iex_dollar_volume": round(dollar), "high20": round(high20, 4), "levels": levels,

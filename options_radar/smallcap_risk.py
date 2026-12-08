@@ -2,7 +2,9 @@
 
 Owner (PHASE 5): a registration is a possibility, not an issuance; shares outstanding are not the float;
 an unknown is UNKNOWN, never "no risk". Sources: SEC submissions (form types, filing dates, 8-K item
-numbers) and XBRL companyfacts (dei:EntityCommonStockSharesOutstanding with its date). Only with a real
+numbers) and XBRL companyfacts (dei:EntityCommonStockSharesOutstanding and dei:EntityPublicFloat, each with
+its own date; the public float is a dollar value at the second fiscal quarter's end, never a share float). Short
+interest is GATED by FINRA's terms; borrow is UNKNOWN. Only with a real
 SEC_USER_AGENT and within fair access (two requests per candidate, at most 8 candidates per scan).
 Halts are NOT available here: NasdaqTrader's halt feed is closed by its terms (source_permissions) and
 the free IEX stream carries no trading-status channel, so halt status is always UNKNOWN on this path.
@@ -102,6 +104,24 @@ def shares_outstanding(facts: dict[str, Any], *, as_of: date | None = None) -> d
     return {"shares": int(p["val"]), "as_of": p["end"], "filed": p.get("filed"), "form": p.get("form")}
 
 
+def public_float(facts: dict[str, Any], *, as_of: date | None = None) -> dict[str, Any] | None:
+    """dei:EntityPublicFloat filed by as_of, with its date: the U.S.-dollar market value of common equity held by
+    non-affiliates on the last business day of the second fiscal quarter (10-K cover). A dollar value at an old
+    date, never divided by a price to make a share float. Several values for the latest date -> None (UNKNOWN)."""
+    units = (((facts.get("facts") or {}).get("dei") or {}).get("EntityPublicFloat") or {}).get("units") or {}
+    cutoff = as_of.isoformat() if as_of else "9999"
+    points = [p for p in units.get("USD") or [] if isinstance(p.get("val"), (int, float)) and p.get("end")
+              and (p.get("filed") or "") <= cutoff]
+    if not points:
+        return None
+    last_end = max(p["end"] for p in points)
+    latest = [p for p in points if p["end"] == last_end]
+    if len({p["val"] for p in latest}) > 1:
+        return None
+    p = max(latest, key=lambda x: x.get("filed", ""))
+    return {"usd": float(p["val"]), "as_of": p["end"], "filed": p.get("filed"), "form": p.get("form")}
+
+
 def assess(submissions: dict[str, Any] | None, facts: dict[str, Any] | None, *, as_of: date) -> dict[str, Any]:
     if submissions:
         dil, oth = classify(submissions, as_of=as_of)
@@ -112,7 +132,22 @@ def assess(submissions: dict[str, Any] | None, facts: dict[str, Any] | None, *, 
         dil, oth, status = {}, {}, "UNKNOWN"
     return {"dilution": status, "filings": dil, "other_risks": oth,
             "shares_outstanding": shares_outstanding(facts, as_of=as_of) if facts else None,
-            "float_shares": "UNKNOWN", "halt_status": "UNKNOWN", "opportunity_confirmed": False}
+            "public_float": public_float(facts, as_of=as_of) if facts else None,
+            "float_shares": "UNKNOWN", "short_interest": short_interest_status(), "halt_status": "UNKNOWN",
+            "borrow": "UNKNOWN", "opportunity_confirmed": False}
+
+
+def short_interest_status() -> str:
+    """FINRA publishes short interest, but its API needs FINRA-issued credentials and finra.org forbids scraping
+    (source_permissions.finra_api): GATED until the owner records an account. No fetcher exists even then
+    (NOT_FETCHED). Reg SHO daily short VOLUME is a different measure and never stands in for it."""
+    from options_radar.source_permissions import allowed
+
+    return "NOT_FETCHED" if allowed("finra_api") else "GATED"
+
+
+def _money_ar(usd: float) -> str:
+    return f"{usd / 1e9:,.2f} مليار$" if usd >= 1e9 else f"{usd / 1e6:,.1f} مليون$"
 
 
 def line_ar(a: dict[str, Any]) -> str:
@@ -122,8 +157,15 @@ def line_ar(a: dict[str, Any]) -> str:
     s = a.get("shares_outstanding")
     parts.append(f"الأسهم القائمة {s['shares']:,} حتى {s['as_of']} (ليست الأسهم الحرة؛ قبل أي تقسيم لاحق)" if s
                  else "الأسهم القائمة غير متاحة")
-    parts.append("الأسهم الحرة: غير متاحة؛ التوقف: غير متاح من مصدر مرخص")
+    f = a.get("public_float")
+    parts.append(f"القيمة السوقية لغير المطلعين {_money_ar(f['usd'])} في {f['as_of']} (غلاف 10-K؛ دولارات لا أسهم)"
+                 if f else "القيمة السوقية لغير المطلعين غير متاحة")
+    parts.append(f"الأسهم الحرة: غير متاحة؛ الشورت: {SHORT_INTEREST_AR[a.get('short_interest', 'GATED')]}؛ "
+                 "التوقف والاقتراض: غير متاح من مصدر مرخص")
     return "؛ ".join(parts)
+
+
+SHORT_INTEREST_AR = {"GATED": "محجوب (FINRA تتطلب اعتماداً)", "NOT_FETCHED": "غير مجلوب"}
 
 
 SHORT_AR = {"SHELF_REGISTERED": "تسجيل رف S-3/F-3", "REGISTRATION_FILED": "تسجيل S-1/F-1",
@@ -138,7 +180,10 @@ def short_lines_ar(a: dict[str, Any]) -> list[str]:
     first = STATUS_AR[a["dilution"]] + (" — " + "، ".join(filings[:2]) if filings else "")
     s = a.get("shares_outstanding")
     shares = f"القائمة {s['shares'] / 1e6:,.1f} مليون ({s['as_of']}، ليست الحرة)" if s else "القائمة: غير متاحة"
-    return [first, f"{shares} • الحرة والتوقف: غير متاح"]
+    f = a.get("public_float")
+    held = f"قيمة غير المطلعين {_money_ar(f['usd'])} ({f['as_of']})" if f else "قيمة غير المطلعين: غير متاحة"
+    si = SHORT_INTEREST_AR[a.get("short_interest", "GATED")]
+    return [first, f"{shares} • {held}", f"الأسهم الحرة، التوقف، الاقتراض • الشورت: {si}"]
 
 
 def fetch(cik: str, user_agent: str, *, opener=urlopen, timeout: float = 10.0) -> tuple[dict | None, dict | None]:

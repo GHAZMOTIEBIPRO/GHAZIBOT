@@ -9,6 +9,8 @@ on:
   push:
     paths:
       - "options_radar/smallcap_scan.py"
+      - "options_radar/smallcap_risk.py"
+      - "options_radar/explosion_omega.py"
       - "scripts/run_smallcap_scan.py"
       - ".github/workflows/smallcap-scan.yml"
 
@@ -33,6 +35,9 @@ jobs:
       GITHUB_TOKEN: ${{ github.token }}  # read-only run history for stateless dedupe (actions: read)
       TELEGRAM_OWNER_CHAT_ID: ${{ secrets.TELEGRAM_OWNER_CHAT_ID }}
       TELEGRAM_OWNER_USERNAME: ${{ vars.TELEGRAM_OWNER_USERNAME }}
+      # SEC fair access: the declared identity sent to data.sec.gov only (smallcap_risk.fetch). Without it every
+      # alert's dilution and share facts read UNKNOWN (the case until 2026-12-08).
+      SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
       SCAN_ARGS: ${{ github.event_name == 'push' && 'scan --dry-run' || 'auto' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
