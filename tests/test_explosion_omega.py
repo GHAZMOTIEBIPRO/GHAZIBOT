@@ -1,5 +1,6 @@
 """EXPLOSION Ω: tiers under $10, SEC supply facts with their dates, and nothing estimated or invented."""
 from datetime import date
+from pathlib import Path
 
 from options_radar import explosion_omega as ex
 from options_radar import smallcap_risk as risk
@@ -8,8 +9,8 @@ from options_radar import smallcap_scan as sc
 AS_OF = date(2026, 12, 8)
 
 
-def _sec(shares=18_500_000, shares_as_of="2026-11-03", amended=None, public_float=None):
-    return {"shares_outstanding": {"shares": shares, "as_of": shares_as_of} if shares else None,
+def _sec(shares=18_500_000, shares_as_of="2026-11-03", amended=None, public_float=None, form="10-Q"):
+    return {"shares_outstanding": {"shares": shares, "as_of": shares_as_of, "form": form} if shares else None,
             "other_risks": {"CHARTER_AMENDMENT": {"filed": amended}} if amended else {},
             "public_float": public_float, "short_interest": "GATED"}
 
@@ -23,7 +24,8 @@ def test_tiers_split_at_fifty_cents_and_ten_dollars():
 def test_supply_profile_buckets_dates_and_unknowns():
     p = ex.supply_profile(_sec(), 4.62, as_of=AS_OF)
     assert p["tier"] == "MAIN" and p["shares_bucket"] == "10M_TO_50M" and p["flags"] == []
-    assert p["outstanding_value_approx_usd"] == round(4.62 * 18_500_000)
+    assert p["shares_bucket_as_of"] == "2026-11-03"
+    assert not any("approx" in k or "cap" in k for k in p)  # nothing estimated from the count
     assert (p["float_shares"], p["halt_status"], p["borrow"], p["short_interest"]) == (
         "UNKNOWN", "UNKNOWN", "UNKNOWN", "GATED")
     assert p["probability"] is None and p["opportunity_confirmed"] is False
@@ -31,12 +33,17 @@ def test_supply_profile_buckets_dates_and_unknowns():
     assert ex.supply_profile(_sec(shares=None), 1.0, as_of=AS_OF)["shares_bucket"] == "UNKNOWN"
 
 
-def test_a_stale_or_pre_split_share_count_is_flagged_and_not_multiplied():
+def test_a_stale_pre_split_or_foreign_share_count_is_flagged_and_a_bad_date_is_unknown():
     stale = ex.supply_profile(_sec(shares_as_of="2026-06-30"), 2.0, as_of=AS_OF)
-    assert stale["flags"] == ["SHARE_COUNT_STALE"] and stale["outstanding_value_approx_usd"] is None
+    assert stale["flags"] == ["SHARE_COUNT_STALE"]
     split = ex.supply_profile(_sec(amended="2026-11-20"), 2.0, as_of=AS_OF)
-    assert split["flags"] == ["SHARE_COUNT_MAY_PREDATE_SPLIT"] and split["outstanding_value_approx_usd"] is None
+    assert split["flags"] == ["SHARE_COUNT_MAY_PREDATE_SPLIT"]
     assert "قد يسبق تقسيماً" in ex.line_ar(split) and "≈" not in ex.line_ar(split)
+    # a 20-F filer reports a reverse split on a 6-K, which carries no item 5.03: say the split is not tracked
+    foreign = ex.supply_profile(_sec(form="20-F", shares_as_of="2026-09-01"), 2.0, as_of=AS_OF)
+    assert foreign["flags"] == ["SPLITS_NOT_TRACKED"] and "6-K" in ex.line_ar(foreign)
+    bad = ex.supply_profile(_sec(shares_as_of="not-a-date"), 2.0, as_of=AS_OF)  # one bad fact, not a lost run
+    assert bad["shares_bucket"] == "UNKNOWN" and bad["flags"] == [] and bad["shares_bucket_as_of"] is None
 
 
 def test_public_float_is_dated_dollars_filed_by_the_cutoff_and_never_a_share_count():
@@ -48,6 +55,10 @@ def test_public_float_is_dated_dollars_filed_by_the_cutoff_and_never_a_share_cou
     two = {"facts": {"dei": {"EntityPublicFloat": {"units": {"USD": [
         {"val": 1, "end": "2026-06-30", "filed": "2026-09-01"}, {"val": 2, "end": "2026-06-30", "filed": "2026-09-01"}]}}}}}
     assert risk.public_float(two, as_of=AS_OF) is None
+    for junk in (0, True, -5):  # zero, a flag or a negative is not a value
+        bad = {"facts": {"dei": {"EntityPublicFloat": {"units": {"USD": [
+            {"val": junk, "end": "2026-06-30", "filed": "2026-09-01"}]}}}}}
+        assert risk.public_float(bad, as_of=AS_OF) is None
     a = risk.assess({"filings": {"recent": {}}}, facts, as_of=AS_OF)
     assert a["public_float"]["usd"] == 30_000_000.0 and a["float_shares"] == "UNKNOWN"
     assert a["short_interest"] == "GATED" and a["borrow"] == "UNKNOWN"
@@ -57,9 +68,10 @@ def test_public_float_is_dated_dollars_filed_by_the_cutoff_and_never_a_share_cou
 
 
 def test_the_scan_workflow_gives_the_sec_identity_so_supply_facts_are_not_always_unknown():
-    with open(".github/workflows/smallcap-scan.yml", encoding="utf-8") as fh:
-        text = fh.read()
+    text = (Path(__file__).resolve().parents[1] / ".github/workflows/smallcap-scan.yml").read_text(encoding="utf-8")
     assert "SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}" in text
+    job_env = text.split("steps:", 1)[0]
+    assert "SEC_USER_AGENT" not in job_env  # scoped to the scan step, not handed to every step of the job
     assert '"options_radar/explosion_omega.py"' in text and '"options_radar/smallcap_risk.py"' in text
 
 
@@ -84,3 +96,33 @@ def test_short_interest_opens_only_with_the_owner_record(monkeypatch):
     assert risk.short_interest_status() == "GATED"
     monkeypatch.setenv("FINRA_API_AUTOMATION_APPROVED", "true")
     assert risk.short_interest_status() == "NOT_FETCHED"  # a recorded account is not data: still nothing shown
+
+
+def test_sub_dollar_names_get_their_own_two_slots_and_never_displace_a_name_over_one_dollar():
+    from scripts import run_smallcap_scan as run
+
+    over = [{"symbol": f"A{i}", "price": 2.0 + i} for i in range(9)]
+    under = [{"symbol": f"P{i}", "price": 0.6} for i in range(3)]
+    picked = run.alert_slots(under[:1] + over[:4] + under[1:] + over[4:])  # sub-dollar names ranked first
+    assert [r["symbol"] for r in picked] == [*(f"A{i}" for i in range(8)), "P0", "P1"]
+    assert run.alert_slots(over[:3]) == over[:3] and run.alert_slots([]) == []
+
+
+def test_the_isolated_count_is_liquid_names_under_fifty_cents_only(monkeypatch, tmp_path):
+    from datetime import datetime, timezone
+
+    from scripts import run_smallcap_scan as run
+
+    def snap(price, shares):
+        return {"latestTrade": {"p": price}, "dailyBar": {"v": shares}}
+
+    snaps = {"LIQ": snap(0.30, 1_000_000), "THIN": snap(0.30, 1_000), "MAIN": snap(4.0, 1_000_000),
+             "NOPRICE": {"dailyBar": {"v": 10_000_000}}}
+    monkeypatch.setattr(run, "universe", lambda _p: list(snaps))
+    monkeypatch.setattr(run, "snapshots", lambda symbols, headers: snaps)
+    asked = []
+    monkeypatch.setattr(run, "daily_history", lambda symbols, *a: asked.extend(symbols) or {})
+    monkeypatch.setattr(run.sc, "evaluate", lambda s, *a: {"symbol": s, "eligible": False})
+    out = run.scan({}, datetime(2026, 12, 8, 17, 0, tzinfo=timezone.utc), tmp_path, {}, dry_run=True)
+    assert out["coverage"]["isolated_under_050"] == 1  # 0.30 x 1M passes the dollar floor; 0.30 x 1k does not
+    assert asked == ["MAIN"] and out["coverage"]["prefiltered"] == 1  # nothing under 0.50 is ever scanned

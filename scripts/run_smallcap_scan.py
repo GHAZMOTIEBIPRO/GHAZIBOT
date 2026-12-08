@@ -132,7 +132,7 @@ def message(rows: list[dict], now: datetime, coverage: dict) -> list[str]:
 
     head = "\n".join([ui.title("🚀", "أسهم صغيرة"), rtl_line(ui.times(now)),
                       ui.line(f"📊 الكون: {coverage['universe']:,}", f"مؤهل: {coverage['eligible']:,}"),
-                      *([rtl_line(f"دون 0.50$ معزول (لا تنبيه): {coverage['isolated_under_050']:,}")]
+                      *([rtl_line(f"دون 0.50$ نشط ومعزول (لا تنبيه): {coverage['isolated_under_050']:,}")]
                         if coverage.get("isolated_under_050") else [])])
     blocks = []
     for r in rows:
@@ -154,6 +154,24 @@ def message(rows: list[dict], now: datetime, coverage: dict) -> list[str]:
 
 
 SEC_LABELS = ("🧾 SEC", "🔎 الأسهم", "🚫 غير متاح")  # smallcap_risk.short_lines_ar, in order
+MAIN_SLOTS, SUB_DOLLAR_SLOTS = 8, 2
+
+
+def alert_slots(rows: list[dict]) -> list[dict]:
+    """Names priced 1-20 keep the 8 slots they always had; 0.50-1 names (added with EXPLOSION Ω) get 2 of their
+    own, so a sub-dollar name never pushes a 1-20 name out of an alert. Order within each group is kept."""
+    return ([r for r in rows if r["price"] >= 1.0][:MAIN_SLOTS]
+            + [r for r in rows if r["price"] < 1.0][:SUB_DOLLAR_SLOTS])
+
+
+def _price(snap: dict) -> float:
+    return (snap.get("latestTrade") or {}).get("p") or 0
+
+
+def _liquid(snap: dict) -> bool:
+    return ((snap.get("dailyBar") or {}).get("v") or 0) * _price(snap) >= sc.MIN_IEX_DOLLAR_VOLUME
+
+
 # "watch" stages vs a stronger detection: the icon says which, the word comes from the scanner (STAGE_AR)
 STAGE_ICON = {"COMPRESSION": "🌀", "EARLY_ACTIVITY": "👀", "BREAKOUT_WATCH": "👀", "CONFIRMED_MOVE": "🔷",
               "EXTENDED": "⏳"}
@@ -173,11 +191,10 @@ def scan(env: dict, now: datetime, state_data: Path, headers: dict, *, dry_run: 
     elapsed = min(max((now - open_at) / (close_at - open_at), 0.0), 1.0)
     symbols = universe(state_data)
     snaps = snapshots(symbols, headers)
-    pre = [s for s, v in snaps.items() if sc.PRICE_MIN <= ((v.get("latestTrade") or {}).get("p") or 0) <= sc.PRICE_MAX
-           and ((v.get("dailyBar") or {}).get("v") or 0) * ((v.get("latestTrade") or {}).get("p") or 0) >= sc.MIN_IEX_DOLLAR_VOLUME]
-    isolated = sum(1 for v in snaps.values()  # under 0.50: counted for the owner, never scanned or alerted
-                   if explosion_omega.tier((v.get("latestTrade") or {}).get("p")) == "ISOLATED")
-    hist = daily_history(pre,(open_at - timedelta(days=120)).date().isoformat(),
+    pre = [s for s, v in snaps.items() if sc.PRICE_MIN <= _price(v) <= sc.PRICE_MAX and _liquid(v)]
+    # under 0.50 with the same IEX dollar-volume floor: counted for the owner, never scanned or alerted
+    isolated = sum(1 for v in snaps.values() if explosion_omega.tier(_price(v)) == "ISOLATED" and _liquid(v))
+    hist = daily_history(pre, (open_at - timedelta(days=120)).date().isoformat(),
                          (open_at - timedelta(days=1)).date().isoformat(), headers)
     rows = [sc.evaluate(s, snaps[s], hist.get(s) or [], elapsed) for s in pre]
     eligible = [r for r in rows if r.get("eligible")]
@@ -219,8 +236,8 @@ def main() -> int:
     if window == "UNKNOWN" and not args.dry_run:
         print("smallcaps: RUN_HISTORY_UNKNOWN: alerts skipped (fail safe)")
         return 1  # nothing processed: never this run as the next baseline
-    new = new_since(result["candidates"], result["snaps"], result["hist"], prev, result["open_at"],
-                    result["close_at"], headers)[:8]
+    new = alert_slots(new_since(result["candidates"], result["snaps"], result["hist"], prev, result["open_at"],
+                                result["close_at"], headers))
     attach_sec_risk(new, env, args.state_data, result["open_at"].date())
     if args.dry_run:
         print("smallcaps: sec probe", json.dumps(sec_probe(env, result["open_at"].date())))

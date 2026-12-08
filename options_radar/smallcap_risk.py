@@ -110,8 +110,9 @@ def public_float(facts: dict[str, Any], *, as_of: date | None = None) -> dict[st
     date, never divided by a price to make a share float. Several values for the latest date -> None (UNKNOWN)."""
     units = (((facts.get("facts") or {}).get("dei") or {}).get("EntityPublicFloat") or {}).get("units") or {}
     cutoff = as_of.isoformat() if as_of else "9999"
-    points = [p for p in units.get("USD") or [] if isinstance(p.get("val"), (int, float)) and p.get("end")
-              and (p.get("filed") or "") <= cutoff]
+    points = [p for p in units.get("USD") or []  # a positive number with a date; 0 or a flag is not a value
+              if isinstance(p.get("val"), (int, float)) and not isinstance(p.get("val"), bool) and p["val"] > 0
+              and p.get("end") and (p.get("filed") or "") <= cutoff]
     if not points:
         return None
     last_end = max(p["end"] for p in points)

@@ -8,9 +8,12 @@ Tiers (by the latest IEX trade):
   ISOLATED  price < 0.50         counted apart, never alerted (bid-price deficiency territory, extreme spreads)
   ABOVE_10  10 <= price          the small-cap scan's existing range, not EXPLOSION Ω
 
-Supply facts come only from SEC XBRL (`smallcap_risk.assess`), each with its own date:
-  shares outstanding (cover page) - not the float; bucketed, flagged STALE when older than STALE_DAYS and
-  MAY_PREDATE_SPLIT when an 8-K 5.03 charter amendment was filed after it;
+Supply facts come only from SEC XBRL (`smallcap_risk.assess`), each with its own date, and nothing is estimated
+from them (no count x price: a reverse split filed on a 6-K or shares sold since the cover date would make it
+wrong without any sign):
+  shares outstanding (cover page) - not the float; bucketed with its date, flagged STALE when older than
+  STALE_DAYS, MAY_PREDATE_SPLIT when an 8-K 5.03 charter amendment was filed after it, and SPLITS_NOT_TRACKED
+  for a foreign private issuer (20-F/40-F filers report splits on 6-K, which has no item numbers);
   public float (10-K cover) - a dollar value of non-affiliate equity at the second fiscal quarter's end, shown
   as dollars with its date and never divided by a price.
 Float shares, halts and borrow stay UNKNOWN; short interest is GATED (FINRA terms). Nothing here is a probability
@@ -23,6 +26,7 @@ from typing import Any
 
 MAIN_MIN, MAIN_MAX = 0.50, 10.0
 STALE_DAYS = 135  # a quarter plus the 45-day 10-Q filing window
+FOREIGN_ANNUAL_FORMS = ("20-F", "20-F/A", "40-F", "40-F/A")
 SHARE_BUCKETS = ((10_000_000, "UNDER_10M"), (50_000_000, "10M_TO_50M"))
 BUCKET_AR = {"UNDER_10M": "أقل من 10 مليون سهم قائم", "10M_TO_50M": "10–50 مليون سهم قائم",
              "50M_PLUS": "50 مليون سهم قائم فأكثر", "UNKNOWN": "عدد الأسهم القائمة غير معروف"}
@@ -37,35 +41,43 @@ def tier(price: float | None) -> str | None:
     return "MAIN" if price < MAIN_MAX else "ABOVE_10"
 
 
+def _day(value: Any) -> date | None:
+    try:
+        return date.fromisoformat(str(value))
+    except ValueError:
+        return None
+
+
 def supply_profile(sec: dict[str, Any] | None, price: float | None, *, as_of: date) -> dict[str, Any]:
-    """What SEC says about supply for one candidate, with dates and the flags that limit it."""
+    """What SEC says about supply for one candidate, with dates and the flags that limit it. A count without a
+    readable date is UNKNOWN for this profile (never a guess); it does not stop the other candidates."""
     sec = sec or {}
     s = sec.get("shares_outstanding")
+    counted = _day(s.get("as_of")) if s else None
     flags: list[str] = []
-    bucket, approx_value = "UNKNOWN", None
-    if s:
-        bucket = next((name for edge, name in SHARE_BUCKETS if s["shares"] < edge), "50M_PLUS")
-        if (as_of - date.fromisoformat(s["as_of"])).days > STALE_DAYS:
+    bucket, bucket_as_of = "UNKNOWN", None
+    if s and counted:
+        bucket, bucket_as_of = next((name for edge, name in SHARE_BUCKETS if s["shares"] < edge), "50M_PLUS"), s["as_of"]
+        if (as_of - counted).days > STALE_DAYS:
             flags.append("SHARE_COUNT_STALE")
         amended = (sec.get("other_risks") or {}).get("CHARTER_AMENDMENT")
         if amended and amended["filed"] > s["as_of"]:
             flags.append("SHARE_COUNT_MAY_PREDATE_SPLIT")
-        if price and not flags:
-            approx_value = round(price * s["shares"])  # outstanding x price: not the float, not a market cap feed
-    return {"tier": tier(price), "shares_bucket": bucket, "flags": flags,
-            "outstanding_value_approx_usd": approx_value, "public_float": sec.get("public_float"),
-            "float_shares": "UNKNOWN", "short_interest": sec.get("short_interest", "GATED"),
-            "halt_status": "UNKNOWN", "borrow": "UNKNOWN", "probability": None, "opportunity_confirmed": False}
+        if s.get("form") in FOREIGN_ANNUAL_FORMS:
+            flags.append("SPLITS_NOT_TRACKED")
+    return {"tier": tier(price), "shares_bucket": bucket, "shares_bucket_as_of": bucket_as_of, "flags": flags,
+            "public_float": sec.get("public_float"), "float_shares": "UNKNOWN",
+            "short_interest": sec.get("short_interest", "GATED"), "halt_status": "UNKNOWN", "borrow": "UNKNOWN",
+            "probability": None, "opportunity_confirmed": False}
 
 
-FLAG_AR = {"SHARE_COUNT_STALE": "عدد الأسهم قديم", "SHARE_COUNT_MAY_PREDATE_SPLIT": "قد يسبق تقسيماً (8-K 5.03)"}
+FLAG_AR = {"SHARE_COUNT_STALE": "عدد الأسهم قديم", "SHARE_COUNT_MAY_PREDATE_SPLIT": "قد يسبق تقسيماً (8-K 5.03)",
+           "SPLITS_NOT_TRACKED": "مُصدر أجنبي: التقسيم لا يُرصد (6-K)"}
 
 
 def line_ar(p: dict[str, Any]) -> str:
-    """One short line for the mobile card: tier, supply bucket and its limits (facts only, no score)."""
-    parts = [TIER_AR.get(p["tier"] or "", "—"), BUCKET_AR[p["shares_bucket"]]]
-    parts += [FLAG_AR[f] for f in p["flags"]]
-    v = p.get("outstanding_value_approx_usd")
-    if v:
-        parts.append(f"القائمة×السعر ≈ {v / 1e6:,.1f} مليون$")
-    return " • ".join(parts)
+    """One short line for the mobile card: tier, supply bucket with its date and its limits (facts only)."""
+    bucket = BUCKET_AR[p["shares_bucket"]]
+    if p.get("shares_bucket_as_of"):
+        bucket += f" ({p['shares_bucket_as_of']})"
+    return " • ".join([TIER_AR.get(p["tier"] or "", "—"), bucket, *(FLAG_AR[f] for f in p["flags"])])

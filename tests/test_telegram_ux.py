@@ -78,8 +78,8 @@ def test_smallcap_card_is_short_and_keeps_every_sec_fact():
     assert "تسجيل رف S-3/F-3 2026-10-02" in joined and "18.5 مليون" in joined
     assert "🚫 غير متاح: الأسهم الحرة، التوقف، الاقتراض • الشورت: محجوب" in joined
     # EXPLOSION Ω: tier and supply bucket, and the public float as dated dollars, never as a share count
-    assert "💥 EXPLOSION Ω: فئة 0.50–10$ • 10–50 مليون سهم قائم" in joined
-    assert "قيمة غير المطلعين 41.2 مليون$ (2026-06-30)" in joined and "دون 0.50$ معزول (لا تنبيه): 37" in joined
+    assert "💥 EXPLOSION Ω: فئة 0.50–10$ • 10–50 مليون سهم قائم (2026-11-03)" in joined and "≈" not in joined
+    assert "قيمة غير المطلعين 41.2 مليون$ (2026-06-30)" in joined and "دون 0.50$ نشط ومعزول (لا تنبيه): 37" in joined
 
 
 def test_postclose_says_what_worked_and_the_full_scorecard():
