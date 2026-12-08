@@ -1,13 +1,13 @@
 {
   "schema": "ghazi.market_acceptance.v1",
-  "generated_at": "2026-12-08T21:57:59.207267+00:00",
+  "generated_at": "2026-12-08T23:35:20.166904+00:00",
   "status": "RESEARCH_EVIDENCE_PENDING",
   "scope": "owner_private_research_evidence_and_public_health_only",
   "checks": {
     "daily_plan_recent": true,
     "private_bars_observed": true,
     "private_multi_frame_levels_computed": true,
-    "private_market_report_telegram_accepted": true,
+    "private_market_report_telegram_accepted": false,
     "operational_telegram_digest_accepted": true,
     "operational_pipeline_healthy": false,
     "out_of_sample_trading_edge_proven": false,
@@ -18,11 +18,16 @@
     "symbols_with_computed_levels": 35
   },
   "latest_evidence": {
-    "daily_plan_generated_at": "2026-12-08T14:03:58.574194+00:00",
-    "operations_generated_at": "2026-12-08T21:41:11.045112+00:00",
-    "scorecards_generated_at": "2026-12-08T21:57:47.007923+00:00"
+    "daily_plan_generated_at": "2026-12-08T22:39:30.741280+00:00",
+    "operations_generated_at": "2026-12-08T22:43:57.830672+00:00",
+    "scorecards_generated_at": "2026-12-08T23:35:12.356820+00:00"
   },
   "action_queue": [
+    {
+      "id": "VERIFY_PRIVATE_MARKET_REPORT",
+      "owner_action": true,
+      "message_ar": "فعّل الوجهة الخاصة المصرح بها وتحقق من قبول تيليجرام لتقرير أسعار خاص حقيقي."
+    },
     {
       "id": "PROVE_OUT_OF_SAMPLE_EDGE",
       "owner_action": false,
