@@ -156,10 +156,13 @@ def exit_quotes(symbols: list[str], headers: dict[str, str]) -> dict[str, dict[s
 
 def deliver_owner(session: ps.PaperSession, public: dict[str, Any], env: dict[str, str], dry: bool,
                   stopped: str | None = None) -> str:
-    """R figures go to the owner's private chat only (telegram_private); a dry run renders and sends nothing."""
+    """R figures go to the owner's private chat only (telegram_private); a dry run renders and sends nothing.
+    A session that stopped early is reported even with no closed trade: the owner learns it did not complete."""
     text = ps.owner_message(session.day, session.performance(), public, stopped)
-    if dry or not any(b.closed for b in session.books.values()):
-        return "NOT_SENT_DRY_RUN" if dry else "NOT_SENT_NO_CLOSED_TRADES"
+    if dry:
+        return "NOT_SENT_DRY_RUN"
+    if not stopped and not any(b.closed or b.open for b in session.books.values()):
+        return "NOT_SENT_NO_CLOSED_TRADES"
     if not decide("alpaca_indicative_options", "telegram_private", env).allowed:
         return "NOT_SENT_POLICY"  # private alerts not authorized: the counts in the log are the whole output
     from options_radar.output_policy import deliver_private
@@ -220,6 +223,9 @@ def main() -> int:
         stopped = f"FAILED {type(exc).__name__}"
         print(f"paper session: {stopped}: open positions left unvalued")
         code = 1
+    except BaseException as exc:  # a cancel or the job timeout: the summary says so, nothing is sent
+        stopped = f"INTERRUPTED {type(exc).__name__}"
+        raise
     finally:
         public = session.public_summary()
         public["dry_run"] = dry

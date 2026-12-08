@@ -260,7 +260,7 @@ def test_exit_quotes_retry_only_what_is_missing(monkeypatch):
     assert all(ps.exit_bid(got[s], runner.utcnow(), ps.MARK_QUOTE_S) == 1.0 for s in "AB")
 
 
-def test_an_incomplete_session_says_so_and_policy_denial_sends_nothing(monkeypatch):
+def test_an_incomplete_session_says_so_and_policy_denial_sends_nothing():
     from scripts import run_paper_session as runner
 
     s = session(strategies=("S1_production",), picks=2)
@@ -274,9 +274,74 @@ def test_an_incomplete_session_says_so_and_policy_denial_sends_nothing(monkeypat
     assert "لم تكتمل" in ps.owner_message(s.day, s.performance(), public)  # an open position alone also says so
     complete = session(strategies=("S1_production",), picks=1)
     assert "لم تكتمل" not in ps.owner_message(complete.day, complete.performance(), complete.public_summary())
-    for name in ("ALPACA_PRIVATE_ALERTS_AUTHORIZED", "ALPACA_INTERNAL_DATA_USE_AUTHORIZED"):
-        monkeypatch.delenv(name, raising=False)
     assert runner.deliver_owner(s, public, {}, dry=False, stopped="x") == "NOT_SENT_POLICY"
+    # an early stop with no trade at all still reaches the delivery decision (the owner learns it stopped) ...
+    assert runner.deliver_owner(complete, complete.public_summary(), {}, dry=False, stopped="x") == "NOT_SENT_POLICY"
+    # ... while a complete session without a trade sends nothing
+    assert runner.deliver_owner(complete, complete.public_summary(), {}, dry=False) == "NOT_SENT_NO_CLOSED_TRADES"
+
+
+def test_a_quote_stamped_just_ahead_of_our_clock_reaches_a_fill():
+    s = session(strategies=("S1_production",), picks=1)
+    ahead = {"bid": 2.4, "ask": 2.5, "t": (T0 + timedelta(seconds=1)).isoformat()}
+    s.review_and_fill(s.scout(1, [row("A")], T0), {"A": ahead}, T0)
+    assert s.books["S1_production"].filled == 1 and s.books["S1_production"].rejected == {}
+
+
+def test_polls_book_stops_and_targets_on_the_bid_alone_and_ignore_non_finite_prices():
+    s = session(strategies=("S1_production",), picks=3)
+    s.review_and_fill(s.scout(1, [row("A"), row("B"), row("C")], T0), {k: quote(2.4, 2.5, T0) for k in "ABC"}, T0)
+    later = T0 + timedelta(minutes=4)
+    t = (later - timedelta(seconds=3)).isoformat()
+    s.mark({"A": {"bid": 1.0, "ask": None, "t": t}, "B": {"bid": 3.9, "ask": None, "t": t},
+            "C": {"bid": float("nan"), "ask": 2.6, "t": t}}, later)
+    book = s.books["S1_production"]
+    assert sorted(x["reason"] for x in book.closed) == ["STOP", "TARGET"]
+    assert [p.instrument_id for p in book.open] == ["C"] and s.polls["stale_marks"] == 1
+    assert ps.fresh_quote({"bid": float("inf"), "ask": 2.6, "t": t}, later, 60) == (None, "NOT_TWO_SIDED")
+
+
+def test_a_contract_rejected_twice_for_a_passing_reason_is_retired_for_that_strategy():
+    s = session(strategies=("S1_production",), picks=1)
+    for n in (1, 2):
+        cands = s.scout(n, [row("W"), row("X")], T0)
+        assert [c.decision.instrument_id for c in cands] == ["W"]
+        s.review_and_fill(cands, {"W": quote(1.5, 2.5, T0)}, T0)  # spread too wide, twice
+    assert s.books["S1_production"].rejected == {"DATA_GUARD:SPREAD_WIDE": 2}
+    assert [c.decision.instrument_id for c in s.scout(3, [row("W"), row("X")], T0)] == ["X"]  # the slot is freed
+
+
+def test_a_round_marks_open_positions_after_its_scan(monkeypatch):
+    from scripts import run_paper_session as runner
+
+    s = session(strategies=("S1_production",), picks=1)
+    s.review_and_fill(s.scout(1, [row("A")], T0), {"A": quote(2.4, 2.5, T0)}, T0)
+    monkeypatch.setattr(runner.hunter, "hunt", lambda env, now, keep_in_budget: {
+        "in_session": True, "budget": {"in_budget_rows": [], "funnel": {}}})
+    monkeypatch.setattr(runner, "quotes", lambda symbols, headers: {
+        sym: {"bid": 3.9, "ask": 4.0, "t": runner.utcnow().isoformat()} for sym in symbols})
+    out = runner.run_round(s, 2, {}, {}, dry=False)
+    assert out["status"] == "RAN" and [x["reason"] for x in s.books["S1_production"].closed] == ["TARGET"]
+
+
+def test_a_provider_refusal_stops_the_session_and_the_summary_says_so(monkeypatch, capsys):
+    from scripts import run_paper_session as runner
+
+    monkeypatch.setenv("ALPACA_API_KEY", "k")
+    monkeypatch.setenv("ALPACA_SECRET_KEY", "s")
+    monkeypatch.setenv("ALPACA_INTERNAL_DATA_USE_AUTHORIZED", "true")
+    monkeypatch.setenv("PAPER_SESSION_DRY_RUN", "true")
+    monkeypatch.setattr(runner.hunter, "session_state", lambda now: {"is_session_day": True, "close": None})
+    monkeypatch.setattr(runner.hunter, "_get", runner.hunter._get)
+
+    def refused(*a, **k):
+        raise runner.Refused("403")
+
+    monkeypatch.setattr(runner, "run_round", refused)
+    monkeypatch.setattr(runner, "quotes", lambda symbols, headers: {})
+    assert runner.main() == 1
+    out = capsys.readouterr().out
+    assert '"stopped": "PROVIDER_REFUSED 403"' in out and "owner report NOT_SENT_DRY_RUN" in out
 
 
 def test_one_failed_round_is_recorded_and_the_session_still_reports(monkeypatch, capsys):

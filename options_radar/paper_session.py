@@ -33,6 +33,7 @@ publishing derived Alpaca data is UNVERIFIED in `output_policy`.
 """
 from __future__ import annotations
 
+import math
 import random
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -54,6 +55,9 @@ MARK_QUOTE_S = 180.0  # a mark or exit needs a quote no older than this (polls a
 AGED_EXIT_QUOTE_S = 900.0  # at the time stop only: a quiet contract's standing quote, the screen's own bound
 CLOCK_SKEW_S = 2.0  # a provider stamp this far ahead of the runner's clock is drift, not a future quote
 LASTING_REJECTIONS = ("ANALYST:MULTIPLIER_UNKNOWN", "ANALYST:SIDE_UNKNOWN", "ANALYST:EXPIRED_CONTRACT")
+MAX_PASSING_REJECTIONS = 2  # a contract rejected this often by one strategy is retired for the day: a reason that
+# passes in name (a wide spread, the move already made) can persist, and a deterministic pick would re-propose it
+# every round and starve the strategy's other candidates
 MAX_SPREAD = 0.25
 MIN_MINUTES_TO_TIME_STOP = 30
 DECISION_TTL = timedelta(minutes=10)
@@ -86,7 +90,7 @@ def _age(t: datetime | None, now: datetime) -> float | None:
 
 
 def _num(x: Any) -> bool:
-    return isinstance(x, (int, float)) and not isinstance(x, bool)
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
 
 
 def fresh_quote(q: dict[str, Any] | None, now: datetime, max_age_s: float) -> tuple[dict[str, Any] | None, str]:
@@ -103,7 +107,8 @@ def fresh_quote(q: dict[str, Any] | None, now: datetime, max_age_s: float) -> tu
     age = _age(t, now)
     if age is None or age > max_age_s:
         return None, "QUOTE_STALE"
-    return {"bid": float(bid), "ask": float(ask), "t": t, "age_s": age}, ""
+    # a stamp within the skew allowance is clamped to `now`: the gatekeeper never sees evidence from the future
+    return {"bid": float(bid), "ask": float(ask), "t": min(t, now), "age_s": age}, ""
 
 
 def exit_bid(q: dict[str, Any] | None, now: datetime, max_age_s: float) -> float | None:
@@ -120,11 +125,6 @@ def exit_bid(q: dict[str, Any] | None, now: datetime, max_age_s: float) -> float
     if bid == 0 and not (_num(ask) and ask > 0):
         return None  # an empty book, not a zero bid
     return float(bid)
-
-
-def _zero_bid(q: dict[str, Any] | None, now: datetime) -> bool:
-    """A fresh quote (time within MARK_QUOTE_S) whose bid is exactly 0 and ask positive."""
-    return exit_bid(q, now, MARK_QUOTE_S) == 0.0
 
 
 AGE_BUCKETS = ((5.0, "<=5s"), (15.0, "<=15s"), (60.0, "<=60s"), (300.0, "<=300s"), (900.0, "<=900s"))
@@ -174,6 +174,7 @@ class Book:
     open: list[Position] = field(default_factory=list)
     closed: list[dict[str, Any]] = field(default_factory=list)
     traded: set[str] = field(default_factory=set)
+    passing: dict[str, int] = field(default_factory=dict)  # passing rejections per contract (MAX_PASSING_REJECTIONS)
     realized: float = 0.0  # in memory only, never reported in dollars
 
     def account(self) -> dict[str, Any]:
@@ -249,7 +250,7 @@ class PaperSession:
             pool = [r for r in rows if r["contract"] not in book.traded]
             for r in pick(strategy, pool, n=self.picks, seed=f"{self.day}:{round_no}:{strategy}"):
                 d = self._decision(strategy, round_no, r, at)
-                book.proposed += 1  # `traded` is marked at a fill or a lasting rejection, not here: a contract
+                book.proposed += 1  # `traded` is marked at a fill or a lasting rejection, not here (`_retire`)
                 self.log = dg.log_append(self.log, "DISCOVERED", dg.decision_hash(d), at, {"strategy": strategy})
                 out.append(Candidate(strategy, d, r))
         return out
@@ -267,12 +268,21 @@ class PaperSession:
             expires_at=at + DECISION_TTL)
 
     # --- review, gate and fill -----------------------------------------------------------------------------
+    def _retire(self, c: Candidate, key: str) -> None:
+        """A contract leaves this strategy's pool for the day after a fill, a lasting rejection, or its
+        MAX_PASSING_REJECTIONS-th passing one (a stale quote or the risk cap may clear by the next round)."""
+        book, cid = self.books[c.strategy], c.decision.instrument_id
+        if key in LASTING_REJECTIONS:
+            book.traded.add(cid)
+            return
+        book.passing[cid] = book.passing.get(cid, 0) + 1
+        if book.passing[cid] >= MAX_PASSING_REJECTIONS:
+            book.traded.add(cid)
+
     def _reject(self, c: Candidate, role: str, reason: str, now: datetime) -> None:
-        # rejected for a passing reason (a stale quote, the risk cap) may be proposed again in a later round
         c.state = dg.transition(c.state, "REJECTED")
         _count(self.books[c.strategy].rejected, f"{role}:{reason}")
-        if f"{role}:{reason}" in LASTING_REJECTIONS:
-            self.books[c.strategy].traded.add(c.decision.instrument_id)
+        self._retire(c, f"{role}:{reason}")
         self.log = dg.log_append(self.log, "REJECTED", dg.decision_hash(c.decision), now,
                                  {"strategy": c.strategy, "role": role, "reason": reason})
 
@@ -326,6 +336,7 @@ class PaperSession:
         if result["status"] != "PAPER_FILLED":
             c.state = dg.transition(c.state, "CANCELLED")
             _count(book.rejected, "GATEKEEPER:" + result["reasons"][0])
+            self._retire(c, "GATEKEEPER:" + result["reasons"][0])
             self.log = dg.log_append(self.log, "CANCELLED", h, now, {"strategy": c.strategy,
                                                                     "reasons": result["reasons"]})
             return None
@@ -346,15 +357,12 @@ class PaperSession:
         self.polls["polls"] += 1
         for book in self.books.values():
             for p in list(book.open):
-                raw = quotes.get(p.instrument_id)
-                if _zero_bid(raw, now):  # a fresh quote with no bid: the premium is gone, the stop is breached
-                    self._close(book, p, 0.0, "STOP", now)
-                    continue
-                q, _ = fresh_quote(raw, now, MARK_QUOTE_S)
-                if q is None:
+                # the same bookable bid as the time stop (`exit_bid`): the ask may be missing, a fresh zero bid
+                # with a positive ask is a breached stop at 0, and a crossed quote or an empty book is no mark
+                bid = exit_bid(quotes.get(p.instrument_id), now, MARK_QUOTE_S)
+                if bid is None:
                     self.polls["stale_marks"] += 1
                     continue
-                bid = q["bid"]
                 p.best_bid, p.worst_bid, p.last_bid = max(p.best_bid, bid), min(p.worst_bid, bid), bid
                 if bid <= STOP_FRACTION * p.entry:
                     self._close(book, p, bid, "STOP", now)
