@@ -1,0 +1,161 @@
+# GHAZI Ω Wall Street mandate: diagnosis and run 1 (2026-12-08)
+
+- **Mandate:** `GHAZI_WALL_STREET_OMEGA_MASTER_PROMPT_1.md`.
+- **Base:** main `f8598be`.
+- **Mode:** PAPER ONLY / LIVE DISABLED.
+- **Evidence rule:** observed results are marked *observed*, and inferences are marked *inferred*.
+
+## 1. The four prior observations, checked
+
+| Observation (12-07 report) | Finding | Evidence |
+|---|---|---|
+| 59,386 scanned, 41,870 screenable, 978 in budget, 690 active | **The counters are sound. The classifier is not selective.** Each figure is a count of unique contracts within one run, not repeated sightings. Snapshots are keyed by OCC symbol per chain, and GOOG and GOOGL are separate chains. But 690 of 978 contracts (70 %) were labelled "active". See §4. | `options_radar/budget_screen.py` funnel; hunter run 47913169023 *observed*: contracts_seen 59,386, unique_two_sided 49,995 |
+| SPX/NDX gamma not computed: "contract pages incomplete" | **Root cause proven. Pagination was never the problem.** SPX and NDX have separate causes. See §2. | probe run 48004170678 *observed* |
+| 27-minute delay between confirmation and the session update | **Structural, and measured.** A 16-minute data-delay floor, plus waiting for the next run (0–11.4 min), plus run time (about 1 min). See §3. | run metadata, 3 sessions *observed* |
+| High activity is not early detection | **Agreed.** No outcome is recorded for any flagged contract, because options quote history is not authorized. So precision and recall of early detection are **NOT VERIFIED**. | §4, §6 |
+
+## 2. P0-A: SPX/NDX gamma
+
+The probe is `scripts/probe_realtime_entitlements.py` → `contracts_inventory`. It prints counts, roots, underlyings and OI dates only. Results for run 48004170678:
+
+| Root | Snapshots (indicative) | Trading API contracts by `underlying_symbols=<root>` | by `root_symbol=<root>` | by `underlying_symbols=<index>` |
+|---|---|---|---|---|
+| SPXW | 3,908 (4 pages, complete) | **0** (HTTP 200) | 3,388; 2,750 with OI; underlying `SPX` | 3,388 (same set) |
+| NDXP | 5,354 (6 pages, complete) | HTTP 422 "invalid underlying symbols" | 0 | HTTP 422 for `NDX` |
+| SPY (control) | 2,390 | 2,044 | 2,044 | n/a |
+
+**Cause (SPX).**
+- The hunter asked for SPXW contracts by `underlying_symbols=SPXW`.
+- The provider lists them under the underlying `SPX`, so the inventory came back empty, `contracts_complete` stayed False, and gamma said "pages incomplete".
+- Every SPXW row also had no OI, which is part of why `with_open_interest` covered only 26,113 of 49,995 rows.
+
+**Cause (NDX).** The provider publishes no contract inventory for NDXP under any filter. That is a provider gap, not pagination.
+
+**Fix.**
+- `run_options_hunter.open_interest` selects index weeklies by `root_symbol` and keeps `underlying_symbols` for equities and ETFs.
+- A complete but empty inventory is recorded as `contracts_empty`.
+- `spx_runtime.context` now names it `NO_CONTRACT_INVENTORY`, worded in Arabic as "the provider publishes no contract list and no OI for this index", rather than "pages incomplete".
+- No gate was relaxed: SPX gamma still needs fresh parity legs, an OI date equal to the prior session, and a consistent inventory.
+
+**Verified on the runner after the fix** (probe runs 48005918275 and 48006374971, which run the hunter's own code):
+- SPXW: `contracts_complete` is True, and 3,336 of 3,908 snapshots match a contract. All 572 unmatched snapshots expire on 2026-12-07, an already settled expiry that the snapshot endpoint still lists. Every live expiry matches fully.
+- NDXP: `contracts_empty` is True.
+- SPY (control): unchanged.
+- In the hunter dry run 48005836244, OI-bearing rows rose to 29,476 (12-07: 26,113).
+
+**Not proven yet.**
+- At probe time (07:0x UTC) the OI date was 2026-12-04, one session behind 12-07, for SPXW and for SPY alike.
+- If the provider's OI date has not moved by the time of a scheduled digest, the gate holds gamma at `CHAIN_OR_OI_QUALITY`. That is the correct outcome, not a defect.
+- Runtime check: the hunter's public log now carries `gamma: {SPXW: status:reason, NDXP: status:reason}`.
+
+**NDX.** GEX, walls and the flip stay **UNAVAILABLE**: no OI source is authorized. NDX is never substituted with QQQ. A QQQ proxy would have to be labelled as a different instrument, and none is shown.
+
+## 3. P0-B: latency (session tracker)
+
+**What was measured.**
+- The data is GitHub run metadata only (`created_at`, `run_started_at`, `updated_at` of `session-tracker.yml`). Message times are owner-private and are not stored.
+- The lag is computed for every 5-minute bucket close T in the regular session. It runs from T to the end of the first run that starts at or after T + 16 min.
+
+| Session | Successful runs | Gap between starts p50 / p95 / max | Queue p95 | Run time p50 / p95 | **Bucket close → send p50 / p95 / max** |
+|---|---|---|---|---|---|
+| 2026-12-03 | 44 | 11.6 / 12.5 / 12.8 min | 0.0 | — | 23.0 / 28.2 / 29.4 min |
+| 2026-12-04 | 44 | 11.4 / 12.2 / 12.3 min | 0.0 | — | 22.5 / 27.7 / 28.8 min |
+| 2026-12-07 | 43 | 11.4 / 12.4 / 23.9 min | 0.0 | 0.9 / 1.2 min | 23.2 / 29.8 / 39.8 min |
+
+**Decomposition** (*observed* + *inferred*):
+1. **Data floor: 16 min.** Alpaca SIP history on the owner's plan is at least 15 minutes old, so the tracker uses completed bars that are at least 16 minutes old (`run_window.data_horizon`).
+2. **Cadence wait: 0–11.4 min.** The orchestrator dispatches the tracker when its last run is more than 9 minutes old. Its passes are about 5.7 minutes apart, so runs land about 11.4 minutes apart.
+3. **Run: about 1 min.**
+4. **Queue: 0.**
+
+The "27 minutes" sits at p95 of this structure. **No provider or service fault was found.**
+
+The slot markers on bot-state (12-07) match the design:
+
+| Slot | Sent | Window opens |
+|---|---|---|
+| EARLY | 08:32 | 08:30 |
+| FINAL | 09:02 | 09:00 |
+| OPENING | 10:04 | 10:01 |
+| LASTHOUR | 15:07 | 15:00 |
+| POSTCLOSE | 16:27 | 16:20 |
+
+**Change considered and rejected (round 2).**
+- *The change:* dispatch the tracker on every orchestrator pass.
+- *Expected effect:* the cadence wait p95 falls from about 11 to about 5.5 minutes.
+- *Cost:* about 2× the runs (more than 40 extra Actions runs per session).
+- *Why rejected:* the repository's own pre-registered study records that the 16-minute delay already turns the best stage rule negative (`session_tracker.py`: V5 +0.004R → −0.074R with a 16-minute delay). Shaving minutes off the cadence does not change that verdict, and the cost is certain.
+
+**The lever that would change the verdict is the data floor.** Real-time consolidated (SIP) data is a paid entitlement. That is the **owner's decision**; no subscription was added. The free alternative would be IEX real-time, a single venue. It needs its own pre-registered study before any switch, because RVOL on one venue is not RVOL on the tape.
+
+## 4. P0-C: activity classifier selectivity (shadow, counts only)
+
+**Baseline.**
+- 690 of 978 in-budget contracts (70 %) were labelled active.
+- *Inferred cause:* relative volume compares a contract with the median of **every traded strike** of its root, DTE bucket and type.
+- Near-the-money contracts trade far more than the wings, so they clear the 2× and 5× thresholds by construction.
+- Vol/OI ≥ 0.5 is also common on short-dated contracts late in the day.
+
+**Hypothesis H-C1.**
+- Compare volume with **peers in the same |delta| band** (edges 0.10, 0.25, 0.40, 0.60), within the same root, DTE bucket and type.
+- Thresholds unchanged, Vol/OI rule unchanged.
+
+**Measurement.**
+- `budget_screen.activity_shadow` logs, for the same in-budget contracts, three things:
+  - the production rule's active count by class and by trigger (Vol/OI vs volume);
+  - the shadow rule's counts;
+  - the overlap between the two.
+- Counts only, in the public log.
+- **Nothing is sent from the shadow, and production ranking is unchanged.**
+
+**Acceptance criterion (fixed before seeing the data).** Switch only if **all** of these hold, and the switch still needs a separate PR:
+1. The shadow is materially more selective on at least 3 sessions.
+2. Its flags are mostly a subset of production's.
+3. The trigger split shows which rule drives the 70 %.
+
+Selectivity is not effectiveness. Effectiveness stays **NOT VERIFIED** until outcomes can be recorded (§6).
+
+The SPXW inventory fix in §2 adds OI to SPXW rows. Vol/OI becomes available for those rows, and the rule ORs it in, so the SPXW active count may rise. The trigger split in the log shows it either way.
+
+## 5. P0-D: decision governance (`options_radar/decision_gate.py`)
+
+A deterministic, paper-only gate, enforced in code rather than in prompt wording:
+
+**Decision states and approvals.**
+- States: DISCOVERED → WATCH → WAIT_TRIGGER → APPROVED_PAPER → PAPER_FILLED → CLOSED, plus the terminal states REJECTED, EXPIRED and CANCELLED. There is no way back.
+- Required roles: DATA_GUARD, ANALYST, SKEPTIC and RISK. Each must be a **distinct actor**, and **the author can never approve its own decision**.
+- Each approval binds the SHA-256 of the exact decision. Any material edit voids earlier approvals.
+- RISK may only reduce the size, and a reduction is a new version that needs fresh approvals.
+- The EXECUTOR fills only an order identical to the approved version, and only once (the hash is the idempotency key). The fill is a `LOCAL_SIMULATION`.
+
+**Fail-closed conditions.** Each of these blocks execution:
+- Live mode, or a sell/uncovered side.
+- Expiry.
+- Incomplete, stale, future-dated or conflicting evidence.
+- Any missing risk limit (`max_position`, `max_trade_loss`, `max_daily_loss`, `max_open_risk`, `max_positions`, `max_quote_age_s`).
+- An active **or unknown** kill switch.
+- No pre-execution record in the hash-chained, append-only log, or a broken chain.
+
+**Maximum loss.** Full premium × the contract's own multiplier × quantity + fees. Neither a stop nor a multiplier of 100 is assumed.
+
+**Status.** CODED + TESTED (`tests/test_decision_gate.py`, 10 tests). **Not wired to any delivery path.** The production digests are research and attention states, and no execution path exists. Independence level: separate identities checked deterministically, not separate models.
+
+## 6. Not done, blocked, and owner-only
+
+| Item | State | Why |
+|---|---|---|
+| Option strategy backtest / profitability | **NOT VERIFIED** | No authorized historical bid/ask for options (see the earlier Alpaca rights probe). An OHLC or Black-Scholes stand-in would not be execution evidence. |
+| Recording outcomes of flagged contracts (precision, recall, lead time) | BLOCKED | Needs the right to store private Alpaca quotes and how long they may be kept. Being able to call the API is not proof of that right. |
+| NDX gamma | UNAVAILABLE | Provider gap (§2) |
+| Real-time intraday (below the 16-min floor) | Owner decision | Paid SIP entitlement (§3) |
+| EXPLOSION (<$10) universe, float, short interest, borrow, dilution | Not started | Needs licensed float, short-interest and borrow sources. The existing small-cap scan (`run_smallcap_scan.py`) is the base to extend. |
+| News intelligence beyond the current gated sources | Unchanged | Source terms (DATA_RIGHTS matrix) |
+
+## 7. Improvement rounds (this run)
+
+| Round | Change | Result |
+|---|---|---|
+| 1 | SPXW contract inventory by root; `NO_CONTRACT_INVENTORY` for NDXP; gamma statuses in the public log | ACCEPTED: root cause proven by probe; tests |
+| 2 | Tracker dispatched on every orchestrator pass | REJECTED: cost about 2×; floor and verdict unchanged (§3) |
+| 3 | Peer-band activity baseline | SHADOW ONLY: measured in the log, no switch (§4) |
+| 4 | Paper-only decision gate | ACCEPTED as a library: not wired, LIVE DISABLED (§5) |

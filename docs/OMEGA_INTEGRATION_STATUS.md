@@ -461,3 +461,19 @@ Read from `bot-state` (`0ee74a7`, 23:11Z) and the public run logs. Status words,
    - **RUNTIME VERIFIED after the merge (#501, `6287afc`).** The relay dispatched the digest at 23:33:55Z
      (run 47945579896, success, actor `github-actions[bot]`). On `bot-state`, `last_daily = 2026-12-07`, and the
      newest log entry is `kind daily`, DELIVERED with a `message_id`, at 23:34:33Z.
+
+## Ω Wall Street mandate, run 1 (2026-12-08, `GHAZI_WALL_STREET_OMEGA_MASTER_PROMPT_1.md`, base main `f8598be`)
+
+Details and evidence are in `docs/omega/WALL_STREET_DIAGNOSIS_2026-12-08.md`.
+
+- **SPX gamma "pages incomplete".** Root cause proven by probe run 48004170678:
+  - SPXW contracts are listed under the underlying `SPX`, so `underlying_symbols=SPXW` returned 0.
+  - Fixed: index weeklies are now selected by `root_symbol`.
+- **NDX gamma.** NDXP has no contract inventory at the provider. It is now reported as `NO_CONTRACT_INVENTORY`.
+- **The "27 minutes".**
+  - Measured over three sessions: bucket close → send p50 22.5–23.2 min, p95 27.7–29.8 min.
+  - Breakdown: a 16-minute SIP floor, a 0–11.4-minute cadence wait and about 1 minute of run time.
+  - Dispatching the tracker more often was rejected: about twice the cost, and the data floor and the verdict stay the same.
+- **Classifier selectivity.** 70 % of in-budget contracts were labelled active.
+  - The peer-band shadow is logged with counts only. There is no switch without evidence from three sessions.
+- **Decision gate.** A paper-only decision gate (`options_radar/decision_gate.py`) is coded and tested, and wired to nothing. LIVE DISABLED.

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import math
 from datetime import date, datetime
+from statistics import median
 from typing import Any
 
 from options_radar import occ
@@ -174,6 +175,36 @@ def _classify(r: dict[str, Any], *, bucket_median_volume: float, underlying_chan
     if (voi is not None and voi >= 0.5) or rel >= 2:
         return "EARLY_WATCH", [f"Vol/OI {voi}" if voi is not None and voi >= 0.5 else f"volume {rel:.1f}x bucket median"]
     return "REJECTED", ["activity not above the bucket's normal level"]
+
+
+DELTA_BANDS = (0.10, 0.25, 0.40, 0.60)  # |delta| edges: far OTM, OTM, near OTM, ATM, ITM
+
+
+def delta_band(r: dict[str, Any]) -> str:
+    d = r.get("delta")
+    if isinstance(d, bool) or not isinstance(d, (int, float)) or not math.isfinite(d):
+        return "unknown"
+    return f"d{sum(1 for edge in DELTA_BANDS if abs(d) >= edge)}"
+
+
+def group_medians(rows: list[dict[str, Any]], key) -> dict[Any, float]:
+    """Median day volume of the traded contracts (volume > 0) per group; one pass over the rows."""
+    groups: dict[Any, list[float]] = {}
+    for r in rows:
+        if r["volume"] > 0:
+            groups.setdefault(key(r), []).append(r["volume"])
+    return {k: float(median(v)) for k, v in groups.items()}
+
+
+def bucket_key(r: dict[str, Any]) -> tuple:
+    return r["root"], bucket(r["dte"]), r["type"]
+
+
+def peer_key(r: dict[str, Any]) -> tuple:
+    """Comparable contracts: same root, DTE bucket and type, and the same |delta| band. The bucket median
+    alone compares a near-the-money contract with far wings that rarely trade, so near-the-money looks
+    'unusual' by construction (shadow hypothesis H-C1, measured before any switch)."""
+    return (*bucket_key(r), delta_band(r))
 
 
 def coverage(snapshots_by_underlying: dict[str, dict[str, Any]], kept: list[dict[str, Any]],
