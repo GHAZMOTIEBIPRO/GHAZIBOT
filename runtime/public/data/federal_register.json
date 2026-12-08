@@ -1,33 +1,69 @@
 {
  "schema": "ghazi.federal_register_feed.v1",
- "generated_at": "2026-12-08T07:11:34.188108+00:00",
+ "generated_at": "2026-12-08T16:46:13.721014+00:00",
  "window_days": 30,
  "source": "Federal Register API (federalregister.gov), U.S. government publication",
  "rights": "U.S. government works are not subject to copyright (17 U.S.C. 105); no API key",
  "documents_by_agency": {
-  "FDA": 48,
-  "FAA": 103,
-  "FTC": 4,
-  "FERC": 111,
-  "NRC": 47,
+  "FDA": 49,
+  "FAA": 106,
+  "FTC": 5,
+  "FERC": 117,
+  "NRC": 53,
   "NHTSA": 10
  },
  "counts": {
-  "after_noise_filter": 239,
-  "linked": 14,
-  "company_unlinked": 114,
-  "general": 111,
+  "after_noise_filter": 253,
+  "linked": 15,
+  "company_unlinked": 118,
+  "general": 120,
   "by_kind": {
+   "FR_SPECIAL_CONDITIONS": 2,
    "FR_AIRWORTHINESS_DIRECTIVE": 27,
    "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE": 31,
-   "FR_ENERGY_REGULATORY_FILING": 49,
-   "FR_NUCLEAR_LICENSE_ACTION": 19,
-   "FR_APPROVAL_WITHDRAWN": 1,
-   "FR_SPECIAL_CONDITIONS": 1
+   "FR_ENERGY_REGULATORY_FILING": 51,
+   "FR_NUCLEAR_LICENSE_ACTION": 21,
+   "FR_APPROVAL_WITHDRAWN": 1
   }
  },
  "link_policy": "exact normalised name in data/issuer_links.json or data/fda_sponsor_aliases.json; no similarity matching; joint ventures, partly owned and private companies excluded",
  "linked": [
+  {
+   "document_number": "2026-24895",
+   "date": "2026-12-08",
+   "agency": "FAA",
+   "type": "Proposed Rule",
+   "title": "Special Conditions: Embraer S.A. Model ERJ 190-400 Airplane; Embraer Enhanced Takeoff System",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/08/2026-24895/special-conditions-embraer-sa-model-erj-190-400-airplane-embraer-enhanced-takeoff-system",
+   "effective_on": "2026-12-08",
+   "comments_close_on": null,
+   "status": "LINKED",
+   "kind": "FR_SPECIAL_CONDITIONS",
+   "label_ar": "شروط خاصة لاعتماد طراز طائرة (FAA)",
+   "document_type": "FR_SPECIAL_CONDITIONS",
+   "importance": "LOW",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "status",
+   "companies": [
+    "Embraer S.A."
+   ],
+   "links": [
+    {
+     "name": "Embraer S.A.",
+     "ticker": "ERJ",
+     "legal_entity": "Embraer S.A.",
+     "relation": "SAME_ENTITY",
+     "listed_company": "Embraer S.A. (American Depositary Shares on NYSE)",
+     "exposure": "DIRECT",
+     "name_basis": "LEGAL_NAME",
+     "interpretation_confidence": "HIGH",
+     "confidence_basis": "company read from the title with the document type's fixed pattern; runner-verified reviewed row"
+    }
+   ],
+   "unmatched": []
+  },
   {
    "document_number": "2026-24634",
    "date": "2026-12-04",
@@ -1931,6 +1967,64 @@
    ]
   },
   {
+   "document_number": "2026-24871",
+   "date": "2026-12-08",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Charter Township of Van Buren, Michigan, STS Hydropower, LLC; Notice of Availability of Environmental Assessment",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/08/2026-24871/charter-township-of-van-buren-michigan-sts-hydropower-llc-notice-of-availability-of-environmental",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_ENERGY_REGULATORY_FILING",
+   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
+   "document_type": "FR_ENERGY_REGULATORY_FILING",
+   "importance": "LOW",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "status",
+   "companies": [
+    "STS Hydropower, LLC"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "STS Hydropower, LLC",
+     "reason": "NOT_IN_REVIEWED_TABLE"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-24870",
+   "date": "2026-12-08",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Eastern Gas Transmission and Storage, Inc.; Notice of Application and Establishing Intervention Deadline",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/08/2026-24870/eastern-gas-transmission-and-storage-inc-notice-of-application-and-establishing-intervention",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_ENERGY_REGULATORY_FILING",
+   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
+   "document_type": "FR_ENERGY_REGULATORY_FILING",
+   "importance": "LOW",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "status",
+   "companies": [
+    "Eastern Gas Transmission and Storage, Inc."
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Eastern Gas Transmission and Storage, Inc.",
+     "reason": "NOT_IN_REVIEWED_TABLE"
+    }
+   ]
+  },
+  {
    "document_number": "2026-24781",
    "date": "2026-12-07",
    "agency": "FERC",
@@ -3343,6 +3437,64 @@
    ]
   },
   {
+   "document_number": "2026-24852",
+   "date": "2026-12-08",
+   "agency": "NRC",
+   "type": "Notice",
+   "title": "NorthStar Vallecitos LLC; License Amendment Request for the Vallecitos Nuclear Center; Historic and Cultural Resources; Environmental Assessment and Finding of No Significant Impact",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/08/2026-24852/northstar-vallecitos-llc-license-amendment-request-for-the-vallecitos-nuclear-center-historic-and",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_NUCLEAR_LICENSE_ACTION",
+   "label_ar": "إجراء ترخيص نووي (NRC)",
+   "document_type": "FR_NUCLEAR_LICENSE_ACTION",
+   "importance": "LOW",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "status",
+   "companies": [
+    "NorthStar Vallecitos LLC"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "NorthStar Vallecitos LLC",
+     "reason": "NOT_IN_REVIEWED_TABLE"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-24829",
+   "date": "2026-12-08",
+   "agency": "NRC",
+   "type": "Notice",
+   "title": "Northern States Power Company; Prairie Island Nuclear Generating Plant, Units 1 and 2; Subsequent License Renewal Application",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/08/2026-24829/northern-states-power-company-prairie-island-nuclear-generating-plant-units-1-and-2-subsequent",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_NUCLEAR_LICENSE_ACTION",
+   "label_ar": "إجراء ترخيص نووي (NRC)",
+   "document_type": "FR_NUCLEAR_LICENSE_ACTION",
+   "importance": "LOW",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "status",
+   "companies": [
+    "Northern States Power Company"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Northern States Power Company",
+     "reason": "NOT_IN_REVIEWED_TABLE"
+    }
+   ]
+  },
+  {
    "document_number": "2026-24582",
    "date": "2026-12-04",
    "agency": "NRC",
@@ -3867,6 +4019,17 @@
  ],
  "general": [
   {
+   "document_number": "2026-24834",
+   "date": "2026-12-08",
+   "agency": "FDA",
+   "type": "Rule",
+   "title": "Sunlamp Products; Amendment to Performance Standard",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/08/2026-24834/sunlamp-products-amendment-to-performance-standard",
+   "effective_on": "2027-12-08",
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
    "document_number": "2026-24752",
    "date": "2026-12-07",
    "agency": "FDA",
@@ -4274,6 +4437,28 @@
    "status": "GENERAL"
   },
   {
+   "document_number": "2026-24884",
+   "date": "2026-12-08",
+   "agency": "FAA",
+   "type": "Proposed Rule",
+   "title": "Population Exposure Analysis Burden Reducing Clarification",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/08/2026-24884/population-exposure-analysis-burden-reducing-clarification",
+   "effective_on": null,
+   "comments_close_on": "2027-01-07",
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-24883",
+   "date": "2026-12-08",
+   "agency": "FAA",
+   "type": "Proposed Rule",
+   "title": "Ground Safety Requirements Exception for Commercial Sites Located on Federal Launch or Reentry Sites",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/08/2026-24883/ground-safety-requirements-exception-for-commercial-sites-located-on-federal-launch-or-reentry-sites",
+   "effective_on": null,
+   "comments_close_on": "2027-01-07",
+   "status": "GENERAL"
+  },
+  {
    "document_number": "2026-24414",
    "date": "2026-12-02",
    "agency": "FAA",
@@ -4560,6 +4745,28 @@
    "status": "GENERAL"
   },
   {
+   "document_number": "2026-24854",
+   "date": "2026-12-08",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Notice of Effectiveness of Exempt Wholesale Generator and Foreign Utility Company Status",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/08/2026-24854/notice-of-effectiveness-of-exempt-wholesale-generator-and-foreign-utility-company-status",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-24850",
+   "date": "2026-12-08",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "The Office of the Ohio Consumers' Counsel, Maryland Office of People's Counsel, Pennsylvania Office of Consumer Advocate, Delaware Division of the Public Advocate, and Illinois Citizens Utility Board v. PJM Interconnection, L.L.C. Notice Establishing Comment Period",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/08/2026-24850/the-office-of-the-ohio-consumers-counsel-maryland-office-of-peoples-counsel-pennsylvania-office-of",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
    "document_number": "2026-24651",
    "date": "2026-12-04",
    "agency": "FERC",
@@ -4689,61 +4896,6 @@
    "source_url": "https://www.federalregister.gov/documents/2026/11/24/2026-23884/denial-of-rehearing-requests-by-operation-of-law-under-the-commissions-rules-of-practice-and",
    "effective_on": "2026-12-24",
    "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-23833",
-   "date": "2026-11-24",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "FERC Form 580 Interrogatories on Fuel and Energy Purchase Practices; Notice of Request for Partial Waiver",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/24/2026-23833/ferc-form-580-interrogatories-on-fuel-and-energy-purchase-practices-notice-of-request-for-partial",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-23674",
-   "date": "2026-11-20",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Records Governing Off-the-Record Communications; Public Notice",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/20/2026-23674/records-governing-off-the-record-communications-public-notice",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-23673",
-   "date": "2026-11-20",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Nevada Irrigation District; Notice of Reasonable Period of Time for Water Quality Certification Application",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/20/2026-23673/nevada-irrigation-district-notice-of-reasonable-period-of-time-for-water-quality-certification",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-23447",
-   "date": "2026-11-18",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Village of Swanton, Vermont; Notice of Availability of Environmental Assessment",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/18/2026-23447/village-of-swanton-vermont-notice-of-availability-of-environmental-assessment",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-23443",
-   "date": "2026-11-18",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Commission Information Collection Activities (FERC-510); Comment Request; Extension",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/18/2026-23443/commission-information-collection-activities-ferc-510-comment-request-extension",
-   "effective_on": null,
-   "comments_close_on": "2026-12-18",
    "status": "GENERAL"
   }
  ],
