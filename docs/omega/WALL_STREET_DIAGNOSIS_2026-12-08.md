@@ -37,6 +37,12 @@ The probe is `scripts/probe_realtime_entitlements.py` → `contracts_inventory`.
 - `spx_runtime.context` now names it `NO_CONTRACT_INVENTORY`, worded in Arabic as "the provider publishes no contract list and no OI for this index", rather than "pages incomplete".
 - No gate was relaxed: SPX gamma still needs fresh parity legs, an OI date equal to the prior session, and a consistent inventory.
 
+**Verified on the runner after the fix** (probe runs 48005918275 and 48006374971, which run the hunter's own code):
+- SPXW: `contracts_complete` is True, and 3,336 of 3,908 snapshots match a contract. All 572 unmatched snapshots expire on 2026-12-07, an already settled expiry that the snapshot endpoint still lists. Every live expiry matches fully.
+- NDXP: `contracts_empty` is True.
+- SPY (control): unchanged.
+- In the hunter dry run 48005836244, OI-bearing rows rose to 29,476 (12-07: 26,113).
+
 **Not proven yet.**
 - At probe time (07:0x UTC) the OI date was 2026-12-04, one session behind 12-07, for SPXW and for SPY alike.
 - If the provider's OI date has not moved by the time of a scheduled digest, the gate holds gamma at `CHAIN_OR_OI_QUALITY`. That is the correct outcome, not a defect.
