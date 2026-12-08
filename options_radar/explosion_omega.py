@@ -60,8 +60,8 @@ def supply_profile(sec: dict[str, Any] | None, price: float | None, *, as_of: da
         bucket, bucket_as_of = next((name for edge, name in SHARE_BUCKETS if s["shares"] < edge), "50M_PLUS"), s["as_of"]
         if (as_of - counted).days > STALE_DAYS:
             flags.append("SHARE_COUNT_STALE")
-        amended = (sec.get("other_risks") or {}).get("CHARTER_AMENDMENT")
-        if amended and amended["filed"] > s["as_of"]:
+        amended = _day(((sec.get("other_risks") or {}).get("CHARTER_AMENDMENT") or {}).get("filed"))
+        if amended and amended > counted:  # parsed dates on both sides, as for staleness
             flags.append("SHARE_COUNT_MAY_PREDATE_SPLIT")
         if s.get("form") in FOREIGN_ANNUAL_FORMS:
             flags.append("SPLITS_NOT_TRACKED")

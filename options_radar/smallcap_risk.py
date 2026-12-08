@@ -13,6 +13,7 @@ Nothing here is stored or published; it is attached to the private alert only.
 from __future__ import annotations
 
 import json
+import math
 import re
 from datetime import date, timedelta
 from typing import Any
@@ -85,6 +86,11 @@ def classify(payload: dict[str, Any], *, as_of: date) -> tuple[dict[str, dict], 
     return dil, oth
 
 
+def _positive(val: Any) -> bool:
+    """A finite positive number: 0, a negative, a flag (bool), NaN or text is not a cover-page value."""
+    return isinstance(val, (int, float)) and not isinstance(val, bool) and math.isfinite(val) and val > 0
+
+
 def shares_outstanding(facts: dict[str, Any], *, as_of: date | None = None) -> dict[str, Any] | None:
     """Latest cover-page shares outstanding filed by as_of, with its date (not the float).
 
@@ -93,7 +99,8 @@ def shares_outstanding(facts: dict[str, Any], *, as_of: date | None = None) -> d
     """
     units = (((facts.get("facts") or {}).get("dei") or {}).get("EntityCommonStockSharesOutstanding") or {}).get("units") or {}
     cutoff = as_of.isoformat() if as_of else "9999"
-    points = [p for p in units.get("shares") or [] if p.get("val") and p.get("end") and (p.get("filed") or "") <= cutoff]
+    points = [p for p in units.get("shares") or [] if _positive(p.get("val")) and p.get("end")
+              and (p.get("filed") or "") <= cutoff]
     if not points:
         return None
     last_end = max(p["end"] for p in points)
@@ -110,9 +117,8 @@ def public_float(facts: dict[str, Any], *, as_of: date | None = None) -> dict[st
     date, never divided by a price to make a share float. Several values for the latest date -> None (UNKNOWN)."""
     units = (((facts.get("facts") or {}).get("dei") or {}).get("EntityPublicFloat") or {}).get("units") or {}
     cutoff = as_of.isoformat() if as_of else "9999"
-    points = [p for p in units.get("USD") or []  # a positive number with a date; 0 or a flag is not a value
-              if isinstance(p.get("val"), (int, float)) and not isinstance(p.get("val"), bool) and p["val"] > 0
-              and p.get("end") and (p.get("filed") or "") <= cutoff]
+    points = [p for p in units.get("USD") or []
+              if _positive(p.get("val")) and p.get("end") and (p.get("filed") or "") <= cutoff]
     if not points:
         return None
     last_end = max(p["end"] for p in points)

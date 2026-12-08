@@ -126,3 +126,49 @@ def test_the_isolated_count_is_liquid_names_under_fifty_cents_only(monkeypatch, 
     out = run.scan({}, datetime(2026, 12, 8, 17, 0, tzinfo=timezone.utc), tmp_path, {}, dry_run=True)
     assert out["coverage"]["isolated_under_050"] == 1  # 0.30 x 1M passes the dollar floor; 0.30 x 1k does not
     assert asked == ["MAIN"] and out["coverage"]["prefiltered"] == 1  # nothing under 0.50 is ever scanned
+    snaps["NULL"] = None  # a symbol answered with null is dropped, not allowed to end the run
+    assert run.scan({}, datetime(2026, 12, 8, 17, 0, tzinfo=timezone.utc), tmp_path, {}, dry_run=True)
+
+
+def _ranked():
+    return ([{"symbol": "P0", "price": 0.6}] + [{"symbol": f"A{i}", "price": 2.0 + i} for i in range(9)]
+            + [{"symbol": f"P{i}", "price": 0.7} for i in (1, 2)])
+
+
+def test_the_scan_run_and_the_smallcaps_command_both_alert_through_the_slots(monkeypatch, tmp_path):
+    import sys
+    from datetime import datetime, timezone
+    from types import SimpleNamespace
+
+    from scripts import run_smallcap_scan as run
+    from scripts import telegram_commands as tc
+
+    want = [*(f"A{i}" for i in range(8)), "P0", "P1"]
+    result = {"candidates": _ranked(), "snaps": {}, "hist": {}, "coverage": {"universe": 1, "snapshots": 1},
+              "open_at": datetime(2026, 12, 8, 14, 30, tzinfo=timezone.utc), "close_at": None}
+    seen = []
+    monkeypatch.setattr(run, "scan", lambda *a, **k: result)
+    monkeypatch.setattr(run, "decide", lambda *a: SimpleNamespace(allowed=True))
+    monkeypatch.setattr(run.rw, "previous_success", lambda *a, **k: ("OK", None))
+    monkeypatch.setattr(run, "new_since", lambda candidates, *a: candidates)
+    monkeypatch.setattr(run, "attach_sec_risk", lambda rows, *a: seen.append([r["symbol"] for r in rows]))
+    monkeypatch.setattr(run, "sec_probe", lambda *a: {})
+    monkeypatch.setattr(sys, "argv", ["run_smallcap_scan", "scan", "--dry-run"])
+    monkeypatch.setenv("ALPACA_API_KEY", "k")
+    monkeypatch.setenv("ALPACA_SECRET_KEY", "s")
+    assert run.main() == 0 and seen == [want]
+    shown = []
+    monkeypatch.setattr(run, "message", lambda rows, *a: shown.append([r["symbol"] for r in rows]) or ["x"])
+    tc.answer("smallcaps", None, result["open_at"], {"ALPACA_API_KEY": "k", "ALPACA_SECRET_KEY": "s"},
+              tmp_path / "state" / "telegram")
+    assert shown == [want] and seen[-1] == want
+
+
+def test_a_share_count_must_be_a_positive_number_and_a_split_compares_dates_not_text():
+    for junk in (0, -5, True, "12"):
+        bad = {"facts": {"dei": {"EntityCommonStockSharesOutstanding": {"units": {"shares": [
+            {"val": junk, "end": "2026-11-03", "filed": "2026-11-05"}]}}}}}
+        assert risk.shares_outstanding(bad, as_of=AS_OF) is None
+    compact = ex.supply_profile(_sec(shares_as_of="20261103", amended="2026-11-20"), 2.0, as_of=AS_OF)
+    assert compact["flags"] == ["SHARE_COUNT_MAY_PREDATE_SPLIT"]
+    assert ex.supply_profile(_sec(amended="not-a-date"), 2.0, as_of=AS_OF)["flags"] == []

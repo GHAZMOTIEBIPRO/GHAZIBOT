@@ -190,8 +190,9 @@ def scan(env: dict, now: datetime, state_data: Path, headers: dict, *, dry_run: 
     close_at = pd.Timestamp(sched.iloc[0]["close"]).to_pydatetime()
     elapsed = min(max((now - open_at) / (close_at - open_at), 0.0), 1.0)
     symbols = universe(state_data)
-    snaps = snapshots(symbols, headers)
-    pre = [s for s, v in snaps.items() if sc.PRICE_MIN <= _price(v) <= sc.PRICE_MAX and _liquid(v)]
+    # a symbol the provider answers with null (or anything but an object) is dropped, not allowed to end the run
+    snaps = {s: v for s, v in snapshots(symbols, headers).items() if isinstance(v, dict)}
+    pre =[s for s, v in snaps.items() if sc.PRICE_MIN <= _price(v) <= sc.PRICE_MAX and _liquid(v)]
     # under 0.50 with the same IEX dollar-volume floor: counted for the owner, never scanned or alerted
     isolated = sum(1 for v in snaps.values() if explosion_omega.tier(_price(v)) == "ISOLATED" and _liquid(v))
     hist = daily_history(pre, (open_at - timedelta(days=120)).date().isoformat(),
@@ -263,7 +264,7 @@ def sec_probe(env: dict, as_of, fetch=None) -> dict[str, bool]:
 
 
 def attach_sec_risk(rows: list[dict], env: dict, state_data: Path, as_of) -> None:
-    """Official SEC dilution/share context for the (at most 8) new candidates; UNKNOWN without a real UA.
+    """Official SEC dilution/share context for the (at most 10: 8 + 2 sub-dollar) new candidates; UNKNOWN without a real UA.
 
     Actual-issuance filings move a candidate behind the others (supported opportunities first).
     """
