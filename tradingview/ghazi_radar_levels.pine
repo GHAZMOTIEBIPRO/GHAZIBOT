@@ -1,23 +1,25 @@
 //@version=6
 // ═══════════════════════════════════════════════════════════════════════════
-// مستويات غازي رادار — GHAZI RADAR Levels
-// يعرض مستويات خطة الرادار اليومية على شارت TradingView ويُطلق تنبيهات عند
-// إغلاق شمعة ساعة مكتملة فوق/تحت المستوى، بنفس شروط سيناريوهات الرادار.
+// مستويات غازي رادار — GHAZI RADAR Levels (الإصدار 2)
+// يعرض مستويات خطة الرادار اليومية على الشارت ويُطلق تنبيهات عند إغلاق شمعة ساعة
+// مكتملة من الجلسة النظامية فوق/تحت المستوى، في الجلسة التي تصلح لها المستويات فقط.
 //
-// Pine لا يستطيع جلب بيانات من الإنترنت؛ لذلك تُلصق المستويات يدويًا من الرادار
-// بالصيغة:  GR1|NVDA|2026-12-08|PDH=145.2;PDL=140.1;PDC=143;PWH=150;PWL=138;BINV=144.1;SINV=141.2;ATR=4.4
-// (يكتبها options_radar/tradingview_levels.py في حقل tradingview_levels لكل رمز).
+// Pine لا يجلب بيانات من الإنترنت؛ تُلصق المستويات يدويًا من الرادار بالصيغة:
+//   GR1|NVDA|2026-12-08|PDH=145.2;PDL=140.1;PDC=143;PWH=150;PWL=138;BINV=144.1;SINV=141.2;ATR=4.4
+// (يكتبها options_radar/tradingview_levels.py؛ قواعد القراءة نفسها هنا وهناك،
+//  وتختبرها حالات مشتركة: tradingview/fixtures/gr1_cases.json).
 //
-// عرض وتنبيه فقط: لا أوامر، لا احتمالات نجاح، وليست توصية تداول.
-// المستويات مقاسة على مصدر بيانات الرادار، وقد تختلف قليلًا عن بيانات TradingView.
+// المستويات مقاسة على جلسة مكتملة (التاريخ في السطر) وتصلح للجلسة التالية لها فقط
+// على تقويم الشارت نفسه (العطل والإغلاق المبكر من شموع الشارت، لا من عدد أيام).
+// عرض وتنبيه فقط: لا أوامر، لا احتمالات، وليست توصية تداول.
 // ═══════════════════════════════════════════════════════════════════════════
-indicator("مستويات غازي رادار", shorttitle = "غازي رادار", overlay = true, max_lines_count = 40, max_labels_count = 40)
+indicator("مستويات غازي رادار", shorttitle = "غازي رادار", overlay = true, max_lines_count = 20, max_labels_count = 20)
 
 // ─── ١) بيانات الرادار ─────────────────────────────────────────────────────
 const string G_DATA = "١) بيانات الرادار"
-string levelsIn = input.text_area("", "سطر المستويات", group = G_DATA, tooltip = "انسخ سطر tradingview_levels من غازي رادار والصقه هنا كما هو. يبدأ بـ GR1")
-int maxAgeDays = input.int(4, "أقصى عمر للمستويات (أيام)", minval = 1, maxval = 30, group = G_DATA, tooltip = "بعدها تُعتبر المستويات قديمة وتتوقف التنبيهات")
-bool hideOnMismatch = input.bool(true, "إخفاء الخطوط إذا اختلف رمز الشارت", group = G_DATA, tooltip = "مستويات SPY لا تصلح لـ SPX والعكس")
+string levelsIn = input.text_area("", "سطر المستويات", group = G_DATA, tooltip = "انسخ سطر GR1 من غازي رادار والصقه هنا كما هو")
+bool hideOnMismatch = input.bool(true, "إخفاء الخطوط إذا لم يطابق الشارت رمز السطر", group = G_DATA, tooltip = "يُقبل الرمز من بورصة أمريكية فقط (NASDAQ/NYSE/AMEX/BATS)؛ نسخ وسطاء CFD لا تُقبل. لا تنبيه عند عدم التطابق مهما كان هذا الخيار")
+bool showHistorical = input.bool(false, "عرض المستويات بعد انتهاء جلستها (تاريخي، بلا تنبيهات)", group = G_DATA)
 
 // ─── ٢) المستويات ──────────────────────────────────────────────────────────
 const string G_LV = "٢) المستويات"
@@ -44,15 +46,13 @@ const string S_DOT = "منقط"
 string styleMainIn = input.string(S_SOLID, "نمط المستويات", options = [S_SOLID, S_DASH, S_DOT], group = G_STY)
 string styleInvIn = input.string(S_DOT, "نمط مستويات الإلغاء", options = [S_SOLID, S_DASH, S_DOT], group = G_STY)
 int lineWidth = input.int(1, "سماكة الخط", minval = 1, maxval = 4, group = G_STY)
-const string E_RIGHT = "من بداية اليوم إلى اليمين"
-const string E_BOTH = "على كامل الشارت"
-string extendIn = input.string(E_RIGHT, "امتداد الخط", options = [E_RIGHT, E_BOTH], group = G_STY)
 
 // ─── ٤) العناوين ───────────────────────────────────────────────────────────
 const string G_LBL = "٤) العناوين"
 bool showLabels = input.bool(true, "إظهار اسم المستوى", group = G_LBL)
 bool showPrices = input.bool(true, "إظهار السعر بجانب الاسم", group = G_LBL)
 int labelOffset = input.int(8, "إزاحة العنوان (شموع)", minval = 0, maxval = 60, group = G_LBL)
+float mergePct = input.float(0.15, "دمج العناوين المتقاربة (% من السعر)", minval = 0.0, maxval = 2.0, step = 0.05, group = G_LBL, tooltip = "مستويان أقرب من هذه النسبة يظهران في عنوان واحد حتى لا تتراكب الكتابة على الشاشات الصغيرة")
 const string Z_TINY = "صغير جدًا"
 const string Z_SMALL = "صغير"
 const string Z_NORMAL = "عادي"
@@ -71,8 +71,129 @@ color tableText = input.color(#e2e8f0, "لون النص", group = G_TBL)
 
 // ─── ٦) التنبيهات ──────────────────────────────────────────────────────────
 const string G_ALR = "٦) التنبيهات"
-bool alertBreaks = input.bool(true, "تنبيه الاختراق والكسر (إغلاق ساعة مكتملة)", group = G_ALR)
+bool alertBreaks = input.bool(true, "تنبيه الاختراق والكسر (إغلاق ساعة نظامية مكتملة)", group = G_ALR)
 bool alertInvalid = input.bool(true, "تنبيه إلغاء السيناريو", group = G_ALR)
+
+// <GR-PARSER> ─ قواعد قراءة السطر؛ مطابقة لـ options_radar/tradingview_levels.parse_line ─
+type GR
+    bool ok = false
+    string err = "E_EMPTY"
+    string sym = ""
+    string ses = ""
+    int sesDay = na
+    map<string, float> lv = na
+
+grDaysIn(int y, int m) =>
+    m == 2 ? (y % 4 == 0 and (y % 100 != 0 or y % 400 == 0) ? 29 : 28) : (m == 4 or m == 6 or m == 9 or m == 11) ? 30 : 31
+
+grKnown(string k) =>
+    k == "PDH" or k == "PDL" or k == "PDC" or k == "PWH" or k == "PWL" or k == "BINV" or k == "SINV" or k == "ATR"
+
+grBlocked(string s) =>
+    s == "SPX" or s == "NDX" or s == "SPXW" or s == "NDXP" or s == "ES" or s == "NQ" or s == "VIX"
+
+grFail(GR g, string code) =>
+    g.ok := false
+    g.err := code
+    g
+
+// the whole non-empty string matches (str.match returns "" when nothing matches)
+grFull(string s, string pattern) =>
+    str.length(s) > 0 and str.match(s, pattern) == s
+
+// separators are counted, so the result never depends on how str.split treats empty fields
+grCount(string s, string sep) =>
+    str.length(s) - str.length(str.replace_all(s, sep, ""))
+
+grPart(array<string> parts, int i) =>
+    array.size(parts) > i ? array.get(parts, i) : ""
+
+grParse(string raw) =>
+    GR g = GR.new(lv = map.new<string, float>())
+    // Pine has no "\r" escape (it reads as the letter r), so only space, tab and newline are removed
+    string txt = str.replace_all(str.replace_all(str.replace_all(raw, " ", ""), "\t", ""), "\n", "")
+    if str.length(txt) == 0
+        grFail(g, "E_EMPTY")
+    else if str.length(txt) > 400
+        grFail(g, "E_LENGTH")
+    else if grCount(txt, "|") != 3
+        grFail(g, "E_FORMAT")
+    else
+        array<string> parts = str.split(txt, "|")
+        string symRaw = grPart(parts, 1)
+        string ses = grPart(parts, 2)
+        bool symOk = grFull(symRaw, "^[A-Za-z][A-Za-z0-9.\\-]{0,11}$") and not grBlocked(str.upper(symRaw))
+        bool dateShape = grFull(ses, "^20[0-9]{2}-[0-9]{2}-[0-9]{2}$")
+        int y = dateShape ? int(str.tonumber(str.substring(ses, 0, 4))) : na
+        int m = dateShape ? int(str.tonumber(str.substring(ses, 5, 7))) : na
+        int d = dateShape ? int(str.tonumber(str.substring(ses, 8, 10))) : na
+        bool dateOk = dateShape and m >= 1 and m <= 12 and d >= 1 and d <= grDaysIn(y, m)
+        if grPart(parts, 0) != "GR1"
+            grFail(g, "E_VERSION")
+        else if not symOk
+            grFail(g, "E_SYMBOL")
+        else if not dateOk
+            grFail(g, "E_DATE")
+        else
+            g.sym := str.upper(symRaw)
+            g.ses := ses
+            g.sesDay := timestamp("UTC", y, m, d, 0, 0)
+            string err = ""
+            for pair in str.split(grPart(parts, 3), ";")
+                if err == "" and str.length(pair) > 0
+                    if grCount(pair, "=") != 1
+                        err := "E_PAIR"
+                    else
+                        int eq = str.pos(pair, "=")
+                        string k = str.substring(pair, 0, eq)
+                        string v = str.substring(pair, eq + 1)
+                        if not grKnown(k)
+                            err := "E_KEY"
+                        else if map.contains(g.lv, k)
+                            err := "E_DUP"
+                        else if not grFull(v, "^[0-9]{1,8}(\\.[0-9]{1,6})?$")
+                            err := "E_VALUE"
+                        else
+                            float x = str.tonumber(v)
+                            if na(x) or x <= 0 or x > 10000000
+                                err := "E_VALUE"
+                            else
+                                map.put(g.lv, k, x)
+            if err != ""
+                grFail(g, err)
+            else if not map.contains(g.lv, "PDH") or not map.contains(g.lv, "PDL")
+                grFail(g, "E_REQUIRED")
+            else
+                float pdh = map.get(g.lv, "PDH")
+                float pdl = map.get(g.lv, "PDL")
+                bool bad = pdh < pdl
+                bad := bad or (map.contains(g.lv, "PDC") and (map.get(g.lv, "PDC") > pdh or map.get(g.lv, "PDC") < pdl))
+                bad := bad or (map.contains(g.lv, "PWH") and map.contains(g.lv, "PWL") and map.get(g.lv, "PWH") < map.get(g.lv, "PWL"))
+                bad := bad or (map.contains(g.lv, "BINV") and map.get(g.lv, "BINV") >= pdh)
+                bad := bad or (map.contains(g.lv, "SINV") and map.get(g.lv, "SINV") <= pdl)
+                if bad
+                    grFail(g, "E_ORDER")
+                else
+                    g.ok := true
+                    g.err := ""
+                    g
+// </GR-PARSER>
+
+grErrAr(string code) =>
+    switch code
+        "E_EMPTY" => "الصق سطر المستويات من غازي رادار في الإعدادات"
+        "E_LENGTH" => "السطر أطول من المسموح"
+        "E_FORMAT" => "صيغة السطر غير صحيحة"
+        "E_VERSION" => "إصدار غير مدعوم؛ المطلوب GR1"
+        "E_SYMBOL" => "رمز غير صالح لهذا المؤشر"
+        "E_DATE" => "تاريخ الجلسة غير صحيح"
+        "E_PAIR" => "زوج قيمة غير صحيح"
+        "E_KEY" => "مفتاح غير معروف في السطر"
+        "E_DUP" => "مستوى مكرر في السطر"
+        "E_VALUE" => "قيمة مستوى غير صالحة"
+        "E_REQUIRED" => "قمة وقاع اليوم السابق مطلوبان"
+        "E_ORDER" => "ترتيب المستويات غير منطقي"
+        => code
 
 // ─── أدوات مساعدة ──────────────────────────────────────────────────────────
 toStyle(string s) =>
@@ -84,155 +205,201 @@ toSize(string s) =>
 toPos(string s) =>
     s == P_TL ? position.top_left : s == P_BR ? position.bottom_right : s == P_BL ? position.bottom_left : position.top_right
 
-// ─── قراءة السطر (مرة واحدة) ───────────────────────────────────────────────
-var map<string, float> lv = map.new<string, float>()
-var string parseErr = ""
-var string lvSym = ""
-var string lvSes = ""
-var int sesCloseTs = na
+// ─── القراءة (مرة واحدة) وهوية الرمز ────────────────────────────────────────
+var GR gr = grParse(levelsIn)
+bool parsedOk = gr.ok
 
-if barstate.isfirst
-    string txt = str.replace_all(str.replace_all(str.replace_all(levelsIn, " ", ""), "\n", ""), "\r", "")
-    array<string> parts = str.split(txt, "|")
-    if str.length(txt) == 0
-        parseErr := "الصق سطر المستويات من غازي رادار في الإعدادات"
-    else if array.size(parts) != 4
-        parseErr := "صيغة السطر غير صحيحة"
-    else if array.get(parts, 0) != "GR1"
-        parseErr := "إصدار غير مدعوم؛ المطلوب GR1"
-    else
-        lvSym := str.upper(array.get(parts, 1))
-        lvSes := array.get(parts, 2)
-        for pair in str.split(array.get(parts, 3), ";")
-            array<string> kv = str.split(pair, "=")
-            if array.size(kv) == 2
-                float v = str.tonumber(array.get(kv, 1))
-                if not na(v) and v > 0
-                    map.put(lv, array.get(kv, 0), v)
-        float y = na
-        float m = na
-        float d = na
-        if str.length(lvSes) == 10
-            y := str.tonumber(str.substring(lvSes, 0, 4))
-            m := str.tonumber(str.substring(lvSes, 5, 7))
-            d := str.tonumber(str.substring(lvSes, 8, 10))
-        if na(y) or na(m) or na(d)
-            parseErr := "تاريخ الجلسة غير صحيح"
-        else if not map.contains(lv, "PDH") or not map.contains(lv, "PDL")
-            parseErr := "قمة وقاع اليوم السابق مطلوبان"
-        else
-            sesCloseTs := timestamp("America/New_York", int(y), int(m), int(d), 16, 0)
-
-bool parsedOk = parseErr == ""
-bool symMatch = parsedOk and str.upper(syminfo.ticker) == lvSym
-float ageDays = parsedOk ? (timenow - sesCloseTs) / 86400000.0 : na
-bool fresh = parsedOk and not na(ageDays) and ageDays <= maxAgeDays
-bool usable = parsedOk and symMatch and fresh
-bool drawAllowed = parsedOk and (symMatch or not hideOnMismatch)
+// بورصات أمريكية فقط؛ نسخ وسطاء CFD (مثل SPREADEX:SPY) وBOATS الليلية مرفوضة.
+bool exchangeOk = syminfo.prefix == "NASDAQ" or syminfo.prefix == "NYSE" or syminfo.prefix == "AMEX" or syminfo.prefix == "BATS"
+bool typeOk = syminfo.type == "stock" or syminfo.type == "fund" or syminfo.type == "dr"
+bool symMatch = parsedOk and str.upper(syminfo.ticker) == gr.sym and exchangeOk and typeOk and syminfo.currency == "USD"
 
 lvGet(string key) =>
-    map.contains(lv, key) ? map.get(lv, key) : na
+    parsedOk and map.contains(gr.lv, key) ? map.get(gr.lv, key) : na
 
-// ─── الرسم ─────────────────────────────────────────────────────────────────
-var int dayStart = na
-if timeframe.change("D") or na(dayStart)
-    dayStart := time
+// ─── الجلسة التي تصلح لها المستويات: جلسة التداول التالية لجلسة القياس على تقويم الشارت ───
+// جلسة القياس يجب أن تكون يوم تداول على الشارت نفسه؛ العطل والإغلاق المبكر من شموعه، لا من عدد أيام.
+var int firstTd = time_tradingday
+var bool sesSeen = false
+var int validDay = na
+var int validStart = na
+var int validEnd = na
+if parsedOk and time_tradingday == gr.sesDay
+    sesSeen := true
+if parsedOk and sesSeen and na(validDay) and time_tradingday > gr.sesDay
+    validDay := time_tradingday
+    validStart := time
+bool inValidSession = not na(validDay) and time_tradingday == validDay
+if inValidSession
+    validEnd := time_close
 
-var array<line> drawnLines = array.new<line>()
-var array<label> drawnLabels = array.new<label>()
+// الحالة على آخر شمعة. CURRENT: جلستها اليوم. PENDING: جلسة القياس هي آخر جلسة والتالية لم تبدأ.
+// HISTORICAL: انتهت جلستها. FUTURE: تاريخ القياس بعد آخر شمعة. NOT_A_SESSION: التاريخ ليس يوم تداول
+// على هذا الشارت. BEFORE_HISTORY: التاريخ أقدم من شموع الشارت المحملة.
+string lvState = not parsedOk ? "INVALID" : not na(validDay) ? (time_tradingday == validDay ? "CURRENT" : "HISTORICAL") : sesSeen ? "PENDING" : time_tradingday < gr.sesDay ? "FUTURE" : firstTd > gr.sesDay ? "BEFORE_HISTORY" : "NOT_A_SESSION"
 
-drawLevel(string key, string name, bool show, color col, string sty) =>
-    float y = lvGet(key)
-    if show and not na(y)
-        int x1 = extendIn == E_BOTH ? time : dayStart
-        string ext = extendIn == E_BOTH ? extend.both : extend.right
-        array.push(drawnLines, line.new(x1, y, time, y, xloc = xloc.bar_time, extend = ext, color = col, style = toStyle(sty), width = lineWidth))
-        if showLabels
-            string txt = showPrices ? name + "  " + str.tostring(y, format.mintick) : name
-            array.push(drawnLabels, label.new(bar_index + labelOffset, y, txt, xloc = xloc.bar_index, color = color.new(col, 100), style = label.style_label_left, textcolor = col, size = toSize(labelSizeIn)))
-
-if barstate.islast
-    for ln in drawnLines
-        line.delete(ln)
-    for lb in drawnLabels
-        label.delete(lb)
-    array.clear(drawnLines)
-    array.clear(drawnLabels)
-    if drawAllowed
-        drawLevel("PWH", "قمة الأسبوع السابق", showPWH, colPWH, styleMainIn)
-        drawLevel("PDH", "قمة اليوم السابق", showPDH, colPDH, styleMainIn)
-        drawLevel("BINV", "إلغاء الصعود", showBINV, colBINV, styleInvIn)
-        drawLevel("PDC", "إغلاق اليوم السابق", showPDC, colPDC, styleMainIn)
-        drawLevel("SINV", "إلغاء الهبوط", showSINV, colSINV, styleInvIn)
-        drawLevel("PDL", "قاع اليوم السابق", showPDL, colPDL, styleMainIn)
-        drawLevel("PWL", "قاع الأسبوع السابق", showPWL, colPWL, styleMainIn)
-
-// ─── التنبيهات: إغلاق شمعة ساعة مكتملة (بدون إعادة رسم) ─────────────────────
-bool frameOk = timeframe.in_seconds() <= 3600
-float h1Close = request.security(syminfo.tickerid, "60", close[1], lookahead = barmerge.lookahead_on)
-bool h1Done = frameOk and timeframe.change("60") and not na(h1Close)
-bool live = usable and h1Done and time > sesCloseTs
-
-var bool bullFired = false
-var bool bearFired = false
-var bool bullInvFired = false
-var bool bearInvFired = false
-if timeframe.change("D")
-    bullFired := false
-    bearFired := false
-    bullInvFired := false
-    bearInvFired := false
+// ─── التأكيد: ساعة مكتملة من الجلسة النظامية، عند آخر شمعة شارت فيها بعد تأكيدها ───
+// ساعات الجلسة النظامية تبدأ 9:30 نيويورك (آخرها 15:30–16:00، أو حتى 13:00 في الإغلاق المبكر).
+// قيم الساعة تُطلب بـ lookahead_on لكنها تُقرأ فقط عند الشمعة التي يساوي إغلاقُها إغلاقَ الساعة،
+// وعندها تكون الساعة قد اكتملت؛ فلا تُستعمل قيمة من المستقبل ولا يُعاد الرسم.
+bool frameOk = chart.is_standard and timeframe.isintraday and timeframe.in_seconds() <= 3600 and 3600 % timeframe.in_seconds() == 0
+string rthId = ticker.modify(syminfo.tickerid, session.regular)
+[hT, hTd, hC, hL, hH] = request.security(rthId, "60", [time_close, time_tradingday, close, low, high], lookahead = barmerge.lookahead_on)
+float dOpen = request.security(rthId, "D", open, lookahead = barmerge.lookahead_on)  // افتتاح الجلسة؛ يُقرأ بعد أول ساعة فقط
+bool hourClosed = frameOk and barstate.isconfirmed and not na(hT) and time_close == hT
+bool armed = parsedOk and symMatch and hourClosed and inValidSession and hTd == validDay
 
 float pdh = lvGet("PDH")
 float pdl = lvGet("PDL")
 float binv = lvGet("BINV")
 float sinv = lvGet("SINV")
 
-bool bullBreak = live and not bullFired and h1Close > pdh
-bool bearBreak = live and not bearFired and h1Close < pdl
-bool bullInvalid = live and bullFired and not bullInvFired and not na(binv) and h1Close < binv
-bool bearInvalid = live and bearFired and not bearInvFired and not na(sinv) and h1Close > sinv
+// دورة الحدث لكل اتجاه في جلسة واحدة: 0 انتظار ← 1 تفعّل ← 2 أُلغي (لا يُعاد فتحه).
+// إعادة الاختبار تُسجَّل مرة واحدة بعد التفعيل وقبل الإلغاء.
+var int bullState = 0
+var int bearState = 0
+var bool bullRetested = false
+var bool bearRetested = false
+var int hourCount = 0
+if armed
+    hourCount += 1
 
-alertJson(string event, string textAr, float level) =>
-    "{\"schema\":\"ghazi.radar.levels.v1\",\"symbol\":\"" + lvSym + "\",\"session\":\"" + lvSes + "\",\"event\":\"" + event + "\",\"level\":" + str.tostring(level) + ",\"close_1h\":" + str.tostring(h1Close) + ",\"bar_time_ms\":" + str.tostring(time) + ",\"text_ar\":\"" + textAr + "\"}"
+bool firstHour = armed and hourCount == 1
+bool bullBreak = armed and bullState == 0 and hC > pdh
+bool bearBreak = armed and bearState == 0 and hC < pdl
+bool bullRetest = armed and bullState == 1 and not bullRetested and hL <= pdh and hC > pdh
+bool bearRetest = armed and bearState == 1 and not bearRetested and hH >= pdl and hC < pdl
+bool bullInvalid = armed and bullState == 1 and not na(binv) and hC < binv
+bool bearInvalid = armed and bearState == 1 and not na(sinv) and hC > sinv
+// ALREADY_BEYOND: افتتحت الجلسة خلف المستوى وأغلقت أول ساعة خلفه أيضًا؛ ليس اختراقًا جديدًا.
+string bullType = firstHour and dOpen > pdh ? "ALREADY_BEYOND" : "BREAKOUT"
+string bearType = firstHour and dOpen < pdl ? "ALREADY_BEYOND" : "BREAKDOWN"
+
+// للفحص في نافذة البيانات: 1 اختراق، 2 خلف المستوى منذ الافتتاح، 3 إعادة اختبار صمدت، 4 إلغاء
+plot(bullBreak ? (bullType == "BREAKOUT" ? 1 : 2) : bullRetest ? 3 : bullInvalid ? 4 : 0, "حدث الصعود", display = display.data_window)
+plot(bearBreak ? (bearType == "BREAKDOWN" ? 1 : 2) : bearRetest ? 3 : bearInvalid ? 4 : 0, "حدث الهبوط", display = display.data_window)
+plot(armed ? hourCount : na, "رقم الساعة المؤكدة في الجلسة", display = display.data_window)
+plot(armed ? hT : na, "إغلاق ساعة التأكيد (ms)", display = display.data_window)
+
+// الحقول نصوص آمنة: الرمز مقيد بـ A-Z0-9.- والنص العربي بلا علامات اقتباس أو شرطة مائلة.
+alertJson(string eventType, string dir, string textAr, float level) =>
+    string valid = str.format_time(validDay, "yyyy-MM-dd", "UTC")
+    "{\"schema\":\"ghazi.radar.levels.v2\",\"event_id\":\"" + gr.sym + "|" + valid + "|" + dir + "|" + eventType + "\",\"event_type\":\"" + eventType + "\",\"direction\":\"" + dir + "\",\"gr_symbol\":\"" + gr.sym + "\",\"symbol_id\":\"" + syminfo.tickerid + "\",\"measured_session\":\"" + gr.ses + "\",\"valid_session\":\"" + valid + "\",\"level\":" + str.tostring(level) + ",\"close_1h\":" + str.tostring(hC) + ",\"hour_of_session\":" + str.tostring(hourCount) + ",\"confirmed_bar_close_ms\":" + str.tostring(hT) + ",\"confirmed_riyadh\":\"" + str.format_time(hT, "yyyy-MM-dd HH:mm", "Asia/Riyadh") + "\",\"detected_bar_ms\":" + str.tostring(time) + ",\"observed_at_ms\":" + str.tostring(timenow) + ",\"text_ar\":\"" + textAr + "\"}"
+
+riyadh(int t) =>
+    str.format_time(t, "HH:mm", "Asia/Riyadh") + " الرياض"
 
 if bullBreak
-    bullFired := true
+    bullState := 1
     if alertBreaks
-        alert(alertJson("BULL_BREAK", lvSym + ": إغلاق ساعة مكتملة فوق قمة اليوم السابق " + str.tostring(pdh, format.mintick), pdh), alert.freq_once_per_bar)
+        string what = bullType == "BREAKOUT" ? "اختراق: إغلاق ساعة فوق قمة اليوم السابق " : "فوق قمة اليوم السابق منذ الافتتاح (ليس اختراقًا جديدًا) "
+        alert(alertJson(bullType, "BULL", gr.sym + " — " + what + str.tostring(pdh, format.mintick) + " • " + riyadh(hT), pdh), alert.freq_once_per_bar_close)
+else if bullInvalid
+    bullState := 2
+    if alertInvalid
+        alert(alertJson("INVALIDATED", "BULL", gr.sym + " — أُلغي سيناريو الصعود: إغلاق ساعة تحت " + str.tostring(binv, format.mintick) + " • " + riyadh(hT), binv), alert.freq_once_per_bar_close)
+else if bullRetest
+    bullRetested := true
+    if alertBreaks
+        alert(alertJson("RETEST_HELD", "BULL", gr.sym + " — عاد إلى قمة اليوم السابق وأغلقت الساعة فوقها " + str.tostring(pdh, format.mintick) + " • " + riyadh(hT), pdh), alert.freq_once_per_bar_close)
 if bearBreak
-    bearFired := true
+    bearState := 1
     if alertBreaks
-        alert(alertJson("BEAR_BREAK", lvSym + ": إغلاق ساعة مكتملة تحت قاع اليوم السابق " + str.tostring(pdl, format.mintick), pdl), alert.freq_once_per_bar)
-if bullInvalid
-    bullInvFired := true
+        string what = bearType == "BREAKDOWN" ? "كسر: إغلاق ساعة تحت قاع اليوم السابق " : "تحت قاع اليوم السابق منذ الافتتاح (ليس كسرًا جديدًا) "
+        alert(alertJson(bearType, "BEAR", gr.sym + " — " + what + str.tostring(pdl, format.mintick) + " • " + riyadh(hT), pdl), alert.freq_once_per_bar_close)
+else if bearInvalid
+    bearState := 2
     if alertInvalid
-        alert(alertJson("BULL_INVALIDATED", lvSym + ": أُلغي سيناريو الصعود؛ إغلاق ساعة تحت " + str.tostring(binv, format.mintick), binv), alert.freq_once_per_bar)
-if bearInvalid
-    bearInvFired := true
-    if alertInvalid
-        alert(alertJson("BEAR_INVALIDATED", lvSym + ": أُلغي سيناريو الهبوط؛ إغلاق ساعة فوق " + str.tostring(sinv, format.mintick), sinv), alert.freq_once_per_bar)
+        alert(alertJson("INVALIDATED", "BEAR", gr.sym + " — أُلغي سيناريو الهبوط: إغلاق ساعة فوق " + str.tostring(sinv, format.mintick) + " • " + riyadh(hT), sinv), alert.freq_once_per_bar_close)
+else if bearRetest
+    bearRetested := true
+    if alertBreaks
+        alert(alertJson("RETEST_HELD", "BEAR", gr.sym + " — عاد إلى قاع اليوم السابق وأغلقت الساعة تحته " + str.tostring(pdl, format.mintick) + " • " + riyadh(hT), pdl), alert.freq_once_per_bar_close)
 
-alertcondition(bullBreak, "غازي رادار: اختراق صاعد", "{{ticker}}: إغلاق ساعة مكتملة فوق قمة اليوم السابق")
-alertcondition(bearBreak, "غازي رادار: كسر هابط", "{{ticker}}: إغلاق ساعة مكتملة تحت قاع اليوم السابق")
-alertcondition(bullInvalid, "غازي رادار: إلغاء الصعود", "{{ticker}}: أُلغي سيناريو الصعود")
-alertcondition(bearInvalid, "غازي رادار: إلغاء الهبوط", "{{ticker}}: أُلغي سيناريو الهبوط")
+// alertcondition تحترم مفاتيح الإعدادات نفسها؛ رسالتها ثابتة (لا تحمل JSON). اختر «مرة عند إغلاق الشمعة».
+alertcondition(alertBreaks and bullBreak, "غازي رادار: صعود فوق قمة اليوم السابق", "{{ticker}}: إغلاق ساعة نظامية مكتملة فوق قمة اليوم السابق")
+alertcondition(alertBreaks and bearBreak, "غازي رادار: هبوط تحت قاع اليوم السابق", "{{ticker}}: إغلاق ساعة نظامية مكتملة تحت قاع اليوم السابق")
+alertcondition(alertInvalid and bullInvalid, "غازي رادار: إلغاء الصعود", "{{ticker}}: أُلغي سيناريو الصعود")
+alertcondition(alertInvalid and bearInvalid, "غازي رادار: إلغاء الهبوط", "{{ticker}}: أُلغي سيناريو الهبوط")
 
-// ─── لوحة الحالة ───────────────────────────────────────────────────────────
+// ─── الرسم: كائنات ثابتة يُعاد استخدامها، عناوين متقاربة تُدمج ─────────────────
+var array<string> keys = array.from("PWH", "PDH", "BINV", "PDC", "SINV", "PDL", "PWL")
+var array<string> names = array.from("قمة الأسبوع السابق", "قمة اليوم السابق", "إلغاء الصعود", "إغلاق اليوم السابق", "إلغاء الهبوط", "قاع اليوم السابق", "قاع الأسبوع السابق")
+var array<line> lines = array.new<line>()
+var array<label> labels = array.new<label>()
+if barstate.isfirst
+    for i = 0 to 6
+        array.push(lines, line.new(na, na, na, na, xloc = xloc.bar_time, extend = extend.right, width = lineWidth))
+        array.push(labels, label.new(na, na, "", xloc = xloc.bar_time, style = label.style_label_left, color = color.new(color.black, 100), size = toSize(labelSizeIn)))
+
+showKey(string k) =>
+    switch k
+        "PDH" => showPDH
+        "PDL" => showPDL
+        "PDC" => showPDC
+        "PWH" => showPWH
+        "PWL" => showPWL
+        "BINV" => showBINV
+        "SINV" => showSINV
+        => false
+
+colKey(string k) =>
+    switch k
+        "PDH" => colPDH
+        "PDL" => colPDL
+        "PDC" => colPDC
+        "PWH" => colPWH
+        "PWL" => colPWL
+        "BINV" => colBINV
+        => colSINV
+
+if barstate.islast
+    bool stateOk = lvState == "CURRENT" or lvState == "PENDING" or (showHistorical and lvState == "HISTORICAL")
+    bool draw = parsedOk and stateOk and (symMatch or not hideOnMismatch)
+    bool past = lvState == "HISTORICAL"
+    string prefix = past ? "تاريخي • " : ""
+    // جلسة منتهية تُرسم على جلستها فقط؛ الحالية والقادمة تمتد يمينًا
+    int x1 = lvState == "PENDING" ? time : validStart
+    int x2 = past ? validEnd : time
+    float tol = close * mergePct / 100.0
+    float lastY = na
+    int lastLbl = -1
+    for i = 0 to 6
+        string k = array.get(keys, i)
+        float y = lvGet(k)
+        line ln = array.get(lines, i)
+        label lb = array.get(labels, i)
+        bool on = draw and showKey(k) and not na(y)
+        line.set_xy1(ln, on ? x1 : na, on ? y : na)
+        line.set_xy2(ln, on ? x2 : na, on ? y : na)
+        line.set_extend(ln, past ? extend.none : extend.right)
+        line.set_color(ln, colKey(k))
+        line.set_style(ln, toStyle(k == "BINV" or k == "SINV" ? styleInvIn : styleMainIn))
+        label.set_text(lb, "")
+        if on and showLabels
+            string txt = prefix + array.get(names, i) + (showPrices ? "  " + str.tostring(y, format.mintick) : "")
+            if lastLbl >= 0 and not na(lastY) and math.abs(lastY - y) <= tol
+                label lp = array.get(labels, lastLbl)
+                label.set_text(lp, label.get_text(lp) + "\n" + txt)
+            else
+                label.set_xy(lb, past ? validEnd : time + labelOffset * (time_close - time), y)
+                label.set_text(lb, txt)
+                label.set_textcolor(lb, colKey(k))
+                lastLbl := i
+                lastY := y
+
+// ─── لوحة الحالة (مختصرة) ───────────────────────────────────────────────────
 var table panel = na
 if barstate.islast and showTable
     if na(panel)
-        panel := table.new(toPos(tablePosIn), 2, 5, bgcolor = tableBg, border_width = 0)
-    string status = not parsedOk ? parseErr : not symMatch ? "رمز مختلف: المستويات لـ " + lvSym : not fresh ? "مستويات قديمة (" + str.tostring(math.floor(ageDays)) + " أيام)" : not frameOk ? "صالحة — التنبيهات تعمل على فريم ساعة أو أقل" : "صالحة"
-    color statusCol = usable ? #22c55e : #f59e0b
-    float atr = lvGet("ATR")
+        panel := table.new(toPos(tablePosIn), 2, 4, bgcolor = tableBg, border_width = 0)
+    string status = not parsedOk ? grErrAr(gr.err) : not symMatch ? "الشارت لا يطابق " + gr.sym + " من بورصة أمريكية" : lvState == "CURRENT" ? (frameOk ? "صالحة لجلسة اليوم" : "صالحة — التنبيهات على فريم ساعة أو أقل وشموع عادية") : lvState == "PENDING" ? "جاهزة للجلسة القادمة" : lvState == "HISTORICAL" ? "انتهت جلستها (تاريخي، بلا تنبيهات)" : lvState == "FUTURE" ? "تاريخ القياس بعد آخر شمعة" : lvState == "NOT_A_SESSION" ? "تاريخ القياس ليس يوم تداول على هذا الشارت" : "أقدم من شموع الشارت المحملة"
+    bool good = parsedOk and symMatch and lvState == "CURRENT" and frameOk
     table.cell(panel, 1, 0, "غازي رادار", text_color = tableText, text_size = size.small, text_halign = text.align_right)
-    table.cell(panel, 0, 0, "", text_size = size.small)
-    table.cell(panel, 1, 1, "الرمز", text_color = tableText, text_size = size.tiny, text_halign = text.align_right)
-    table.cell(panel, 0, 1, parsedOk ? lvSym : "—", text_color = tableText, text_size = size.tiny)
-    table.cell(panel, 1, 2, "جلسة القياس", text_color = tableText, text_size = size.tiny, text_halign = text.align_right)
-    table.cell(panel, 0, 2, parsedOk ? lvSes : "—", text_color = tableText, text_size = size.tiny)
-    table.cell(panel, 1, 3, "ATR14 يومي", text_color = tableText, text_size = size.tiny, text_halign = text.align_right)
-    table.cell(panel, 0, 3, na(atr) ? "—" : str.tostring(atr, format.mintick), text_color = tableText, text_size = size.tiny)
-    table.cell(panel, 1, 4, "الحالة", text_color = tableText, text_size = size.tiny, text_halign = text.align_right)
-    table.cell(panel, 0, 4, status, text_color = statusCol, text_size = size.tiny)
+    table.cell(panel, 0, 0, parsedOk ? gr.sym : "—", text_color = tableText, text_size = size.small)
+    table.cell(panel, 1, 1, "جلسة القياس", text_color = tableText, text_size = size.tiny, text_halign = text.align_right)
+    table.cell(panel, 0, 1, parsedOk ? gr.ses : "—", text_color = tableText, text_size = size.tiny)
+    table.cell(panel, 1, 2, "ATR14 يومي", text_color = tableText, text_size = size.tiny, text_halign = text.align_right)
+    table.cell(panel, 0, 2, na(lvGet("ATR")) ? "—" : str.tostring(lvGet("ATR"), format.mintick), text_color = tableText, text_size = size.tiny)
+    table.cell(panel, 1, 3, "الحالة", text_color = tableText, text_size = size.tiny, text_halign = text.align_right)
+    table.cell(panel, 0, 3, status, text_color = good ? #22c55e : #f59e0b, text_size = size.tiny)

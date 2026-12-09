@@ -519,10 +519,13 @@ def run_report_slot(private: dict[str, Any], facts: dict[str, Any], now: datetim
         outbox.append((f"{session_date}:{slot['slot']}:text:{index}", lambda chat, t=text: send(t, chat)))
     for index, album in enumerate(albums):
         outbox.append((f"{session_date}:{slot['slot']}:charts:{index}", lambda chat, a=album: send_album(a, chat)))
-    if slot["slot"] == "FINAL":  # once a day: levels come from the last closed session, so EARLY would repeat them
+    # The TradingView levels lines: FINAL only (they come from the last closed session, so EARLY would repeat
+    # them), and optional, so they keep their own receipt and never change the report's status.
+    optional: list[tuple[str, Callable[[str], Any]]] = []
+    if slot["slot"] == "FINAL":
         tv_text = telegram_lines_message(private.get("plans") or {}, session_date=str(session_date))
         if tv_text:
-            outbox.append((f"{session_date}:{slot['slot']}:tvlevels:0", lambda chat, t=tv_text: send(t, chat)))
+            optional.append((f"{session_date}:{slot['slot']}:tvlevels:0", lambda chat, t=tv_text: send(t, chat)))
     marker.update(built_at=now.isoformat(), charts=charts_status, planned_items=len(outbox), text_messages=n_text,
                   map_versions=pm.map_id({"ids": sorted(str(m.get("map_id")) for m in maps.values())}))
     planned = [item_id for item_id, _ in outbox]
@@ -537,6 +540,14 @@ def run_report_slot(private: dict[str, Any], facts: dict[str, Any], now: datetim
     marker["status"] = _outcome(marker["items"], planned)
     marker["accepted"] = sum(1 for i in planned if (marker["items"].get(i) or {}).get("status") == "DELIVERED")
     marker["messages"] = len(planned)
+    if optional:
+        marker["optional_items"] = dict(previous.get("optional_items") or {})
+        for item_id, action in optional:
+            if marker["optional_items"].get(item_id, {}).get("status") in ("DELIVERED", "UNCONFIRMED"):
+                continue  # an unconfirmed message may have been shown: never resent
+            result = deliver_private(item_id, sources=["alpaca_iex"], env=env, get_chat=get_chat,
+                                     send=lambda _text, chat, act=action: act(chat))
+            marker["optional_items"][item_id] = {"status": result, "at": now.isoformat()}
     path.write_text(json.dumps(marker, indent=1), encoding="utf-8")
     return marker
 
