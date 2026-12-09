@@ -23,6 +23,7 @@ export async function loadRegistry(dir = "data/sources") {
         publishAllowed: x.verified === true, accessPolicy: x.access_policy || null, countryScope: x.country === "SA" ? "SA" : x.storefront_sa ? "SA_storefront" : x.country,
         marketChannel: x.country === "SA" || x.storefront_sa ? (x.country === "SA" ? "saudi" : "global") : "global",
         pages: [...(x.sale_urls || []), ...(x.outlet_urls || [])].map(u => ({ kind: "sale", url: u })), registryV5: true, category: x.category || null,
+        directoryFollow: x.source_type === "directory" && x.directory_follow ? x.directory_follow : null,
       });
     }
   } catch { /* optional file */ }

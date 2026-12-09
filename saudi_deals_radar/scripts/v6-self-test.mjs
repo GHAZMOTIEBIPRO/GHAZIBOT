@@ -1,11 +1,12 @@
 // Unit tests for V6 modules: store verification, discovery, seasons, auditor, scheduler. No network.
 import assert from "node:assert/strict";
 import { storeSignals, decideStatus, shippingEvidenceForStatus, policyLink, identityLevel, identityConflicts } from "./v6/verify-store.mjs";
-import { storesFromCdx, merchantLinks, looksLikeStore, siteName, addCandidates, probeQueue, promotedSources, runDiscovery, commerceMap } from "./v6/discovery.mjs";
+import { storesFromCdx, merchantLinks, looksLikeStore, siteName, addCandidates, probeQueue, promotedSources, runDiscovery, commerceMap, crawlDirectory } from "./v6/discovery.mjs";
 import { activeSeasons, seasonBoost } from "./v6/seasons.mjs";
 import { structuredHtmlPrevious } from "./v5/adapters/jsonld.mjs";
 import { collapseSizes, collapseTranslations } from "./v6/collapse.mjs";
 import { cleanText } from "./v5/normalize.mjs";
+import { extractCoupons, mergeCoupons } from "./v6/coupons.mjs";
 import { classifyProductCategory } from "./core.mjs";
 import fs from "node:fs";
 import os from "node:os";
@@ -153,6 +154,73 @@ t("bilingual duplicates merge only as a translation pair; entities decode; new c
   assert.equal(classifyProductCategory({ title: "R11 كريب كوري وحرير نص بشت" }), "ملابس");
   assert.equal(classifyProductCategory({ title: "Hostess Wooden Tray" }), "منزل وأثاث");
   assert.equal(classifyProductCategory({ title: "Laptop stand" }), "جوالات وإلكترونيات"); // "top" inside "laptop" is not clothing
+});
+
+t("coupons: only codes the store announces in visible text, next to explicit code wording; never guessed", () => {
+  const html = `<div class="announcement">خصم 20% على كل المنتجات استخدم كود SAVE20 للطلبات فوق 200 ريال حتى 31/12</div>
+    <p>Free shipping with code SHIPFREE on your first order</p>
+    <p>Dress code: BLACK tie event</p>
+    <p>Enter your postal code 12345</p>
+    <script>var promo = "code HIDDEN50";</script>
+    <p>use code here at checkout</p>`;
+  const c = extractCoupons(html, { sourceKey: "s", store: "متجر", pageUrl: "https://s.sa/", now: Date.UTC(2026, 11, 3) });
+  const byCode = Object.fromEntries(c.map(x => [x.code, x]));
+  assert.deepEqual(Object.keys(byCode).sort(), ["SAVE20", "SHIPFREE"]);
+  assert.equal(byCode.SAVE20.discountType, "percent");
+  assert.equal(byCode.SAVE20.discountValue, 20);
+  assert.equal(byCode.SAVE20.minOrder, 200);
+  assert.equal(byCode.SAVE20.expiryText, "31/12");
+  assert.equal(byCode.SAVE20.status, "official_announcement");
+  assert.equal(byCode.SHIPFREE.freeShipping, true);
+  assert.equal(byCode.SHIPFREE.newCustomersOnly, true);
+  // a store re-scanned without the code drops it; an unscanned store keeps it until the TTL
+  const t0 = Date.UTC(2026, 11, 3), prev = [{ ...byCode.SAVE20, lastVerified: new Date(t0).toISOString() }, { ...byCode.SHIPFREE, sourceKey: "other", id: "other:SHIPFREE", lastVerified: new Date(t0).toISOString() }];
+  const m1 = mergeCoupons(prev, [], { scannedKeys: new Set(["s"]), now: t0 + 3600e3 });
+  assert.deepEqual(m1.coupons.map(x => x.id), ["other:SHIPFREE"]);
+  const m2 = mergeCoupons(prev, [], { scannedKeys: new Set(), now: t0 + 49 * 3600e3 });
+  assert.equal(m2.coupons.length, 0);
+});
+
+await t("merchant directory: listing -> merchant pages -> merchant sites; refusals pause; pages visited once", async () => {
+  const pages = {
+    "https://dir.example/en-sa/stores": `<a href="/en-sa/stores/alpha">A</a><a href="/en-sa/stores/beta">B</a><a href="/en-sa/help">x</a><a href="https://apps.apple.com/app/1">app</a>`,
+    "https://dir.example/en-sa/stores/alpha": `<a href="https://alpha-store.sa/">Visit store</a><a href="https://apps.apple.com/x">ios</a><a href="https://play.google.com/x">android</a>`,
+    "https://dir.example/en-sa/stores/beta": `<a href="https://www.beta.com/">Visit</a>`,
+  };
+  const client = { get: async u => pages[u] ? { kind: "ok", body: pages[u], url: u } : { kind: "http_error", status: 404 } };
+  const state = { pool: {} };
+  const dir = { key: "dir", listings: ["https://dir.example/en-sa/stores"], follow: "^/en-sa/stores/[^/]+/?$" };
+  const r1 = await crawlDirectory({ client, state, dir, now: 1000 });
+  assert.equal(r1.added, 2);
+  assert.deepEqual(Object.keys(state.pool).sort(), ["alpha-store.sa", "beta.com"]);
+  const r2 = await crawlDirectory({ client, state, dir, now: 2000 }); // nothing re-visited within the week
+  assert.equal(r2.pages, 0);
+  const blocked = { get: async () => ({ kind: "robots_disallowed" }) };
+  const s2 = { pool: {} };
+  const r3 = await crawlDirectory({ client: blocked, state: s2, dir, now: 1000 });
+  assert.equal(r3.error, "robots_disallowed");
+  assert.ok(s2.dirs.dir.pausedUntil > 1000);
+});
+
+await t("external trigger: skips when a run is active or recent, dispatches otherwise, never retries 4xx", async () => {
+  const { tick } = await import("../ops/cloudflare-trigger/worker.js");
+  const now = Date.parse("2026-12-04T10:00:00Z");
+  const mk = (runs, dispatchStatus = 204) => { const calls = []; globalThis.fetch = async (u, init = {}) => { calls.push([init.method || "GET", u]); if (u.includes("/runs?")) return new Response(JSON.stringify({ workflow_runs: runs }), { status: 200 }); return new Response(null, { status: dispatchStatus }); }; return calls; };
+  const realFetch = globalThis.fetch;
+  try {
+    assert.equal((await tick({}, now)).action, "not_configured");
+    mk([{ status: "in_progress", created_at: "2026-12-04T09:58:00Z" }]);
+    assert.equal((await tick({ GITHUB_TOKEN: "x" }, now)).reason, "run_active");
+    mk([{ status: "completed", created_at: "2026-12-04T09:30:00Z" }]);
+    assert.equal((await tick({ GITHUB_TOKEN: "x" }, now)).reason, "recent_run");
+    let calls = mk([{ status: "completed", created_at: "2026-12-04T08:50:00Z" }]);
+    assert.equal((await tick({ GITHUB_TOKEN: "x" }, now)).action, "dispatched");
+    assert.equal(calls.filter(c => c[0] === "POST").length, 1);
+    calls = mk([{ status: "completed", created_at: "2026-12-04T08:00:00Z" }], 401);
+    const r = await tick({ GITHUB_TOKEN: "x" }, now);
+    assert.equal(r.status, 401);
+    assert.equal(calls.filter(c => c[0] === "POST").length, 1, "an auth error is not retried");
+  } finally { globalThis.fetch = realFetch; }
 });
 
 // ---------- discovery ----------
