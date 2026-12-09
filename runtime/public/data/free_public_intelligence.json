@@ -1,6 +1,6 @@
 {
   "schema": "free_public_intelligence_v1",
-  "generated_at": "2026-12-09T18:39:08.422252+00:00",
+  "generated_at": "2026-12-09T19:02:23.478352+00:00",
   "status": "DEGRADED",
   "source_errors": {
     "gdelt_attention": "COOLDOWN_ACTIVE",
@@ -24,7 +24,7 @@
     },
     "fed_monetary": {
       "consecutive_failures": 0,
-      "last_success_at": "2026-12-09T18:39:08.422252+00:00"
+      "last_success_at": "2026-12-09T19:02:23.478352+00:00"
     },
     "bls_upcoming": {
       "consecutive_failures": 0,
@@ -57,14 +57,14 @@
       "empty_means_no_news": false
     },
     "fed_monetary": {
-      "state": "OK_EMPTY",
-      "state_ar": "يعمل، ولا عناصر جديدة في النافذة",
+      "state": "OK",
+      "state_ar": "يعمل",
       "error": null,
-      "items": 0,
+      "items": 2,
       "consecutive_failures": 0,
-      "last_success_at": "2026-12-09T18:39:08.422252+00:00",
+      "last_success_at": "2026-12-09T19:02:23.478352+00:00",
       "retry_after": null,
-      "empty_means_no_news": true
+      "empty_means_no_news": false
     },
     "bls_upcoming": {
       "state": "BLOCKED_BY_TERMS",
@@ -110,7 +110,34 @@
     "no_quote_or_freshness_fabrication": true
   },
   "gdelt_attention": [],
-  "fed_monetary": [],
+  "fed_monetary": [
+    {
+      "title": "Federal Reserve issues FOMC statement",
+      "published_at": "2026-12-09T19:00:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm",
+      "source": "federal_reserve_monetary_rss",
+      "authority": "OFFICIAL_PUBLICATION",
+      "event_type": "RELEASED_NEWS",
+      "price_direction": "UNKNOWN",
+      "impact_level": "HIGH",
+      "impact_rules": [
+        "R2_OFFICIAL_MACRO_HIGH"
+      ]
+    },
+    {
+      "title": "Federal Reserve Board and Federal Open Market Committee release economic projections from the December 8-9 FOMC meeting",
+      "published_at": "2026-12-09T19:00:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209b.htm",
+      "source": "federal_reserve_monetary_rss",
+      "authority": "OFFICIAL_PUBLICATION",
+      "event_type": "RELEASED_NEWS",
+      "price_direction": "UNKNOWN",
+      "impact_level": "LOW",
+      "impact_rules": [
+        "R2_OFFICIAL_MACRO_LOW"
+      ]
+    }
+  ],
   "bls_upcoming": [],
   "press_wire_attention": [],
   "google_news_attention": [],
