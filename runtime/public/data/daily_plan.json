@@ -1,6 +1,6 @@
 {
  "schema": "ghazi.daily_plan_sheet.v1",
- "generated_at": "2026-12-09T04:50:43.418408+00:00",
+ "generated_at": "2026-12-09T13:35:17.086439+00:00",
  "title_ar": "موجز الجلسة والمحركات",
  "readiness": {
   "session_and_catalysts": "AVAILABLE",
@@ -29,7 +29,7 @@
    "basis": "NasdaqTrader Nasdaq Listed file and the S&P 500 directory (no prices)"
   },
   "with_official_news": {
-   "count": 54,
+   "count": 55,
    "basis": "catalyst_watchlist.json events (30 days)"
   },
   "bars_fetched": {
@@ -52,7 +52,7 @@
  "session": {
   "today_is_session": true,
   "today": {
-   "date": "2026-12-08",
+   "date": "2026-12-09",
    "open_new_york": "09:30",
    "close_new_york": "16:00",
    "open_riyadh": "17:30",
@@ -138,6 +138,18 @@
    "size": "KNOWN_LARGE_ISSUER_LIST"
   },
   {
+   "symbol": "GE",
+   "kind": "FR_AIRWORTHINESS_DIRECTIVE",
+   "date": "2026-12-09",
+   "source": "Federal Register",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/09/2026-24950/airworthiness-directives-engine-alliance-engines",
+   "score": 39.1,
+   "risk_flags": [
+    "توجيه صلاحية طيران إلزامي (FAA)"
+   ],
+   "size": "MARKET_CAP_UNVERIFIED"
+  },
+  {
    "symbol": "MRK",
    "kind": "TRIAL_RESULTS_POSTED",
    "date": "2026-12-07",
@@ -154,16 +166,6 @@
    "source": "ClinicalTrials.gov",
    "source_url": "https://clinicaltrials.gov/study/NCT06990880",
    "score": 33.1,
-   "risk_flags": [],
-   "size": "KNOWN_LARGE_ISSUER_LIST"
-  },
-  {
-   "symbol": "AMD",
-   "kind": "IR_OTHER",
-   "date": "2026-12-08",
-   "source": "Company IR",
-   "source_url": "https://ir.amd.com/news-events/press-releases/detail/1309/amd-announces-executive-appointments-and-leadership-transitions-to-support-next-phase-of-growth",
-   "score": 26.6,
    "risk_flags": [],
    "size": "KNOWN_LARGE_ISSUER_LIST"
   }
@@ -225,7 +227,13 @@
    "XOM"
   ],
   "published": false,
-  "delivery": "NOT_ATTEMPTED"
+  "delivery": "PARTIAL",
+  "report": {
+   "slot": "EARLY",
+   "status": "PARTIAL",
+   "late": false,
+   "late_minutes": 5
+  }
  },
  "public_price_plans": {},
  "notes_ar": [
