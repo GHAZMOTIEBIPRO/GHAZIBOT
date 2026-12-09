@@ -136,9 +136,11 @@ def test_greeks_match_py_vollib_reference_for_0dte_hours_and_ndx_level_forwards(
         assert abs(b.price(f, k, t, sigma, r, call) - premium) < 1e-9
 
 
-def test_deep_in_the_money_below_one_tick_of_time_value_is_refused_not_guessed():
-    """py_vollib solves these; we refuse. Time value under 0.05 (one SPXW tick) carries no usable vol."""
+def test_premium_with_no_time_value_left_is_refused_not_guessed():
+    """Deep in the money at 3 hours the model's own time value is 0.0 in floating point: py_vollib still returns
+    a vol, we refuse. This is the intrinsic check only. A small positive time value is still solved, which is
+    the open limitation in docs/omega/EXTERNAL_STUDY_2026-12-09.md (no tick threshold)."""
     f, k, t = 6000.0, 5700.0, 3 / (365 * 24)
     premium = b.price(f, k, t, 0.15, 0.0, True)
-    assert premium - (f - k) < 0.05
+    assert premium <= f - k  # no time value left
     assert b.greeks(premium=premium, forward=f, strike=k, years=t, rate=0.0, call=True)["status"] == "NO_IMPLIED_VOL"

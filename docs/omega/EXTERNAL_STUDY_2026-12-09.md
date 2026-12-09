@@ -22,10 +22,15 @@ something better than our code? It is answered with a test, not a README.
   with no interface) and `python -I`.
 - Our module was loaded from a copy. Only synthetic inputs were used, with no market data.
 
-**Grid.** 3,024 cases:
-- forwards 450, 6,000 and 21,000; K/F from 0.90 to 1.10;
-- 1 hour to 30 days; σ from 0.08 to 0.60; rate 0 or 4.5 %; calls and puts.
+**Grid.** 3,024 cases = 3 × 9 × 7 × 4 × 2 × 2, every combination of:
+- forward: 450, 6,000, 21,000;
+- K/F: 0.90, 0.95, 0.98, 0.995, 1.0, 1.005, 1.02, 1.05, 1.10 (strike rounded to cents);
+- time: 1, 3 and 6.5 hours, 1, 3, 7 and 30 days (365-day year);
+- σ: 0.08, 0.15, 0.30, 0.60; rate: 0 or 4.5 %; call and put.
 - The premium is py_vollib's price, so our solver must recover σ from a price it did not compute.
+- A Greek counts as different only beyond half its output rounding unit.
+- **This was a one-off run.** The harness imports py_vollib, which is not a dependency, so it is not committed.
+  The grid above and the isolation command are enough to rerun it.
 
 | Check | Result |
 |---|---|
@@ -33,9 +38,25 @@ something better than our code? It is answered with a test, not a README.
 | Compared (both solve σ) | 2,154 |
 | Delta, gamma, vega, theta | Within the output rounding everywhere: max differences 5.0e-5, 5.0e-7, 5.0e-5, 5.0e-5 |
 | σ beyond rounding | 24 cases, max 0.024, all where the price barely depends on σ. The Greeks still agree within rounding. |
-| py_vollib solves, we refuse | 348. **Every one** is in the money with time value under 0.05, one SPXW tick. A quote cannot carry a volatility there, so refusing (`NO_IMPLIED_VOL`, delta left empty) is the correct fail-closed answer. |
+| py_vollib solves, we refuse | 348. All are in the money with almost no time value. We refuse because the premium is not above intrinsic in floating point, or is below the price at the solver's 0.5 % floor. This is the no-arbitrage check, **not** a tick threshold (see the limitation below). |
 | We solve, py_vollib refuses | 0 |
 | Premium under 1e-4 (not quotable) | 522, skipped |
+
+**Known limitation (found by the independent review, open, not changed here).**
+- `black76.implied_vol` has no time-value threshold.
+- With a small positive time value it still returns OK. The review reproduced time values from 1e-9 to 0.049
+  giving σ anywhere from 0.03 to 0.94, at K 5700 / 3 hours, 5940 / 1 day and 5880 / 3 days on F 6000.
+- Such a σ is noise. The time value is below one quoted tick: SPXW ticks are 0.05 under a 3.00 premium and
+  0.10 from 3.00 up, and deep in-the-money premiums are far above 3.00.
+- Effect on our outputs:
+  - Delta stays close to ±1 there, so the |delta| peer bands barely move.
+  - The IV and gamma of those rows are unreliable.
+- A threshold is **not** added in this PR, because it would also change the SPX gamma gate's coverage:
+  - Deep in-the-money 0DTE strikes sit inside its ±5 % band.
+  - Refused rows count against coverage.
+  - The gate currently fails earlier on stale OI, so the effect cannot be measured yet.
+- Proposed rule, for a separate PR with measured coverage: refuse σ when the time value is below half the
+  quoted spread.
 
 **Maintenance finding.**
 - py_lets_be_rational 1.0.1 does not import on this Python 3.13: it reads `DBL_MIN`/`DBL_MAX` from CPython's
@@ -48,7 +69,8 @@ something better than our code? It is answered with a test, not a README.
 - Keep `black76.py` and add no runtime dependency.
 - The values (not code) of eight py_vollib cases are now a second oracle in `tests/test_black76.py`. They cover
   what the QuantLib set lacks: 3-hour 0DTE and an NDX-level forward.
-- A test pins the fail-closed refusal below one tick.
+- A test pins the refusal of a premium with no time value left (the intrinsic check). It does not claim a
+  tick threshold; that is the open limitation above.
 
 ## 2. Activity selectivity: no external project replaces the measurement
 
@@ -56,15 +78,15 @@ something better than our code? It is answered with a test, not a README.
   history the owner may not store. Unusual Volume Detector and unusualvolume are references only. optionlab is
   GPL-3.0 and optopsy AGPL-3.0, and neither is integrated.
 - None can be run on our data without storing quotes, which is still BLOCKED.
-- What was adopted is a method, peer-relative baselines, implemented in our code as shadows H-C1 and H-C2. It
+- What was adopted is a method, peer-relative baselines, implemented in our code as shadows H-C1 and H-C2 (H-C2 in #512). It
   is measured in the public log as counts and pre-registered in `docs/omega/WALL_STREET_DIAGNOSIS_2026-12-08.md` §4.
 
 ## 3. Structure (breakout, retest, invalidation) and multi-timeframe
 
 - smart-money-concepts (MIT) is already integrated in `options_radar/open_source_research.py`, with the
   confirmation lag its swings need.
-- PRO Ω uses its own pre-registered rules (`docs/omega/PRO_OMEGA_PREREG_2026-12-09.md`) so that the test is
-  of our rules, not of a library's defaults.
+- PRO Ω uses its own pre-registered rules so that the test is of our rules, not of a library's defaults.
+  The protocol, `docs/omega/PRO_OMEGA_PREREG_2026-12-09.md`, is on draft PR #510 and **not yet on main**.
 - Community Pine scripts were **NOT_RUN**:
   - tradingview.com is not resolvable from this environment;
   - the MCP's script search draws on the owner's free daily quota, which is kept for the PRO Ω test;
@@ -75,6 +97,7 @@ something better than our code? It is answered with a test, not a README.
 | Item | Status |
 |---|---|
 | py_vollib differential (3,024 cases) | RUN in an isolated sandbox; results above |
-| Reference vectors and fail-closed test | TESTED (`tests/test_black76.py`, 8 passed) |
+| Reference vectors and the at-intrinsic refusal test | TESTED (`tests/test_black76.py`, 8 passed) |
+| Time-value threshold for σ | OPEN: limitation recorded above, no code change |
 | New runtime dependency | None |
 | Community Pine study | NOT_RUN (reasons above) |
