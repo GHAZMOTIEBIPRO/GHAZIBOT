@@ -92,3 +92,12 @@ After the second run, TradingView reported that **less than 10 % of the daily to
    - Use **Any alert() function call** and **once per bar close**.
    - Delete alerts made with the earlier version and create them again.
 3. **Optional permission.** Allow or refuse using TradingView prices as test inputs. This would let RETEST_HELD and INVALIDATED be run-tested with real levels.
+
+## 6. Runtime check after the session (2026-12-09, written after 21:00Z)
+
+| Item | Evidence | Status |
+|---|---|---|
+| FINAL daily-plan report | `state/daily_plan/2026-12-09/report_FINAL.json` on bot-state, written 14:05:55Z by run 48319249877. That run used main 39e1f2ac1, which contains a196f8ab4 (#508). DELIVERED, 4 of 4 messages accepted. | RUNTIME_VERIFIED |
+| Levels pages `tvlevels:0` and `tvlevels:1` | Optional items DELIVERED, 1 attempt each | DELIVERY_VERIFIED (accepted by the Telegram API; not a read receipt) |
+| #47 SPX gamma gate in session | 5 runs, 15:18–20:34Z. SPXW fails on stale OI (275–282 of 286–290 contracts). NDXP has no contract inventory. See `docs/omega/SPX_GAMMA_OI_DATE_2026-12-09.md`. | RUNTIME_VERIFIED: the gate refuses correctly. Gamma is still not available. |
+| TradingView MCP (validate, self-test, out-of-sample runs) | The daily quota was exhausted at 12:35Z and still at 21:15Z. Nothing bought; one retry scheduled for 00:20Z. | NOT_RUN |
