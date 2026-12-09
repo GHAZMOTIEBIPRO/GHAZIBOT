@@ -44,10 +44,13 @@ The probe is `scripts/probe_realtime_entitlements.py` → `contracts_inventory`.
 - In the hunter dry run 48005836244, OI-bearing rows rose to 29,476 (12-07: 26,113).
 
 **Not proven yet.**
-- At probe time (07:0x UTC) the OI date was 2026-12-04, one session behind 12-07, for SPXW and for SPY alike.
+- At probe time (06:40 UTC) the OI date was 2026-12-04, one session behind 12-07, for SPXW and for SPY alike.
 - If the provider's OI date has not moved by the time of a scheduled digest, the gate holds gamma at `CHAIN_OR_OI_QUALITY`. That is the correct outcome, not a defect.
-- **Measured 2026-12-09:** it does not move during the session. The provider's newest OI is dated D−2 all day,
-  so the gate cannot pass. See `docs/omega/SPX_GAMMA_OI_DATE_2026-12-09.md`.
+- That 06:40Z reading predates the normal publication of the prior session's OI, so it shows no lag by itself.
+- **Measured 2026-12-09** (`docs/omega/SPX_GAMMA_OI_DATE_2026-12-09.md`):
+  - In all 5 in-session runs, every contract that had OI failed the date check.
+  - After the close, the newest OI was still dated D−2, which fits a provider lag of one session.
+  - The gate counts in each run re-check this.
 - Runtime check: the hunter's public log now carries `gamma: {SPXW: status:reason, NDXP: status:reason}`.
 
 **RUNTIME VERIFIED, 2026-12-08 in session** (orchestrator-dispatched digest on main, run 48091745858, started
@@ -164,10 +167,11 @@ The SPXW inventory fix in §2 adds OI to SPXW rows. Vol/OI becomes available for
   - 99.4–100 % of its flags are also production flags.
   - It still labels 47–65 % of the in-budget contracts active, rising through the day.
   - In production the volume rule fires first in 62–81 % of the flags.
-  - Under H-C1 the Vol/OI trigger grows (153 → 334) and is the larger half at 20:34Z.
+  - Under H-C1 the Vol/OI trigger rises from 153 to 334, dipping from 296 to 277 at 19:30Z, and is the larger
+    half at 20:34Z.
 - This is two sessions of three for H-C1, reported, not scored: its criterion 1 has no number. **No switch.**
-- New since session 1 (`docs/omega/SPX_GAMMA_OI_DATE_2026-12-09.md`): the open interest in every Vol/OI is dated
-  two sessions before the session, not one. This fits the inferred cause above. The Vol/OI floor is compared
+- New since session 1 (`docs/omega/SPX_GAMMA_OI_DATE_2026-12-09.md`): on 12-09 the provider's open interest was not
+  dated the prior session. After the close it was dated two sessions back. This fits the inferred cause above. The Vol/OI floor is compared
   with today's volume over even older OI.
 - H-C2 (§4b), whose criteria are numeric, was merged after this session's close (#512). Its evaluation sessions
   therefore start on 2026-12-10.

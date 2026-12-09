@@ -1,9 +1,11 @@
 # SPX 0DTE gamma: the quality gate fails on the OI date (measured 2026-12-09)
 
 **Finding.**
-- The SPXW gamma gate fails because every contract's open interest is one session older than the gate allows.
-  It does not fail on quotes.
-- With the current provider this holds through the whole session, so the gate cannot pass.
+- The SPXW gamma gate did not pass in any in-session run on 12-08 or 12-09.
+- On 12-09 the counts show why: every contract that had open interest failed the date check (OI not dated the
+  prior session), and the rest had no open interest at all.
+- After the close, the provider's newest OI was dated D−2. This fits a provider lag of one session.
+- It is measured on one session so far. Whether it holds every day is re-checked by the gate counts in every run.
 - The gate is right to refuse. Nothing was relaxed.
 
 ## Evidence (public logs, counts only)
@@ -28,12 +30,15 @@ implied forward. Counts come from `gamma_gate` in the public log line, added for
 
 | Probe run | Checked (UTC) | Session D | Gate expects (D−1) | Provider's OI date |
 |---|---|---|---|---|
-| 48004170678 | 12-08 07:0x | 12-08 | 12-07 | 12-04 (SPXW and SPY) |
-| 48407328706 | 12-09 21:17 | 12-09 | 12-08 | 12-07 (SPXW and SPY) |
+| 48004170678 | 12-08 06:40 (01:40 New York) | 12-08 | 12-07 | 12-04 (SPXW and SPY) |
+| 48407328706 | 12-09 21:17 (after the close) | 12-09 | 12-08 | 12-07 (SPXW and SPY) |
 
-- On both days the newest OI the provider lists is dated D−2: one session older than the gate expects.
+- The 12-08 reading is uninformative. It was taken before the prior session's OI would normally be published, so
+  12-04 was the newest date anyone could have had then.
+- The 12-09 reading, after the close, is the evidence: the newest OI was still dated D−2, one session older than
+  the gate expects.
 - SPY, the control, shows the same date, so this is the provider's timing, not something specific to SPXW.
-- 12-09 is the first day on which this is measured both in the session and after the close.
+- The in-session counts show only that the date was not D−1; the D−2 date itself was read after the close.
 - NDXP: the provider lists 0 NDXP contracts against 4,752 snapshots, so the status stays `NO_CONTRACT_INVENTORY`,
   as documented. QQQ is not substituted.
 
@@ -48,8 +53,8 @@ implied forward. Counts come from `gamma_gate` in the public log line, added for
 ## Options (owner decision; nothing changed)
 
 1. **Keep the gate (recommended).**
-   - SPX gamma stays `INSUFFICIENT_EVIDENCE:CHAIN_OR_OI_QUALITY`.
-   - The gate counts in every run show at once if the provider's OI date catches up.
+   - SPX gamma stays `INSUFFICIENT_EVIDENCE:CHAIN_OR_OI_QUALITY` while the lag lasts.
+   - The gate counts in every run show at once if the provider's OI date catches up, or if 12-09 was not typical.
 2. **Accept D−2 open interest with a visible label.**
    - Each display would read "OI dated <date>, one session older than standard".
    - This needs a separate PR with tests.
