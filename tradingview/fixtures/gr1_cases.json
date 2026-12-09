@@ -1,0 +1,718 @@
+{
+ "schema": "ghazi.tradingview.gr1_cases.v1",
+ "note": "Golden cases for the GR1 levels line. Expected codes are assigned by hand. Python: tests/test_tradingview_levels.py. Pine: scripts/tv_parity_harness.py builds a harness for TradingView's runner. Prices here are made up and are not market data.",
+ "codes": [
+  "",
+  "E_EMPTY",
+  "E_LENGTH",
+  "E_FORMAT",
+  "E_VERSION",
+  "E_SYMBOL",
+  "E_DATE",
+  "E_PAIR",
+  "E_KEY",
+  "E_DUP",
+  "E_VALUE",
+  "E_REQUIRED",
+  "E_ORDER"
+ ],
+ "cases": [
+  {
+   "id": "ok_full",
+   "line": "GR1|NVDA|2026-12-08|PDH=145.2;PDL=140.1;PDC=143;PWH=150;PWL=138;BINV=144.1;SINV=141.2;ATR=4.4",
+   "code": "",
+   "symbol": "NVDA",
+   "session": "2026-12-08",
+   "levels": {
+    "PDH": "145.2",
+    "PDL": "140.1",
+    "PDC": "143",
+    "PWH": "150",
+    "PWL": "138",
+    "BINV": "144.1",
+    "SINV": "141.2",
+    "ATR": "4.4"
+   }
+  },
+  {
+   "id": "ok_min",
+   "line": "GR1|SPY|2026-12-08|PDH=600.5;PDL=595.25",
+   "code": "",
+   "symbol": "SPY",
+   "session": "2026-12-08",
+   "levels": {
+    "PDH": "600.5",
+    "PDL": "595.25"
+   }
+  },
+  {
+   "id": "ok_spaces_lowercase",
+   "line": " GR1 | spy | 2026-12-08 | PDH = 600.5 ; PDL = 595.25 ",
+   "code": "",
+   "symbol": "SPY",
+   "session": "2026-12-08",
+   "levels": {
+    "PDH": "600.5",
+    "PDL": "595.25"
+   }
+  },
+  {
+   "id": "ok_tabs_newlines",
+   "line": "GR1|QQQ|2026-12-08|\tPDH=500;\nPDL=490\n",
+   "code": "",
+   "symbol": "QQQ",
+   "session": "2026-12-08",
+   "levels": {
+    "PDH": "500",
+    "PDL": "490"
+   }
+  },
+  {
+   "id": "ok_lowercase_t_n_kept",
+   "line": "GR1|tna|2026-12-08|PDH=60;PDL=55",
+   "code": "",
+   "symbol": "TNA",
+   "session": "2026-12-08",
+   "levels": {
+    "PDH": "60",
+    "PDL": "55"
+   }
+  },
+  {
+   "id": "ok_lowercase_r_kept",
+   "line": "GR1|orcl|2026-12-08|PDH=210;PDL=200",
+   "code": "",
+   "symbol": "ORCL",
+   "session": "2026-12-08",
+   "levels": {
+    "PDH": "210",
+    "PDL": "200"
+   }
+  },
+  {
+   "id": "ok_trailing_semicolon",
+   "line": "GR1|IWM|2026-12-08|PDH=240;PDL=235;",
+   "code": "",
+   "symbol": "IWM",
+   "session": "2026-12-08",
+   "levels": {
+    "PDH": "240",
+    "PDL": "235"
+   }
+  },
+  {
+   "id": "ok_empty_pairs",
+   "line": "GR1|IWM|2026-12-08|;;PDH=240;;PDL=235;;",
+   "code": "",
+   "symbol": "IWM",
+   "session": "2026-12-08",
+   "levels": {
+    "PDH": "240",
+    "PDL": "235"
+   }
+  },
+  {
+   "id": "ok_dot_symbol",
+   "line": "GR1|BRK.B|2026-12-08|PDH=480;PDL=470",
+   "code": "",
+   "symbol": "BRK.B",
+   "session": "2026-12-08",
+   "levels": {
+    "PDH": "480",
+    "PDL": "470"
+   }
+  },
+  {
+   "id": "ok_dash_symbol",
+   "line": "GR1|BF-B|2026-12-08|PDH=40;PDL=39",
+   "code": "",
+   "symbol": "BF-B",
+   "session": "2026-12-08",
+   "levels": {
+    "PDH": "40",
+    "PDL": "39"
+   }
+  },
+  {
+   "id": "ok_leap_day",
+   "line": "GR1|DIA|2028-02-29|PDH=450;PDL=440",
+   "code": "",
+   "symbol": "DIA",
+   "session": "2028-02-29",
+   "levels": {
+    "PDH": "450",
+    "PDL": "440"
+   }
+  },
+  {
+   "id": "ok_high_equals_low",
+   "line": "GR1|DIA|2026-12-08|PDH=450;PDL=450;PDC=450",
+   "code": "",
+   "symbol": "DIA",
+   "session": "2026-12-08",
+   "levels": {
+    "PDH": "450",
+    "PDL": "450",
+    "PDC": "450"
+   }
+  },
+  {
+   "id": "ok_close_at_low",
+   "line": "GR1|DIA|2026-12-08|PDH=450;PDL=440;PDC=440",
+   "code": "",
+   "symbol": "DIA",
+   "session": "2026-12-08",
+   "levels": {
+    "PDH": "450",
+    "PDL": "440",
+    "PDC": "440"
+   }
+  },
+  {
+   "id": "ok_any_key_order",
+   "line": "GR1|AAPL|2026-12-08|ATR=3.5;PDL=228;PDH=232",
+   "code": "",
+   "symbol": "AAPL",
+   "session": "2026-12-08",
+   "levels": {
+    "PDH": "232",
+    "PDL": "228",
+    "ATR": "3.5"
+   }
+  },
+  {
+   "id": "ok_leading_zeros",
+   "line": "GR1|AAPL|2026-12-08|PDH=00232.5;PDL=0228",
+   "code": "",
+   "symbol": "AAPL",
+   "session": "2026-12-08",
+   "levels": {
+    "PDH": "232.5",
+    "PDL": "228"
+   }
+  },
+  {
+   "id": "ok_max_value",
+   "line": "GR1|AAPL|2026-12-08|PDH=10000000;PDL=9999999.999999",
+   "code": "",
+   "symbol": "AAPL",
+   "session": "2026-12-08",
+   "levels": {
+    "PDH": "10000000",
+    "PDL": "9999999.999999"
+   }
+  },
+  {
+   "id": "ok_six_decimals",
+   "line": "GR1|AAPL|2026-12-08|PDH=1.123456;PDL=1.000001",
+   "code": "",
+   "symbol": "AAPL",
+   "session": "2026-12-08",
+   "levels": {
+    "PDH": "1.123456",
+    "PDL": "1.000001"
+   }
+  },
+  {
+   "id": "ok_twelve_char_symbol",
+   "line": "GR1|ABCDEFGHIJKL|2026-12-08|PDH=2;PDL=1",
+   "code": "",
+   "symbol": "ABCDEFGHIJKL",
+   "session": "2026-12-08",
+   "levels": {
+    "PDH": "2",
+    "PDL": "1"
+   }
+  },
+  {
+   "id": "ok_digit_in_symbol",
+   "line": "GR1|A1|2026-12-08|PDH=2;PDL=1",
+   "code": "",
+   "symbol": "A1",
+   "session": "2026-12-08",
+   "levels": {
+    "PDH": "2",
+    "PDL": "1"
+   }
+  },
+  {
+   "id": "ok_spaces_not_counted",
+   "line": "GR1|SPY|2026-12-08|PDH=2;PDL=1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    ",
+   "code": "",
+   "symbol": "SPY",
+   "session": "2026-12-08",
+   "levels": {
+    "PDH": "2",
+    "PDL": "1"
+   }
+  },
+  {
+   "id": "ok_length_400",
+   "line": "GR1|SPY|2026-12-08|PDH=2;PDL=1;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;",
+   "code": "",
+   "symbol": "SPY",
+   "session": "2026-12-08",
+   "levels": {
+    "PDH": "2",
+    "PDL": "1"
+   }
+  },
+  {
+   "id": "ok_invalidation_inside",
+   "line": "GR1|SPY|2026-12-08|PDH=10;PDL=5;BINV=9.99;SINV=5.01",
+   "code": "",
+   "symbol": "SPY",
+   "session": "2026-12-08",
+   "levels": {
+    "PDH": "10",
+    "PDL": "5",
+    "BINV": "9.99",
+    "SINV": "5.01"
+   }
+  },
+  {
+   "id": "ok_week_equal",
+   "line": "GR1|SPY|2026-12-08|PDH=10;PDL=5;PWH=7;PWL=7",
+   "code": "",
+   "symbol": "SPY",
+   "session": "2026-12-08",
+   "levels": {
+    "PDH": "10",
+    "PDL": "5",
+    "PWH": "7",
+    "PWL": "7"
+   }
+  },
+  {
+   "id": "ok_small_values",
+   "line": "GR1|SNDL|2026-12-08|PDH=0.0002;PDL=0.0001",
+   "code": "",
+   "symbol": "SNDL",
+   "session": "2026-12-08",
+   "levels": {
+    "PDH": "0.0002",
+    "PDL": "0.0001"
+   }
+  },
+  {
+   "id": "empty",
+   "line": "",
+   "code": "E_EMPTY"
+  },
+  {
+   "id": "whitespace_only",
+   "line": "  \t\n ",
+   "code": "E_EMPTY"
+  },
+  {
+   "id": "length_401",
+   "line": "GR1|SPY|2026-12-08|PDH=2;PDL=1;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;",
+   "code": "E_LENGTH"
+  },
+  {
+   "id": "three_parts",
+   "line": "GR1|SPY|2026-12-08",
+   "code": "E_FORMAT"
+  },
+  {
+   "id": "five_parts",
+   "line": "GR1|SPY|2026-12-08|PDH=2;PDL=1|X",
+   "code": "E_FORMAT"
+  },
+  {
+   "id": "leading_pipe",
+   "line": "|GR1|SPY|2026-12-08|PDH=2;PDL=1",
+   "code": "E_FORMAT"
+  },
+  {
+   "id": "trailing_pipe",
+   "line": "GR1|SPY|2026-12-08|PDH=2;PDL=1|",
+   "code": "E_FORMAT"
+  },
+  {
+   "id": "no_pipes",
+   "line": "GR1",
+   "code": "E_FORMAT"
+  },
+  {
+   "id": "empty_body",
+   "line": "GR1|SPY|2026-12-08|",
+   "code": "E_REQUIRED"
+  },
+  {
+   "id": "version_gr2",
+   "line": "GR2|SPY|2026-12-08|PDH=2;PDL=1",
+   "code": "E_VERSION"
+  },
+  {
+   "id": "version_lowercase",
+   "line": "gr1|SPY|2026-12-08|PDH=2;PDL=1",
+   "code": "E_VERSION"
+  },
+  {
+   "id": "version_empty",
+   "line": "|SPY|2026-12-08|PDH=2;PDL=1",
+   "code": "E_VERSION"
+  },
+  {
+   "id": "symbol_empty",
+   "line": "GR1||2026-12-08|PDH=2;PDL=1",
+   "code": "E_SYMBOL"
+  },
+  {
+   "id": "symbol_starts_digit",
+   "line": "GR1|1SPY|2026-12-08|PDH=2;PDL=1",
+   "code": "E_SYMBOL"
+  },
+  {
+   "id": "symbol_blocked_spx",
+   "line": "GR1|SPX|2026-12-08|PDH=2;PDL=1",
+   "code": "E_SYMBOL"
+  },
+  {
+   "id": "symbol_blocked_ndx",
+   "line": "GR1|NDX|2026-12-08|PDH=2;PDL=1",
+   "code": "E_SYMBOL"
+  },
+  {
+   "id": "symbol_blocked_spxw",
+   "line": "GR1|SPXW|2026-12-08|PDH=2;PDL=1",
+   "code": "E_SYMBOL"
+  },
+  {
+   "id": "symbol_blocked_ndxp",
+   "line": "GR1|NDXP|2026-12-08|PDH=2;PDL=1",
+   "code": "E_SYMBOL"
+  },
+  {
+   "id": "symbol_blocked_es",
+   "line": "GR1|ES|2026-12-08|PDH=2;PDL=1",
+   "code": "E_SYMBOL"
+  },
+  {
+   "id": "symbol_blocked_nq",
+   "line": "GR1|NQ|2026-12-08|PDH=2;PDL=1",
+   "code": "E_SYMBOL"
+  },
+  {
+   "id": "symbol_blocked_vix",
+   "line": "GR1|VIX|2026-12-08|PDH=2;PDL=1",
+   "code": "E_SYMBOL"
+  },
+  {
+   "id": "symbol_blocked_lowercase",
+   "line": "GR1|spxw|2026-12-08|PDH=2;PDL=1",
+   "code": "E_SYMBOL"
+  },
+  {
+   "id": "symbol_thirteen_chars",
+   "line": "GR1|ABCDEFGHIJKLM|2026-12-08|PDH=2;PDL=1",
+   "code": "E_SYMBOL"
+  },
+  {
+   "id": "symbol_underscore",
+   "line": "GR1|SP_Y|2026-12-08|PDH=2;PDL=1",
+   "code": "E_SYMBOL"
+  },
+  {
+   "id": "symbol_exchange_prefix",
+   "line": "GR1|AMEX:SPY|2026-12-08|PDH=2;PDL=1",
+   "code": "E_SYMBOL"
+  },
+  {
+   "id": "symbol_arabic",
+   "line": "GR1|سبي|2026-12-08|PDH=2;PDL=1",
+   "code": "E_SYMBOL"
+  },
+  {
+   "id": "symbol_fullwidth",
+   "line": "GR1|ＳＰＹ|2026-12-08|PDH=2;PDL=1",
+   "code": "E_SYMBOL"
+  },
+  {
+   "id": "symbol_dotless_i",
+   "line": "GR1|ıBM|2026-12-08|PDH=2;PDL=1",
+   "code": "E_SYMBOL"
+  },
+  {
+   "id": "date_feb_30",
+   "line": "GR1|SPY|2026-02-30|PDH=2;PDL=1",
+   "code": "E_DATE"
+  },
+  {
+   "id": "date_month_13",
+   "line": "GR1|SPY|2026-13-01|PDH=2;PDL=1",
+   "code": "E_DATE"
+  },
+  {
+   "id": "date_month_0",
+   "line": "GR1|SPY|2026-00-10|PDH=2;PDL=1",
+   "code": "E_DATE"
+  },
+  {
+   "id": "date_day_0",
+   "line": "GR1|SPY|2026-12-00|PDH=2;PDL=1",
+   "code": "E_DATE"
+  },
+  {
+   "id": "date_day_32",
+   "line": "GR1|SPY|2026-12-32|PDH=2;PDL=1",
+   "code": "E_DATE"
+  },
+  {
+   "id": "date_feb_29_non_leap",
+   "line": "GR1|SPY|2027-02-29|PDH=2;PDL=1",
+   "code": "E_DATE"
+  },
+  {
+   "id": "date_apr_31",
+   "line": "GR1|SPY|2026-04-31|PDH=2;PDL=1",
+   "code": "E_DATE"
+  },
+  {
+   "id": "date_1999",
+   "line": "GR1|SPY|1999-12-31|PDH=2;PDL=1",
+   "code": "E_DATE"
+  },
+  {
+   "id": "date_short_year",
+   "line": "GR1|SPY|26-12-08|PDH=2;PDL=1",
+   "code": "E_DATE"
+  },
+  {
+   "id": "date_slashes",
+   "line": "GR1|SPY|2026/12/08|PDH=2;PDL=1",
+   "code": "E_DATE"
+  },
+  {
+   "id": "date_one_digit_month",
+   "line": "GR1|SPY|2026-1-08|PDH=2;PDL=1",
+   "code": "E_DATE"
+  },
+  {
+   "id": "date_empty",
+   "line": "GR1|SPY||PDH=2;PDL=1",
+   "code": "E_DATE"
+  },
+  {
+   "id": "date_with_time",
+   "line": "GR1|SPY|2026-12-08T00|PDH=2;PDL=1",
+   "code": "E_DATE"
+  },
+  {
+   "id": "date_fullwidth_digits",
+   "line": "GR1|SPY|２０２６-12-08|PDH=2;PDL=1",
+   "code": "E_DATE"
+  },
+  {
+   "id": "pair_without_equals",
+   "line": "GR1|SPY|2026-12-08|PDH=2;PDL",
+   "code": "E_PAIR"
+  },
+  {
+   "id": "pair_double_equals",
+   "line": "GR1|SPY|2026-12-08|PDH==2;PDL=1",
+   "code": "E_PAIR"
+  },
+  {
+   "id": "pair_two_values",
+   "line": "GR1|SPY|2026-12-08|PDH=2=3;PDL=1",
+   "code": "E_PAIR"
+  },
+  {
+   "id": "key_unknown",
+   "line": "GR1|SPY|2026-12-08|PDH=2;PDL=1;FOO=9",
+   "code": "E_KEY"
+  },
+  {
+   "id": "key_lowercase",
+   "line": "GR1|SPY|2026-12-08|pdh=2;PDL=1",
+   "code": "E_KEY"
+  },
+  {
+   "id": "key_empty",
+   "line": "GR1|SPY|2026-12-08|=5;PDH=2;PDL=1",
+   "code": "E_KEY"
+  },
+  {
+   "id": "key_and_value_empty",
+   "line": "GR1|SPY|2026-12-08|=;PDH=2;PDL=1",
+   "code": "E_KEY"
+  },
+  {
+   "id": "duplicate_key",
+   "line": "GR1|SPY|2026-12-08|PDH=2;PDL=1;PDH=3",
+   "code": "E_DUP"
+  },
+  {
+   "id": "value_empty",
+   "line": "GR1|SPY|2026-12-08|PDH=;PDL=1",
+   "code": "E_VALUE"
+  },
+  {
+   "id": "value_text",
+   "line": "GR1|SPY|2026-12-08|PDH=x;PDL=1",
+   "code": "E_VALUE"
+  },
+  {
+   "id": "value_negative",
+   "line": "GR1|SPY|2026-12-08|PDH=-1;PDL=1",
+   "code": "E_VALUE"
+  },
+  {
+   "id": "value_plus_sign",
+   "line": "GR1|SPY|2026-12-08|PDH=+5;PDL=1",
+   "code": "E_VALUE"
+  },
+  {
+   "id": "value_zero",
+   "line": "GR1|SPY|2026-12-08|PDH=0;PDL=0",
+   "code": "E_VALUE"
+  },
+  {
+   "id": "value_zero_decimals",
+   "line": "GR1|SPY|2026-12-08|PDH=2;PDL=0.000000",
+   "code": "E_VALUE"
+  },
+  {
+   "id": "value_exponent",
+   "line": "GR1|SPY|2026-12-08|PDH=1e3;PDL=1",
+   "code": "E_VALUE"
+  },
+  {
+   "id": "value_trailing_dot",
+   "line": "GR1|SPY|2026-12-08|PDH=1.;PDL=1",
+   "code": "E_VALUE"
+  },
+  {
+   "id": "value_leading_dot",
+   "line": "GR1|SPY|2026-12-08|PDH=.5;PDL=0.1",
+   "code": "E_VALUE"
+  },
+  {
+   "id": "value_seven_decimals",
+   "line": "GR1|SPY|2026-12-08|PDH=1.1234567;PDL=1",
+   "code": "E_VALUE"
+  },
+  {
+   "id": "value_nine_digits",
+   "line": "GR1|SPY|2026-12-08|PDH=123456789;PDL=1",
+   "code": "E_VALUE"
+  },
+  {
+   "id": "value_above_max",
+   "line": "GR1|SPY|2026-12-08|PDH=10000000.1;PDL=1",
+   "code": "E_VALUE"
+  },
+  {
+   "id": "value_inf",
+   "line": "GR1|SPY|2026-12-08|PDH=inf;PDL=1",
+   "code": "E_VALUE"
+  },
+  {
+   "id": "value_nan",
+   "line": "GR1|SPY|2026-12-08|PDH=nan;PDL=1",
+   "code": "E_VALUE"
+  },
+  {
+   "id": "value_comma",
+   "line": "GR1|SPY|2026-12-08|PDH=1,5;PDL=1",
+   "code": "E_VALUE"
+  },
+  {
+   "id": "value_arabic_digit",
+   "line": "GR1|SPY|2026-12-08|PDH=٥;PDL=1",
+   "code": "E_VALUE"
+  },
+  {
+   "id": "value_arabic_decimal_separator",
+   "line": "GR1|SPY|2026-12-08|PDH=2;PDL=1٫5",
+   "code": "E_VALUE"
+  },
+  {
+   "id": "required_low_missing",
+   "line": "GR1|SPY|2026-12-08|PDH=2",
+   "code": "E_REQUIRED"
+  },
+  {
+   "id": "required_high_missing",
+   "line": "GR1|SPY|2026-12-08|PDL=1;ATR=2",
+   "code": "E_REQUIRED"
+  },
+  {
+   "id": "required_only_separators",
+   "line": "GR1|SPY|2026-12-08|;;",
+   "code": "E_REQUIRED"
+  },
+  {
+   "id": "order_high_below_low",
+   "line": "GR1|SPY|2026-12-08|PDH=1;PDL=2",
+   "code": "E_ORDER"
+  },
+  {
+   "id": "order_close_above_high",
+   "line": "GR1|SPY|2026-12-08|PDH=10;PDL=5;PDC=11",
+   "code": "E_ORDER"
+  },
+  {
+   "id": "order_close_below_low",
+   "line": "GR1|SPY|2026-12-08|PDH=10;PDL=5;PDC=4",
+   "code": "E_ORDER"
+  },
+  {
+   "id": "order_week_inverted",
+   "line": "GR1|SPY|2026-12-08|PDH=10;PDL=5;PWH=5;PWL=6",
+   "code": "E_ORDER"
+  },
+  {
+   "id": "order_bull_invalidation_at_high",
+   "line": "GR1|SPY|2026-12-08|PDH=10;PDL=5;BINV=10",
+   "code": "E_ORDER"
+  },
+  {
+   "id": "order_bull_invalidation_above_high",
+   "line": "GR1|SPY|2026-12-08|PDH=10;PDL=5;BINV=11",
+   "code": "E_ORDER"
+  },
+  {
+   "id": "order_bear_invalidation_at_low",
+   "line": "GR1|SPY|2026-12-08|PDH=10;PDL=5;SINV=5",
+   "code": "E_ORDER"
+  },
+  {
+   "id": "first_check_version_before_symbol",
+   "line": "GR2|SPX|bad|junk",
+   "code": "E_VERSION"
+  },
+  {
+   "id": "first_check_symbol_before_date",
+   "line": "GR1|SPX|bad|junk",
+   "code": "E_SYMBOL"
+  },
+  {
+   "id": "first_check_date_before_pairs",
+   "line": "GR1|SPY|bad|junk",
+   "code": "E_DATE"
+  },
+  {
+   "id": "first_bad_pair_wins_value",
+   "line": "GR1|SPY|2026-12-08|PDH=x;FOO=1",
+   "code": "E_VALUE"
+  },
+  {
+   "id": "first_bad_pair_wins_key",
+   "line": "GR1|SPY|2026-12-08|FOO=1;PDH=x",
+   "code": "E_KEY"
+  },
+  {
+   "id": "pair_error_before_order",
+   "line": "GR1|SPY|2026-12-08|PDH=1;PDL=2;FOO",
+   "code": "E_PAIR"
+  },
+  {
+   "id": "value_error_before_required",
+   "line": "GR1|SPY|2026-12-08|PDH=x",
+   "code": "E_VALUE"
+  }
+ ]
+}

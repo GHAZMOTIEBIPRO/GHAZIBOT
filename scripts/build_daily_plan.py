@@ -51,6 +51,7 @@ from options_radar.bar_providers import COVERAGE, AlpacaBars
 from options_radar.focus_universe import FOCUS_STOCKS, SECONDARY_STOCKS
 from options_radar.output_policy import decide, deliver_private
 from options_radar.telegram_ar import clock_ar, day_month_ar
+from options_radar.tradingview_levels import telegram_lines_messages
 from options_radar.volume_liquidity import liquidity_context
 
 NY = ZoneInfo("America/New_York")
@@ -484,12 +485,20 @@ def run_report_slot(private: dict[str, Any], facts: dict[str, Any], now: datetim
     path = day_dir / f"report_{slot['slot']}.json"
     previous = _load(path) or {}
     if previous.get("status") in ("DELIVERED", "UNCONFIRMED"):
+        # the report is settled; a levels message that failed cleanly may still go out in its window
+        levels = _levels_items(private, slot, facts)
+        if levels and any(_optional_due(previous, item_id) for item_id, _ in levels):
+            marker = {**previous, "optional_items": dict(previous.get("optional_items") or {})}
+            _send_optional(marker, levels, path, now, env=env, get_chat=get_chat, send=send)
+            return marker
         return previous
     attempt = int(previous.get("attempt") or 0) + 1
     if attempt > MAX_SLOT_ATTEMPTS:
         return previous
     marker = {"schema": MARKER_SCHEMA, **slot, "attempt": attempt, "recorded_at": now.isoformat(),
               "telegram_acceptance_is_not_read_receipt": True, "items": dict(previous.get("items") or {})}
+    if previous.get("optional_items"):  # kept by every run, so a delivered levels message is never resent
+        marker["optional_items"] = dict(previous["optional_items"])
     if not private.get("enabled") or not any(p.get("available") for p in (private.get("plans") or {}).values()):
         marker.update(status="NO_PRIVATE_DATA", reason=private.get("reason"))
         path.write_text(json.dumps(marker, indent=1), encoding="utf-8")
@@ -518,6 +527,7 @@ def run_report_slot(private: dict[str, Any], facts: dict[str, Any], now: datetim
         outbox.append((f"{session_date}:{slot['slot']}:text:{index}", lambda chat, t=text: send(t, chat)))
     for index, album in enumerate(albums):
         outbox.append((f"{session_date}:{slot['slot']}:charts:{index}", lambda chat, a=album: send_album(a, chat)))
+    optional = _levels_items(private, slot, facts)
     marker.update(built_at=now.isoformat(), charts=charts_status, planned_items=len(outbox), text_messages=n_text,
                   map_versions=pm.map_id({"ids": sorted(str(m.get("map_id")) for m in maps.values())}))
     planned = [item_id for item_id, _ in outbox]
@@ -533,7 +543,41 @@ def run_report_slot(private: dict[str, Any], facts: dict[str, Any], now: datetim
     marker["accepted"] = sum(1 for i in planned if (marker["items"].get(i) or {}).get("status") == "DELIVERED")
     marker["messages"] = len(planned)
     path.write_text(json.dumps(marker, indent=1), encoding="utf-8")
+    if optional:
+        _send_optional(marker, optional, path, now, env=env, get_chat=get_chat, send=send)
     return marker
+
+
+def _levels_items(private: dict[str, Any], slot: dict[str, Any], facts: dict[str, Any]) -> list[tuple[str, str]]:
+    """The TradingView levels messages: FINAL only (they come from the last closed session, so EARLY
+    would repeat them), and optional, so they keep their own receipt and never change the report's status."""
+    if slot.get("slot") != "FINAL" or not private.get("enabled"):
+        return []
+    session_date = str(facts["today"]["date"])
+    texts = telegram_lines_messages(private.get("plans") or {}, session_date=session_date)
+    return [(f"{session_date}:FINAL:tvlevels:{n}", text) for n, text in enumerate(texts)]
+
+
+def _optional_due(marker: dict[str, Any], item_id: str) -> bool:
+    """Not yet sent, or failed cleanly (nothing reached Telegram) fewer than MAX_SLOT_ATTEMPTS times.
+    DELIVERED is done; UNCONFIRMED may have been shown, so it is never resent."""
+    record = (marker.get("optional_items") or {}).get(item_id) or {}
+    if record.get("status") in ("DELIVERED", "UNCONFIRMED"):
+        return False
+    return int(record.get("attempts") or 0) < MAX_SLOT_ATTEMPTS
+
+
+def _send_optional(marker: dict[str, Any], items: list[tuple[str, str]], path: Path, now: datetime, *,
+                   env: Any, get_chat: Callable[[str], Any], send: Callable[[str, str], Any]) -> None:
+    records = marker.setdefault("optional_items", {})
+    for item_id, text in items:
+        if not _optional_due(marker, item_id):
+            continue
+        tries = int((records.get(item_id) or {}).get("attempts") or 0) + 1
+        result = deliver_private(item_id, sources=["alpaca_iex"], env=env, get_chat=get_chat,
+                                 send=lambda _text, chat, t=text: send(t, chat))
+        records[item_id] = {"status": result, "at": now.isoformat(), "attempts": tries}
+        path.write_text(json.dumps(marker, indent=1), encoding="utf-8")  # one record per message
 
 
 def private_message(private: dict[str, Any], facts: dict[str, Any]) -> str:
