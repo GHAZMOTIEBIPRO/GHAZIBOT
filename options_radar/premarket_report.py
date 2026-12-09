@@ -101,7 +101,7 @@ _REASON_AR = (
 
 REASON_EMPTY_AR = "سبب غير معروف"
 REASON_PUSHED_FALLBACK_AR = "تعذّر الحساب (التفاصيل في /map)"
-REASON_ON_DEMAND_FALLBACK_AR = "سبب غير مصنّف (النص الأصلي أدناه)"
+REASON_ON_DEMAND_FALLBACK_AR = "سبب غير مصنّف، نصّه الأصلي:"
 
 
 def unavailable_reason_ar(reason: Any, *, on_demand: bool = False) -> str:
