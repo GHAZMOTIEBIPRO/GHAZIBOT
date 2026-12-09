@@ -131,6 +131,9 @@ def test_h_c2_vol_oi_must_stand_out_against_its_band_and_production_is_unchanged
     assert ac.classify(_row(), **base, voi_vs_peers=True, peer_median_voi=0.6)[0] == "REJECTED"
     assert ac.classify(_row(), **base, voi_vs_peers=True, peer_median_voi=0.4) == ("EARLY_WATCH", ["Vol/OI 0.8"])
     assert ac.classify(_row(), **base, voi_vs_peers=True, peer_median_voi=None)[0] == "REJECTED"  # no peers: no Vol/OI
+    # a peer median of exactly 0 (rounded Vol/OI in a high-OI band) is a median, not a missing one (review #512)
+    assert ac.classify(_row(voi=2.0), **base, voi_vs_peers=True, peer_median_voi=0.0) == \
+        ("UNUSUAL_ACTIVITY", ["Vol/OI 2.0"])
     # the volume rule still fires on its own under H-C2
     assert ac.classify(_row(volume=250.0), **base, voi_vs_peers=True, peer_median_voi=None) == \
         ("EARLY_WATCH", ["volume 2.5x bucket median"])
@@ -162,6 +165,11 @@ def test_extra_shadow_counts_overlap_and_flags_before_the_move():
                                          "before_move": 0, "also_in_production": 1, "also_in_peer_delta_band": 1}
     text = json.dumps(s)
     assert "C0" not in text and "2.4" not in text  # counts only: no contract, no price
+    # each flagged row is judged on its own, even if two rows shared an id (review #512)
+    twins = [{**rows[0], "contract": "SAME"}, {**rows[2], "contract": "SAME", "volume": 1200}]
+    dup = bs.screen(twins, contracts_seen=2, at=at, in_session=True, classify_row=prod, shadow_classify_row=shadow,
+                    before_move=lambda r: r["volume"] < 2000)["activity_shadow"]
+    assert dup["production"]["active"] == 2 and dup["production"]["before_move"] == 1
 
 
 def test_public_diagnostics_carry_statuses_and_counts_only():

@@ -73,34 +73,33 @@ def activity_shadow(in_budget: list[dict[str, Any]], active: list[dict[str, Any]
     contracts, and which trigger (Vol/OI or relative volume) fired. Nothing here is sent or ranked.
     `before_move` (the paper session's early-detection test) adds, per rule, how many flags came while the
     underlying and the premium had not moved yet."""
-    by_id = {r["contract"]: r for r in in_budget}
-
-    def flagged(classify_row: ClassifyRow) -> list[tuple[str, str, list[str]]]:
+    def flagged(classify_row: ClassifyRow) -> list[tuple[dict[str, Any], str, list[str]]]:
         out = []
         for r in in_budget:
             cls, reasons = classify_row(r, r["quote_age_s"])
             if cls in CLASS_ORDER:
-                out.append((r["contract"], cls, reasons))
+                out.append((r, cls, reasons))
         return out
 
-    def block(flags: list[tuple[str, str, list[str]]]) -> dict[str, Any]:
+    def block(flags: list[tuple[dict[str, Any], str, list[str]]]) -> dict[str, Any]:
         out = {"active": len(flags), "by_class": _tally(c for _, c, _ in flags),
                "by_trigger": _tally(_trigger(x) for _, _, x in flags)}
         if before_move is not None:
-            out["before_move"] = sum(1 for k, _, _ in flags if before_move(by_id[k]))
+            out["before_move"] = sum(1 for r, _, _ in flags if before_move(r))
         return out
 
-    base = [(r["contract"], r["class"], r["class_reasons"]) for r in active]
-    base_ids = {k for k, _, _ in base}
+    base = [(r, r["class"], r["class_reasons"]) for r in active]
+    base_ids = {r["contract"] for r in active}
     first = flagged(shadow_classify_row)
-    first_ids = {k for k, _, _ in first}
+    first_ids = {r["contract"] for r, _, _ in first}
     result = {"in_budget": len(in_budget), "production": block(base),
               "shadow_peer_delta_band": {**block(first),
-                                         "also_in_production": sum(1 for k, _, _ in first if k in base_ids)}}
+                                         "also_in_production": sum(1 for r, _, _ in first if r["contract"] in base_ids)}}
     for name, classify_row in (extra_shadows or {}).items():
         flags = flagged(classify_row)
-        result[name] = {**block(flags), "also_in_production": sum(1 for k, _, _ in flags if k in base_ids),
-                        "also_in_peer_delta_band": sum(1 for k, _, _ in flags if k in first_ids)}
+        result[name] = {**block(flags),
+                        "also_in_production": sum(1 for r, _, _ in flags if r["contract"] in base_ids),
+                        "also_in_peer_delta_band": sum(1 for r, _, _ in flags if r["contract"] in first_ids)}
     return result
 
 

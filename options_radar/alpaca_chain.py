@@ -172,7 +172,8 @@ def _classify(r: dict[str, Any], *, bucket_median_volume: float, underlying_chan
         return "EXTENDED", ["mid already >= 2x the prior close: the move has happened"]
     rel = r["volume"] / bucket_median_volume if bucket_median_volume else 0.0
     voi = r.get("vol_to_oi_ratio")
-    if voi_vs_peers and voi is not None and not (peer_median_voi and voi >= VOI_PEER_MULTIPLE * peer_median_voi):
+    if voi_vs_peers and voi is not None and not (peer_median_voi is not None
+                                                 and voi >= VOI_PEER_MULTIPLE * peer_median_voi):
         voi = None  # H-C2: a Vol/OI level common among its peers is not unusual
     unusual = (voi is not None and voi >= 1.5) or rel >= 5
     if unusual:
@@ -207,7 +208,8 @@ def group_medians(rows: list[dict[str, Any]], key) -> dict[Any, float]:
 
 
 def group_median_voi(rows: list[dict[str, Any]], key) -> dict[Any, float]:
-    """Median Vol/OI of the traded contracts with a known ratio, per group (shadow H-C2); one pass."""
+    """Median Vol/OI of the traded contracts with a known ratio, per group (shadow H-C2); one pass. The contract
+    itself is one of its group, as in `group_medians` (H-C1), so in a group of one or two the rule rarely fires."""
     groups: dict[Any, list[float]] = {}
     for r in rows:
         voi = r.get("vol_to_oi_ratio")
