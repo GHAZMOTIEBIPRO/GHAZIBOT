@@ -51,6 +51,7 @@ from options_radar.bar_providers import COVERAGE, AlpacaBars
 from options_radar.focus_universe import FOCUS_STOCKS, SECONDARY_STOCKS
 from options_radar.output_policy import decide, deliver_private
 from options_radar.telegram_ar import clock_ar, day_month_ar
+from options_radar.tradingview_levels import telegram_lines_message
 from options_radar.volume_liquidity import liquidity_context
 
 NY = ZoneInfo("America/New_York")
@@ -518,6 +519,10 @@ def run_report_slot(private: dict[str, Any], facts: dict[str, Any], now: datetim
         outbox.append((f"{session_date}:{slot['slot']}:text:{index}", lambda chat, t=text: send(t, chat)))
     for index, album in enumerate(albums):
         outbox.append((f"{session_date}:{slot['slot']}:charts:{index}", lambda chat, a=album: send_album(a, chat)))
+    if slot["slot"] == "FINAL":  # once a day: levels come from the last closed session, so EARLY would repeat them
+        tv_text = telegram_lines_message(private.get("plans") or {}, session_date=str(session_date))
+        if tv_text:
+            outbox.append((f"{session_date}:{slot['slot']}:tvlevels:0", lambda chat, t=tv_text: send(t, chat)))
     marker.update(built_at=now.isoformat(), charts=charts_status, planned_items=len(outbox), text_messages=n_text,
                   map_versions=pm.map_id({"ids": sorted(str(m.get("map_id")) for m in maps.values())}))
     planned = [item_id for item_id, _ in outbox]
