@@ -102,7 +102,7 @@ $("#storeChips").onclick = e => { const b = e.target.closest("[data-store]"); if
 for (const id of ["search", "band", "view", "sort"]) $("#" + id).addEventListener(id === "search" ? "input" : "change", render);
 document.querySelector(".mode-tabs").onclick = e => { const b = e.target.closest("[data-mode]"); if (!b) return; mode = b.dataset.mode; store = "الكل"; category = "الكل"; seasonalOnly = false; document.querySelectorAll(".mode").forEach(x => x.classList.toggle("active", x.dataset.mode === mode)); chips(); render(); };
 // ---- discount codes (coupons.json) and price comparison (catalog.json): separate panels, loaded on demand ----
-let couponsLoaded = false, catalog = null;
+let catalog = null;
 const couponEligible = (x, now = Date.now()) => {
   const t = Date.parse(x?.lastVerified);
   if (!(x && /^[A-Z0-9_-]{3,20}$/.test(x.code || "") && x.status === "official_announcement" && safeUrl(x.sourceUrl) && Number.isFinite(t) && t <= now + 300000 && now - t <= 48 * 3600000)) return false;
@@ -114,9 +114,10 @@ const couponEligible = (x, now = Date.now()) => {
 const PANEL_SECTIONS = new Set(["coupons", "compare"]);
 function showPanels() {
   const panel = PANEL_SECTIONS.has(section);
-  for (const sel of [".controls", "#categoryChips", "#storeChips", "#grid", ".mode-tabs", ".deal-filter-heading:first-of-type"]) { const el = $(sel); if (el) el.hidden = panel; }
+  for (const sel of [".controls", "#categoryChips", "#storeChips", "#grid", ".mode-tabs"]) { const el = $(sel); if (el) el.hidden = panel; }
   document.querySelectorAll(".deal-filter-heading").forEach(el => { el.hidden = panel; });
-  if (panel) { $("#empty").hidden = true; $("#nationalDay").hidden = true; }
+  if (panel) $("#empty").hidden = true;
+  $("#nationalDay").hidden = panel || !all.some(x => x.seasonal);
   $("#couponsPanel").hidden = section !== "coupons";
   $("#comparePanel").hidden = section !== "compare";
 }
@@ -128,7 +129,6 @@ function couponLine(c) {
 }
 async function openCoupons() {
   // Recheck freshness whenever the panel is opened.
-  couponsLoaded = true;
   try {
     const { json: c } = await loadData("coupons.json");
     const list = (Array.isArray(c.coupons) ? c.coupons : []).filter(x => couponEligible(x));
@@ -141,12 +141,13 @@ $("#couponsPanel").addEventListener("click", async e => {
 });
 const normTitle = s => String(s || "").toLowerCase().replace(/[—–|(),.\-_/]+/g, " ").replace(/\s+/g, " ").trim();
 async function openCompare() {
-  if (catalog && catalog.length) return;
+  // Reload on entry so a stale browser session does not keep outdated observations.
   $("#compareResults").innerHTML = `<p class="note">جارٍ تحميل قاعدة المقارنة…</p>`;
   try {
     const { json: k } = await loadData("catalog.json");
     const F = Object.fromEntries((k.fields || []).map((f, i) => [f, i]));
-    catalog = (k.items || []).filter(r => Array.isArray(r) && safeUrl(r[F.url]) && Number(r[F.price]) > 0).map(r => ({ id: r[F.id], store: r[F.store], title: r[F.title], category: r[F.category], price: Number(r[F.price]), currency: r[F.currency], url: r[F.url], low30: r[F.low30], high30: r[F.high30], matchKey: r[F.matchKey], brand: r[F.brand], seenAt: r[F.seenAt] }));
+    const nowMin = Date.now() / 60000;
+    catalog = (Array.isArray(k.items) ? k.items : []).filter(r => Array.isArray(r) && safeUrl(r[F.url]) && Number.isFinite(Number(r[F.price])) && Number(r[F.price]) > 0 && /^[A-Z]{3}$/.test(r[F.currency] || "") && Number.isFinite(Number(r[F.seenAt])) && Number(r[F.seenAt]) <= nowMin + 5 && nowMin - Number(r[F.seenAt]) <= 7 * 1440).map(r => ({ id: r[F.id], store: r[F.store], title: r[F.title], category: r[F.category], price: Number(r[F.price]), currency: r[F.currency], url: r[F.url], low30: r[F.low30], high30: r[F.high30], matchKey: r[F.matchKey], brand: r[F.brand], seenAt: r[F.seenAt] }));
     $("#compareNote").textContent = `${catalog.length} منتجًا من ${new Set(catalog.map(x => x.store)).size} متجرًا — آخر أسعار مرصودة (قد تتغير) — المقارنة داخل العملة نفسها، دون الشحن والرسوم.`;
     $("#compareResults").innerHTML = "";
   } catch { catalog = []; $("#compareResults").innerHTML = `<p class="empty">قاعدة المقارنة غير متاحة بعد.</p>`; }
@@ -155,10 +156,10 @@ function renderCompare() {
   const q = normTitle($("#compareSearch").value);
   if (!catalog || q.length < 2) { $("#compareResults").innerHTML = ""; return; }
   const words = q.split(" ");
-  const hits = catalog.filter(x => { const t = normTitle(`${x.title} ${x.brand || ""} ${x.store} ${x.category || ""}`); return words.every(w => t.includes(w)); });
+  const hits = catalog.filter(x => { if (Date.now() / 60000 - Number(x.seenAt) > 7 * 1440) return false; const t = normTitle(`${x.title} ${x.brand || ""} ${x.store} ${x.category || ""}`); return words.every(w => t.includes(w)); });
   const groups = new Map();
   for (const x of hits) { const k = x.matchKey ? `${x.currency}:${x.matchKey}` : `single:${x.id}:${x.store}`; (groups.get(k) || groups.set(k, []).get(k)).push(x); }
-  const list = [...groups.values()].map(g => g.sort((a, b) => a.price - b.price)).sort((a, b) => b.length - a.length || a[0].price - b[0].price).slice(0, 40);
+  const list = [...groups.values()].map(g => g.sort((a, b) => a.price - b.price)).sort((a, b) => b.length - a.length || a[0].currency.localeCompare(b[0].currency) || a[0].price - b[0].price).slice(0, 40);
   $("#compareResults").innerHTML = list.length ? list.map(g => `<div class="cmp-group"><b>${esc(g[0].title)}</b>${g.map((x, i) => `<div class="cmp-row"><a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener noreferrer">${esc(x.store)}</a><span>${i === 0 && new Set(g.map(y => y.store)).size > 1 ? `<span class="cheapest">الأرخص</span> ` : ""}${money(x.price, x.currency)}${x.low30 != null && x.high30 != null && x.high30 > x.low30 ? ` • 30 يومًا: ${money(x.low30, x.currency)}–${money(x.high30, x.currency)}` : ""} • رُصد: ${when(Number(x.seenAt) * 60000)}</span></div>`).join("")}</div>`).join("") + (hits.length > 0 ? `<p class="note">${hits.length} نتيجة. الشحن والرسوم غير محسوبة.</p>` : "") : `<p class="empty">لا نتائج في المتاجر المتحقق منها حاليًا.</p>`;
 }
 let cmpTimer; $("#compareSearch").addEventListener("input", () => { clearTimeout(cmpTimer); cmpTimer = setTimeout(renderCompare, 200); });
