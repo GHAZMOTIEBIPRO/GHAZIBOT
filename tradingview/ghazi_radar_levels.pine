@@ -1,0 +1,238 @@
+//@version=6
+// ═══════════════════════════════════════════════════════════════════════════
+// مستويات غازي رادار — GHAZI RADAR Levels
+// يعرض مستويات خطة الرادار اليومية على شارت TradingView ويُطلق تنبيهات عند
+// إغلاق شمعة ساعة مكتملة فوق/تحت المستوى، بنفس شروط سيناريوهات الرادار.
+//
+// Pine لا يستطيع جلب بيانات من الإنترنت؛ لذلك تُلصق المستويات يدويًا من الرادار
+// بالصيغة:  GR1|NVDA|2026-12-08|PDH=145.2;PDL=140.1;PDC=143;PWH=150;PWL=138;BINV=144.1;SINV=141.2;ATR=4.4
+// (يكتبها options_radar/tradingview_levels.py في حقل tradingview_levels لكل رمز).
+//
+// عرض وتنبيه فقط: لا أوامر، لا احتمالات نجاح، وليست توصية تداول.
+// المستويات مقاسة على مصدر بيانات الرادار، وقد تختلف قليلًا عن بيانات TradingView.
+// ═══════════════════════════════════════════════════════════════════════════
+indicator("مستويات غازي رادار", shorttitle = "غازي رادار", overlay = true, max_lines_count = 40, max_labels_count = 40)
+
+// ─── ١) بيانات الرادار ─────────────────────────────────────────────────────
+const string G_DATA = "١) بيانات الرادار"
+string levelsIn = input.text_area("", "سطر المستويات", group = G_DATA, tooltip = "انسخ سطر tradingview_levels من غازي رادار والصقه هنا كما هو. يبدأ بـ GR1")
+int maxAgeDays = input.int(4, "أقصى عمر للمستويات (أيام)", minval = 1, maxval = 30, group = G_DATA, tooltip = "بعدها تُعتبر المستويات قديمة وتتوقف التنبيهات")
+bool hideOnMismatch = input.bool(true, "إخفاء الخطوط إذا اختلف رمز الشارت", group = G_DATA, tooltip = "مستويات SPY لا تصلح لـ SPX والعكس")
+
+// ─── ٢) المستويات ──────────────────────────────────────────────────────────
+const string G_LV = "٢) المستويات"
+bool showPDH = input.bool(true, "قمة اليوم السابق", inline = "pdh", group = G_LV)
+color colPDH = input.color(#22c55e, "", inline = "pdh", group = G_LV)
+bool showPDL = input.bool(true, "قاع اليوم السابق", inline = "pdl", group = G_LV)
+color colPDL = input.color(#ef4444, "", inline = "pdl", group = G_LV)
+bool showPDC = input.bool(true, "إغلاق اليوم السابق", inline = "pdc", group = G_LV)
+color colPDC = input.color(#94a3b8, "", inline = "pdc", group = G_LV)
+bool showPWH = input.bool(true, "قمة الأسبوع السابق", inline = "pwh", group = G_LV)
+color colPWH = input.color(#0ea5e9, "", inline = "pwh", group = G_LV)
+bool showPWL = input.bool(true, "قاع الأسبوع السابق", inline = "pwl", group = G_LV)
+color colPWL = input.color(#f97316, "", inline = "pwl", group = G_LV)
+bool showBINV = input.bool(true, "إلغاء الصعود", inline = "binv", group = G_LV)
+color colBINV = input.color(#86efac, "", inline = "binv", group = G_LV)
+bool showSINV = input.bool(true, "إلغاء الهبوط", inline = "sinv", group = G_LV)
+color colSINV = input.color(#fca5a5, "", inline = "sinv", group = G_LV)
+
+// ─── ٣) شكل الخطوط ─────────────────────────────────────────────────────────
+const string G_STY = "٣) شكل الخطوط"
+const string S_SOLID = "متصل"
+const string S_DASH = "متقطع"
+const string S_DOT = "منقط"
+string styleMainIn = input.string(S_SOLID, "نمط المستويات", options = [S_SOLID, S_DASH, S_DOT], group = G_STY)
+string styleInvIn = input.string(S_DOT, "نمط مستويات الإلغاء", options = [S_SOLID, S_DASH, S_DOT], group = G_STY)
+int lineWidth = input.int(1, "سماكة الخط", minval = 1, maxval = 4, group = G_STY)
+const string E_RIGHT = "من بداية اليوم إلى اليمين"
+const string E_BOTH = "على كامل الشارت"
+string extendIn = input.string(E_RIGHT, "امتداد الخط", options = [E_RIGHT, E_BOTH], group = G_STY)
+
+// ─── ٤) العناوين ───────────────────────────────────────────────────────────
+const string G_LBL = "٤) العناوين"
+bool showLabels = input.bool(true, "إظهار اسم المستوى", group = G_LBL)
+bool showPrices = input.bool(true, "إظهار السعر بجانب الاسم", group = G_LBL)
+int labelOffset = input.int(8, "إزاحة العنوان (شموع)", minval = 0, maxval = 60, group = G_LBL)
+const string Z_TINY = "صغير جدًا"
+const string Z_SMALL = "صغير"
+const string Z_NORMAL = "عادي"
+string labelSizeIn = input.string(Z_SMALL, "حجم الخط", options = [Z_TINY, Z_SMALL, Z_NORMAL], group = G_LBL)
+
+// ─── ٥) لوحة الحالة ────────────────────────────────────────────────────────
+const string G_TBL = "٥) لوحة الحالة"
+bool showTable = input.bool(true, "إظهار لوحة الحالة", group = G_TBL)
+const string P_TR = "أعلى اليمين"
+const string P_TL = "أعلى اليسار"
+const string P_BR = "أسفل اليمين"
+const string P_BL = "أسفل اليسار"
+string tablePosIn = input.string(P_TR, "موضع اللوحة", options = [P_TR, P_TL, P_BR, P_BL], group = G_TBL)
+color tableBg = input.color(color.new(#0f172a, 15), "خلفية اللوحة", group = G_TBL)
+color tableText = input.color(#e2e8f0, "لون النص", group = G_TBL)
+
+// ─── ٦) التنبيهات ──────────────────────────────────────────────────────────
+const string G_ALR = "٦) التنبيهات"
+bool alertBreaks = input.bool(true, "تنبيه الاختراق والكسر (إغلاق ساعة مكتملة)", group = G_ALR)
+bool alertInvalid = input.bool(true, "تنبيه إلغاء السيناريو", group = G_ALR)
+
+// ─── أدوات مساعدة ──────────────────────────────────────────────────────────
+toStyle(string s) =>
+    s == S_DASH ? line.style_dashed : s == S_DOT ? line.style_dotted : line.style_solid
+
+toSize(string s) =>
+    s == Z_TINY ? size.tiny : s == Z_NORMAL ? size.normal : size.small
+
+toPos(string s) =>
+    s == P_TL ? position.top_left : s == P_BR ? position.bottom_right : s == P_BL ? position.bottom_left : position.top_right
+
+// ─── قراءة السطر (مرة واحدة) ───────────────────────────────────────────────
+var map<string, float> lv = map.new<string, float>()
+var string parseErr = ""
+var string lvSym = ""
+var string lvSes = ""
+var int sesCloseTs = na
+
+if barstate.isfirst
+    string txt = str.replace_all(str.replace_all(str.replace_all(levelsIn, " ", ""), "\n", ""), "\r", "")
+    array<string> parts = str.split(txt, "|")
+    if str.length(txt) == 0
+        parseErr := "الصق سطر المستويات من غازي رادار في الإعدادات"
+    else if array.size(parts) != 4
+        parseErr := "صيغة السطر غير صحيحة"
+    else if array.get(parts, 0) != "GR1"
+        parseErr := "إصدار غير مدعوم؛ المطلوب GR1"
+    else
+        lvSym := str.upper(array.get(parts, 1))
+        lvSes := array.get(parts, 2)
+        for pair in str.split(array.get(parts, 3), ";")
+            array<string> kv = str.split(pair, "=")
+            if array.size(kv) == 2
+                float v = str.tonumber(array.get(kv, 1))
+                if not na(v) and v > 0
+                    map.put(lv, array.get(kv, 0), v)
+        float y = na
+        float m = na
+        float d = na
+        if str.length(lvSes) == 10
+            y := str.tonumber(str.substring(lvSes, 0, 4))
+            m := str.tonumber(str.substring(lvSes, 5, 7))
+            d := str.tonumber(str.substring(lvSes, 8, 10))
+        if na(y) or na(m) or na(d)
+            parseErr := "تاريخ الجلسة غير صحيح"
+        else if not map.contains(lv, "PDH") or not map.contains(lv, "PDL")
+            parseErr := "قمة وقاع اليوم السابق مطلوبان"
+        else
+            sesCloseTs := timestamp("America/New_York", int(y), int(m), int(d), 16, 0)
+
+bool parsedOk = parseErr == ""
+bool symMatch = parsedOk and str.upper(syminfo.ticker) == lvSym
+float ageDays = parsedOk ? (timenow - sesCloseTs) / 86400000.0 : na
+bool fresh = parsedOk and not na(ageDays) and ageDays <= maxAgeDays
+bool usable = parsedOk and symMatch and fresh
+bool drawAllowed = parsedOk and (symMatch or not hideOnMismatch)
+
+lvGet(string key) =>
+    map.contains(lv, key) ? map.get(lv, key) : na
+
+// ─── الرسم ─────────────────────────────────────────────────────────────────
+var int dayStart = na
+if timeframe.change("D") or na(dayStart)
+    dayStart := time
+
+var array<line> drawnLines = array.new<line>()
+var array<label> drawnLabels = array.new<label>()
+
+drawLevel(string key, string name, bool show, color col, string sty) =>
+    float y = lvGet(key)
+    if show and not na(y)
+        int x1 = extendIn == E_BOTH ? time : dayStart
+        string ext = extendIn == E_BOTH ? extend.both : extend.right
+        array.push(drawnLines, line.new(x1, y, time, y, xloc = xloc.bar_time, extend = ext, color = col, style = toStyle(sty), width = lineWidth))
+        if showLabels
+            string txt = showPrices ? name + "  " + str.tostring(y, format.mintick) : name
+            array.push(drawnLabels, label.new(bar_index + labelOffset, y, txt, xloc = xloc.bar_index, color = color.new(col, 100), style = label.style_label_left, textcolor = col, size = toSize(labelSizeIn)))
+
+if barstate.islast
+    for ln in drawnLines
+        line.delete(ln)
+    for lb in drawnLabels
+        label.delete(lb)
+    array.clear(drawnLines)
+    array.clear(drawnLabels)
+    if drawAllowed
+        drawLevel("PWH", "قمة الأسبوع السابق", showPWH, colPWH, styleMainIn)
+        drawLevel("PDH", "قمة اليوم السابق", showPDH, colPDH, styleMainIn)
+        drawLevel("BINV", "إلغاء الصعود", showBINV, colBINV, styleInvIn)
+        drawLevel("PDC", "إغلاق اليوم السابق", showPDC, colPDC, styleMainIn)
+        drawLevel("SINV", "إلغاء الهبوط", showSINV, colSINV, styleInvIn)
+        drawLevel("PDL", "قاع اليوم السابق", showPDL, colPDL, styleMainIn)
+        drawLevel("PWL", "قاع الأسبوع السابق", showPWL, colPWL, styleMainIn)
+
+// ─── التنبيهات: إغلاق شمعة ساعة مكتملة (بدون إعادة رسم) ─────────────────────
+bool frameOk = timeframe.in_seconds() <= 3600
+float h1Close = request.security(syminfo.tickerid, "60", close[1], lookahead = barmerge.lookahead_on)
+bool h1Done = frameOk and timeframe.change("60") and not na(h1Close)
+bool live = usable and h1Done and time > sesCloseTs
+
+var bool bullFired = false
+var bool bearFired = false
+var bool bullInvFired = false
+var bool bearInvFired = false
+if timeframe.change("D")
+    bullFired := false
+    bearFired := false
+    bullInvFired := false
+    bearInvFired := false
+
+float pdh = lvGet("PDH")
+float pdl = lvGet("PDL")
+float binv = lvGet("BINV")
+float sinv = lvGet("SINV")
+
+bool bullBreak = live and not bullFired and h1Close > pdh
+bool bearBreak = live and not bearFired and h1Close < pdl
+bool bullInvalid = live and bullFired and not bullInvFired and not na(binv) and h1Close < binv
+bool bearInvalid = live and bearFired and not bearInvFired and not na(sinv) and h1Close > sinv
+
+alertJson(string event, string textAr, float level) =>
+    "{\"schema\":\"ghazi.radar.levels.v1\",\"symbol\":\"" + lvSym + "\",\"session\":\"" + lvSes + "\",\"event\":\"" + event + "\",\"level\":" + str.tostring(level) + ",\"close_1h\":" + str.tostring(h1Close) + ",\"bar_time_ms\":" + str.tostring(time) + ",\"text_ar\":\"" + textAr + "\"}"
+
+if bullBreak
+    bullFired := true
+    if alertBreaks
+        alert(alertJson("BULL_BREAK", lvSym + ": إغلاق ساعة مكتملة فوق قمة اليوم السابق " + str.tostring(pdh, format.mintick), pdh), alert.freq_once_per_bar)
+if bearBreak
+    bearFired := true
+    if alertBreaks
+        alert(alertJson("BEAR_BREAK", lvSym + ": إغلاق ساعة مكتملة تحت قاع اليوم السابق " + str.tostring(pdl, format.mintick), pdl), alert.freq_once_per_bar)
+if bullInvalid
+    bullInvFired := true
+    if alertInvalid
+        alert(alertJson("BULL_INVALIDATED", lvSym + ": أُلغي سيناريو الصعود؛ إغلاق ساعة تحت " + str.tostring(binv, format.mintick), binv), alert.freq_once_per_bar)
+if bearInvalid
+    bearInvFired := true
+    if alertInvalid
+        alert(alertJson("BEAR_INVALIDATED", lvSym + ": أُلغي سيناريو الهبوط؛ إغلاق ساعة فوق " + str.tostring(sinv, format.mintick), sinv), alert.freq_once_per_bar)
+
+alertcondition(bullBreak, "غازي رادار: اختراق صاعد", "{{ticker}}: إغلاق ساعة مكتملة فوق قمة اليوم السابق")
+alertcondition(bearBreak, "غازي رادار: كسر هابط", "{{ticker}}: إغلاق ساعة مكتملة تحت قاع اليوم السابق")
+alertcondition(bullInvalid, "غازي رادار: إلغاء الصعود", "{{ticker}}: أُلغي سيناريو الصعود")
+alertcondition(bearInvalid, "غازي رادار: إلغاء الهبوط", "{{ticker}}: أُلغي سيناريو الهبوط")
+
+// ─── لوحة الحالة ───────────────────────────────────────────────────────────
+var table panel = na
+if barstate.islast and showTable
+    if na(panel)
+        panel := table.new(toPos(tablePosIn), 2, 5, bgcolor = tableBg, border_width = 0)
+    string status = not parsedOk ? parseErr : not symMatch ? "رمز مختلف: المستويات لـ " + lvSym : not fresh ? "مستويات قديمة (" + str.tostring(math.floor(ageDays)) + " أيام)" : not frameOk ? "صالحة — التنبيهات تعمل على فريم ساعة أو أقل" : "صالحة"
+    color statusCol = usable ? #22c55e : #f59e0b
+    float atr = lvGet("ATR")
+    table.cell(panel, 1, 0, "غازي رادار", text_color = tableText, text_size = size.small, text_halign = text.align_right)
+    table.cell(panel, 0, 0, "", text_size = size.small)
+    table.cell(panel, 1, 1, "الرمز", text_color = tableText, text_size = size.tiny, text_halign = text.align_right)
+    table.cell(panel, 0, 1, parsedOk ? lvSym : "—", text_color = tableText, text_size = size.tiny)
+    table.cell(panel, 1, 2, "جلسة القياس", text_color = tableText, text_size = size.tiny, text_halign = text.align_right)
+    table.cell(panel, 0, 2, parsedOk ? lvSes : "—", text_color = tableText, text_size = size.tiny)
+    table.cell(panel, 1, 3, "ATR14 يومي", text_color = tableText, text_size = size.tiny, text_halign = text.align_right)
+    table.cell(panel, 0, 3, na(atr) ? "—" : str.tostring(atr, format.mintick), text_color = tableText, text_size = size.tiny)
+    table.cell(panel, 1, 4, "الحالة", text_color = tableText, text_size = size.tiny, text_halign = text.align_right)
+    table.cell(panel, 0, 4, status, text_color = statusCol, text_size = size.tiny)

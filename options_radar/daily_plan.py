@@ -28,6 +28,8 @@ from datetime import date, datetime
 from itertools import pairwise
 from typing import Any
 
+from options_radar.tradingview_levels import pine_levels_line
+
 SCHEMA = "ghazi.daily_plan.v1"
 MIN_DAILY = 22          # EMA20 + one comparison
 # Minimum completed bars before a frame's trend is computed (fast EMA + 2 for a
@@ -185,7 +187,7 @@ def plan_for_symbol(symbol: str, daily_bars: list[dict[str, Any]], *, last_close
     previous = daily[-2]
     votes = [f["trend"] for f in frames.values() if f["trend"] in ("UP", "DOWN", "MIXED")]
     agree = max((votes.count("UP"), votes.count("DOWN")), default=0)
-    return {
+    plan = {
         "symbol": symbol, "available": True, "provider": provider.get("name"),
         "provider_scope": provider.get("scope"), "delay_note": provider.get("delay_note"),
         "last_closed_session": daily[-1]["date"],
@@ -215,6 +217,9 @@ def plan_for_symbol(symbol: str, daily_bars: list[dict[str, Any]], *, last_close
                          "sufficient_for_ema50": len(daily) >= 50, "sufficient_for_atr14": atr14 is not None},
         "probability": None, "execution_authority": False,
     }
+    # one pasteable line for the TradingView indicator (tradingview/ghazi_radar_levels.pine)
+    plan["tradingview_levels"] = pine_levels_line(plan)
+    return plan
 
 
 def session_sheet(clock: dict[str, Any], now: datetime) -> dict[str, Any]:
