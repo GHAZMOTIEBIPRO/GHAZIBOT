@@ -137,8 +137,8 @@ def test_greeks_match_py_vollib_reference_for_0dte_hours_and_ndx_level_forwards(
 
 
 def test_premium_with_no_time_value_left_is_refused_not_guessed():
-    """Deep in the money at 3 hours the model's own time value is 0.0 in floating point: py_vollib still returns
-    a vol, we refuse. This is the intrinsic check only. A small positive time value is still solved, which is
+    """Deep in the money at 3 hours the model's own time value is 0.0 in floating point: py_vollib returns
+    sigma = 0 (no volatility), we refuse. This is the intrinsic check only. A small positive time value is still solved, which is
     the open limitation in docs/omega/EXTERNAL_STUDY_2026-12-09.md (no tick threshold)."""
     f, k, t = 6000.0, 5700.0, 3 / (365 * 24)
     premium = b.price(f, k, t, 0.15, 0.0, True)

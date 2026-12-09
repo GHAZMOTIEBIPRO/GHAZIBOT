@@ -38,7 +38,7 @@ something better than our code? It is answered with a test, not a README.
 | Compared (both solve σ) | 2,154 |
 | Delta, gamma, vega, theta | Within the output rounding everywhere: max differences 5.0e-5, 5.0e-7, 5.0e-5, 5.0e-5 |
 | σ beyond rounding | 24 cases, max 0.024, all where the price barely depends on σ. The Greeks still agree within rounding. |
-| py_vollib solves, we refuse | 348. All are in the money with almost no time value. We refuse because the premium is not above intrinsic in floating point, or is below the price at the solver's 0.5 % floor. This is the no-arbitrage check, **not** a tick threshold (see the limitation below). |
+| We refuse, py_vollib returns σ = 0 | 348. All are in the money with almost no time value. py_vollib's answer is **σ = 0 in all 348** (rerun in the same sandbox), which is not a recovered volatility, so there is no real disagreement. We refuse because the premium is not above intrinsic in floating point, or is below the price at the solver's 0.5 % floor. This is the no-arbitrage check, **not** a tick threshold (see the limitation below). |
 | We solve, py_vollib refuses | 0 |
 | Premium under 1e-4 (not quotable) | 522, skipped |
 
@@ -54,7 +54,8 @@ something better than our code? It is answered with a test, not a README.
 - A threshold is **not** added in this PR, because it would also change the SPX gamma gate's coverage:
   - Deep in-the-money 0DTE strikes sit inside its ±5 % band.
   - Refused rows count against coverage.
-  - The gate currently fails earlier on stale OI, so the effect cannot be measured yet.
+  - The gate currently fails on stale OI anyway, so the effect cannot be measured yet.
+  - Conversely, once OI is current these sub-tick rows count as valid today, which slightly overstates coverage.
 - Proposed rule, for a separate PR with measured coverage: refuse σ when the time value is below half the
   quoted spread.
 
