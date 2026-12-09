@@ -31,6 +31,8 @@ const offers = [
 const write = (gen) => Promise.all([
   fs.writeFile(path.join(root, "data/deals.json"), JSON.stringify({ engine: "v5", generatedAt: gen, deals })),
   fs.writeFile(path.join(root, "data/offers.json"), JSON.stringify({ engine: "v6", generatedAt: gen, offers })),
+  fs.writeFile(path.join(root, "data/coupons.json"), JSON.stringify({ engine: "v6", generatedAt: gen, policy: { noteAr: "أكواد يعلنها المتجر نفسه" }, coupons: [{ id: "s:SAVE20", code: "SAVE20", store: "متجر العود", status: "official_announcement", statusAr: "معلن من المتجر على موقعه — لم يُجرَّب", discountType: "percent", discountValue: 20, minOrder: 200, sourceUrl: "https://example.com/", lastVerified: gen, evidenceText: "استخدم كود SAVE20" }, { id: "s:OLD20", code: "OLD20", store: "متجر قديم", status: "official_announcement", sourceUrl: "https://example.com/", lastVerified: new Date(now - 49 * 3600e3).toISOString() }, { id: "s:END20", code: "END20", store: "متجر قديم", status: "official_announcement", sourceUrl: "https://example.com/", lastVerified: gen, expiryText: "2000-01-01" }] })),
+  fs.writeFile(path.join(root, "data/catalog.json"), JSON.stringify({ engine: "v6", generatedAt: gen, fields: ["id", "sourceKey", "store", "title", "category", "price", "currency", "url", "image", "seenAt", "low30", "high30", "matchKey", "brand"], items: [["1", "a", "متجر أ", "غسالة سامسونج 9 كيلو", "أجهزة منزلية", 1499, "SAR", "https://example.com/a", null, Math.floor(now / 60000), 1399, 1599, "m1", "Samsung"], ["2", "b", "متجر ب", "غسالة سامسونج 9 كيلو", "أجهزة منزلية", 1299, "SAR", "https://example.com/b", null, Math.floor(now / 60000), null, null, "m1", "Samsung"], ["4", "c", "متجر دولي", "غسالة سامسونج 9 كيلو", "أجهزة منزلية", 99, "USD", "https://example.com/d", null, Math.floor(now / 60000), null, null, "m1", "Samsung"], ["5", "e", "متجر غير مطابق", "غسالة سامسونج 9 كيلو", "أجهزة منزلية", 50, "SAR", "https://example.com/e", null, Math.floor(now / 60000), null, null, null, "Samsung"], ["6", "f", "متجر قديم", "غسالة سامسونج 9 كيلو", "أجهزة منزلية", 1, "SAR", "https://example.com/f", null, 1, null, null, "m1", "Samsung"], ["3", "b", "متجر ب", "مكنسة دايسون", "أجهزة منزلية", 2100, "SAR", "https://example.com/c", null, Math.floor(now / 60000), null, null, "m2", "Dyson"]] })),
   fs.writeFile(path.join(root, "data/ops-status.json"), JSON.stringify({ generatedAt: gen, metrics: { LAST_SUCCESSFUL_SCAN: gen, NEXT_SCHEDULED_SCAN: new Date(now + 3 * 3600e3).toISOString(), SOURCES_DISCOVERED: 167, SOURCES_CONNECTED: 20, SOURCES_WORKING: 12, SOURCES_PRODUCING_DEALS: 3, SOURCES_BLOCKED: 9, PRODUCTS_EXTRACTED: 2400, PRODUCTS_REJECTED: 2390, LIVE_VERIFIED_DEALS: 3, PRICE_HISTORY_UNITS: 2400, ERROR_RATE: 12.5 }, rejectionReasons: [{ labelAr: "خصم أقل من 50%", count: 2000 }] })),
 ]);
 const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json" };
@@ -47,6 +49,8 @@ try {
   page.on("pageerror", e => errors.push(String(e))); page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
   await page.route(/fonts\.(googleapis|gstatic)\.com|raw\.githubusercontent\.com/, r => r.abort()); // live channel down -> local fallback
   await page.goto(base); await page.waitForSelector(".card");
+  assert.equal(await page.locator(".brand-mark").count(), 1);
+  assert.match(await page.title(), /GHAZI RADAR/);
   assert.equal(await page.locator(".card").count(), 2, "saudi tab shows the 2 qualified Saudi deals; the non-graded 10% deal is hidden");
   assert.equal(await page.locator("#stale").isHidden(), true);
   assert.equal(await page.locator("#nationalDay").isHidden(), true, "no seasonal deals -> no seasonal banner");
@@ -70,6 +74,24 @@ try {
   await page.click('[data-section="main"]');
   assert.equal(await page.locator(".card").count(), 2, "main section is unchanged by offers");
   assert.match(await page.locator("#offers1029").innerText(), /2 عرض/);
+  // discount codes panel: store-announced code with a copy button; deals grid hidden
+  await page.click('[data-section="coupons"]');
+  await page.waitForSelector(".coupon");
+  assert.equal(await page.locator(".coupon").count(), 1);
+  assert.match(await page.locator(".coupon").innerText(), /SAVE20/);
+  assert.equal(await page.locator("#grid").isHidden(), true, "deals grid hidden in the codes section");
+  // price comparison: same product in two stores grouped, cheapest first
+  await page.click('[data-section="compare"]');
+  await page.fill("#compareSearch", "غسالة");
+  await page.waitForSelector(".cmp-group");
+  assert.equal(await page.locator(".cmp-group").count(), 3, "different currencies and unproven matches remain separate; stale row excluded");
+  assert.equal(await page.locator(".cheapest").count(), 1);
+  assert.equal(await page.locator(".deal-filter-heading:visible").count(), 0);
+  assert.match(await page.locator(".cmp-row").first().innerText(), /متجر ب/);
+  assert.match(await page.locator(".cmp-group").first().innerText(), /الأرخص/);
+  await page.click('[data-section="main"]');
+  assert.equal(await page.locator("#grid").isHidden(), false);
+  assert.equal(await page.locator(".card").count(), 2, "main section restored");
   await page.locator("#ops summary").click();
   assert.match(await page.locator("#opsBody").innerText(), /مصادر تنتج عروضًا/);
   await page.screenshot({ path: path.join(outDir, "radar-mobile.png"), fullPage: true });
@@ -83,7 +105,7 @@ try {
   await desk.screenshot({ path: path.join(outDir, "radar-desktop.png"), fullPage: true });
   assert.deepEqual(errors.filter(e => !/net::ERR_FAILED|ERR_ABORTED|fonts/i.test(e)), []);
   // engine unreachable everywhere -> last good copy from this browser, clearly labelled (404s expected below)
-  await fs.rm(path.join(root, "data/deals.json")); await fs.rm(path.join(root, "data/ops-status.json")); await fs.rm(path.join(root, "data/offers.json"));
+  await fs.rm(path.join(root, "data/deals.json")); await fs.rm(path.join(root, "data/ops-status.json")); await fs.rm(path.join(root, "data/offers.json")); await fs.rm(path.join(root, "data/coupons.json")); await fs.rm(path.join(root, "data/catalog.json"));
   await page.reload(); await page.waitForSelector(".card");
   assert.match(await page.locator("#stale").innerText(), /آخر نسخة محفوظة/);
   // ---- standalone page for the original external host: live channel via raw GitHub, strict CSP ----
@@ -97,7 +119,8 @@ try {
   sa.on("pageerror", e => saErrors.push(String(e))); sa.on("console", m => { if (m.type() === "error") saErrors.push(m.text()); });
   await sa.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
   const offersBody = await fs.readFile(path.join(root, "data/offers.json"), "utf8");
-  await sa.route(/raw\.githubusercontent\.com\/GHAZMOTIEBIPRO\/GHAZIBOT\/deals-radar-data\/(deals|ops-status|offers)\.json/, r => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: r.request().url().includes("ops-status") ? opsBody : r.request().url().includes("offers") ? offersBody : liveBody }));
+  const couponsBody = await fs.readFile(path.join(root, "data/coupons.json"), "utf8");
+  await sa.route(/raw\.githubusercontent\.com\/GHAZMOTIEBIPRO\/GHAZIBOT\/deals-radar-data\/(deals|ops-status|offers|coupons)\.json/, r => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: r.request().url().includes("coupons") ? couponsBody : r.request().url().includes("ops-status") ? opsBody : r.request().url().includes("offers") ? offersBody : liveBody }));
   await sa.goto(base + "standalone.html"); await sa.waitForSelector(".card");
   assert.equal(await sa.locator(".card").count(), 2, "standalone reads the live channel");
   assert.deepEqual(saErrors.filter(e => /Content Security Policy|Refused/i.test(e)), [], "CSP blocks nothing legitimate");

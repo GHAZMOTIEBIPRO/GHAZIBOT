@@ -1,0 +1,43 @@
+name: Deals Radar quality gate
+on:
+  pull_request:
+    paths:
+      - 'saudi_deals_radar/**'
+      - 'public/deals/**'
+      - '.github/workflows/saudi-deals-quality.yml'
+      - '.github/workflows/saudi-deals-radar.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deals-quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: saudi_deals_radar
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Offline engine tests
+        run: npm test
+      - name: Pinned browser test dependency
+        run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+      - name: Install Chromium
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Verify mobile, desktop and standalone using fixtures
+        run: |
+          mkdir -p "$RUNNER_TEMP/deals-ui"
+          node scripts/ui-check.mjs "$RUNNER_TEMP/deals-ui"
+      - name: Upload review screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: deals-ui-screenshots
+          path: ${{ runner.temp }}/deals-ui/
+          if-no-files-found: ignore
+          retention-days: 7

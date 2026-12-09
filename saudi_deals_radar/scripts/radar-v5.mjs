@@ -19,6 +19,8 @@ import { runDiscovery, promotedSources, commerceMap } from "./v6/discovery.mjs";
 import { activeSeasons, seasonBoost } from "./v6/seasons.mjs";
 import { auditSample, recheckDeal, auditVerdict } from "./v6/auditor.mjs";
 import { collapseSizes, collapseTranslations } from "./v6/collapse.mjs";
+import { extractCoupons, mergeCoupons } from "./v6/coupons.mjs";
+import { buildCatalog } from "./v6/catalog.mjs";
 
 const env = (k, d) => (process.env[k] !== undefined && process.env[k] !== "" ? Number(process.env[k]) : d);
 // Separate sections below the main 50% section (owner request 2026-12-03): 30–49% and 10–29%.
@@ -72,6 +74,8 @@ async function main() {
   const memory = await readState(MEMORY_FILE, {});
   const previous = await readJson("public/data/deals.json", { deals: [] });
   const previousOffers = await readJson("public/data/offers.json", { offers: [] });
+  const previousCoupons = await readJson("public/data/coupons.json", { coupons: [] });
+  const previousCatalog = await readJson("public/data/catalog.json", { items: [] });
   const opsPrev = await readJson("public/data/ops-status.json", { runs: [] });
   const discoveryState = await readState(DISCOVERY_FILE, {});
   const knownDomains = new Set(sources.map(s => String(s.domain || "").replace(/^www\./, "")));
@@ -95,6 +99,7 @@ async function main() {
 
   const qualified = [];
   const offerQualified = []; // 10% <= exact discount < 50%: separate sections, separate file
+  const catalogObs = [];      // every in-stock product seen this run (price comparison base, catalog.json)
   const rejections = {};
   const perSource = [];
   const totals = { observations: 0, verifiedChecks: 0, shippingChecked: 0, shippingVerified: 0, durations: [] };
@@ -158,6 +163,8 @@ async function main() {
         res = await runJsonLd({ client, source, origin, observedAt, state: state[source.key], home, maxProductPages: CFG.productPages, log });
       }
       Object.assign(out.statePatch, res.statePatch || {});
+      // COUPON INTELLIGENCE: codes the store itself shows on its homepage (no extra request; never tried)
+      try { out.coupons = extractCoupons(home.body, { sourceKey: source.key, store: source.nameAr, pageUrl: home.url || `${origin}/`, now: Date.now() }); } catch { out.coupons = []; }
       // Home pages without visible prices: the store's own product data (priceCurrency) decides the currency signal.
       if (verification?.signals && !/^VERIFIED_/.test(verification.status) && !verification.signals.currency_sar && res.observations.length >= 3) {
         const sarShare = res.observations.filter(o => o.currency === "SAR").length / res.observations.length;
@@ -174,11 +181,16 @@ async function main() {
       if (blockedTrace && !res.observations.length) { out.primaryKind = blockedTrace.kind; out.blocked = true; out.failed = true; }
       const now = Date.now();
       for (const obs of res.observations) {
+        // a store registered as selling refurbished / renewed devices: its units are never "new"
+        // (production 2026-12-04: graded "Very Good / Excellent" phones were recorded as new)
+        if (source.category === "refurbished" && (!obs.condition || obs.condition === "new")) obs.condition = "refurbished";
         const key = identityKey(obs);
         if (seenThisRun.has(key)) continue;
         seenThisRun.add(key);
         out.observations++;
         const entry = recordObservation(memory, key, obs, now);
+        if (obs.availability === "in_stock" && obs.currentPrice > 0 && obs.productUrl && obs.title && catalogObs.length < 60_000)
+          catalogObs.push({ id: key, sourceKey: source.key, store: source.nameAr, title: obs.title, category: classifyProductCategory({ title: obs.title, category: obs.category, brand: obs.brand }), price: obs.currentPrice, currency: obs.currency, url: obs.productUrl, image: obs.imageUrl, matchKey: matchKey(obs), brand: obs.brand || null });
         if (entry.checks > 1) out.revisited++;
         if (entry.seg.length > 1 && entry.seg.at(-1).from === now && entry.seg.at(-1).p !== entry.seg.at(-2).p) out.priceChanges++;
         if (obs.currency && obs.currency !== "SAR" && obs.currency !== "USD") await ensureFx();
@@ -191,6 +203,7 @@ async function main() {
           id: key, matchKey: matchKey(obs), sourceKey: source.key, store: source.nameAr, marketChannel: channel,
           variantId: obs.variantId || null, sku: obs.sku || null,
           category: classifyProductCategory({ title: obs.title, category: obs.category, brand: obs.brand }),
+          storeCategory: obs.category ? String(obs.category).slice(0, 80) : null, // the store's own product type / breadcrumb, kept for re-classification
           seasonal: season.active, seasonalCampaign: season.key, seasonalLabel: season.label,
           title: obs.title, brand: obs.brand, size: obs.size, condition: obs.condition,
           productUrl: obs.productUrl, imageUrl: obs.imageUrl,
@@ -262,7 +275,8 @@ async function main() {
   let discoveryReport = null;
   if (CFG.discovery && Date.now() - started < CFG.timeBudgetMs * 0.8) {
     const communityPages = sources.filter(s => s.sourceRole === "discovery_only").flatMap(s => (s.pages || []).map(p => p.url)).filter(Boolean);
-    try { discoveryReport = await runDiscovery({ client, state: discoveryState, communityPages, now: Date.now(), probeBudget: CFG.probeBudget, deadline: runDeadline, log }); }
+    const directories = sources.filter(s => s.sourceRole === "discovery_only" && s.directoryFollow).map(s => ({ key: s.key, listings: (s.pages || []).map(p => p.url).filter(Boolean), follow: s.directoryFollow }));
+    try { discoveryReport = await runDiscovery({ client, state: discoveryState, communityPages: communityPages.filter(u => !directories.some(d => d.listings.includes(u))), directories, now: Date.now(), probeBudget: CFG.probeBudget, deadline: runDeadline, log }); }
     catch (e) { discoveryReport = { error: String(e).slice(0, 300) }; }
   }
 
@@ -309,7 +323,7 @@ async function main() {
     grouped.push(best);
   }
   // re-derive the site category for retained deals too (older runs stored a store's raw product type)
-  const recategorized = [...singles, ...grouped].map(d => ({ ...d, category: classifyProductCategory({ title: d.title, category: d.category, brand: d.brand }) }));
+  const recategorized = [...singles, ...grouped].map(d => ({ ...d, category: classifyProductCategory({ title: d.title, category: d.storeCategory ?? d.category, brand: d.brand }) }));
   const published = collapseTranslations(collapseSizes(recategorized)).sort((a, b) => (b.score || 0) - (a.score || 0) || b.discountPercent - a.discountPercent);
   const generatedAt = new Date(now).toISOString();
   // public facts only (what the site itself shows): lets a run be audited from its log alone
@@ -340,11 +354,19 @@ async function main() {
   });
   const offerById = new Map();
   for (const d of [...offersRetained, ...offerQualified]) { if (dealIds.has(d.id)) continue; const o = offerById.get(d.id); if (!o || o.verifiedAt <= d.verifiedAt) offerById.set(d.id, d); }
-  const offersPublished = collapseTranslations(collapseSizes([...offerById.values()].map(d => ({ ...d, category: classifyProductCategory({ title: d.title, category: d.category, brand: d.brand }) }))))
+  const offersPublished = collapseTranslations(collapseSizes([...offerById.values()].map(d => ({ ...d, category: classifyProductCategory({ title: d.title, category: d.storeCategory ?? d.category, brand: d.brand }) }))))
     .sort((a, b) => b.discountPercent - a.discountPercent || (b.score || 0) - (a.score || 0)).slice(0, OFFERS_MAX_PUBLISHED);
   const tierOf = p => (p >= 30 ? "30-49" : "10-29");
   const offerCounts = { total: offersPublished.length, "30-49": offersPublished.filter(d => tierOf(d.discountPercent) === "30-49").length, "10-29": offersPublished.filter(d => tierOf(d.discountPercent) === "10-29").length, gradeA: offersPublished.filter(d => d.evidenceGrade === "A").length, gradeB: offersPublished.filter(d => d.evidenceGrade === "B").length, newOrReverified: offerQualified.length, retained: offersRetained.length, expiredRemoved: offersExpired };
   await writeAtomic("public/data/offers.json", { engine: "v6", generatedAt, dataAsOf: lastSuccessfulScan, policy: { minDiscountPercent: OFFER_MIN_PERCENT, maxDiscountPercentExclusive: 50, tiers: ["30-49", "10-29"], publishedGrades: ["A", "B"], publishedStores: ["VERIFIED_LOCAL", "VERIFIED_INTERNATIONAL"], note: "منفصلة عن قسم الخصومات 50% فأكثر" }, dealTtlHours: CFG.dealTtlHours, counts: offerCounts, offers: offersPublished.map(d => ({ ...d, tier: tierOf(d.discountPercent) })) });
+  // ---- COUPON INTELLIGENCE: only from stores verified this run; a re-scanned store is authoritative ----
+  const freshCoupons = perSource.filter(s => /^VERIFIED_/.test(s.verification?.status || "")).flatMap(s => (s.coupons || []).map(c => ({ ...c, storeVerification: s.verification.status })));
+  const couponMerge = mergeCoupons(previousCoupons.coupons, freshCoupons, { scannedKeys, now });
+  await writeAtomic("public/data/coupons.json", { engine: "v6", generatedAt, dataAsOf: lastSuccessfulScan, policy: { source: "store_own_page_visible_text", statuses: ["official_announcement"], neverGuessed: true, neverTried: true, ttlHours: 48, noteAr: "أكواد يعلنها المتجر نفسه على صفحته — لم تُجرَّب، وقد تخضع لشروط المتجر" }, counts: { total: couponMerge.coupons.length, fresh: freshCoupons.length, expiredRemoved: couponMerge.expired }, coupons: couponMerge.coupons });
+
+  // ---- PRICE COMPARISON base: regular-price products too (kept apart from deals) ----
+  const catalog = buildCatalog({ previous: previousCatalog.items, observations: catalogObs, memory, scannedKeys, now, verifiedKeys: new Set(perSource.filter(s => /^VERIFIED_/.test(s.verification?.status || "")).map(s => s.key)), keepVerified: new Set(Object.entries(state).filter(([, s]) => /^VERIFIED_/.test(s.verification?.status || "")).map(([k]) => k)) });
+  await writeAtomic("public/data/catalog.json", { engine: "v6", generatedAt, dataAsOf: lastSuccessfulScan, policy: { noteAr: "أسعار عادية ومخفضة من متاجر متحقق منها، للمقارنة فقط — ليست قسم الخصومات", maxItems: catalog.maxItems }, counts: catalog.counts, fields: catalog.fields, items: catalog.items });
   await writeAtomic("public/data/commerce-map.json", commerceMap(discoveryState.pool || {}, state, now));
 
   // ---- ops status (every number below comes from this run's execution) ----

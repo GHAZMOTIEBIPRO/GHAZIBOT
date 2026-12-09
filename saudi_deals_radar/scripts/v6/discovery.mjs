@@ -26,7 +26,7 @@ export const CC_PATTERNS = [
   { id: "sa", url: "*.sa", kind: "host" },
 ];
 
-const NON_STORE_HOST_RX = /(^|\.)(gov|edu|med)\.sa$|^(www\.)?(google|facebook|instagram|twitter|x|youtube|tiktok|snapchat|linkedin|whatsapp|apple|microsoft|wikipedia|github)\./i;
+const NON_STORE_HOST_RX = /(^|\.)(gov|edu|med)\.sa$|(^|\.)(google|facebook|instagram|twitter|x|youtube|tiktok|snapchat|linkedin|whatsapp|apple|microsoft|wikipedia|github|tamara|tabby|wa|t|onelink|branch|bit|goo|maps)\.[a-z.]{2,}$/i;
 const hostOf = u => { try { return new URL(u).hostname.toLowerCase().replace(/^www\./, ""); } catch { return null; } };
 
 /** Store origins from CC index NDJSON lines, per pattern kind. */
@@ -146,7 +146,51 @@ export function promotedSources(pool, knownDomains) {
 }
 
 /** One discovery cycle. state = { pool, cc: { collection, collectionAt, cursor: {patternIdx, page} } } */
-export async function runDiscovery({ client, state, communityPages = [], now = Date.now(), probeBudget = 40, deadline = Infinity, log = () => {} }) {
+/**
+ * Public merchant directory (e.g. a payment provider's "stores" listing): the listing pages link to one
+ * internal page per merchant, which links to the merchant's own website. Only merchant hostnames are
+ * kept (no directory content). robots.txt and refusals are enforced by the client; a refusal stops the
+ * directory for 7 days. A few pages per run, each merchant page visited once (re-listed weekly).
+ * dir = { key, listings: [url], follow: RegExp source matching merchant-page paths }
+ */
+export const DIR_PAGES_PER_RUN = 20, DIR_SEEN_MAX = 30_000;
+export async function crawlDirectory({ client, state, dir, now = Date.now(), deadline = Infinity }) {
+  state.dirs ||= {};
+  const d = state.dirs[dir.key] ||= { queue: [], seen: {}, listedAt: 0 };
+  const out = { pages: 0, added: 0, error: null };
+  if (d.pausedUntil > now) return out;
+  let follow; try { follow = new RegExp(dir.follow, "i"); } catch { out.error = "bad_follow"; return out; }
+  if (!d.queue.length && (!d.listedAt || now - d.listedAt > 7 * DAY)) {
+    for (const listing of dir.listings || []) {
+      if (Date.now() >= deadline) break;
+      const r = await client.get(listing);
+      out.pages++;
+      if (r.kind !== "ok") { if (["refused", "challenge", "rate_limited", "robots_disallowed"].includes(r.kind)) { d.pausedUntil = now + 7 * DAY; out.error = r.kind; return out; } continue; }
+      const origin = new URL(r.url || listing).origin;
+      for (const m of String(r.body).matchAll(/href=["']([^"'#\s]+)["']/gi)) {
+        let u; try { u = new URL(m[1], origin); } catch { continue; }
+        if (u.origin !== origin || !follow.test(u.pathname)) continue;
+        const k = u.origin + u.pathname.replace(/\/$/, "");
+        if (!d.seen[k] && !d.queue.includes(k)) d.queue.push(k);
+      }
+    }
+    d.listedAt = now;
+  }
+  let n = 0;
+  while (d.queue.length && n < DIR_PAGES_PER_RUN && Date.now() < deadline) {
+    const page = d.queue.shift();
+    d.seen[page] = now; n++;
+    const r = await client.get(page);
+    out.pages++;
+    if (r.kind !== "ok") { if (["refused", "challenge", "rate_limited", "robots_disallowed"].includes(r.kind)) { d.pausedUntil = now + 7 * DAY; out.error = r.kind; break; } continue; }
+    out.added += addCandidates(state.pool, merchantLinks(r.body, page).slice(0, 5), `directory:${dir.key}`, now);
+  }
+  const seenKeys = Object.keys(d.seen);
+  if (seenKeys.length > DIR_SEEN_MAX) seenKeys.sort((a, b) => d.seen[a] - d.seen[b]).slice(0, seenKeys.length - DIR_SEEN_MAX).forEach(k => delete d.seen[k]);
+  return out;
+}
+
+export async function runDiscovery({ client, state, communityPages = [], directories = [], now = Date.now(), probeBudget = 40, deadline = Infinity, log = () => {} }) {
   state.pool ||= {}; state.cc ||= { cursor: { patternIdx: 0, page: 0 } };
   const report = { ccQueries: 0, ccNew: 0, communityPages: 0, communityNew: 0, probed: 0, byStatus: {}, errors: [] };
   // -- Common Crawl collection id (refreshed weekly) --
@@ -187,6 +231,14 @@ export async function runDiscovery({ client, state, communityPages = [], now = D
     if (r.kind !== "ok") continue;
     report.communityPages++;
     report.communityNew += addCandidates(state.pool, merchantLinks(r.body, pageUrl), "community", now);
+  }
+  // -- public merchant directories (two levels: listing -> merchant page -> merchant's own site) --
+  report.directoryPages = 0; report.directoryNew = 0;
+  for (const dir of directories) {
+    if (Date.now() >= deadline) break;
+    const r = await crawlDirectory({ client, state, dir, now, deadline });
+    report.directoryPages += r.pages; report.directoryNew += r.added;
+    if (r.error) report.errors.push(`directory:${dir.key}:${r.error}`);
   }
   // -- probe --
   for (const rec of probeQueue(state.pool, now, probeBudget)) {
