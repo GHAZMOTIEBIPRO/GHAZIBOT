@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -44,6 +45,23 @@ def main() -> int:
         report["forms"][form] = {"filer_rows_with_ticker": len(events), "newest_published": newest,
                                  "newest_age_min": round((now - datetime.fromisoformat(newest)).total_seconds() / 60, 1)
                                  if newest else None}
+    # Schedules 13D/13G: which form names and entry roles the feed returns today (counts only). The 2024
+    # structured-data rule moved these schedules to XML; their EDGAR names may differ from "SC 13D".
+    names = {}
+    for kind in ("SC 13D", "SCHEDULE 13D", "SC 13G", "SCHEDULE 13G"):
+        xml = _get(scf.FEED.format(form=kind.replace(" ", "+")), agent).decode("utf-8", "replace")
+        roles: dict[str, int] = {}
+        forms: dict[str, int] = {}
+        newest = None
+        for title, updated in re.findall(r"<title>([^<]*)</title>.*?<updated>([^<]*)</updated>", xml, re.DOTALL):
+            m = scf.TITLE.match(title.strip())
+            if not m:
+                continue
+            roles[m.group("role")] = roles.get(m.group("role"), 0) + 1
+            forms[m.group("form")] = forms.get(m.group("form"), 0) + 1
+            newest = max(newest or updated, updated)
+        names[kind] = {"entries": sum(roles.values()), "roles": roles, "forms": forms, "newest": newest}
+    report["schedule_13dg"] = names
     for symbol in ("COGT", "BBIO"):
         cik = next((r[1] for r in rows if r[0] == symbol), None)
         if not cik:
