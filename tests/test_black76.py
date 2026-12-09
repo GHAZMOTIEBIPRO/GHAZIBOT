@@ -100,3 +100,47 @@ def test_greeks_match_quantlib_reference():
         for name, want in ref.items():
             # theta also gets a relative allowance: its reference is a finite difference.
             assert abs(g[name] - want) <= TOL[name] + 1e-6 * abs(want), (name, f, k, t, g[name], want)
+
+
+# Second independent oracle: py_vollib 1.0.1 (MIT) analytical Black-76, run once in an isolated sandbox
+# (separate venv, empty environment, no network namespace) by docs/omega/EXTERNAL_STUDY_2026-12-09.md.
+# It adds what the QuantLib set lacks: hour-scale 0DTE and an NDX-level forward. Values only, no code.
+# F, K, T (years), r, call, premium, sigma, delta, gamma, vega (per vol point), theta (per calendar day)
+PY_VOLLIB_1_0_1 = [
+    (6000.0, 6000.0, 0.00034246575342465754, 0.0, True, 6.644480177077082, 0.15, 0.5005537066814231,
+     0.02395292550452833, 0.4429650607001815, -26.57790364201088),
+    (6000.0, 5970.0, 0.00034246575342465754, 0.0, False, 0.5779126145097839, 0.18, -0.0659746787779101,
+     0.006417703574038781, 0.14242027109510721, -10.254259518847718),
+    (6000.0, 6060.0, 0.0027397260273972603, 0.0, True, 1.7765945159478964, 0.14, 0.08783646199457203,
+     0.0036271099543911584, 0.5008392923323682, -3.505875046326578),
+    (6000.0, 5880.0, 0.00821917808219178, 0.0, False, 9.629563084741351, 0.22, -0.15318067369941107,
+     0.0019757014663068953, 1.2861004613548448, -4.715701691634431),
+    (21000.0, 21100.0, 0.005479452054794521, 0.0, True, 80.67071312893135, 0.2, 0.37695678586416814,
+     0.0012216668115599954, 5.904165083813238, -29.52082541906619),
+    (21000.0, 20500.0, 0.019178082191780823, 0.0, False, 112.39813112815287, 0.26, -0.24595746524810225,
+     0.000416628140244549, 9.161481586933695, -17.01418009001972),
+    (450.0, 455.0, 0.019178082191780823, 0.045, True, 5.258425120280377, 0.3, 0.40280423000452986,
+     0.020689199627728513, 0.2410433463477137, -0.5158731574719546),
+    (450.0, 430.0, 0.0821917808219178, 0.045, False, 9.34635237040978, 0.35, -0.30626092455220866,
+     0.007755595046341419, 0.4517899717063957, -0.26239186014379445),
+]
+
+
+def test_greeks_match_py_vollib_reference_for_0dte_hours_and_ndx_level_forwards():
+    for f, k, t, r, call, premium, sigma, delta, gamma, vega, theta in PY_VOLLIB_1_0_1:
+        g = b.greeks(premium=premium, forward=f, strike=k, years=t, rate=r, call=call)
+        assert g["status"] == "OK", (f, k, t)
+        want = {"iv": sigma, "delta": delta, "gamma": gamma, "vega": vega, "theta": theta}
+        for name, value in want.items():
+            assert abs(g[name] - value) <= TOL[name] + 1e-6 * abs(value), (name, f, k, t, g[name], value)
+        assert abs(b.price(f, k, t, sigma, r, call) - premium) < 1e-9
+
+
+def test_premium_with_no_time_value_left_is_refused_not_guessed():
+    """Deep in the money at 3 hours the model's own time value is 0.0 in floating point: py_vollib returns
+    sigma = 0 (no volatility), we refuse. This is the intrinsic check only. A small positive time value is still solved, which is
+    the open limitation in docs/omega/EXTERNAL_STUDY_2026-12-09.md (no tick threshold)."""
+    f, k, t = 6000.0, 5700.0, 3 / (365 * 24)
+    premium = b.price(f, k, t, 0.15, 0.0, True)
+    assert premium <= f - k  # no time value left
+    assert b.greeks(premium=premium, forward=f, strike=k, years=t, rate=0.0, call=True)["status"] == "NO_IMPLIED_VOL"
