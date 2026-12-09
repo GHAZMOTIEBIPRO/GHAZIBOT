@@ -154,8 +154,9 @@ The SPXW inventory fix in §2 adds OI to SPXW rows. Vol/OI becomes available for
 - The Vol/OI rule fires only when the absolute floor holds **and** the contract's Vol/OI is at least
   2 × (`VOI_PEER_MULTIPLE`) the median Vol/OI of its peers.
 - Peers are the traded contracts with a known Vol/OI under the same peer key: root, DTE bucket, type and |delta| band.
-  The contract itself is one of them, as in H-C1's volume median. In a band of one or two contracts the rule
-  therefore rarely fires; this is accepted as conservative.
+  The contract itself is one of them, as in H-C1's volume median. So a contract alone in its band never fires
+  (it would need twice its own ratio), and with one peer it fires only when that peer's rounded Vol/OI is 0.
+  This is accepted as conservative.
 - With no peer median, the Vol/OI rule does not fire. A median of exactly 0 is a median: Vol/OI is rounded to
   3 decimals, so a high-OI band can have one.
 

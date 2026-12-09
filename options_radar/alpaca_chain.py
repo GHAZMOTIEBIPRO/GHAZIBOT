@@ -209,7 +209,8 @@ def group_medians(rows: list[dict[str, Any]], key) -> dict[Any, float]:
 
 def group_median_voi(rows: list[dict[str, Any]], key) -> dict[Any, float]:
     """Median Vol/OI of the traded contracts with a known ratio, per group (shadow H-C2); one pass. The contract
-    itself is one of its group, as in `group_medians` (H-C1), so in a group of one or two the rule rarely fires."""
+    itself is one of its group, as in `group_medians` (H-C1): alone in its group a contract never fires, and with
+    one peer only when that peer's rounded ratio is 0."""
     groups: dict[Any, list[float]] = {}
     for r in rows:
         voi = r.get("vol_to_oi_ratio")
