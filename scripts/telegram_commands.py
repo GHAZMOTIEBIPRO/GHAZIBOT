@@ -231,7 +231,12 @@ def answer(command: str, arg: str | None, now, env, state_dir: Path) -> dict[str
         return messages(ui.pack(["\n" + report.row(m) for m in maps.values()], head))
     m, plan = _symbol_map(str(arg), now, env)
     if m.get("state") == "NO_DATA":
-        return {"text": rtl_line(f"{arg}: لا بيانات — {m.get('reason')}")}
+        import html
+
+        raw = str(m.get("reason") or "")
+        detail = f" <code>{html.escape(raw)}</code>" if raw else ""
+        reason = report.unavailable_reason_ar(raw, on_demand=True)
+        return {"text": rtl_line(f"{html.escape(str(arg))}: لا بيانات — {html.escape(reason)}{detail}")}
     if command == "map":
         from options_radar import price_map_chart as chart
         from options_radar.telegram_ar import clock_ar, day_month_ar
