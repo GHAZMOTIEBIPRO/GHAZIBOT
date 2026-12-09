@@ -104,13 +104,28 @@ def levels_from_plan(plan: dict[str, Any]) -> dict[str, str]:
     return out
 
 
+def _without_crossed_invalidation(levels: dict[str, str]) -> dict[str, str]:
+    """Leave out an invalidation level that sits on or beyond its day level (ATR14 of 0 puts BINV at PDH).
+
+    Only the derived BINV/SINV are dropped; a measured level out of order still refuses the whole line.
+    """
+    if "PDH" not in levels or "PDL" not in levels:
+        return levels
+    out = dict(levels)
+    if "BINV" in out and float(out["BINV"]) >= float(out["PDH"]):
+        del out["BINV"]
+    if "SINV" in out and float(out["SINV"]) <= float(out["PDL"]):
+        del out["SINV"]
+    return out
+
+
 def pine_levels_line(plan: dict[str, Any]) -> str | None:
     """The pasteable line, or None when the plan has nothing the indicator would accept."""
     if not plan or plan.get("available") is not True:
         return None
     symbol = str(plan.get("symbol") or "").strip().upper()
     session = str(plan.get("last_closed_session") or "").strip()
-    levels = levels_from_plan(plan)
+    levels = _without_crossed_invalidation(levels_from_plan(plan))
     body = ";".join(f"{key}={levels[key]}" for key in KEYS if key in levels)
     line = f"{VERSION}|{symbol}|{session}|{body}"
     return line if check_line(line) == "" else None  # never write a line the indicator refuses
@@ -187,12 +202,23 @@ def check_line(line: str) -> str:
     return ""
 
 
-def telegram_lines_message(plans: dict[str, Any], *, session_date: str, limit: int = 40) -> str | None:
-    """One owner-private Telegram HTML message with a copyable line per available plan.
+MAX_MESSAGE = 4000  # Telegram allows 4096 characters per message; a margin is kept
 
-    Each line sits in <code> so a tap copies it. Plans without a valid line, or
-    with a measurement session after `session_date`, are skipped, never padded.
-    Returns None when there is nothing to send.
+
+def _lines_head(session_date: str, page: str) -> str:
+    return (f"📐 <b>سطور مؤشر غازي رادار على TradingView</b> — جلسة {html.escape(session_date)}{page}\n"
+            "اضغط على السطر لنسخه، ثم الصقه في إعدادات المؤشر «مستويات غازي رادار» على شارت الرمز نفسه.\n"
+            "المستويات من آخر جلسة مكتملة على مصدر الرادار، وتصلح للجلسة التالية لها فقط، "
+            "وقد تختلف قليلًا عن بيانات TradingView. عرض وتنبيه فقط، وليست توصية.")
+
+
+def telegram_lines_messages(plans: dict[str, Any], *, session_date: str) -> list[str]:
+    """Owner-private Telegram HTML messages with one copyable line per available plan.
+
+    Each line sits in <code> so a tap copies it. Plans without a valid line, or with a
+    measurement session after `session_date`, are skipped, never padded. The lines are split
+    over as many messages as needed, whole lines only, so no plan is dropped for length.
+    Returns [] when there is nothing to send.
     """
     lines = []
     for symbol in sorted(plans or {}):
@@ -203,16 +229,17 @@ def telegram_lines_message(plans: dict[str, Any], *, session_date: str, limit: i
         if parse_line(line)["session"] > str(session_date):  # never a line from a later session
             continue
         lines.append(f"<code>{html.escape(line)}</code>")  # the line names its symbol
-        if len(lines) >= limit:
-            break
     if not lines:
-        return None
-    head = (f"📐 <b>سطور مؤشر غازي رادار على TradingView</b> — جلسة {html.escape(session_date)}\n"
-            "اضغط على السطر لنسخه، ثم الصقه في إعدادات المؤشر «مستويات غازي رادار» على شارت الرمز نفسه.\n"
-            "المستويات من آخر جلسة مكتملة على مصدر الرادار، وتصلح للجلسة التالية لها فقط، "
-            "وقد تختلف قليلًا عن بيانات TradingView. عرض وتنبيه فقط، وليست توصية.")
-    text = head + "\n\n" + "\n\n".join(lines)
-    while len(text) > 4000 and len(lines) > 1:  # Telegram limit; drop whole lines, never cut one
-        lines.pop()
-        text = head + "\n\n" + "\n\n".join(lines)
-    return text
+        return []
+    budget = MAX_MESSAGE - len(_lines_head(str(session_date), " (99/99)")) - 2
+    pages: list[list[str]] = [[]]
+    used = 0
+    for item in lines:  # one line is at most ~420 characters, so it always fits a page
+        if pages[-1] and used + 2 + len(item) > budget:
+            pages.append([])
+            used = 0
+        pages[-1].append(item)
+        used += len(item) + (2 if len(pages[-1]) > 1 else 0)
+    total = len(pages)
+    return [_lines_head(str(session_date), f" ({n}/{total})" if total > 1 else "") + "\n\n" + "\n\n".join(page)
+            for n, page in enumerate(pages, 1)]

@@ -47,7 +47,7 @@ What the connection cannot do:
 | 4 | The hourly close (`close[1]` of "60" at the first chart bar of a new hour) came from the chart's session. Extended-hours bars counted, and the first bar of a session confirmed the previous session's last hour. | The hour is a regular-session hour (`ticker.modify(..., session.regular)`), read at the chart bar whose close equals the hour's close. That means no look-ahead and no prior-session or next-morning confirmation. | TESTED (run below) |
 | 5 | A break and a session that opened already beyond the level looked the same | Event types:<br>• BREAKOUT / BREAKDOWN<br>• ALREADY_BEYOND<br>• RETEST_HELD (once)<br>• INVALIDATED (closes the scenario for the session)<br>`alert()` and `alertcondition` share the settings switches. | BREAKOUT path and ALREADY_BEYOND TESTED; RETEST_HELD / INVALIDATED CODED only |
 | 6 | Every update of the last bar deleted and recreated all lines and labels. Labels sat at `bar_index` offsets, and close levels overlapped. | Objects are made once and reused. Close labels merge. Historical levels are drawn on their own session only. The JSON fields are safe by construction. The README notes that an old alert keeps the old script. | CODED, compiled |
-| 7 | The levels message was one of the FINAL report's core items, so a failure could block the report or trigger a resend | It is now an optional item with its own receipt (`optional_items`):<br>• never resent once DELIVERED or UNCONFIRMED<br>• a failure leaves the report DELIVERED<br>• lines for a later session are dropped | TESTED (unit) |
+| 7 | The levels message was one of the FINAL report's core items, so a failure could block the report or trigger a resend | It is now optional, with its own receipt per page (`optional_items`):<br>• never resent once DELIVERED or UNCONFIRMED<br>• a clean failure is retried in the FINAL window, up to the cap<br>• a failure leaves the report DELIVERED<br>• lines for a later session are dropped; no line is dropped for length | TESTED (unit) |
 
 ## 3. Runs on TradingView (official MCP, nothing saved)
 
@@ -55,7 +55,7 @@ What the connection cannot do:
 |---|---|---|
 | Compile, earlier v2 draft | `validate-pine-script` | 0 errors |
 | Parser parity | Harness generated from the repo parser block and the 108 cases (`scripts/tv_parity_harness.py`), on AMEX:SPY 1D | First run found the `\r` defect. After the fix: **0 mismatches / 108**. Field checks (symbol, session, levels) were also equal. |
-| Behaviour, current repo file (byte-identical, 28 165 bytes) | AMEX:SPY 30m, 115 bars; line `GR1\|SPY\|2026-11-25\|PDH=2;PDL=1;BINV=1.5` (placeholder levels far below price) | Compiled and ran (this is the compile evidence for the current file). Valid session = 2026-11-27: the 11-26 holiday was skipped and 11-27 was an early close. See the details below. |
+| Behaviour, repo file before review (28 165 bytes) and after review fixes (29 106 bytes, sha256 `a42e616b71f2c5f5…`), each byte-identical to the file sent | AMEX:SPY 30m, 115 bars; line `GR1\|SPY\|2026-11-25\|PDH=2;PDL=1;BINV=1.5` (placeholder levels far below price) | Both compiled and ran; the second run is the compile evidence for the current file. The outputs of the two runs are identical. Valid session = 2026-11-27: the 11-26 holiday was skipped and 11-27 was an early close. See the details below. |
 
 Details of the behaviour run:
 
@@ -70,7 +70,22 @@ Not tested on the runner, and why:
 - **Extended-hours charts.** The runner computes regular session only.
 - **Alert delivery.** No alert was created.
 
-## 4. Owner actions (only these need you)
+After the second run, TradingView reported that **less than 10 % of the daily tool-call quota remains**. The PRO indicator backtests (P1/P3) are therefore deferred to a later day.
+
+## 4. Independent review (code-review, PR #508)
+
+| Finding | Disposition |
+|---|---|
+| The levels message dropped symbols beyond 4000 characters (and beyond 40) with no notice | Fixed: `telegram_lines_messages` splits whole lines over pages marked (n/m). Each page has its own optional receipt `tvlevels:<n>`. Tested with 60 plans: none dropped. |
+| `syminfo.tickerid` in the alert JSON is an encoded form with quotes on extended or adjusted charts, so the JSON breaks | Fixed: `symbol_id` = `syminfo.prefix:syminfo.ticker` (restricted characters) |
+| A run without private data rebuilt the marker without `optional_items`, so a delivered levels message could be sent again | Fixed: every run carries `optional_items` over (tested) |
+| A 60m chart with extended hours has bars that close on the hour, so no regular-session hour ever confirms, yet the panel shows green | Fixed: on extended-hours charts the frame must divide 30 minutes, otherwise the panel shows amber with the reason. Not runnable on the runner (regular session only). |
+| The optional result was saved only at the end of the run | Fixed: saved after each message |
+| A clean failure (nothing reached Telegram) was never retried once the report was DELIVERED | Fixed: retried within the FINAL window, up to `MAX_SLOT_ATTEMPTS`. UNCONFIRMED is never resent (both tested). |
+| ATR14 of 0 put BINV at PDH, so the whole line was refused | Fixed: only the crossed BINV/SINV is left out. A measured level out of order still refuses the line (tested). |
+| Labels merged in key order, not price order | Fixed: merged after `array.sort_indices` by price |
+
+## 5. Owner actions (only these need you)
 
 1. **Install.** Open Pine Editor, paste `tradingview/ghazi_radar_levels.pine`, Save, then Add to chart on the same US-listed symbol as the line.
 2. **Alerts.** Create them yourself, or approve a specific alert (symbol, condition, message) for the assistant to create.
