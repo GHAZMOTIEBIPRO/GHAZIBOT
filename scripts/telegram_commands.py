@@ -193,7 +193,7 @@ def answer(command: str, arg: str | None, now, env, state_dir: Path) -> dict[str
         result = small.scan(env, now, data, headers)
         if result is None:
             return {"text": rtl_line("الأسهم الصغيرة: لا جلسة اليوم.")}
-        top = result["candidates"][:8]
+        top = small.alert_slots(result["candidates"])  # 1-20 keep 8 slots; 0.50-1 names get 2 of their own
         small.attach_sec_risk(top, env, data, result["open_at"].date())
         # a live reading now; no record of past alerts is kept
         return messages(small.message(top, now, result["coverage"]))

@@ -266,8 +266,24 @@ def public_diagnostics(result: dict[str, Any]) -> dict[str, Any]:
     """Log-safe: gamma status and reason per index root, and the budget funnel's stage counts. No value,
     no contract, no level."""
     budget = result.get("budget") or {}
-    return {"gamma": {c["root"]: f"{c.get('status')}:{c.get('reason') or '-'}" for c in result.get("gamma_contexts") or []},
+    contexts = result.get("gamma_contexts") or []
+    return {"gamma": {c["root"]: f"{c.get('status')}:{c.get('reason') or '-'}" for c in contexts},
+            "gamma_gate": {c["root"]: gate for c in contexts if (gate := gamma_gate_counts(c))},
             "budget_funnel": budget.get("funnel"), "activity_shadow": budget.get("activity_shadow")}
+
+
+def gamma_gate_counts(context: dict[str, Any]) -> dict[str, Any] | None:
+    """Which part of the gamma quality gate a root failed: contract counts in the ±5% band only (no strike, price,
+    level or exposure). eligible = band contracts with OI not known to be zero; valid = OI dated the prior session
+    and a gamma from a two-sided quote with a relative spread of 25% or less; no_gamma = the rest of those with good
+    OI (zero bid, wide or stale quote). Coverage must reach 95% with no missing or stale OI."""
+    keys = ("eligible", "valid", "missing_oi", "stale_oi")
+    if not all(isinstance(context.get(k), int) and not isinstance(context.get(k), bool) for k in keys):
+        return None
+    eligible, valid, missing, stale = (context[k] for k in keys)
+    return {"eligible": eligible, "valid": valid, "missing_oi": missing, "stale_oi": stale,
+            "no_gamma": max(eligible - valid - missing - stale, 0),
+            "coverage": (valid * 1000 // eligible) / 1000 if eligible else None}  # floored: 0.9458 never reads 0.95
 
 
 MAX_CARDS = 5  # a scheduled digest shows the best five; /options shows more on demand

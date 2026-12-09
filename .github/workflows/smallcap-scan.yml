@@ -9,6 +9,8 @@ on:
   push:
     paths:
       - "options_radar/smallcap_scan.py"
+      - "options_radar/smallcap_risk.py"
+      - "options_radar/explosion_omega.py"
       - "scripts/run_smallcap_scan.py"
       - ".github/workflows/smallcap-scan.yml"
 
@@ -49,6 +51,10 @@ jobs:
           python-version: "3.12"
       - run: pip install -r app/requirements.txt
       - name: Scan or post-close review (owner-private)
+        env:
+          # SEC fair access: the declared identity, sent to data.sec.gov only (smallcap_risk.fetch), and scoped to
+          # this step. Without it every alert's dilution and share facts read UNKNOWN (the case until 2026-12-08).
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
         run: |
           cd app
           python -m scripts.run_smallcap_scan $SCAN_ARGS

@@ -10,8 +10,10 @@ stateless (options_radar/run_window): for each current candidate the stage it ha
 last successful run today is recomputed from today's IEX minute bars, and only a first alert stage or an
 upgrade is sent. Reconstruction from minute bars can differ slightly from the snapshot at a boundary:
 a rare repeat or miss is possible and stated. Post-close accounting from the first detection cannot be
-measured without an authorised private record and is not attempted. Dilution and shares outstanding
-come from SEC (options_radar/smallcap_risk, real UA only); float and halts stay UNKNOWN and say so.
+measured without an authorised private record and is not attempted. Dilution, shares outstanding and the
+dollar public float come from SEC (options_radar/smallcap_risk, real UA only); float shares, halts and borrow
+stay UNKNOWN and short interest GATED, and say so. EXPLOSION Ω (options_radar/explosion_omega): candidates priced
+0.50-10 carry their SEC supply facts with dates; names under 0.50 are counted apart and never alerted.
 """
 from __future__ import annotations
 
@@ -27,6 +29,7 @@ import exchange_calendars as xcals
 import pandas as pd
 import requests
 
+from options_radar import explosion_omega
 from options_radar import run_window as rw
 from options_radar import smallcap_risk as risk
 from options_radar import smallcap_scan as sc
@@ -128,7 +131,9 @@ def message(rows: list[dict], now: datetime, coverage: dict) -> list[str]:
     from options_radar import tg_layout as ui
 
     head = "\n".join([ui.title("🚀", "أسهم صغيرة"), rtl_line(ui.times(now)),
-                      ui.line(f"📊 الكون: {coverage['universe']:,}", f"مؤهل: {coverage['eligible']:,}")])
+                      ui.line(f"📊 الكون: {coverage['universe']:,}", f"مؤهل: {coverage['eligible']:,}"),
+                      *([rtl_line(f"دون 0.50$ نشط ومعزول (لا تنبيه): {coverage['isolated_under_050']:,}")]
+                        if coverage.get("isolated_under_050") else [])])
     blocks = []
     for r in rows:
         lv = r.get("levels") or {}
@@ -140,11 +145,31 @@ def message(rows: list[dict], now: datetime, coverage: dict) -> list[str]:
             ui.line(f"🎯 محفز {lv.get('trigger', 0):,.2f}", f"إبطال {lv.get('invalidation', 0):,.2f}"),
             ui.field("🏁 الأهداف", ui.DOT.join(targets)) if targets else "",
             ui.field("⚠️ تنبيه", "، ".join(ui.flag_ar(f) for f in r["risk_flags"])) if r.get("risk_flags") else "",
-            *(ui.field("🧾 SEC" if i == 0 else "🔎 الأسهم", x) for i, x in enumerate(sec)),
+            ui.field("💥 EXPLOSION Ω", explosion_omega.line_ar(r["explosion"])) if r.get("explosion") else "",
+            *(ui.field(SEC_LABELS[min(i, len(SEC_LABELS) - 1)], x) for i, x in enumerate(sec)),
         ))
     if not blocks:
         blocks.append(ui.block(rtl_line("لا مرشحين جدد بهذه المعايير الآن.")))
     return ui.pack(blocks, head, ui.note("مراقبة لا فرصة مؤكدة؛ IEX منصة واحدة (RVOL مقابل حجم IEX نفسه)؛ ليست توصية."))
+
+
+SEC_LABELS = ("🧾 SEC", "🔎 الأسهم", "🚫 غير متاح")  # smallcap_risk.short_lines_ar, in order
+MAIN_SLOTS, SUB_DOLLAR_SLOTS = 8, 2
+
+
+def alert_slots(rows: list[dict]) -> list[dict]:
+    """Names priced 1-20 keep the 8 slots they always had; 0.50-1 names (added with EXPLOSION Ω) get 2 of their
+    own, so a sub-dollar name never pushes a 1-20 name out of an alert. Order within each group is kept."""
+    return ([r for r in rows if r["price"] >= 1.0][:MAIN_SLOTS]
+            + [r for r in rows if r["price"] < 1.0][:SUB_DOLLAR_SLOTS])
+
+
+def _price(snap: dict) -> float:
+    return (snap.get("latestTrade") or {}).get("p") or 0
+
+
+def _liquid(snap: dict) -> bool:
+    return ((snap.get("dailyBar") or {}).get("v") or 0) * _price(snap) >= sc.MIN_IEX_DOLLAR_VOLUME
 
 
 # "watch" stages vs a stronger detection: the icon says which, the word comes from the scanner (STAGE_AR)
@@ -165,9 +190,11 @@ def scan(env: dict, now: datetime, state_data: Path, headers: dict, *, dry_run: 
     close_at = pd.Timestamp(sched.iloc[0]["close"]).to_pydatetime()
     elapsed = min(max((now - open_at) / (close_at - open_at), 0.0), 1.0)
     symbols = universe(state_data)
-    snaps = snapshots(symbols, headers)
-    pre = [s for s, v in snaps.items() if sc.PRICE_MIN <= ((v.get("latestTrade") or {}).get("p") or 0) <= sc.PRICE_MAX
-           and ((v.get("dailyBar") or {}).get("v") or 0) * ((v.get("latestTrade") or {}).get("p") or 0) >= sc.MIN_IEX_DOLLAR_VOLUME]
+    # a symbol the provider answers with null (or anything but an object) is dropped, not allowed to end the run
+    snaps = {s: v for s, v in snapshots(symbols, headers).items() if isinstance(v, dict)}
+    pre = [s for s, v in snaps.items() if sc.PRICE_MIN <= _price(v) <= sc.PRICE_MAX and _liquid(v)]
+    # under 0.50 with the same IEX dollar-volume floor: counted for the owner, never scanned or alerted
+    isolated = sum(1 for v in snaps.values() if explosion_omega.tier(_price(v)) == "ISOLATED" and _liquid(v))
     hist = daily_history(pre, (open_at - timedelta(days=120)).date().isoformat(),
                          (open_at - timedelta(days=1)).date().isoformat(), headers)
     rows = [sc.evaluate(s, snaps[s], hist.get(s) or [], elapsed) for s in pre]
@@ -175,7 +202,7 @@ def scan(env: dict, now: datetime, state_data: Path, headers: dict, *, dry_run: 
     candidates = [r for r in sorted(eligible, key=lambda x: -(x.get("score") or 0)) if r.get("stage") in sc.ALERT_STAGES]
     return {"open_at": open_at, "close_at": close_at, "snaps": snaps, "hist": hist, "candidates": candidates,
             "coverage": {"universe": len(symbols), "snapshots": len(snaps), "prefiltered": len(pre),
-                         "eligible": len(eligible)}}
+                         "eligible": len(eligible), "isolated_under_050": isolated}}
 
 
 def main() -> int:
@@ -210,10 +237,11 @@ def main() -> int:
     if window == "UNKNOWN" and not args.dry_run:
         print("smallcaps: RUN_HISTORY_UNKNOWN: alerts skipped (fail safe)")
         return 1  # nothing processed: never this run as the next baseline
-    new = new_since(result["candidates"], result["snaps"], result["hist"], prev, result["open_at"],
-                    result["close_at"], headers)[:8]
+    new = alert_slots(new_since(result["candidates"], result["snaps"], result["hist"], prev, result["open_at"],
+                                result["close_at"], headers))
     attach_sec_risk(new, env, args.state_data, result["open_at"].date())
     if args.dry_run:
+        print("smallcaps: sec probe", json.dumps(sec_probe(env, result["open_at"].date())))
         print("smallcaps: run complete (dry run)")
         return 0
     statuses = rw.send_in_order(message(new, now, result["coverage"]) if new else [], lambda text: deliver_private(
@@ -222,8 +250,21 @@ def main() -> int:
     return rw.exit_code(statuses)
 
 
+SEC_PROBE_CIK = "320193"  # one large public filer: proves the identity, the two requests and the parsing
+
+
+def sec_probe(env: dict, as_of, fetch=None) -> dict[str, bool]:
+    """Booleans only, from public SEC data (no Alpaca value): does the alert path's SEC enrichment work here?"""
+    ua = (env.get("SEC_USER_AGENT") or "").strip()
+    subs, facts = (fetch or risk.fetch)(SEC_PROBE_CIK, ua) if "@" in ua else (None, None)
+    a = risk.assess(subs, facts, as_of=as_of)
+    return {"identity_declared": "@" in ua, "submissions": subs is not None, "facts": facts is not None,
+            "shares_outstanding_dated": bool(a["shares_outstanding"]), "public_float_dated": bool(a["public_float"]),
+            "short_interest": a["short_interest"]}
+
+
 def attach_sec_risk(rows: list[dict], env: dict, state_data: Path, as_of) -> None:
-    """Official SEC dilution/share context for the (at most 8) new candidates; UNKNOWN without a real UA.
+    """Official SEC dilution/share context for the (at most 10: 8 + 2 sub-dollar) new candidates; UNKNOWN without a real UA.
 
     Actual-issuance filings move a candidate behind the others (supported opportunities first).
     """
@@ -236,6 +277,8 @@ def attach_sec_risk(rows: list[dict], env: dict, state_data: Path, as_of) -> Non
     for r in rows:
         subs, facts = risk.fetch(ciks.get(r["symbol"], ""), ua) if "@" in ua else (None, None)
         r["sec_risk"] = risk.assess(subs, facts, as_of=as_of)
+        if r.get("tier") == "MAIN":  # EXPLOSION Ω: SEC supply facts with their dates; nothing estimated
+            r["explosion"] = explosion_omega.supply_profile(r["sec_risk"], r.get("price"), as_of=as_of)
         time.sleep(0.25)  # SEC fair access: well under 10 requests per second
     rows.sort(key=lambda r: r["sec_risk"]["dilution"] in risk.RANK_LAST)
 
