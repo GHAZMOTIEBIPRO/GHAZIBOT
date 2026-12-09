@@ -1070,7 +1070,7 @@ class DataFetcher:
         *,
         start_date: date,
         end_date: date,
-        forms: tuple[str, ...] = ("4", "8-K", "SC 13D"),
+        forms: tuple[str, ...] = ("4", "8-K", "SC 13D", "SCHEDULE 13D"),  # EFTS: recent 13Ds only as SCHEDULE
         max_results: int = 300,
     ) -> FetchResult[list[dict[str, Any]]]:
         attempts: list[FetchAttempt] = []

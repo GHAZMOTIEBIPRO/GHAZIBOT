@@ -61,6 +61,12 @@ def current_feed_types(forms: Iterable[str]) -> tuple[str, ...]:
     return tuple(out)
 
 
+def feed_count(feed_type: object, count: int) -> int:
+    """Entries to ask for: twice as many for a Schedule 13D/13G feed, half of whose rows name the holder
+    and are skipped, so a scan keeps the issuer depth it asked for (the feed serves at most 100)."""
+    return min(100, 2 * count) if is_ownership_schedule(feed_type) else count
+
+
 def entry_form(feed_type: object, title: object) -> str:
     """The form of one latest-filings entry, in the old spelling.
 

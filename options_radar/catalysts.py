@@ -16,7 +16,7 @@ import pandas as pd
 import requests
 
 from .clinicaltrials_registry import scan_recent_clinicaltrials
-from .sec_forms import canonical_form, current_feed_types, entry_form, skip_feed_entry
+from .sec_forms import canonical_form, current_feed_types, entry_form, feed_count, skip_feed_entry
 from .settings import Settings
 from .source_permissions import allowed
 from .yahoo_optional import yf  # lazy: Yahoo is gated; see yahoo_optional.py
@@ -352,7 +352,8 @@ class CatalystScanner:
             form = canonical_form(feed_type)
             params = {
                 "action": "getcurrent", "type": feed_type, "company": "", "dateb": "",
-                "owner": "include", "start": 0, "count": max_per_form, "output": "atom",
+                "owner": "include", "start": 0, "output": "atom",
+                "count": feed_count(feed_type, max_per_form),
             }
             try:
                 response = self.session.get(SEC_FEED, params=params, timeout=25)

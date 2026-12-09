@@ -32,6 +32,7 @@ from .sec_forms import (
     canonical_form,
     current_feed_types,
     entry_form,
+    feed_count,
     is_ownership_schedule,
     skip_feed_entry,
 )
@@ -180,7 +181,7 @@ class ResilientCatalystScanner(CatalystScanner):
                 "dateb": "",
                 "owner": "include",
                 "start": 0,
-                "count": max_per_form,
+                "count": feed_count(feed_type, max_per_form),
                 "output": "atom",
             }
             try:

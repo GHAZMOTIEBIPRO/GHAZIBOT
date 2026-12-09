@@ -12,7 +12,7 @@ from pathlib import Path
 import requests
 
 from .sec_efts import sec_fulltext_symbols
-from .sec_forms import current_feed_types, skip_feed_entry
+from .sec_forms import current_feed_types, feed_count, skip_feed_entry
 from .settings import Settings
 from .source_permissions import allowed
 
@@ -272,7 +272,7 @@ def _sec_latest_form_symbols(settings: Settings, max_per_form: int = 80) -> list
             "dateb": "",
             "owner": "include",
             "start": 0,
-            "count": max_per_form,
+            "count": feed_count(form, max_per_form),
             "output": "atom",
         }
         try:

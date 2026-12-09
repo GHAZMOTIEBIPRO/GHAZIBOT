@@ -103,3 +103,26 @@ def test_issuer_pulse_keeps_new_schedule_filings_with_their_edgar_name():
     assert [r["form"] for r in rows] == ["SCHEDULE 13D/A", "SCHEDULE 13G"]
     assert rows[0]["event_topics"] == ["ACTIVIST_STAKE_REVIEW"]
     assert {r["event_type"] for r in rows} == {"OWNERSHIP_CHANGE_REVIEW"}
+
+
+def test_full_text_schedule_hit_is_attributed_only_to_its_single_listed_party():
+    from options_radar.sec_efts import _display_identity
+
+    holder = "Big Holder LP  (CIK 0000000222)"
+    issuer = "Acme Robotics Inc.  (ACME)  (CIK 0000000111)"
+    listed_holder = "Listed Holder Corp  (HOLD)  (CIK 0000000333)"
+    # holder first: the listed issuer is still found, with its own CIK
+    assert _display_identity({"form": "SCHEDULE 13D", "display_names": [holder, issuer],
+                              "ciks": ["0000000222", "0000000111"]}) == ("ACME", "Acme Robotics Inc.", "0000000111")
+    # two listed parties: holder and issuer cannot be told apart - left out
+    assert _display_identity({"form": "SCHEDULE 13D/A", "display_names": [listed_holder, issuer],
+                              "ciks": ["0000000333", "0000000111"]})[0] == ""
+    # an 8-K keeps the first-name rule it always had
+    assert _display_identity({"form": "8-K", "display_names": [issuer, listed_holder],
+                              "ciks": ["0000000111", "0000000333"]})[0] == "ACME"
+
+
+def test_schedule_feeds_ask_for_twice_the_entries():
+    assert sec_forms.feed_count("SCHEDULE 13D", 30) == 60
+    assert sec_forms.feed_count("SCHEDULE 13G", 80) == 100  # the feed serves at most 100
+    assert sec_forms.feed_count("8-K", 30) == 30
