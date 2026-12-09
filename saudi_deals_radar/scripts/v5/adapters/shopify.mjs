@@ -1,6 +1,7 @@
 // Shopify adapter: public storefront JSON (/collections/<handle>/products.json, /products.json).
 // One observation per variant, so size/volume never mixes. compare_at_price is a store-declared previous price.
 import { toNumber, inferCondition, sizeToken, cleanText } from "../normalize.mjs";
+import { rotatingCatalogPage } from "../catalog-cursor.mjs";
 
 const DEFAULT_SALE_HANDLES = ["sale", "outlet", "clearance"];
 const SALE_HANDLE_RX = /(sale|outlet|clearance|offer|deal|promo|discount|last-chance|final|flash|black-friday|white-friday|national-day|founding|تخفيض|عروض|خصم|تصفية)/i;
@@ -59,7 +60,7 @@ export function shopifyHandlesFromPages(pages = []) {
   return [...handles];
 }
 
-export async function runShopify({ client, source, origin, currency, observedAt, homeHtml = "", maxPages = 4, maxObservations = 800, log = () => {} }) {
+export async function runShopify({ client, source, origin, currency, observedAt, homeHtml = "", state = {}, maxPages = 4, maxObservations = 800, log = () => {} }) {
   const handles = [...new Set([...shopifyHandlesFromPages(source.pages), ...shopifyHandlesFromHtml(homeHtml), ...DEFAULT_SALE_HANDLES])];
   const observations = [];
   const trace = [];
@@ -78,17 +79,11 @@ export async function runShopify({ client, source, origin, currency, observedAt,
     }
     if (trace.at(-1) && ["refused", "challenge", "rate_limited", "host_backed_off", "robots_disallowed"].includes(trace.at(-1).kind)) break;
   }
-  // No sale collection: fall back to the full catalogue (first pages) so price memory can still build.
-  if (!saleCollectionsFound) {
-    for (let page = 1; page <= maxPages && observations.length < maxObservations; page++) {
-      const url = `${origin}/products.json?limit=250&page=${page}`;
-      const r = await client.getJson(url);
-      trace.push({ url, kind: r.kind, status: r.status });
-      if (r.kind !== "ok" || !Array.isArray(r.json?.products) || !r.json.products.length) break;
-      observations.push(...shopifyProductsToObservations(r.json.products, { sourceKey: source.key, origin, currency, observedAt }));
-      if (r.json.products.length < 250) break;
-    }
-  }
-  log({ adapter: "shopify_json", source: source.key, collections: saleCollectionsFound, observations: observations.length });
-  return { observations: observations.slice(0, maxObservations), trace };
+  const saleRows=observations.slice(0,maxObservations);
+  let extra={observations:[],trace:[],statePatch:{}};
+  if(!trace.some(x=>["refused","challenge","rate_limited","host_backed_off","robots_disallowed","deadline"].includes(x.kind))) extra=await rotatingCatalogPage({client,state,key:"shopifyCatalogPage",pageSize:250,urlFor:page=>`${origin}/products.json?limit=250&page=${page}`,read:j=>j?.products,convert:rows=>shopifyProductsToObservations(rows,{sourceKey:source.key,origin,currency,observedAt})});
+  const unique=new Map();
+  for(const row of [...saleRows,...extra.observations]){const key=`${row.productId}:${row.variantId}`;if(!unique.has(key))unique.set(key,row);}
+  log({adapter:"shopify_json",source:source.key,collections:saleCollectionsFound,observations:unique.size,catalogNextPage:extra.statePatch.shopifyCatalogPage??null});
+  return {observations:[...unique.values()],trace:[...trace,...extra.trace],statePatch:extra.statePatch};
 }
