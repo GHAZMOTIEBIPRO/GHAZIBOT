@@ -63,22 +63,45 @@ def _trigger(reasons: list[str]) -> str:
     return "other"
 
 
-def activity_shadow(in_budget: list[dict[str, Any]], active: list[dict[str, Any]],
-                    shadow_classify_row: Callable[[dict[str, Any], float | None], tuple[str, list[str]]]) -> dict:
-    """Counts only, for the public log: how the production rule and a shadow rule label the same in-budget
-    contracts, and which trigger (Vol/OI or relative volume) fired. Nothing here is sent or ranked."""
-    shadow = []
-    for r in in_budget:
-        cls, reasons = shadow_classify_row(r, r["quote_age_s"])
-        if cls in CLASS_ORDER:
-            shadow.append((r["contract"], cls, reasons))
-    base_ids = {r["contract"] for r in active}
-    return {"in_budget": len(in_budget),
-            "production": {"active": len(active), "by_class": _tally(r["class"] for r in active),
-                           "by_trigger": _tally(_trigger(r["class_reasons"]) for r in active)},
-            "shadow_peer_delta_band": {"active": len(shadow), "by_class": _tally(c for _, c, _ in shadow),
-                                       "by_trigger": _tally(_trigger(x) for _, _, x in shadow),
-                                       "also_in_production": sum(1 for k, _, _ in shadow if k in base_ids)}}
+ClassifyRow = Callable[[dict[str, Any], float | None], tuple[str, list[str]]]
+
+
+def activity_shadow(in_budget: list[dict[str, Any]], active: list[dict[str, Any]], shadow_classify_row: ClassifyRow,
+                    extra_shadows: dict[str, ClassifyRow] | None = None,
+                    before_move: Callable[[dict[str, Any]], bool] | None = None) -> dict:
+    """Counts only, for the public log: how the production rule and the shadow rules label the same in-budget
+    contracts, and which trigger (Vol/OI or relative volume) fired. Nothing here is sent or ranked.
+    `before_move` (the paper session's early-detection test) adds, per rule, how many flags came while the
+    underlying and the premium had not moved yet."""
+    by_id = {r["contract"]: r for r in in_budget}
+
+    def flagged(classify_row: ClassifyRow) -> list[tuple[str, str, list[str]]]:
+        out = []
+        for r in in_budget:
+            cls, reasons = classify_row(r, r["quote_age_s"])
+            if cls in CLASS_ORDER:
+                out.append((r["contract"], cls, reasons))
+        return out
+
+    def block(flags: list[tuple[str, str, list[str]]]) -> dict[str, Any]:
+        out = {"active": len(flags), "by_class": _tally(c for _, c, _ in flags),
+               "by_trigger": _tally(_trigger(x) for _, _, x in flags)}
+        if before_move is not None:
+            out["before_move"] = sum(1 for k, _, _ in flags if before_move(by_id[k]))
+        return out
+
+    base = [(r["contract"], r["class"], r["class_reasons"]) for r in active]
+    base_ids = {k for k, _, _ in base}
+    first = flagged(shadow_classify_row)
+    first_ids = {k for k, _, _ in first}
+    result = {"in_budget": len(in_budget), "production": block(base),
+              "shadow_peer_delta_band": {**block(first),
+                                         "also_in_production": sum(1 for k, _, _ in first if k in base_ids)}}
+    for name, classify_row in (extra_shadows or {}).items():
+        flags = flagged(classify_row)
+        result[name] = {**block(flags), "also_in_production": sum(1 for k, _, _ in flags if k in base_ids),
+                        "also_in_peer_delta_band": sum(1 for k, _, _ in flags if k in first_ids)}
+    return result
 
 
 def _tally(values) -> dict[str, int]:
@@ -93,7 +116,8 @@ def screen(rows: list[dict[str, Any]], *, contracts_seen: int, at: datetime, in_
            budget: tuple[float, float] = BUDGET_USD, max_age_s: float = MAX_QUOTE_AGE_S,
            per_section: int = 3,
            shadow_classify_row: Callable[[dict[str, Any], float | None], tuple[str, list[str]]] | None = None,
-           keep_in_budget: bool = False) -> dict[str, Any]:
+           keep_in_budget: bool = False, extra_shadows: dict[str, ClassifyRow] | None = None,
+           before_move: Callable[[dict[str, Any]], bool] | None = None) -> dict[str, Any]:
     """`keep_in_budget` adds `in_budget_rows` (every in-budget row with its production class and, when a shadow
     rule is given, its shadow class) for the in-memory paper session only. The key holds contracts and prices:
     it is never logged, stored or sent."""
@@ -120,7 +144,8 @@ def screen(rows: list[dict[str, Any]], *, contracts_seen: int, at: datetime, in_
     out: dict[str, Any] = {"budget_usd": list(budget), "max_quote_age_s": max_age_s, "decided_at": at.isoformat(),
                            "in_session": in_session, "funnel": counts, "today_0dte": [], "later": []}
     if shadow_classify_row is not None:
-        out["activity_shadow"] = activity_shadow(in_budget, active, shadow_classify_row)
+        out["activity_shadow"] = activity_shadow(in_budget, active, shadow_classify_row,
+                                                 extra_shadows=extra_shadows, before_move=before_move)
     if keep_in_budget:
         out["in_budget_rows"] = labelled
     if not in_session:

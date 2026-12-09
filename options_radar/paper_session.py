@@ -218,11 +218,11 @@ def pick(strategy: str, rows: list[dict[str, Any]], *, n: int, seed: str) -> lis
     if strategy == "S4_aligned":
         return sorted((r for r in rows if r.get("class") in ACTIVE and _aligned(r)), key=_class_key("class"))[:n]
     if strategy == "S5_early":
-        return sorted((r for r in rows if r.get("class") in ACTIVE and _not_moved_yet(r)), key=_class_key("class"))[:n]
+        return sorted((r for r in rows if r.get("class") in ACTIVE and not_moved_yet(r)), key=_class_key("class"))[:n]
     raise ValueError(f"unknown strategy {strategy}")
 
 
-def _not_moved_yet(r: dict[str, Any]) -> bool:
+def not_moved_yet(r: dict[str, Any]) -> bool:
     """Early-detection hypothesis: activity BEFORE the move. The underlying has moved less than EARLY_MAX_MOVE_PCT
     today and the contract's mid is at most EARLY_MAX_PREMIUM_GAIN x its prior close. Unknown inputs are excluded."""
     change, prev_close = r.get("underlying_change_pct"), r.get("prev_close")

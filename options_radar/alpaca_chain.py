@@ -139,13 +139,20 @@ CLASS_AR = {"EARLY_WATCH": "مراقبة مبكرة", "UNUSUAL_ACTIVITY": "نش�
 OFF_SESSION = "outside the session: historical snapshot, not live"
 
 
+VOI_PEER_MULTIPLE = 2.0  # shadow H-C2: a Vol/OI trigger must also be >= 2x its delta-band peers' median Vol/OI
+
+
 def classify(r: dict[str, Any], *, bucket_median_volume: float, underlying_change_pct: float | None,
-             quote_age_s: float | None, in_session: bool) -> tuple[str, list[str]]:
+             quote_age_s: float | None, in_session: bool, voi_vs_peers: bool = False,
+             peer_median_voi: float | None = None) -> tuple[str, list[str]]:
     """One class per contract with its reasons. Observed activity only: buyer/seller intent is unknown.
     Outside the regular session (holiday, weekend, before the open, after an early or normal close) the
-    snapshot is history: nothing is confirmed and the first reason says so."""
+    snapshot is history: nothing is confirmed and the first reason says so.
+    `voi_vs_peers` (shadow H-C2 only, never production): the Vol/OI rule also needs the contract's Vol/OI to be
+    at least VOI_PEER_MULTIPLE x `peer_median_voi`; with no peer median the Vol/OI rule does not fire."""
     cls, reasons = _classify(r, bucket_median_volume=bucket_median_volume,
-                             underlying_change_pct=underlying_change_pct, quote_age_s=quote_age_s, in_session=in_session)
+                             underlying_change_pct=underlying_change_pct, quote_age_s=quote_age_s, in_session=in_session,
+                             voi_vs_peers=voi_vs_peers, peer_median_voi=peer_median_voi)
     if in_session or cls == "REJECTED":
         return cls, reasons
     if cls == "CONFIRMED_BY_AVAILABLE_DATA":
@@ -154,7 +161,8 @@ def classify(r: dict[str, Any], *, bucket_median_volume: float, underlying_chang
 
 
 def _classify(r: dict[str, Any], *, bucket_median_volume: float, underlying_change_pct: float | None,
-              quote_age_s: float | None, in_session: bool) -> tuple[str, list[str]]:
+              quote_age_s: float | None, in_session: bool, voi_vs_peers: bool = False,
+              peer_median_voi: float | None = None) -> tuple[str, list[str]]:
     reasons: list[str] = []
     if r["spread_pct"] > MAX_SPREAD:
         return "REJECTED", ["spread above 25 % of mid"]
@@ -164,6 +172,8 @@ def _classify(r: dict[str, Any], *, bucket_median_volume: float, underlying_chan
         return "EXTENDED", ["mid already >= 2x the prior close: the move has happened"]
     rel = r["volume"] / bucket_median_volume if bucket_median_volume else 0.0
     voi = r.get("vol_to_oi_ratio")
+    if voi_vs_peers and voi is not None and not (peer_median_voi and voi >= VOI_PEER_MULTIPLE * peer_median_voi):
+        voi = None  # H-C2: a Vol/OI level common among its peers is not unusual
     unusual = (voi is not None and voi >= 1.5) or rel >= 5
     if unusual:
         reasons.append(f"Vol/OI {voi}" if voi is not None and voi >= 1.5 else f"volume {rel:.1f}x bucket median")
@@ -193,6 +203,16 @@ def group_medians(rows: list[dict[str, Any]], key) -> dict[Any, float]:
     for r in rows:
         if r["volume"] > 0:
             groups.setdefault(key(r), []).append(r["volume"])
+    return {k: float(median(v)) for k, v in groups.items()}
+
+
+def group_median_voi(rows: list[dict[str, Any]], key) -> dict[Any, float]:
+    """Median Vol/OI of the traded contracts with a known ratio, per group (shadow H-C2); one pass."""
+    groups: dict[Any, list[float]] = {}
+    for r in rows:
+        voi = r.get("vol_to_oi_ratio")
+        if r["volume"] > 0 and isinstance(voi, (int, float)) and not isinstance(voi, bool) and math.isfinite(voi):
+            groups.setdefault(key(r), []).append(float(voi))
     return {k: float(median(v)) for k, v in groups.items()}
 
 
