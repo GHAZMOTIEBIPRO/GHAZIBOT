@@ -21,10 +21,11 @@ import { auditSample, recheckDeal, auditVerdict } from "./v6/auditor.mjs";
 import { collapseSizes, collapseTranslations } from "./v6/collapse.mjs";
 import { extractCoupons, mergeCoupons } from "./v6/coupons.mjs";
 import { buildCatalog } from "./v6/catalog.mjs";
+import { partialOfferKey, retainUnvisitedOffer } from "./v6/partial-offers.mjs";
 
 const env = (k, d) => (process.env[k] !== undefined && process.env[k] !== "" ? Number(process.env[k]) : d);
 // Separate sections below the main 50% section (owner request 2026-12-03): 30–49% and 10–29%.
-const OFFER_MIN_PERCENT = 10, OFFERS_MAX_PUBLISHED = 1200;
+const OFFER_MIN_PERCENT = 10, OFFERS_MAX_PER_TIER = 3000;
 const CFG = {
   maxSources: env("RADAR_MAX_SOURCES", 36),
   concurrency: env("RADAR_CONCURRENCY", 4),
@@ -96,6 +97,7 @@ async function main() {
     return fx;
   }));
   const seenThisRun = new Set(); // one observation per unit per run (no inflated confirmation counts)
+  const observedPaths=new Set(), failedPaths=new Set();
 
   const qualified = [];
   const offerQualified = []; // 10% <= exact discount < 50%: separate sections, separate file
@@ -154,17 +156,18 @@ async function main() {
       let res;
       if (platform === "shopify") {
         const currency = shopifyCurrency(home.body);
-        res = await runShopify({ client, source, origin, currency, observedAt, homeHtml: home.body, log });
+        res = await runShopify({ client, source, origin, currency, observedAt, state: state[source.key], homeHtml: home.body, log });
         if (!res.observations.length) { out.adapter = "jsonld_sitemap"; res = await runJsonLd({ client, source, origin, observedAt, state: state[source.key], home, maxProductPages: CFG.productPages, log }); }
       } else if (platform === "woocommerce") {
-        res = await runWoo({ client, source, origin, observedAt, log });
+        res = await runWoo({ client, source, origin, observedAt, state: state[source.key], log });
         if (!res.observations.length) { out.adapter = "jsonld_sitemap"; res = await runJsonLd({ client, source, origin, observedAt, state: state[source.key], home, maxProductPages: CFG.productPages, log }); }
       } else {
         res = await runJsonLd({ client, source, origin, observedAt, state: state[source.key], home, maxProductPages: CFG.productPages, log });
       }
       Object.assign(out.statePatch, res.statePatch || {});
+      for(const item of res.trace||[])if(item.status===404||item.status===410||item.kind==="not_found"){const p=partialOfferKey(source.key,item.url);if(p)failedPaths.add(p);}
       // COUPON INTELLIGENCE: codes the store itself shows on its homepage (no extra request; never tried)
-      try { out.coupons = extractCoupons(home.body, { sourceKey: source.key, store: source.nameAr, pageUrl: home.url || `${origin}/`, now: Date.now() }); } catch { out.coupons = []; }
+      try{const found=new Map();for(const page of [{html:home.body,url:home.url||`${origin}/`},...(res.couponsPages||[])])for(const c of extractCoupons(page.html,{sourceKey:source.key,store:source.nameAr,pageUrl:page.url,now:Date.now()}))if(!found.has(c.id))found.set(c.id,c);out.coupons=[...found.values()].slice(0,15);}catch{out.coupons=[];}
       // Home pages without visible prices: the store's own product data (priceCurrency) decides the currency signal.
       if (verification?.signals && !/^VERIFIED_/.test(verification.status) && !verification.signals.currency_sar && res.observations.length >= 3) {
         const sarShare = res.observations.filter(o => o.currency === "SAR").length / res.observations.length;
@@ -184,6 +187,7 @@ async function main() {
         // a store registered as selling refurbished / renewed devices: its units are never "new"
         // (production 2026-12-04: graded "Very Good / Excellent" phones were recorded as new)
         if (source.category === "refurbished" && (!obs.condition || obs.condition === "new")) obs.condition = "refurbished";
+        const p=partialOfferKey(source.key,obs.productUrl);if(p)observedPaths.add(p);
         const key = identityKey(obs);
         if (seenThisRun.has(key)) continue;
         seenThisRun.add(key);
@@ -282,12 +286,14 @@ async function main() {
 
   // ---- merge with still-fresh previous deals, dedupe, publish ----
   const scannedKeys = new Set(perSource.filter(s => s.connected).map(s => s.key));
+  const successfulPartialKeys=new Set(perSource.filter(s=>s.connected&&!s.failed&&!s.blocked&&s.observations>0&&/^VERIFIED_/.test(s.verification?.status||"")).map(s=>s.key));
+  const retentionContext={scannedKeys,successfulPartialKeys,observedIds:seenThisRun,observedPaths,failedPaths};
   let expiredRemoved = 0, legacyRemoved = 0;
   const freshIds = new Set(qualified.map(d => d.id));
   const ttlCut = Date.now();
   let retained = (previous.deals || []).filter(d => {
     if (!d.evidenceGrade) { legacyRemoved++; return false; }           // pre-V5 deals have no evidence grade
-    if (scannedKeys.has(d.sourceKey)) { if (!freshIds.has(d.id)) expiredRemoved++; return false; } // re-checked: fresh verdict wins; gone/failed = expired
+    if (!retainUnvisitedOffer(d,retentionContext)) { if (!freshIds.has(d.id)) expiredRemoved++; return false; } // observed verdict wins; unvisited keeps original TTL
     const vt = Date.parse(d.verifiedAt);
     if (!Number.isFinite(vt) || vt > ttlCut + 5 * 60_000 || ttlCut - vt > CFG.dealTtlHours * 3_600_000) { expiredRemoved++; return false; } // bad, future or old timestamp = expired
     return true;
@@ -296,7 +302,7 @@ async function main() {
   // ---- PROJECT 13: independent re-check of a sample of retained deals from the store itself ----
   const audit = { sampled: 0, confirmed: 0, removed: 0, expired: 0, unreachable: 0, removedDeals: [] };
   const auditDrop = new Set();
-  for (const d of auditSample(retained, { scannedSources: scannedKeys, max: CFG.auditMax })) {
+  for (const d of auditSample(retained, { scannedSources: new Set(), max: CFG.auditMax })) {
     if (Date.now() - started > CFG.timeBudgetMs) break;
     audit.sampled++;
     let check; try { check = await recheckDeal(client, d); } catch (e) { check = { kind: "engine_error" }; }
@@ -347,25 +353,26 @@ async function main() {
   let offersExpired = 0;
   const offersRetained = (previousOffers.offers || []).filter(d => {
     if (dealIds.has(d.id)) return false;                       // now a 50%+ deal: lives only in deals.json
-    if (scannedKeys.has(d.sourceKey)) { if (!freshOfferIds.has(d.id)) offersExpired++; return false; }
+    if (!retainUnvisitedOffer(d,retentionContext)) { if (!freshOfferIds.has(d.id)) offersExpired++; return false; }
     const vt = Date.parse(d.verifiedAt);
     if (!Number.isFinite(vt) || vt > ttlCut + 5 * 60_000 || ttlCut - vt > CFG.dealTtlHours * 3_600_000) { offersExpired++; return false; }
     return true;
   });
   const offerById = new Map();
   for (const d of [...offersRetained, ...offerQualified]) { if (dealIds.has(d.id)) continue; const o = offerById.get(d.id); if (!o || o.verifiedAt <= d.verifiedAt) offerById.set(d.id, d); }
-  const offersPublished = collapseTranslations(collapseSizes([...offerById.values()].map(d => ({ ...d, category: classifyProductCategory({ title: d.title, category: d.storeCategory ?? d.category, brand: d.brand }) }))))
-    .sort((a, b) => b.discountPercent - a.discountPercent || (b.score || 0) - (a.score || 0)).slice(0, OFFERS_MAX_PUBLISHED);
+  const offersEligible = collapseTranslations(collapseSizes([...offerById.values()].map(d => ({ ...d, category: classifyProductCategory({ title: d.title, category: d.storeCategory ?? d.category, brand: d.brand }) }))))
+    .sort((a, b) => b.discountPercent - a.discountPercent || (b.score || 0) - (a.score || 0));
   const tierOf = p => (p >= 30 ? "30-49" : "10-29");
-  const offerCounts = { total: offersPublished.length, "30-49": offersPublished.filter(d => tierOf(d.discountPercent) === "30-49").length, "10-29": offersPublished.filter(d => tierOf(d.discountPercent) === "10-29").length, gradeA: offersPublished.filter(d => d.evidenceGrade === "A").length, gradeB: offersPublished.filter(d => d.evidenceGrade === "B").length, newOrReverified: offerQualified.length, retained: offersRetained.length, expiredRemoved: offersExpired };
+  const offersPublished=["30-49","10-29"].flatMap(t=>offersEligible.filter(d=>tierOf(d.discountPercent)===t).slice(0,OFFERS_MAX_PER_TIER));
+  const offerCounts = { eligibleBeforeCap:offersEligible.length,droppedByCap:offersEligible.length-offersPublished.length,maxPerTier:OFFERS_MAX_PER_TIER,total: offersPublished.length, "30-49": offersPublished.filter(d => tierOf(d.discountPercent) === "30-49").length, "10-29": offersPublished.filter(d => tierOf(d.discountPercent) === "10-29").length, gradeA: offersPublished.filter(d => d.evidenceGrade === "A").length, gradeB: offersPublished.filter(d => d.evidenceGrade === "B").length, newOrReverified: offerQualified.length, retained: offersRetained.length, expiredRemoved: offersExpired };
   await writeAtomic("public/data/offers.json", { engine: "v6", generatedAt, dataAsOf: lastSuccessfulScan, policy: { minDiscountPercent: OFFER_MIN_PERCENT, maxDiscountPercentExclusive: 50, tiers: ["30-49", "10-29"], publishedGrades: ["A", "B"], publishedStores: ["VERIFIED_LOCAL", "VERIFIED_INTERNATIONAL"], note: "منفصلة عن قسم الخصومات 50% فأكثر" }, dealTtlHours: CFG.dealTtlHours, counts: offerCounts, offers: offersPublished.map(d => ({ ...d, tier: tierOf(d.discountPercent) })) });
   // ---- COUPON INTELLIGENCE: only from stores verified this run; a re-scanned store is authoritative ----
   const freshCoupons = perSource.filter(s => /^VERIFIED_/.test(s.verification?.status || "")).flatMap(s => (s.coupons || []).map(c => ({ ...c, storeVerification: s.verification.status })));
   const couponMerge = mergeCoupons(previousCoupons.coupons, freshCoupons, { scannedKeys, now });
-  await writeAtomic("public/data/coupons.json", { engine: "v6", generatedAt, dataAsOf: lastSuccessfulScan, policy: { source: "store_own_page_visible_text", statuses: ["official_announcement"], neverGuessed: true, neverTried: true, ttlHours: 48, noteAr: "أكواد يعلنها المتجر نفسه على صفحته — لم تُجرَّب، وقد تخضع لشروط المتجر" }, counts: { total: couponMerge.coupons.length, fresh: freshCoupons.length, expiredRemoved: couponMerge.expired }, coupons: couponMerge.coupons });
+  await writeAtomic("public/data/coupons.json", { engine: "v6", generatedAt, dataAsOf: lastSuccessfulScan, policy: { source: "store_own_home_and_campaign_page_visible_text", statuses: ["official_announcement"], neverGuessed: true, neverTried: true, ttlHours: 48, noteAr: "أكواد يعلنها المتجر نفسه على صفحته — لم تُجرَّب، وقد تخضع لشروط المتجر" }, counts: { total: couponMerge.coupons.length, fresh: freshCoupons.length, expiredRemoved: couponMerge.expired }, coupons: couponMerge.coupons });
 
   // ---- PRICE COMPARISON base: regular-price products too (kept apart from deals) ----
-  const catalog = buildCatalog({ previous: previousCatalog.items, observations: catalogObs, memory, scannedKeys, now, verifiedKeys: new Set(perSource.filter(s => /^VERIFIED_/.test(s.verification?.status || "")).map(s => s.key)), keepVerified: new Set(Object.entries(state).filter(([, s]) => /^VERIFIED_/.test(s.verification?.status || "")).map(([k]) => k)) });
+  const catalog = buildCatalog({ previous: previousCatalog.items, observations: catalogObs, memory, scannedKeys, observedIds:seenThisRun, now, verifiedKeys: new Set(perSource.filter(s => /^VERIFIED_/.test(s.verification?.status || "")).map(s => s.key)), keepVerified: new Set(Object.entries(state).filter(([, s]) => /^VERIFIED_/.test(s.verification?.status || "")).map(([k]) => k)) });
   await writeAtomic("public/data/catalog.json", { engine: "v6", generatedAt, dataAsOf: lastSuccessfulScan, policy: { noteAr: "أسعار عادية ومخفضة من متاجر متحقق منها، للمقارنة فقط — ليست قسم الخصومات", maxItems: catalog.maxItems }, counts: catalog.counts, fields: catalog.fields, items: catalog.items });
   await writeAtomic("public/data/commerce-map.json", commerceMap(discoveryState.pool || {}, state, now));
 
@@ -428,6 +435,10 @@ async function main() {
   metrics.COUPONS_ANNOUNCED = couponMerge.coupons.length;
   metrics.COUPONS_FRESH = freshCoupons.length;
   metrics.CATALOG_ITEMS = catalog.counts.items;
+  metrics.CATALOG_RETAINED=catalog.counts.retained;
+  metrics.CATALOG_DROPPED_BY_CAP=catalog.counts.droppedByCap;
+  metrics.OFFERS_ELIGIBLE_BEFORE_CAP=offerCounts.eligibleBeforeCap;
+  metrics.OFFERS_DROPPED_BY_CAP=offerCounts.droppedByCap;
   metrics.CATALOG_STORES = catalog.counts.stores;
   metrics.CATALOG_EXACT_MULTI_STORE_GROUPS = catalog.counts.comparableAcrossStores;
   metrics.DEALS_UNCLASSIFIED = published.filter(d => d.category === "منوع").length;

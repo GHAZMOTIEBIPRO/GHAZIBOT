@@ -8,6 +8,9 @@ import { collapseSizes, collapseTranslations } from "./v6/collapse.mjs";
 import { cleanText } from "./v5/normalize.mjs";
 import { extractCoupons, mergeCoupons } from "./v6/coupons.mjs";
 import { classifyProductCategory } from "./core.mjs";
+import { rotatingCatalogPage } from "./v5/catalog-cursor.mjs";
+import { buildCatalog } from "./v6/catalog.mjs";
+import { partialOfferKey, retainUnvisitedOffer } from "./v6/partial-offers.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -355,4 +358,32 @@ await t("directory failures preserve queue and respect retry/pause", async () =>
   assert.ok(state.dirs.retry.seen["https://dir.example/stores/alpha"]);
 });
 
+await t("incremental cursor persists, wraps and respects refusal",async()=>{
+ const client={getJson:async u=>({kind:u.endsWith("3")?"robots_disallowed":"ok",status:200,json:{products:u.endsWith("1")?[1,2]:[3]}})};
+ const opts={client,key:"page",pageSize:2,urlFor:p=>"https://store.test/catalog?page="+p,read:j=>j?.products,convert:x=>x};
+ const a=await rotatingCatalogPage({...opts,state:{}});assert.deepEqual(a.observations,[1,2]);assert.equal(a.statePatch.page,2);
+ const b=await rotatingCatalogPage({...opts,state:a.statePatch});assert.deepEqual(b.observations,[3]);assert.equal(b.statePatch.page,1);
+ const d=await rotatingCatalogPage({...opts,state:{page:3}});assert.equal(d.statePatch.page,3);assert.equal(d.observations.length,0);
+});
+t("partial catalog retains unseen products, removes observed unavailable, does not freshen timestamp",()=>{
+ const old=NOW-2*HOUR;
+ const row=(id,sourceKey="s")=>[id,sourceKey,"Store",id,"منوع",10,"SAR","https://s.test/"+id,null,Math.floor(old/60000),null,null,null,null];
+ const fresh={id:"fresh",sourceKey:"s",store:"Store",title:"Fresh",price:12,currency:"SAR",url:"https://s.test/fresh"};
+ const x=buildCatalog({previous:[row("keep"),row("unavailable"),row("unverified","u")],observations:[fresh],scannedKeys:new Set(["s","u"]),observedIds:new Set(["unavailable","fresh"]),verifiedKeys:new Set(["s"]),keepVerified:new Set(["s","u"]),now:NOW});
+ assert.deepEqual(x.items.map(r=>r[0]).sort(),["fresh","keep"]);assert.equal(x.items.find(r=>r[0]==="keep")[9],Math.floor(old/60000));
+});
+t("partial offers preserve only truly unvisited units",()=>{
+ const deal={id:"old",sourceKey:"s",productUrl:"https://store.test/products/a?variant=1"};
+ const context={scannedKeys:new Set(["s"]),successfulPartialKeys:new Set(["s"]),observedIds:new Set(),observedPaths:new Set(),failedPaths:new Set()};
+ assert.equal(retainUnvisitedOffer(deal,context),true);
+ context.observedPaths.add(partialOfferKey("s","https://store.test/products/a?variant=2"));assert.equal(retainUnvisitedOffer(deal,context),false);
+ context.observedPaths.clear();context.observedIds.add("old");assert.equal(retainUnvisitedOffer(deal,context),false);
+ context.observedIds.clear();context.failedPaths.add(partialOfferKey("s",deal.productUrl));assert.equal(retainUnvisitedOffer(deal,context),false);
+ context.failedPaths.clear();context.successfulPartialKeys.clear();assert.equal(retainUnvisitedOffer(deal,context),false);
+});
+t("new diverse category labels require product cues",()=>{
+ assert.equal(classifyProductCategory({title:"دفتر ملاحظات A5"}),"قرطاسية ومكتبات");
+ assert.equal(classifyProductCategory({title:"Camping chair foldable"}),"رحلات وتخييم");
+ assert.equal(classifyProductCategory({title:"فحمات فرامل أمامية"}),"السيارات");
+});
 console.log(`v6 self-test: ${n} groups passed`);

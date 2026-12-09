@@ -177,7 +177,8 @@ export async function runJsonLd({ client, source, origin, observedAt, state, hom
   const queue = [];
   const queued = new Set();
   const enqueue = (u, from) => { if (u && !queued.has(u)) { queued.add(u); queue.push({ url: u, from }); } };
-  const dealPages = [];
+  const dealPages = [], saleCandidates=new Set(), couponsPages=[];
+  const offerUrl=u=>{if(u)saleCandidates.add(u)};
   // 0) watchlist: up to half the page budget re-checks units we already track (builds own price history)
   for (const u of (state?.watch || []).slice(0, Math.floor(maxProductPages / 2))) enqueue(u, "watch");
 
@@ -185,15 +186,15 @@ export async function runJsonLd({ client, source, origin, observedAt, state, hom
   const listing = [...(source.pages || []).map(p => p.url || p)];
   const home = homeIn || await client.get(`${origin}/`);
   if (!homeIn) trace.push({ url: `${origin}/`, kind: home.kind, status: home.status });
-  if (home.kind === "ok") for (const d of discoverLinks(home.body, home.url).dealPages) listing.push(d);
+  if(home.kind==="ok"){const found=discoverLinks(home.body,home.url);found.dealPages.forEach(d=>listing.push(d));found.products.forEach(offerUrl);}
   for (const url of [...new Set(listing)].slice(0, 6)) {
     const r = await client.get(url);
     trace.push({ url, kind: r.kind, status: r.status });
     if (r.kind !== "ok") continue;
     dealPages.push(url);
-    const found = discoverLinks(r.body, r.url);
-    found.products.forEach(u => enqueue(u, "sale_page"));
-    for (const o of extractJsonLdObservations(r.body, { sourceKey: source.key, pageUrl: r.url, observedAt })) if (o.productUrl) enqueue(o.productUrl, "sale_page");
+    if(couponsPages.length<3)couponsPages.push({url:r.url,html:r.body});
+    const found=discoverLinks(r.body,r.url);found.products.forEach(offerUrl);
+    for(const o of extractJsonLdObservations(r.body,{sourceKey:source.key,pageUrl:r.url,observedAt}))if(o.productUrl)offerUrl(o.productUrl);
   }
 
   // 2) XML sitemaps, walked incrementally across runs (cursor in source state)
@@ -216,10 +217,16 @@ export async function runJsonLd({ client, source, origin, observedAt, state, hom
     }
     if (productUrls.length >= maxSitemapUrls) break;
   }
-  const cursor = Number(state?.sitemapCursor || 0) % Math.max(1, productUrls.length);
-  const remaining = Math.max(0, maxProductPages - queue.length);
-  for (let i = 0; i < Math.min(remaining, productUrls.length); i++) enqueue(productUrls[(cursor + i) % productUrls.length], "sitemap");
-  const nextCursor = productUrls.length ? (cursor + remaining) % productUrls.length : 0;
+  // Watch, sale listings and new sitemap URLs each receive a bounded share.
+  const urls=[...new Set(productUrls)].slice(0,maxSitemapUrls),sales=[...saleCandidates];
+  const saleStart=Math.max(0,Math.floor(Number(state?.salePageCursor)||0))%Math.max(1,sales.length);
+  const saleQuota=urls.length?Math.floor((maxProductPages-queue.length)/2):maxProductPages-queue.length;
+  let saleWalk=0,saleAdded=0;
+  for(;saleWalk<sales.length&&saleAdded<saleQuota;saleWalk++){const before=queue.length;enqueue(sales[(saleStart+saleWalk)%sales.length],"sale_page");saleAdded+=queue.length-before;}
+  const cursor=Math.max(0,Math.floor(Number(state?.sitemapCursor)||0))%Math.max(1,urls.length);
+  let walked=0;for(;walked<urls.length&&queue.length<maxProductPages;walked++)enqueue(urls[(cursor+walked)%urls.length],"sitemap");
+  for(;saleWalk<sales.length&&queue.length<maxProductPages;saleWalk++)enqueue(sales[(saleStart+saleWalk)%sales.length],"sale_page");
+  const nextCursor=urls.length?(cursor+walked)%urls.length:0,nextSaleCursor=sales.length?(saleStart+saleWalk)%sales.length:0;
 
   // 3) product pages (watchlist first — see top — so the same units are re-observed and grade-A history builds up)
   let pagesOk = 0, htmlPrevFound = 0;
@@ -242,5 +249,5 @@ export async function runJsonLd({ client, source, origin, observedAt, state, hom
   const inStockUrls = observations.filter(o => o.availability === "in_stock" && o.productUrl).map(o => o.productUrl);
   const watch = [...new Set([...(state?.watch || []).filter(u => inStockUrls.includes(u) || !queue.some(q => q.url === u)), ...inStockUrls])].slice(0, WATCH_MAX);
   log({ adapter: "jsonld_sitemap", source: source.key, dealPages: dealPages.length, sitemapUrls: productUrls.length, productPages: pagesOk, observations: observations.length, htmlPrevious: htmlPrevFound, watch: watch.length });
-  return { observations, trace, statePatch: { sitemapCursor: nextCursor, sitemapSize: productUrls.length, dealPages, watch }, homeHtml: home.kind === "ok" ? home.body : null };
+  return { observations, trace, statePatch: { sitemapCursor: nextCursor, salePageCursor: nextSaleCursor, sitemapSize: productUrls.length, dealPages, watch }, couponsPages, homeHtml: home.kind === "ok" ? home.body : null };
 }

@@ -1,6 +1,7 @@
 // WooCommerce adapter: public Store API (/wp-json/wc/store/v1/products?on_sale=true).
 // Prices come in minor units; regular_price is the store-declared previous price.
 import { inferCondition, sizeToken, cleanText, sameSiteUrl, absoluteUrl } from "../normalize.mjs";
+import { rotatingCatalogPage } from "../catalog-cursor.mjs";
 
 function minor(v, unit) {
   const n = Number(v);
@@ -16,7 +17,7 @@ export function wooProductsToObservations(products, { sourceKey, observedAt, ori
     // Variable products expose a min/max range: the "previous" price may belong to another variant. Skip.
     if (pr.price_range && pr.price_range.min_amount !== pr.price_range.max_amount) { rejected.variable_price_range++; continue; }
     const unit = pr.currency_minor_unit ?? 2;
-    const price = minor(pr.sale_price || pr.price, unit);
+    const price = minor(pr.price ?? pr.sale_price, unit);
     const regular = minor(pr.regular_price, unit);
     if (!price) { rejected.no_price++; continue; }
     const title = cleanText(p.name);
@@ -36,7 +37,7 @@ export function wooProductsToObservations(products, { sourceKey, observedAt, ori
   return { observations: out, rejected };
 }
 
-export async function runWoo({ client, source, origin, observedAt, maxPages = 5, log = () => {} }) {
+export async function runWoo({ client, source, origin, observedAt, state = {}, maxPages = 5, log = () => {} }) {
   const observations = [];
   const trace = [];
   const rejected = {};
@@ -50,6 +51,9 @@ export async function runWoo({ client, source, origin, observedAt, maxPages = 5,
     for (const [k, v] of Object.entries(res.rejected)) rejected[k] = (rejected[k] || 0) + v;
     if (r.json.length < 100) break;
   }
-  log({ adapter: "woo_store_api", source: source.key, observations: observations.length });
-  return { observations, trace, rejected };
+  let extra={observations:[],trace:[],statePatch:{}};
+  if(!trace.some(x=>["refused","challenge","rate_limited","host_backed_off","robots_disallowed","deadline"].includes(x.kind))) extra=await rotatingCatalogPage({client,state,key:"wooCatalogPage",pageSize:100,urlFor:page=>`${origin}/wp-json/wc/store/v1/products?per_page=100&page=${page}`,read:j=>j,convert:rows=>wooProductsToObservations(rows,{sourceKey:source.key,origin,observedAt}).observations});
+  const unique=new Map();for(const row of [...observations,...extra.observations])if(!unique.has(row.productId))unique.set(row.productId,row);
+  log({adapter:"woo_store_api",source:source.key,observations:unique.size,catalogNextPage:extra.statePatch.wooCatalogPage??null});
+  return {observations:[...unique.values()],trace:[...trace,...extra.trace],rejected,statePatch:extra.statePatch};
 }
