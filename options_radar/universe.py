@@ -12,6 +12,7 @@ from pathlib import Path
 import requests
 
 from .sec_efts import sec_fulltext_symbols
+from .sec_forms import current_feed_types, skip_feed_entry
 from .settings import Settings
 from .source_permissions import allowed
 
@@ -263,7 +264,7 @@ def _sec_latest_form_symbols(settings: Settings, max_per_form: int = 80) -> list
         "DEFM14A",
     )
     symbols: list[str] = []
-    for form in forms:
+    for form in current_feed_types(forms):  # Schedule 13D under its current EDGAR name (sec_forms.py)
         params = {
             "action": "getcurrent",
             "type": form,
@@ -289,6 +290,8 @@ def _sec_latest_form_symbols(settings: Settings, max_per_form: int = 80) -> list
             continue
         for entry in root.findall("atom:entry", namespace):
             title = entry.findtext("atom:title", default="", namespaces=namespace)
+            if skip_feed_entry(form, title):
+                continue  # the holder's "Filed by" row names the holder, not the issuer
             summary = entry.findtext("atom:summary", default="", namespaces=namespace)
             match = re.search(r"\((\d{6,10})\)", title) or re.search(
                 r"CIK[:=\s]+(\d{6,10})", summary, flags=re.I

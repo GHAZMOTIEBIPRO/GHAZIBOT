@@ -18,6 +18,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 from .advanced_signals import is_standard_occ_contract
+from .sec_forms import canonical_form
 from .settings import Settings
 from .source_permissions import require
 from .yahoo_optional import yf  # lazy: Yahoo is gated; see yahoo_optional.py
@@ -1142,7 +1143,7 @@ class DataFetcher:
                     continue
                 if not start_date <= filing_date.date() <= end_date:
                     continue
-                form = str(row["form"] or "").upper()
+                form = canonical_form(row["form"]).upper()  # "SCHEDULE 13D" -> "SC 13D" (sec_forms.py)
                 if form not in wanted:
                     continue
                 accession = str(row["accessionNumber"] or "")

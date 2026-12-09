@@ -27,6 +27,7 @@ if str(BULK_MODULE_DIR) not in sys.path:
     sys.path.insert(0, str(BULK_MODULE_DIR))
 
 from sec_bulk_fallback import read_issuer  # noqa: E402
+from sec_forms import canonical_form  # noqa: E402
 
 TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
 FALLBACK_TICKER_MAP = "https://raw.githubusercontent.com/jadchaar/sec-cik-mapper/main/mappings/stocks/ticker_to_cik.json"
@@ -257,9 +258,11 @@ def parse_submissions(symbol: str, cik: int, issuer: str, payload: dict, *,
     for form,day,acc,doc,items in zip(
         forms[:200],dates[:200],accessions[:200],docs[:200],values[:200]
     ):
-        if form not in FORMS or not isinstance(day,str):
+        # EDGAR's own name is kept on the row; checks use the old 13D/13G spelling (sec_forms.py).
+        kind=canonical_form(form) if isinstance(form,str) else form
+        if kind not in FORMS or not isinstance(day,str):
             continue
-        if form in INSIDER_FORMS:
+        if kind in INSIDER_FORMS:
             # Large issuers file dozens of Form 4s; keep the newest few so
             # they cannot crowd material events out of the shared cap.
             if insider_rows>=MAX_INSIDER_PER_ISSUER:
@@ -275,15 +278,15 @@ def parse_submissions(symbol: str, cik: int, issuer: str, payload: dict, *,
             continue
         url=(f"https://www.sec.gov/Archives/edgar/data/{cik}/"
              f"{acc.replace('-','')}/{doc}")
-        item_codes, topics=filing_topics(form,items)
+        item_codes, topics=filing_topics(kind,items)
         rows.append({
             "symbol":symbol,"issuer":issuer,"cik":cik,
             "form":form,"filing_date":filed.isoformat(),
             "accession_number":acc,"source_url":url,
             "source":"SEC EDGAR issuer submissions",
-            "event_type":_category(form),
+            "event_type":_category(kind),
             "eight_k_items":item_codes,
-            "eight_k_items_available":bool(has_items and form in {"8-K","8-K/A"}),
+            "eight_k_items_available":bool(has_items and kind in {"8-K","8-K/A"}),
             "event_topics":topics,
             "potential_dilution_review":(
                 "OFFERING_OR_REGISTRATION_TERMS_REVIEW" in topics

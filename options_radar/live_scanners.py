@@ -28,6 +28,7 @@ from .catalysts import (
     _score_text,
     best_catalyst_map,
 )
+from .sec_forms import canonical_form, current_feed_types, skip_feed_entry
 from .source_permissions import allowed
 from .stocks import StockRadar, StockScanResult
 from .yahoo_optional import yf  # lazy: Yahoo is gated; see yahoo_optional.py
@@ -161,10 +162,12 @@ class ResilientCatalystScanner(CatalystScanner):
         )
         by_cik, _ = self._ticker_map()
 
-        for form in forms:
+        # Schedule 13D under the name EDGAR uses now; `form` keeps the old spelling (sec_forms.py).
+        for feed_type in current_feed_types(forms):
+            form = canonical_form(feed_type)
             params = {
                 "action": "getcurrent",
-                "type": form,
+                "type": feed_type,
                 "company": "",
                 "dateb": "",
                 "owner": "include",
@@ -183,6 +186,8 @@ class ResilientCatalystScanner(CatalystScanner):
 
             for entry in root.findall("atom:entry", namespace):
                 title = entry.findtext("atom:title", default="", namespaces=namespace)
+                if skip_feed_entry(form, title):
+                    continue  # the holder's "Filed by" row; the issuer's "Subject" row is the same filing
                 summary = entry.findtext("atom:summary", default="", namespaces=namespace)
                 updated = entry.findtext("atom:updated", default="", namespaces=namespace)[:10]
                 link_element = entry.find("atom:link", namespace)
@@ -190,7 +195,7 @@ class ResilientCatalystScanner(CatalystScanner):
 
                 company_text = re.sub(r"\([^)]*CIK[^)]*\)", " ", title, flags=re.I)
                 company_text = re.sub(
-                    r"\b(8-K|6-K|SC 13D/A|SC 13D|FORM 4|424B5|S-1/A|S-1|S-3/A|S-3|4)\b",
+                    r"\b(8-K|6-K|SCHEDULE 13D/A|SCHEDULE 13D|SC 13D/A|SC 13D|FORM 4|424B5|S-1/A|S-1|S-3/A|S-3|4)\b",
                     " ",
                     company_text,
                     flags=re.I,

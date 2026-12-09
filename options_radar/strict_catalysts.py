@@ -17,6 +17,7 @@ from .catalyst_selection import best_catalyst_map as _quality_best_catalyst_map
 from .catalysts import SEC_BASE, SEC_FEED, CatalystEvent, _clean_text, _score_text
 from . import live_scanners as _live_scanners
 from .live_scanners import ResilientCatalystScanner
+from .sec_forms import canonical_form, current_feed_types, skip_feed_entry
 
 # PublicStockRadar resolves this module global at runtime; use the quality/freshness-aware selector.
 _live_scanners.best_catalyst_map = _quality_best_catalyst_map
@@ -272,10 +273,13 @@ class StrictCatalystScanner(ResilientCatalystScanner):
         namespace = {"atom": "http://www.w3.org/2005/Atom"}
         by_cik, _ = self._ticker_map()
 
-        for form in HIGH_VALUE_FORMS:
+        # Schedules 13D/13G are asked for under the names EDGAR uses now; `form` keeps the old spelling so
+        # the scoring below is unchanged (options_radar/sec_forms.py).
+        for feed_type in current_feed_types(HIGH_VALUE_FORMS):
+            form = canonical_form(feed_type)
             params = {
                 "action": "getcurrent",
-                "type": form,
+                "type": feed_type,
                 "company": "",
                 "dateb": "",
                 "owner": "include",
@@ -299,6 +303,8 @@ class StrictCatalystScanner(ResilientCatalystScanner):
             for entry in root.findall("atom:entry", namespace):
                 self._sec_incremental_metrics["feed_entries_seen"] += 1
                 title = entry.findtext("atom:title", default="", namespaces=namespace)
+                if skip_feed_entry(form, title):
+                    continue  # the holder's "Filed by" row; the issuer's "Subject" row is the same filing
                 summary = entry.findtext("atom:summary", default="", namespaces=namespace)
                 updated_raw = entry.findtext(
                     "atom:updated",
@@ -313,7 +319,7 @@ class StrictCatalystScanner(ResilientCatalystScanner):
 
                 company_text = re.sub(r"\([^)]*CIK[^)]*\)", " ", title, flags=re.I)
                 company_text = re.sub(
-                    r"\b(8-K|6-K|SC 13D/A|SC 13D|SC 13G/A|SC 13G|FORM 4|FORM 144|144/A|144|424B5|S-1/A|S-1|S-3/A|S-3|F-1|F-3|4)\b",
+                    r"\b(8-K|6-K|SCHEDULE 13D/A|SCHEDULE 13D|SCHEDULE 13G/A|SCHEDULE 13G|SC 13D/A|SC 13D|SC 13G/A|SC 13G|FORM 4|FORM 144|144/A|144|424B5|S-1/A|S-1|S-3/A|S-3|F-1|F-3|4)\b",
                     " ",
                     company_text,
                     flags=re.I,
