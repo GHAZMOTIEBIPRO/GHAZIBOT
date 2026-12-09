@@ -49,7 +49,7 @@ EFTS_QUERIES: tuple[EftsQuery, ...] = (
         "merger_acquisition",
         '"definitive merger agreement" OR "merger agreement" OR "tender offer" '
         'OR "to acquire" OR "acquisition of"',
-        "8-K,6-K,SC 13D,SC 13D/A",
+        "8-K,6-K,SC 13D,SC 13D/A,SCHEDULE 13D,SCHEDULE 13D/A",
         23,
         "Merger / acquisition",
         "merger_or_acquisition",

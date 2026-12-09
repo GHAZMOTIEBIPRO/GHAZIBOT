@@ -28,7 +28,13 @@ from .catalysts import (
     _score_text,
     best_catalyst_map,
 )
-from .sec_forms import canonical_form, current_feed_types, skip_feed_entry
+from .sec_forms import (
+    canonical_form,
+    current_feed_types,
+    entry_form,
+    is_ownership_schedule,
+    skip_feed_entry,
+)
 from .source_permissions import allowed
 from .stocks import StockRadar, StockScanResult
 from .yahoo_optional import yf  # lazy: Yahoo is gated; see yahoo_optional.py
@@ -129,6 +135,8 @@ class ResilientCatalystScanner(CatalystScanner):
                 rank += 20
             if form.startswith("SC 13D") and "13d" in low:
                 rank += 15
+            if is_ownership_schedule(form) and "primary_doc" in low:
+                rank += 25  # structured Schedule 13D/13G: the schedule itself, ahead of exhibits
             if form.startswith("424B") and "424b" in low:
                 rank += 15
             if form.startswith("S-") and form.lower().replace("-", "") in low.replace("-", ""):
@@ -186,6 +194,7 @@ class ResilientCatalystScanner(CatalystScanner):
 
             for entry in root.findall("atom:entry", namespace):
                 title = entry.findtext("atom:title", default="", namespaces=namespace)
+                form = entry_form(feed_type, title)  # "SCHEDULE 13D/A - ..." -> "SC 13D/A"
                 if skip_feed_entry(form, title):
                     continue  # the holder's "Filed by" row; the issuer's "Subject" row is the same filing
                 summary = entry.findtext("atom:summary", default="", namespaces=namespace)

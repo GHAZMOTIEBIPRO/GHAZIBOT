@@ -17,7 +17,13 @@ from .catalyst_selection import best_catalyst_map as _quality_best_catalyst_map
 from .catalysts import SEC_BASE, SEC_FEED, CatalystEvent, _clean_text, _score_text
 from . import live_scanners as _live_scanners
 from .live_scanners import ResilientCatalystScanner
-from .sec_forms import canonical_form, current_feed_types, skip_feed_entry
+from .sec_forms import (
+    canonical_form,
+    current_feed_types,
+    entry_form,
+    is_ownership_schedule,
+    skip_feed_entry,
+)
 
 # PublicStockRadar resolves this module global at runtime; use the quality/freshness-aware selector.
 _live_scanners.best_catalyst_map = _quality_best_catalyst_map
@@ -216,6 +222,8 @@ class StrictCatalystScanner(ResilientCatalystScanner):
                 rank += 30
             if form.startswith("SC 13") and "13" in low:
                 rank += 20
+            if is_ownership_schedule(form) and "primary_doc" in low:
+                rank += 25  # structured Schedule 13D/13G: the schedule itself, ahead of exhibits
             if form.startswith("424B") and "424b" in low:
                 rank += 20
             if form.startswith(("S-", "F-")):
@@ -303,6 +311,7 @@ class StrictCatalystScanner(ResilientCatalystScanner):
             for entry in root.findall("atom:entry", namespace):
                 self._sec_incremental_metrics["feed_entries_seen"] += 1
                 title = entry.findtext("atom:title", default="", namespaces=namespace)
+                form = entry_form(feed_type, title)  # "SCHEDULE 13D/A - ..." -> "SC 13D/A"
                 if skip_feed_entry(form, title):
                     continue  # the holder's "Filed by" row; the issuer's "Subject" row is the same filing
                 summary = entry.findtext("atom:summary", default="", namespaces=namespace)

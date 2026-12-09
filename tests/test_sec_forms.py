@@ -19,12 +19,32 @@ def test_canonical_form_maps_only_the_schedule_names():
     assert sec_forms.is_ownership_schedule("SCHEDULE 13G") and not sec_forms.is_ownership_schedule("4")
 
 
-def test_feed_types_replace_old_names_and_searches_keep_both():
-    assert sec_forms.current_feed_types(("8-K", "SC 13D", "SC 13D/A", "4")) == (
-        "8-K", "SCHEDULE 13D", "SCHEDULE 13D/A", "4")
+def test_feed_types_replace_old_names():
+    # the type "SCHEDULE 13D" already lists amendments: asking for "/A" too would list each one twice
+    assert sec_forms.current_feed_types(("8-K", "SC 13D", "SC 13D/A", "4", "SC 13G/A")) == (
+        "8-K", "SCHEDULE 13D", "4", "SCHEDULE 13G")
     assert sec_forms.current_feed_types(("SC 13D", "SCHEDULE 13D")) == ("SCHEDULE 13D",)
-    assert sec_forms.with_schedule_names(("8-K", "SC 13G")) == ("8-K", "SC 13G", "SCHEDULE 13G")
-    assert sec_forms.with_schedule_names_csv("8-K, SC 13D/A") == "8-K,SC 13D/A,SCHEDULE 13D/A"
+    assert sec_forms.current_feed_types(("8-K", "8-K/A")) == ("8-K", "8-K/A")  # other forms untouched
+
+
+def test_full_text_search_filters_name_both_spellings():
+    # EFTS, last 30 days on the runner: forms="SC 13D" -> 0 hits, "SCHEDULE 13D" -> 387, both -> 387
+    from options_radar.sec_attention import ATTENTION_QUERIES
+    from options_radar.sec_efts import EFTS_QUERIES
+
+    for spec in (*ATTENTION_QUERIES, *EFTS_QUERIES):
+        names = spec.forms.split(",")
+        for legacy in ("SC 13D", "SC 13D/A", "SC 13G", "SC 13G/A"):
+            if legacy in names:
+                assert sec_forms.LEGACY_TO_SCHEDULE[legacy] in names, (spec.forms, legacy)
+
+
+def test_entry_form_comes_from_the_entry_title_for_schedules_only():
+    title = "SCHEDULE 13D/A - Acme Robotics Inc. (0000000111) (Subject)"
+    assert sec_forms.entry_form("SCHEDULE 13D", title) == "SC 13D/A"
+    assert sec_forms.entry_form("SCHEDULE 13D", "SCHEDULE 13D - Acme (0000000111) (Subject)") == "SC 13D"
+    assert sec_forms.entry_form("SCHEDULE 13D", "garbled") == "SC 13D"
+    assert sec_forms.entry_form("8-K", "8-K/A - Acme Robotics Inc. (0000000111) (Filer)") == "8-K"
 
 
 def test_only_the_subject_row_of_an_ownership_schedule_is_kept():

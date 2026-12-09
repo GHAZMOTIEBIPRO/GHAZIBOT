@@ -13,7 +13,8 @@ from options_radar.settings import Settings
 def test_precision_queries_avoid_generic_acquisition_only_search():
     merger = next(query for query in ATTENTION_QUERIES if query.family == "definitive_ma")
     assert '"definitive merger agreement"' in merger.query
-    assert merger.forms == "8-K,6-K,SC 13D,SC 13D/A"
+    # EFTS finds recent Schedules 13D only under their current name (runner probe 2026-12-09)
+    assert merger.forms == "8-K,6-K,SC 13D,SC 13D/A,SCHEDULE 13D,SCHEDULE 13D/A"
     assert merger.confidence >= 0.90
     assert merger.query.strip() != '"acquisition"'
 

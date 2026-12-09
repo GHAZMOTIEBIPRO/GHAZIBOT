@@ -59,7 +59,8 @@ def main() -> int:
             settings,
             {
                 "q": '"merger agreement"',
-                "forms": "8-K,6-K,SC 13D,SC 13D/A",
+                # EFTS finds recent Schedules 13D only under "SCHEDULE 13D" (runner probe 2026-12-09)
+                "forms": "8-K,6-K,SC 13D,SC 13D/A,SCHEDULE 13D,SCHEDULE 13D/A",
                 "startdt": start_date.isoformat(),
                 "enddt": end_date.isoformat(),
                 "from": 0,

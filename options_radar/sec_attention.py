@@ -56,7 +56,7 @@ ATTENTION_QUERIES: tuple[AttentionQuery, ...] = (
         '"entered into a definitive merger agreement" OR "definitive merger agreement" OR '
         '"will be acquired" OR "tender offer" OR "cash consideration" OR '
         '"agreement and plan of merger"',
-        "8-K,6-K,SC 13D,SC 13D/A",
+        "8-K,6-K,SC 13D,SC 13D/A,SCHEDULE 13D,SCHEDULE 13D/A",
         24,
         "Definitive merger / acquisition",
         "definitive_merger_acquisition",
@@ -78,7 +78,7 @@ ATTENTION_QUERIES: tuple[AttentionQuery, ...] = (
         '"seek representation on the board" OR "board representation" OR '
         '"strategic alternatives" OR "change in control" OR "solicit proxies" OR '
         '"engage with management"',
-        "SC 13D,SC 13D/A",
+        "SC 13D,SC 13D/A,SCHEDULE 13D,SCHEDULE 13D/A",
         18,
         "Active ownership / strategic pressure",
         "active_13d",

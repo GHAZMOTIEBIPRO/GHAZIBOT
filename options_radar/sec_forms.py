@@ -47,30 +47,31 @@ def is_ownership_schedule(form: object) -> bool:
 def current_feed_types(forms: Iterable[str]) -> tuple[str, ...]:
     """Types to ask the latest-filings feed for: old 13D/13G names replaced by the names EDGAR uses now.
 
-    The feed only lists current filings, so an old name would cost a request and return nothing.
-    Order is kept and repeats are dropped.
+    The feed only lists current filings, so an old name would cost a request and return nothing. The type
+    "SCHEDULE 13D" already returns the amendments ("SCHEDULE 13D/A"), so an amendment type is folded into
+    its base type: asking for both would list every amendment twice. Order is kept, repeats are dropped.
     """
     out: list[str] = []
     for form in forms:
         name = LEGACY_TO_SCHEDULE.get(_normal(form), form)
+        if name in SCHEDULE_TO_LEGACY and name.endswith("/A"):
+            name = name[:-2]
         if name not in out:
             out.append(name)
     return tuple(out)
 
 
-def with_schedule_names(forms: Iterable[str]) -> tuple[str, ...]:
-    """Forms for a search over all filings (old and new): each old 13D/13G name plus its new name."""
-    out: list[str] = []
-    for form in forms:
-        for name in (form, LEGACY_TO_SCHEDULE.get(_normal(form))):
-            if name and name not in out:
-                out.append(name)
-    return tuple(out)
+def entry_form(feed_type: object, title: object) -> str:
+    """The form of one latest-filings entry, in the old spelling.
 
-
-def with_schedule_names_csv(forms_csv: str) -> str:
-    """`with_schedule_names` for a comma-separated form list (EDGAR full-text search syntax)."""
-    return ",".join(with_schedule_names(part.strip() for part in forms_csv.split(",") if part.strip()))
+    For a Schedule 13D/13G feed the entry's own title says whether it is an original or an amendment
+    ("SCHEDULE 13D/A - ..."); every other feed keeps the requested type, as before.
+    """
+    if is_ownership_schedule(feed_type):
+        own = canonical_form(str(title or "").split(" - ", 1)[0])
+        if is_ownership_schedule(own):
+            return own
+    return canonical_form(feed_type)
 
 
 def feed_role(title: object) -> str:

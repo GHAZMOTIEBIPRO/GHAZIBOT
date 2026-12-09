@@ -51,7 +51,16 @@ def main() -> int:
     # structured-data rule moved these schedules to XML; their EDGAR names may differ from "SC 13D".
     names = {}
     for kind in ("SC 13D", "SCHEDULE 13D", "SC 13G", "SCHEDULE 13G"):
-        xml = _get(scf.FEED.format(form=kind.replace(" ", "+")), agent).decode("utf-8", "replace")
+        try:
+            xml = _get(scf.FEED.format(form=kind.replace(" ", "+")), agent).decode("utf-8", "replace")
+        except urllib.error.HTTPError as exc:
+            names[kind] = {"http": exc.code}
+            if exc.code in (401, 403, 451):
+                break  # a refusal stops this section; it is never retried
+            continue
+        except OSError as exc:
+            names[kind] = {"error": type(exc).__name__}
+            continue
         roles: dict[str, int] = {}
         forms: dict[str, int] = {}
         newest = None
@@ -84,6 +93,8 @@ def main() -> int:
             efts[kind] = {"http": exc.code}
             if exc.code in (401, 403, 451):
                 break
+        except (OSError, ValueError, AttributeError) as exc:  # timeout, non-JSON or unexpected shape
+            efts[kind] = {"error": type(exc).__name__}
     report["efts_13d"] = efts
     for symbol in ("COGT", "BBIO"):
         cik = next((r[1] for r in rows if r[0] == symbol), None)

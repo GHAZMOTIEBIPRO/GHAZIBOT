@@ -16,7 +16,7 @@ import pandas as pd
 import requests
 
 from .clinicaltrials_registry import scan_recent_clinicaltrials
-from .sec_forms import canonical_form, current_feed_types, skip_feed_entry
+from .sec_forms import canonical_form, current_feed_types, entry_form, skip_feed_entry
 from .settings import Settings
 from .source_permissions import allowed
 from .yahoo_optional import yf  # lazy: Yahoo is gated; see yahoo_optional.py
@@ -363,6 +363,7 @@ class CatalystScanner:
                 continue
             for entry in root.findall("atom:entry", namespace):
                 title = entry.findtext("atom:title", default="", namespaces=namespace)
+                form = entry_form(feed_type, title)  # "SCHEDULE 13D/A - ..." -> "SC 13D/A"
                 if skip_feed_entry(form, title):
                     continue  # the holder's "Filed by" row; the issuer's "Subject" row is the same filing
                 summary = entry.findtext("atom:summary", default="", namespaces=namespace)

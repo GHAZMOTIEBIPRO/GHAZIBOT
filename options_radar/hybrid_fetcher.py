@@ -1118,7 +1118,7 @@ class DataFetcher:
         max_documents: int = 40,
     ) -> FetchResult[list[dict[str, Any]]]:
         cik10 = str(cik).strip().zfill(10)
-        wanted = {item.upper() for item in (forms or _SEC_FORMS)}
+        wanted = {canonical_form(item).upper() for item in (forms or _SEC_FORMS)}  # either 13D spelling
         start_date = start_date or (date.today() - timedelta(days=90))
         end_date = end_date or date.today()
         attempts: list[FetchAttempt] = []
