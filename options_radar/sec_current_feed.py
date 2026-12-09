@@ -22,8 +22,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from options_radar import sec_forms
+
 FEED = "https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent&type={form}&company=&dateb=&owner=include&start=0&count=100&output=atom"
-FORMS = ("8-K", "6-K", "424B5", "S-1", "SC 13D")
+# Schedule 13D under the name EDGAR uses since the structured-data rule; type "SC 13D" returns no entries
+# here (options_radar/sec_forms.py). The type also matches amendments ("SCHEDULE 13D/A").
+FORMS = ("8-K", "6-K", "424B5", "S-1", "SCHEDULE 13D")
 REGISTRY_URL = "https://raw.githubusercontent.com/GHAZMOTIEBIPRO/GHAZIBOT/bot-state/runtime/public/data/sec_company_tickers.json"
 ATOM = "{http://www.w3.org/2005/Atom}"
 TITLE = re.compile(r"^(?P<form>[^ ]+(?: [^ ]+)?) - (?P<name>.+?) \((?P<cik>\d{10})\) \((?P<role>[^)]+)\)$")
@@ -32,7 +36,12 @@ ITEMS_AR = {"1.01": "اتفاق جوهري", "1.02": "إنهاء اتفاق جو
             "3.03": "تعديل حقوق المساهمين", "5.02": "تغيير في الإدارة", "5.07": "تصويت المساهمين", "7.01": "إفصاح Reg FD",
             "8.01": "أحداث أخرى"}
 FORM_AR = {"424B5": "نشرة طرح (تخفيف محتمل)", "S-1": "تسجيل طرح أسهم", "SC 13D": "حصة ملكية مؤثرة ≥5%",
-           "6-K": "إفصاح مُصدر أجنبي", "8-K": "حدث جوهري"}
+           "SC 13D/A": "تعديل حصة ملكية مؤثرة ≥5%", "6-K": "إفصاح مُصدر أجنبي", "8-K": "حدث جوهري"}
+
+
+def _issuer_role(form: str) -> str:
+    """The entry role that names the issuer: "Subject" for Schedules 13D/13G, "Filer" for issuer filings."""
+    return sec_forms.SUBJECT_ROLE if sec_forms.is_ownership_schedule(form) else "Filer"
 
 
 def parse(atom_xml: str, cik_to_ticker: dict[str, str], now: datetime) -> list[dict[str, Any]]:
@@ -41,8 +50,8 @@ def parse(atom_xml: str, cik_to_ticker: dict[str, str], now: datetime) -> list[d
     for entry in root.findall(f"{ATOM}entry"):
         title = (entry.findtext(f"{ATOM}title") or "").strip()
         m = TITLE.match(title)
-        if not m or m.group("role") != "Filer":
-            continue  # reporting-owner / subject-company duplicates of the same filing
+        if not m or m.group("role") != _issuer_role(m.group("form")):
+            continue  # holder ("Filed by") / reporting-owner duplicates of the same filing
         cik = m.group("cik")
         ticker = cik_to_ticker.get(cik) or cik_to_ticker.get(cik.lstrip("0"))
         if not ticker:
@@ -57,7 +66,7 @@ def parse(atom_xml: str, cik_to_ticker: dict[str, str], now: datetime) -> list[d
             published = None
         out.append({"symbol": ticker, "cik": cik, "form": m.group("form"), "company": m.group("name"),
                     "items": items, "items_ar": [ITEMS_AR[i] for i in items if i in ITEMS_AR],
-                    "form_ar": FORM_AR.get(m.group("form"), m.group("form")),
+                    "form_ar": FORM_AR.get(sec_forms.canonical_form(m.group("form")), m.group("form")),
                     "url": link.get("href") if link is not None else None, "published": published,
                     "first_seen": now.isoformat(), "source": "SEC EDGAR latest filings (official)"})
     return out

@@ -5,6 +5,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from typing import Any
 
+from .sec_forms import canonical_form
 
 _DILUTION_FORMS = {"S-1", "S-1/A", "S-3", "S-3/A", "424B3", "424B5", "424B7", "EFFECT"}
 _STANDARD_OCC = re.compile(
@@ -398,7 +399,7 @@ def classify_dilution(form: str, text: str) -> EventEnrichment | None:
 
 
 def enrich_sec_event(form: str, raw_text: str) -> EventEnrichment | None:
-    upper = form.upper()
+    upper = canonical_form(form).upper()  # "SCHEDULE 13D/A" is read as "SC 13D/A" (sec_forms.py)
     if upper == "4":
         return parse_form4_transactions(raw_text)
     if upper in {"144", "144/A"}:

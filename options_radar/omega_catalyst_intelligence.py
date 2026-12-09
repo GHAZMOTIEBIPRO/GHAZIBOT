@@ -6,6 +6,8 @@ from collections import defaultdict
 from datetime import date, datetime, timezone
 from typing import Any, Iterable
 
+from .sec_forms import canonical_form
+
 PRIMARY_SOURCE_MARKERS = ("sec", "edgar", "fda", "drugs@fda", "clinicaltrials", "company ir", "investor relations")
 LICENSED_SOURCE_MARKERS = ("polygon", "massive", "tradier", "benzinga", "finnhub", "tiingo", "alpaca")
 SECONDARY_SOURCE_MARKERS = ("yahoo", "finviz", "reuters", "news")
@@ -162,7 +164,7 @@ def _form4_semantics(text: str) -> tuple[str, str, int, int]:
 def classify_catalyst_event(row: dict[str, Any]) -> dict[str, Any]:
     """Classify one event without treating a keyword as a profit probability."""
 
-    form = str(row.get("form") or "").upper().strip()
+    form = canonical_form(row.get("form")).upper().strip()  # "SCHEDULE 13D" -> "SC 13D"
     source = str(row.get("source") or "")
     text = _event_text(row)
     raw_score = _number(row.get("score"))

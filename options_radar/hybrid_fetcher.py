@@ -18,6 +18,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 from .advanced_signals import is_standard_occ_contract
+from .sec_forms import canonical_form
 from .settings import Settings
 from .source_permissions import require
 from .yahoo_optional import yf  # lazy: Yahoo is gated; see yahoo_optional.py
@@ -1069,7 +1070,7 @@ class DataFetcher:
         *,
         start_date: date,
         end_date: date,
-        forms: tuple[str, ...] = ("4", "8-K", "SC 13D"),
+        forms: tuple[str, ...] = ("4", "8-K", "SC 13D", "SCHEDULE 13D"),  # EFTS: recent 13Ds only as SCHEDULE
         max_results: int = 300,
     ) -> FetchResult[list[dict[str, Any]]]:
         attempts: list[FetchAttempt] = []
@@ -1117,7 +1118,7 @@ class DataFetcher:
         max_documents: int = 40,
     ) -> FetchResult[list[dict[str, Any]]]:
         cik10 = str(cik).strip().zfill(10)
-        wanted = {item.upper() for item in (forms or _SEC_FORMS)}
+        wanted = {canonical_form(item).upper() for item in (forms or _SEC_FORMS)}  # either 13D spelling
         start_date = start_date or (date.today() - timedelta(days=90))
         end_date = end_date or date.today()
         attempts: list[FetchAttempt] = []
@@ -1142,7 +1143,7 @@ class DataFetcher:
                     continue
                 if not start_date <= filing_date.date() <= end_date:
                     continue
-                form = str(row["form"] or "").upper()
+                form = canonical_form(row["form"]).upper()  # "SCHEDULE 13D" -> "SC 13D" (sec_forms.py)
                 if form not in wanted:
                     continue
                 accession = str(row["accessionNumber"] or "")

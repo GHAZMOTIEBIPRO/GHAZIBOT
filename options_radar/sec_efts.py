@@ -12,6 +12,7 @@ from typing import Any
 import requests
 
 from .free_feed_validation import validate_json_feed
+from .sec_forms import is_ownership_schedule
 from .settings import Settings
 
 LOGGER = logging.getLogger(__name__)
@@ -49,7 +50,7 @@ EFTS_QUERIES: tuple[EftsQuery, ...] = (
         "merger_acquisition",
         '"definitive merger agreement" OR "merger agreement" OR "tender offer" '
         'OR "to acquire" OR "acquisition of"',
-        "8-K,6-K,SC 13D,SC 13D/A",
+        "8-K,6-K,SC 13D,SC 13D/A,SCHEDULE 13D,SCHEDULE 13D/A",
         23,
         "Merger / acquisition",
         "merger_or_acquisition",
@@ -96,21 +97,31 @@ def _headers(settings: Settings) -> dict[str, str]:
     }
 
 
-def _display_identity(source: dict[str, Any]) -> tuple[str, str, str]:
-    names = source.get("display_names") or []
-    display = str(names[0] if names else "").strip()
-    ciks = source.get("ciks") or []
-    cik = str(ciks[0] if ciks else "").zfill(10)
-
-    symbol = ""
+def _display_ticker(display: str) -> str:
     # EDGAR display names normally look like: Company Name (TICKER) (CIK 000...).
     for token in re.findall(r"\(([^()]*)\)", display):
         candidate = token.strip().upper()
         if candidate.startswith("CIK"):
             continue
         if _SYMBOL.fullmatch(candidate):
-            symbol = candidate
-            break
+            return candidate
+    return ""
+
+
+def _display_identity(source: dict[str, Any]) -> tuple[str, str, str]:
+    names = source.get("display_names") or []
+    ciks = source.get("ciks") or []
+    index = 0
+    if is_ownership_schedule(source.get("form")) and len(names) > 1:
+        # A Schedule 13D/13G names the holder and the issuer; the first name is not reliably the issuer.
+        # Only a hit with exactly one listed party is attributed; otherwise it is left out (fail closed).
+        listed = [i for i, name in enumerate(names) if _display_ticker(str(name))]
+        if len(listed) != 1:
+            return "", "", ""
+        index = listed[0]
+    display = str(names[index] if index < len(names) else "").strip()
+    cik = str(ciks[index] if index < len(ciks) else "").zfill(10)
+    symbol = _display_ticker(display)
 
     company = re.sub(r"\s*\([^()]*\)\s*", " ", display).strip()
     company = re.sub(r"\s+", " ", company)

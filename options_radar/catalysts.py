@@ -16,6 +16,7 @@ import pandas as pd
 import requests
 
 from .clinicaltrials_registry import scan_recent_clinicaltrials
+from .sec_forms import canonical_form, current_feed_types, entry_form, feed_count, skip_feed_entry
 from .settings import Settings
 from .source_permissions import allowed
 from .yahoo_optional import yf  # lazy: Yahoo is gated; see yahoo_optional.py
@@ -283,7 +284,7 @@ class CatalystScanner:
 
             matched = 0
             for idx, raw_form in enumerate(form_rows):
-                form = str(raw_form or "").upper()
+                form = canonical_form(raw_form).upper()  # "SCHEDULE 13D" -> "SC 13D" (sec_forms.py)
                 if form not in forms:
                     continue
                 filing_date = str(filing_dates[idx] if idx < len(filing_dates) else "")
@@ -347,10 +348,12 @@ class CatalystScanner:
         events: list[CatalystEvent] = []
         namespace = {"atom": "http://www.w3.org/2005/Atom"}
         forms = ("8-K", "6-K", "SC 13D", "SC 13D/A", "4")
-        for form in forms:
+        for feed_type in current_feed_types(forms):  # Schedule 13D under its current EDGAR name
+            form = canonical_form(feed_type)
             params = {
-                "action": "getcurrent", "type": form, "company": "", "dateb": "",
-                "owner": "include", "start": 0, "count": max_per_form, "output": "atom",
+                "action": "getcurrent", "type": feed_type, "company": "", "dateb": "",
+                "owner": "include", "start": 0, "output": "atom",
+                "count": feed_count(feed_type, max_per_form),
             }
             try:
                 response = self.session.get(SEC_FEED, params=params, timeout=25)
@@ -361,6 +364,9 @@ class CatalystScanner:
                 continue
             for entry in root.findall("atom:entry", namespace):
                 title = entry.findtext("atom:title", default="", namespaces=namespace)
+                form = entry_form(feed_type, title)  # "SCHEDULE 13D/A - ..." -> "SC 13D/A"
+                if skip_feed_entry(form, title):
+                    continue  # the holder's "Filed by" row; the issuer's "Subject" row is the same filing
                 summary = entry.findtext("atom:summary", default="", namespaces=namespace)
                 updated = entry.findtext("atom:updated", default="", namespaces=namespace)[:10]
                 link_element = entry.find("atom:link", namespace)
