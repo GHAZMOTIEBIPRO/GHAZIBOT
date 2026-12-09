@@ -88,6 +88,25 @@ def test_new_commands_parse_and_confirm_only_resolves_unconfirmed(tmp_path):
     assert "مفاتيح Alpaca غير متاحة" in tc.answer("smallcaps", None, now, {}, tmp_path / "state" / "telegram")["text"]
 
 
+def test_map_without_data_answers_in_arabic_and_shows_the_raw_reason_escaped(tmp_path, monkeypatch):
+    """/map is the on-demand detail: the Arabic reason first, then the raw record in <code>, escaped."""
+    from datetime import datetime, timezone
+
+    from options_radar.telegram_ar import check_html
+
+    now = datetime(2026, 12, 9, 15, 0, tzinfo=timezone.utc)
+    monkeypatch.setattr(tc, "_symbol_map", lambda symbol, now, env: (
+        {"symbol": symbol, "state": "NO_DATA", "reason": "ACCOUNT_CREDENTIALS_NOT_CONFIGURED"}, {}))
+    text = tc.answer("map", "NVDA", now, {}, tmp_path)["text"]
+    assert "NVDA: لا بيانات — مفاتيح حساب المزود غير مضبوطة" in text
+    assert "<code>ACCOUNT_CREDENTIALS_NOT_CONFIGURED</code>" in text
+    monkeypatch.setattr(tc, "_symbol_map", lambda symbol, now, env: (
+        {"symbol": symbol, "state": "NO_DATA", "reason": "odd <tag> & more"}, {}))
+    text = tc.answer("map", "NVDA", now, {}, tmp_path)["text"]
+    assert "التفاصيل في /map" in text and "<code>odd &lt;tag&gt; &amp; more</code>" in text
+    check_html(text)
+
+
 def test_multi_part_replies_are_whole_messages_with_a_flood_cap():
     """Owner audit 2026-12-06: /options, /smallcaps, /news and /market sent pack(...)[0] and lost the rest."""
     assert tc.messages(["a"]) == {"text": "a"} and tc.messages(["a", "b"]) == {"texts": ["a", "b"]}

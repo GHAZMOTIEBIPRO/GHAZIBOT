@@ -17,6 +17,7 @@ Each message stays under Telegram's limit and is split only between rows.
 from __future__ import annotations
 
 import html
+import re
 from datetime import datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -74,10 +75,47 @@ def _frames(m: dict[str, Any]) -> str:
     return " ".join(f"{label}{TREND_ARROW.get(frames.get(k), '؟')}" for k, label in FRAME_SHORT)
 
 
+# Reasons arrive in English from daily_plan / analysis_card / premarket_map and the bar provider. The
+# message is Arabic: known reasons are translated with their own numbers and dates (no new facts); an
+# unrecognised reason is not printed raw, it points to /map where the full record is shown.
+_REASON_AR = (
+    (re.compile(r"^fewer than two completed daily sessions$"), lambda m: "أقل من جلستين يوميتين مكتملتين"),
+    (re.compile(r"^fewer than (\d+) completed daily bars$"), lambda m: f"أقل من {m.group(1)} شمعة يومية مكتملة"),
+    (re.compile(r"^stale: last daily bar (\S+) is not the last closed session (\S+)$"),
+     lambda m: f"بيانات قديمة: آخر شمعة يومية {m.group(1)} وآخر جلسة مغلقة {m.group(2)}"),
+    (re.compile(r"^prior-session levels unavailable$"), lambda m: "مستويات الجلسة السابقة غير متاحة"),
+    (re.compile(r"^ATR14 unavailable \(fewer than (\d+) completed sessions\)$"),
+     lambda m: f"ATR14 غير متاح: أقل من {m.group(1)} جلسة مكتملة"),
+    (re.compile(r"^daily bar quality checks did not pass$"), lambda m: "الشموع اليومية لم تجتز فحوص الجودة"),
+    (re.compile(r"^provider supplies no completed bars for this frame$"), lambda m: "المزود لا يقدم شموعاً مكتملة لهذا الفريم"),
+    (re.compile(r"^no completed reading$"), lambda m: "لا قراءة مكتملة"),
+    (re.compile(r"^provider refused.*$"), lambda m: "المزود رفض الطلب"),
+    (re.compile(r"^not fetched within the run's time budget$"), lambda m: "لم يُجلب ضمن مهلة التشغيل"),
+    (re.compile(r"^no bars$"), lambda m: "لا شموع لهذا الرمز"),
+    (re.compile(r"^DATA_USE_PERMISSION_REQUIRED$"), lambda m: "استخدام البيانات غير مأذون بعد (موافقة المالك مطلوبة)"),
+    (re.compile(r"^ACCOUNT_CREDENTIALS_NOT_CONFIGURED$"), lambda m: "مفاتيح حساب المزود غير مضبوطة"),
+    (re.compile(r"^NO_CLOSED_SESSION$"), lambda m: "لا جلسة مغلقة بعد"),
+    (re.compile(r"^needs (\d+) completed bars for EMA(\d+) and its slope, has (\d+)$"),
+     lambda m: f"يلزم {m.group(1)} شمعة مكتملة لـ EMA{m.group(2)} وميله، والمتاح {m.group(3)}"),
+)
+
+
+def reason_ar(reason: Any) -> str:
+    """The unavailable reason in Arabic (plain text); unknown reasons are not printed raw."""
+    text = str(reason or "").strip()
+    if not text:
+        return "سبب غير معروف"
+    for pattern, fmt in _REASON_AR:
+        m = pattern.match(text)
+        if m:
+            return fmt(m)
+    return "تعذّر الحساب (التفاصيل في /map)"
+
+
 def row(m: dict[str, Any]) -> str:
     """Two short lines per symbol; an unavailable symbol keeps its row with the reason."""
     if m.get("state") == "NO_DATA":
-        return rtl_line(f"{_sym(m['symbol'])} — لا بيانات: {html.escape(str(m.get('reason') or 'غير معروف'))}")
+        return rtl_line(f"{_sym(m['symbol'])} — لا بيانات: {html.escape(reason_ar(m.get('reason')))}")
     ref = m["reference"]
     gap = f" ({ref['gap_pct']:+.2f}%)" if isinstance(ref.get("gap_pct"), (int, float)) else ""
     return "\n".join([rtl_line(f"{_sym(m['symbol'])} {_p(ref['price'])}{gap}{DOT}{m['state_ar']}{DOT}{_frames(m)}"),
