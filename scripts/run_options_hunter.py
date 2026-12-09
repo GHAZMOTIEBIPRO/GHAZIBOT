@@ -232,6 +232,7 @@ def hunt(env: dict[str, str], now: datetime, *, keep_in_budget: bool = False) ->
     changes = underlying_changes(headers)
     medians = ac.group_medians(rows, ac.bucket_key)
     peer_medians = ac.group_medians(rows, ac.peer_key)  # shadow H-C1: measured in the log, never sent
+    peer_voi = ac.group_median_voi(rows, ac.peer_key)  # shadow H-C2: measured in the log, never sent
     ranked = ac.rank(rows)
     for items in ranked.values():
         for r in items:
@@ -246,6 +247,7 @@ def hunt(env: dict[str, str], now: datetime, *, keep_in_budget: bool = False) ->
                 r, bucket_median_volume=medians.get(ac.bucket_key(r), 0.0),
                 underlying_change_pct=changes.get(r["underlying"]), quote_age_s=age, in_session=in_session)
     from options_radar import budget_screen
+    from options_radar.paper_session import not_moved_yet
 
     budget = budget_screen.screen(
         rows, contracts_seen=cover["contracts_seen"], at=observed_at, in_session=in_session,
@@ -255,6 +257,11 @@ def hunt(env: dict[str, str], now: datetime, *, keep_in_budget: bool = False) ->
         shadow_classify_row=lambda r, age: ac.classify(
             r, bucket_median_volume=peer_medians.get(ac.peer_key(r), 0.0),
             underlying_change_pct=changes.get(r["underlying"]), quote_age_s=age, in_session=in_session),
+        extra_shadows={"shadow_peer_band_voi": lambda r, age: ac.classify(
+            r, bucket_median_volume=peer_medians.get(ac.peer_key(r), 0.0),
+            underlying_change_pct=changes.get(r["underlying"]), quote_age_s=age, in_session=in_session,
+            voi_vs_peers=True, peer_median_voi=peer_voi.get(ac.peer_key(r)))},
+        before_move=lambda r: not_moved_yet({**r, "underlying_change_pct": changes.get(r["underlying"])}),
         keep_in_budget=keep_in_budget)
     for r in budget.get("in_budget_rows") or []:
         r["underlying_change_pct"] = changes.get(r["underlying"])

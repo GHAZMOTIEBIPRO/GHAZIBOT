@@ -127,6 +127,64 @@ Selectivity is not effectiveness. Effectiveness stays **NOT VERIFIED** until out
 
 The SPXW inventory fix in §2 adds OI to SPXW rows. Vol/OI becomes available for those rows, and the rule ORs it in, so the SPXW active count may rise. The trigger split in the log shows it either way.
 
+### 4a. Session 1 evidence for H-C1 (2026-12-08, options-hunter runs, public log, counts only)
+
+| Run | In budget | Production active (share) | Production trigger vol_oi / volume | H-C1 active (share) | H-C1 trigger vol_oi / volume | H-C1 flags also in production |
+|---|---|---|---|---|---|---|
+| 48091745858 (15:17Z) | 979 | 662 (67.6 %) | 148 / 514 | 511 (52.2 %) | 183 / 328 | 506 / 511 |
+| 48107399951 (16:33Z) | 1,057 | 762 (72.1 %) | 216 / 546 | 594 (56.2 %) | 267 / 327 | 590 / 594 |
+| 48125244570 (18:01Z) | 1,102 | 807 (73.2 %) | 277 / 530 | 651 (59.1 %) | 323 / 328 | 649 / 651 |
+| 48143900397 (19:35Z) | 1,090 | 819 (75.1 %) | 296 / 523 | 664 (60.9 %) | 349 / 315 | 661 / 664 |
+| 48155275573 (20:34Z) | 1,139 | 849 (74.5 %) | 314 / 535 | 685 (60.1 %) | 372 / 313 | 682 / 685 |
+
+- **Trigger split (criterion 3).** In production the relative-volume rule fires first in 63–78 % of the flags.
+  Under H-C1 the volume trigger stays between 313 and 328 per run. Its Vol/OI trigger grows over the day (183 → 372) and
+  is the larger half from 19:35Z on.
+- **Subset (criterion 2).** 99.0–99.7 % of H-C1 flags are also production flags.
+- **Selectivity (criterion 1).** H-C1 cuts the active share by 14–16 points, but it still labels more than half
+  of the in-budget contracts active. "Materially more selective" was not quantified in the pre-registration, so
+  this session is reported, not scored. One session of three: **no switch**.
+- *Inferred:* the Vol/OI floor (0.5 / 1.5) is fixed while day volume accumulates against the prior day's open
+  interest, so late in the day a short-dated contract clears it without standing out from its peers.
+
+### 4b. H-C2, pre-registered 2026-12-09 before that day's session (fixed before any H-C2 count exists)
+
+**Rule (shadow only, `shadow_peer_band_voi` in the log).**
+- H-C1's volume rule is unchanged.
+- The Vol/OI rule fires only when the absolute floor holds **and** the contract's Vol/OI is at least
+  2 × (`VOI_PEER_MULTIPLE`) the median Vol/OI of its peers.
+- Peers are the traded contracts with a known Vol/OI under the same peer key: root, DTE bucket, type and |delta| band.
+  The contract itself is one of them, as in H-C1's volume median. So a contract alone in its band never fires
+  (it would need twice its own ratio), and with one peer it fires only when that peer's rounded Vol/OI is 0.
+  This is accepted as conservative.
+- With no peer median, the Vol/OI rule does not fire. A median of exactly 0 is a median: Vol/OI is rounded to
+  3 decimals, so a high-OI band can have one.
+
+**Also logged for every rule (counts only).** `before_move`: flags raised while the underlying is within
+0.3 % of its prior close and the mid is at most 1.25 × the contract's prior close. This is the paper session's
+S5 predicate, `paper_session.not_moved_yet`. It measures how early the flags come, not whether they work.
+
+**Evaluation data.**
+- The first three regular sessions on or after 2026-12-09 with at least three in-session options-hunter runs
+  that log `shadow_peer_band_voi`.
+- Only those runs count. Runs from before the merge carry no H-C2 block and are left out. A session with fewer
+  than three such runs does not qualify.
+- The 2026-12-08 data above designed H-C2 and is excluded.
+
+**Acceptance (all must hold, every evaluated session):**
+1. The median over the session's runs of H-C2 active / in budget is ≤ 0.40.
+2. The median over runs of (production share − H-C2 share) is ≥ 0.20.
+3. In every run, `also_in_production` / H-C2 active is ≥ 0.95. A run with no H-C2 flag meets this criterion,
+   because none of its flags falls outside production.
+
+**Verdicts.**
+- **PASS:** all three criteria hold on all three sessions.
+- **FAIL:** any criterion misses on any evaluated session.
+- **INSUFFICIENT:** fewer than three qualifying sessions.
+
+PASS only allows a separate PR that proposes the switch. Selectivity is still not effectiveness, which stays
+**NOT VERIFIED** (see §6).
+
 ## 5. P0-D: decision governance (`options_radar/decision_gate.py`)
 
 A deterministic, paper-only gate, enforced in code rather than in prompt wording:

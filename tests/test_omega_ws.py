@@ -119,6 +119,59 @@ def test_activity_shadow_counts_both_rules_and_names_the_trigger():
     assert "activity_shadow" not in bs.screen(rows, contracts_seen=3, at=at, in_session=True, classify_row=prod)
 
 
+def _row(volume=100.0, voi=0.8, **kw):
+    return {"contract": "X", "root": "AAA", "type": "CALL", "dte": 0, "spread_pct": 0.05, "mid": 1.0,
+            "prev_close": 1.0, "volume": volume, "vol_to_oi_ratio": voi, **kw}
+
+
+def test_h_c2_vol_oi_must_stand_out_against_its_band_and_production_is_unchanged():
+    base = {"bucket_median_volume": 100.0, "underlying_change_pct": 0.0, "quote_age_s": 10.0, "in_session": True}
+    assert ac.classify(_row(), **base) == ("EARLY_WATCH", ["Vol/OI 0.8"])  # production: the fixed 0.5 floor
+    # H-C2: a Vol/OI of 0.8 among peers whose median is 0.6 is common for the band -> not active
+    assert ac.classify(_row(), **base, voi_vs_peers=True, peer_median_voi=0.6)[0] == "REJECTED"
+    assert ac.classify(_row(), **base, voi_vs_peers=True, peer_median_voi=0.4) == ("EARLY_WATCH", ["Vol/OI 0.8"])
+    assert ac.classify(_row(), **base, voi_vs_peers=True, peer_median_voi=None)[0] == "REJECTED"  # no peers: no Vol/OI
+    # a peer median of exactly 0 (rounded Vol/OI in a high-OI band) is a median, not a missing one (review #512)
+    assert ac.classify(_row(voi=2.0), **base, voi_vs_peers=True, peer_median_voi=0.0) == \
+        ("UNUSUAL_ACTIVITY", ["Vol/OI 2.0"])
+    # the volume rule still fires on its own under H-C2
+    assert ac.classify(_row(volume=250.0), **base, voi_vs_peers=True, peer_median_voi=None) == \
+        ("EARLY_WATCH", ["volume 2.5x bucket median"])
+    rows = [_row(voi=v, delta=d) for v, d in ((0.2, 0.5), (0.6, 0.5), (1.0, 0.5), (None, 0.5), (9.0, 0.05))]
+    rows.append(_row(volume=0, voi=5.0, delta=0.5))  # untraded: not a peer
+    assert ac.group_median_voi(rows, ac.peer_key) == {("AAA", "0DTE", "CALL", "d3"): 0.6, ("AAA", "0DTE", "CALL", "d0"): 9.0}
+
+
+def test_extra_shadow_counts_overlap_and_flags_before_the_move():
+    at = datetime(2026, 12, 9, 16, 0, tzinfo=timezone.utc)
+    rows = [{"contract": f"C{i}", "root": "AAAA", "type": "CALL", "dte": 3, "bid": 2.4, "ask": 2.5, "mid": 2.45,
+             "spread_pct": 0.04, "volume": v, "contract_size": 100.0, "quote_time": at.isoformat()}
+            for i, v in enumerate((3000, 1500, 900))]
+
+    def prod(r, age):
+        return ("UNUSUAL_ACTIVITY", ["Vol/OI 2.0"]) if r["volume"] >= 1000 else ("REJECTED", ["no"])
+
+    def shadow(r, age):
+        return ("EARLY_WATCH", ["volume 2.1x bucket median"]) if r["volume"] >= 1000 else ("REJECTED", ["no"])
+
+    def shadow2(r, age):
+        return ("EARLY_WATCH", ["volume 3.0x bucket median"]) if r["volume"] >= 2000 else ("REJECTED", ["no"])
+
+    out = bs.screen(rows, contracts_seen=3, at=at, in_session=True, classify_row=prod, shadow_classify_row=shadow,
+                    extra_shadows={"shadow_peer_band_voi": shadow2}, before_move=lambda r: r["volume"] < 2000)
+    s = out["activity_shadow"]
+    assert s["production"]["before_move"] == 1 and s["shadow_peer_delta_band"]["before_move"] == 1
+    assert s["shadow_peer_band_voi"] == {"active": 1, "by_class": {"EARLY_WATCH": 1}, "by_trigger": {"volume": 1},
+                                         "before_move": 0, "also_in_production": 1, "also_in_peer_delta_band": 1}
+    text = json.dumps(s)
+    assert "C0" not in text and "2.4" not in text  # counts only: no contract, no price
+    # each flagged row is judged on its own, even if two rows shared an id (review #512)
+    twins = [{**rows[0], "contract": "SAME"}, {**rows[2], "contract": "SAME", "volume": 1200}]
+    dup = bs.screen(twins, contracts_seen=2, at=at, in_session=True, classify_row=prod, shadow_classify_row=shadow,
+                    before_move=lambda r: r["volume"] < 2000)["activity_shadow"]
+    assert dup["production"]["active"] == 2 and dup["production"]["before_move"] == 1
+
+
 def test_public_diagnostics_carry_statuses_and_counts_only():
     result = {"gamma_contexts": [{"root": "SPXW", "status": "RESEARCH_ONLY", "reason": None, "gamma_flip": 6012.5,
                                   "reference": 6020.1, "call_wall": 6050.0},
