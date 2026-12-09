@@ -20,7 +20,7 @@ export function catalogRow(o, memory, now) {
 
 export function buildCatalog({ previous = [], observations = [], memory = {}, scannedKeys = new Set(), observedIds = new Set(), verifiedKeys = new Set(), keepVerified = new Set(), now = Date.now(), maxItems = CATALOG_MAX_ITEMS }) {
   const I = Object.fromEntries(CATALOG_FIELDS.map((f, i) => [f, i]));
-  const byId = new Map();
+  const byId = new Map(), freshIds=new Set();
   // Partial scans are not evidence that unvisited units disappeared; preserve original observation timestamps.
   for (const r of previous || []) {
     if(!Array.isArray(r)||observedIds.has(r[I.id])||!keepVerified.has(r[I.sourceKey])||(scannedKeys.has(r[I.sourceKey])&&!verifiedKeys.has(r[I.sourceKey])))continue;
@@ -30,12 +30,12 @@ export function buildCatalog({ previous = [], observations = [], memory = {}, sc
   // fresh rows: in stock, priced, linked, from stores verified this run
   for (const o of observations) {
     if (!verifiedKeys.has(o.sourceKey) || !Number.isFinite(o.price) || !(o.price > 0) || !/^[A-Z]{3}$/.test(o.currency || "") || !/^https?:\/\//.test(o.url || "")) continue;
-    byId.set(o.id, catalogRow(o, memory, now));
+    byId.set(o.id, catalogRow(o, memory, now));freshIds.add(o.id);
   }
   const items = [...byId.values()].sort((a, b) => b[I.seenAt] - a[I.seenAt]).slice(0, maxItems);
   const stores = new Set(items.map(r => r[I.sourceKey]));
   const groups = new Map();
   for (const r of items) if (r[I.matchKey]) groups.set(r[I.currency]+":"+r[I.matchKey], (groups.get(r[I.currency]+":"+r[I.matchKey]) || new Set()).add(r[I.sourceKey]));
   const multiStore = [...groups.values()].filter(s => s.size > 1).length;
-  return { items, fields: CATALOG_FIELDS, maxItems, counts: { items: items.length, stores: stores.size, fresh: items.filter(r=>r[I.seenAt]===Math.floor(now/60000)).length, retained:items.filter(r=>r[I.seenAt]!==Math.floor(now/60000)).length, eligibleBeforeCap:byId.size, droppedByCap:Math.max(0,byId.size-items.length), comparableAcrossStores: multiStore } };
+  return { items, fields: CATALOG_FIELDS, maxItems, counts: { items: items.length, stores: stores.size, fresh: items.filter(r=>freshIds.has(r[I.id])).length, retained:items.filter(r=>!freshIds.has(r[I.id])).length, eligibleBeforeCap:byId.size, droppedByCap:Math.max(0,byId.size-items.length), comparableAcrossStores: multiStore } };
 }

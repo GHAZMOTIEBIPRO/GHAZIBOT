@@ -10,6 +10,7 @@ import { extractCoupons, mergeCoupons } from "./v6/coupons.mjs";
 import { classifyProductCategory } from "./core.mjs";
 import { rotatingCatalogPage } from "./v5/catalog-cursor.mjs";
 import { buildCatalog } from "./v6/catalog.mjs";
+import { partialOfferKey, retainUnvisitedOffer } from "./v6/partial-offers.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -370,5 +371,19 @@ t("partial catalog retains unseen products, removes observed unavailable, does n
  const fresh={id:"fresh",sourceKey:"s",store:"Store",title:"Fresh",price:12,currency:"SAR",url:"https://s.test/fresh"};
  const x=buildCatalog({previous:[row("keep"),row("unavailable"),row("unverified","u")],observations:[fresh],scannedKeys:new Set(["s","u"]),observedIds:new Set(["unavailable","fresh"]),verifiedKeys:new Set(["s"]),keepVerified:new Set(["s","u"]),now:NOW});
  assert.deepEqual(x.items.map(r=>r[0]).sort(),["fresh","keep"]);assert.equal(x.items.find(r=>r[0]==="keep")[9],Math.floor(old/60000));
+});
+t("partial offers preserve only truly unvisited units",()=>{
+ const deal={id:"old",sourceKey:"s",productUrl:"https://store.test/products/a?variant=1"};
+ const context={scannedKeys:new Set(["s"]),successfulPartialKeys:new Set(["s"]),observedIds:new Set(),observedPaths:new Set(),failedPaths:new Set()};
+ assert.equal(retainUnvisitedOffer(deal,context),true);
+ context.observedPaths.add(partialOfferKey("s","https://store.test/products/a?variant=2"));assert.equal(retainUnvisitedOffer(deal,context),false);
+ context.observedPaths.clear();context.observedIds.add("old");assert.equal(retainUnvisitedOffer(deal,context),false);
+ context.observedIds.clear();context.failedPaths.add(partialOfferKey("s",deal.productUrl));assert.equal(retainUnvisitedOffer(deal,context),false);
+ context.failedPaths.clear();context.successfulPartialKeys.clear();assert.equal(retainUnvisitedOffer(deal,context),false);
+});
+t("new diverse category labels require product cues",()=>{
+ assert.equal(classifyProductCategory({title:"دفتر ملاحظات A5"}),"قرطاسية ومكتبات");
+ assert.equal(classifyProductCategory({title:"Camping chair foldable"}),"رحلات وتخييم");
+ assert.equal(classifyProductCategory({title:"فحمات فرامل أمامية"}),"السيارات");
 });
 console.log(`v6 self-test: ${n} groups passed`);

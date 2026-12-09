@@ -21,6 +21,7 @@ import { auditSample, recheckDeal, auditVerdict } from "./v6/auditor.mjs";
 import { collapseSizes, collapseTranslations } from "./v6/collapse.mjs";
 import { extractCoupons, mergeCoupons } from "./v6/coupons.mjs";
 import { buildCatalog } from "./v6/catalog.mjs";
+import { partialOfferKey, retainUnvisitedOffer } from "./v6/partial-offers.mjs";
 
 const env = (k, d) => (process.env[k] !== undefined && process.env[k] !== "" ? Number(process.env[k]) : d);
 // Separate sections below the main 50% section (owner request 2026-12-03): 30–49% and 10–29%.
@@ -96,6 +97,7 @@ async function main() {
     return fx;
   }));
   const seenThisRun = new Set(); // one observation per unit per run (no inflated confirmation counts)
+  const observedPaths=new Set(), failedPaths=new Set();
 
   const qualified = [];
   const offerQualified = []; // 10% <= exact discount < 50%: separate sections, separate file
@@ -163,6 +165,7 @@ async function main() {
         res = await runJsonLd({ client, source, origin, observedAt, state: state[source.key], home, maxProductPages: CFG.productPages, log });
       }
       Object.assign(out.statePatch, res.statePatch || {});
+      for(const item of res.trace||[])if(item.status===404||item.status===410||item.kind==="not_found"){const p=partialOfferKey(source.key,item.url);if(p)failedPaths.add(p);}
       // COUPON INTELLIGENCE: codes the store itself shows on its homepage (no extra request; never tried)
       try{const found=new Map();for(const page of [{html:home.body,url:home.url||`${origin}/`},...(res.couponsPages||[])])for(const c of extractCoupons(page.html,{sourceKey:source.key,store:source.nameAr,pageUrl:page.url,now:Date.now()}))if(!found.has(c.id))found.set(c.id,c);out.coupons=[...found.values()].slice(0,15);}catch{out.coupons=[];}
       // Home pages without visible prices: the store's own product data (priceCurrency) decides the currency signal.
@@ -184,6 +187,7 @@ async function main() {
         // a store registered as selling refurbished / renewed devices: its units are never "new"
         // (production 2026-12-04: graded "Very Good / Excellent" phones were recorded as new)
         if (source.category === "refurbished" && (!obs.condition || obs.condition === "new")) obs.condition = "refurbished";
+        const p=partialOfferKey(source.key,obs.productUrl);if(p)observedPaths.add(p);
         const key = identityKey(obs);
         if (seenThisRun.has(key)) continue;
         seenThisRun.add(key);
@@ -282,12 +286,14 @@ async function main() {
 
   // ---- merge with still-fresh previous deals, dedupe, publish ----
   const scannedKeys = new Set(perSource.filter(s => s.connected).map(s => s.key));
+  const successfulPartialKeys=new Set(perSource.filter(s=>s.connected&&!s.failed&&!s.blocked&&s.observations>0&&/^VERIFIED_/.test(s.verification?.status||"")).map(s=>s.key));
+  const retentionContext={scannedKeys,successfulPartialKeys,observedIds:seenThisRun,observedPaths,failedPaths};
   let expiredRemoved = 0, legacyRemoved = 0;
   const freshIds = new Set(qualified.map(d => d.id));
   const ttlCut = Date.now();
   let retained = (previous.deals || []).filter(d => {
     if (!d.evidenceGrade) { legacyRemoved++; return false; }           // pre-V5 deals have no evidence grade
-    if (scannedKeys.has(d.sourceKey)) { if (!freshIds.has(d.id)) expiredRemoved++; return false; } // re-checked: fresh verdict wins; gone/failed = expired
+    if (!retainUnvisitedOffer(d,retentionContext)) { if (!freshIds.has(d.id)) expiredRemoved++; return false; } // observed verdict wins; unvisited keeps original TTL
     const vt = Date.parse(d.verifiedAt);
     if (!Number.isFinite(vt) || vt > ttlCut + 5 * 60_000 || ttlCut - vt > CFG.dealTtlHours * 3_600_000) { expiredRemoved++; return false; } // bad, future or old timestamp = expired
     return true;
@@ -296,7 +302,7 @@ async function main() {
   // ---- PROJECT 13: independent re-check of a sample of retained deals from the store itself ----
   const audit = { sampled: 0, confirmed: 0, removed: 0, expired: 0, unreachable: 0, removedDeals: [] };
   const auditDrop = new Set();
-  for (const d of auditSample(retained, { scannedSources: scannedKeys, max: CFG.auditMax })) {
+  for (const d of auditSample(retained, { scannedSources: new Set(), max: CFG.auditMax })) {
     if (Date.now() - started > CFG.timeBudgetMs) break;
     audit.sampled++;
     let check; try { check = await recheckDeal(client, d); } catch (e) { check = { kind: "engine_error" }; }
@@ -347,7 +353,7 @@ async function main() {
   let offersExpired = 0;
   const offersRetained = (previousOffers.offers || []).filter(d => {
     if (dealIds.has(d.id)) return false;                       // now a 50%+ deal: lives only in deals.json
-    if (scannedKeys.has(d.sourceKey)) { if (!freshOfferIds.has(d.id)) offersExpired++; return false; }
+    if (!retainUnvisitedOffer(d,retentionContext)) { if (!freshOfferIds.has(d.id)) offersExpired++; return false; }
     const vt = Date.parse(d.verifiedAt);
     if (!Number.isFinite(vt) || vt > ttlCut + 5 * 60_000 || ttlCut - vt > CFG.dealTtlHours * 3_600_000) { offersExpired++; return false; }
     return true;
