@@ -1,0 +1,437 @@
+//@version=6
+// GHAZI RADAR PRO Ω — مناطق CALL / PUT / انتظار على الشارت، مع الفريمات 1/5/15/30/60 والسياق اليومي و4 ساعات.
+//
+// القواعد هي نفسها قواعد البحث المسجّل مسبقاً (docs/omega/PRO_OMEGA_PREREG_2026-12-09.md):
+//   S2: إغلاق 5 دقائق خلف نطاق الافتتاح (09:30–09:45 نيويورك) مع اتجاه 60د وتأكيد 15د في الجهة نفسها؛
+//   S3: اختراق نطاق الافتتاح ثم إعادة اختبار صمدت خلال 6 شموع، ويُلغى إذا أغلق 0.25 ATR داخل النطاق أولاً؛
+//   S4: اختراق قمة/قاع اليوم السابق ثم إعادة اختبار صمدت مع توافق الفريمين.
+// أول إشارة في الجلسة (09:45–14:30) تفتح خطة واحدة: الدخول المرجعي افتتاح شمعة 5د التالية، الوقف 1 ATR،
+// الأهداف T1 = 0.5 وT2 = 1.0 (نهاية الخطة) وT3 = 1.5 ATR، وخروج وقتي عند إغلاق شمعة 15:55.
+// ATR هو ATR(14) لآخر شمعة 15 دقيقة مكتملة. كل القيم من شموع مكتملة فقط (بلا نظر للأمام).
+//
+// حالة البحث تظهر في اللوحة وفي كل تنبيه. لا شيء هنا «مؤكد»، ولا شيء يقيس ربح عقد خيار أو نية متداول.
+// SPX وNDX يُقرآن كمؤشرين بهويتهما (SP:SPX أو CBOE:SPX، NASDAQ:NDX)، ولا يُستبدلان بـ SPY أو QQQ.
+// VWAP يظهر فقط حين يوجد حجم تداول؛ المؤشرات بلا حجم فلا VWAP لها.
+indicator("GHAZI RADAR PRO Ω", shorttitle = "PRO Ω", overlay = true)
+
+// ─── الإعدادات ────────────────────────────────────────────────────────────────
+G_MODE = "المستويات"
+string modeIn = input.string("AUTO", "الوضع", options = ["AUTO", "MANUAL", "COMPARE"], group = G_MODE, tooltip = "AUTO: نطاق الافتتاح وقمة/قاع اليوم السابق. MANUAL: مستويا CALL وPUT من إدخالك بدل نطاق الافتتاح. COMPARE: الحساب تلقائي، ومستوياتك تُرسم وتُقارن في اللوحة فقط")
+float manCallIn = input.float(0.0, "مستوى CALL اليدوي (0 = بلا)", minval = 0.0, group = G_MODE)
+float manPutIn = input.float(0.0, "مستوى PUT اليدوي (0 = بلا)", minval = 0.0, group = G_MODE)
+
+G_SHOW = "العرض"
+bool showOR = input.bool(true, "نطاق الافتتاح", group = G_SHOW)
+bool showPD = input.bool(true, "قمة وقاع اليوم السابق", group = G_SHOW)
+bool showPlan = input.bool(true, "الدخول والوقف والأهداف", group = G_SHOW)
+bool showVwap = input.bool(true, "VWAP (عند وجود حجم فقط)", group = G_SHOW)
+bool showTable = input.bool(true, "اللوحة", group = G_SHOW)
+string tablePosIn = input.string("أعلى اليمين", "موضع اللوحة", options = ["أعلى اليمين", "أعلى اليسار", "أسفل اليمين", "أسفل اليسار"], group = G_SHOW)
+
+G_ALR = "التنبيهات"
+bool alertsOn = input.bool(true, "تنبيه الأحداث (JSON بتوقيت الرياض)", group = G_ALR, tooltip = "أنشئ تنبيهاً واحداً على هذا المؤشر واختر «أي استدعاء لـ alert()»")
+bool alertTargets = input.bool(true, "تنبيه الأهداف والوقف", group = G_ALR)
+
+// ─── ثوابت البحث (لا تُعدَّل: مسجلة مسبقاً) ───────────────────────────────────
+OPEN_MIN    = 570
+FIRST_SIG   = 585
+LAST_SIG    = 870
+EXIT_MIN    = 955
+CLOSE_MIN   = 960
+OR_BARS     = 3
+RETEST_BARS = 6
+TOL_ATR     = 0.1
+INV_ATR     = 0.25
+TZ          = "America/New_York"
+// حالة كل قاعدة بعد الاختبار خارج العينة. تُحدَّث فقط من نتيجة التشغيل المسجل (PASS / FAIL / INSUFFICIENT).
+RS_S2 = "UNTESTED"
+RS_S3 = "UNTESTED"
+RS_S4 = "UNTESTED"
+
+researchStatus(string rule) =>
+    rule == "S2" ? RS_S2 : rule == "S3" ? RS_S3 : rule == "S4" ? RS_S4 : "UNTESTED"
+
+statusAr(string st) =>
+    st == "PASS" ? "مختبرة خارج العينة (حركة الأصل فقط)" : st == "FAIL" ? "فشلت في الاختبار خارج العينة" : st == "INSUFFICIENT" ? "عينة الاختبار غير كافية" : "لم تُختبر خارج العينة بعد"
+
+// ─── هوية الرمز ───────────────────────────────────────────────────────────────
+bool isIndex = syminfo.type == "index"
+bool indexOk = isIndex and ((syminfo.ticker == "SPX" and (syminfo.prefix == "SP" or syminfo.prefix == "CBOE")) or (syminfo.ticker == "NDX" and syminfo.prefix == "NASDAQ"))
+bool equityOk = (syminfo.prefix == "NASDAQ" or syminfo.prefix == "NYSE" or syminfo.prefix == "AMEX" or syminfo.prefix == "BATS") and (syminfo.type == "stock" or syminfo.type == "fund" or syminfo.type == "dr") and syminfo.currency == "USD"
+bool symOk = indexOk or equityOk
+string symKey = syminfo.prefix + ":" + syminfo.ticker
+string identityAr = indexOk ? syminfo.ticker + " • مؤشر (ليس صندوقاً)" : not symOk ? syminfo.ticker + " • رمز غير معتمد" : syminfo.type == "fund" ? syminfo.ticker + " • صندوق متداول" : syminfo.ticker + " • سهم"
+
+// ─── الفريم المحرك: شمعة 5 دقائق مكتملة من الجلسة النظامية ─────────────────────
+int tfSec = timeframe.in_seconds()
+bool frameOk = chart.is_standard and timeframe.isintraday and tfSec <= 300 and 300 % tfSec == 0
+string rthId = ticker.modify(syminfo.tickerid, session.regular)
+// قيم شمعة 5د تُطلب بـ lookahead_on لكنها تُقرأ فقط عند شمعة الشارت التي يساوي إغلاقُها إغلاقَ شمعة 5د.
+[t5c, o5, h5, l5, c5, td5] = request.security(rthId, "5", [time_close, open, high, low, close, time_tradingday], lookahead = barmerge.lookahead_on)
+bool bar5 = frameOk and barstate.isconfirmed and not na(t5c) and time_close == t5c
+int mm = na(t5c) ? -1 : hour(t5c - 300000, TZ) * 60 + minute(t5c - 300000, TZ)
+
+// الفريمات الأعلى من شموع مكتملة: [1] مع lookahead_on.
+[atr15, ema15, c15] = request.security(rthId, "15", [ta.atr(14)[1], ta.ema(close, 20)[1], close[1]], lookahead = barmerge.lookahead_on)
+[pdh, pdl] = request.security(rthId, "D", [high[1], low[1]], lookahead = barmerge.lookahead_on)
+int conf15 = na(ema15) or na(c15) ? 0 : c15 > ema15 ? 1 : c15 < ema15 ? -1 : 0
+
+frameTrend(string tf) =>
+    [f, s] = request.security(rthId, tf, [ta.ema(close, 20)[1], ta.ema(close, 50)[1]], lookahead = barmerge.lookahead_on)
+    na(f) or na(s) ? 0 : f > s ? 1 : f < s ? -1 : 0
+
+int trD = frameTrend("D")
+int tr240 = frameTrend("240")
+int trend60 = frameTrend("60")
+int tr30 = frameTrend("30")
+int tr15 = frameTrend("15")
+int tr5 = frameTrend("5")
+[l1f, l1s] = request.security_lower_tf(rthId, "1", [ta.ema(close, 20), ta.ema(close, 50)])
+var int tr1 = 0
+if barstate.isconfirmed and l1s.size() > 0
+    float f1 = l1f.last()
+    float s1 = l1s.last()
+    tr1 := na(f1) or na(s1) ? 0 : f1 > s1 ? 1 : f1 < s1 ? -1 : 0
+
+arrow(int t) =>
+    t > 0 ? "▲" : t < 0 ? "▼" : "◆"
+
+// ─── VWAP: فقط مع حجم تداول، ويبدأ من افتتاح الجلسة النظامية ──────────────────
+var bool volSeen = false
+if session.isfirstbar_regular
+    volSeen := false
+if not isIndex and not na(volume) and volume > 0 and session.ismarket
+    volSeen := true
+bool vwapOk = not isIndex and volSeen
+float vwapV = ta.vwap(hlc3, session.isfirstbar_regular)
+
+// ─── محرك الجلسة: نفس منطق البحث ───────────────────────────────────────────────
+type Setup
+    float level = na
+    int   side  = 0
+    int   brkK  = -1
+    bool  done  = false
+
+// 0 لا شيء، 1 اختراق، 2 إلغاء، 3 إعادة اختبار صمدت
+method stepSetup(Setup s, int k, int firstBreak, float h, float l, float c, float atr) =>
+    int ev = 0
+    if not s.done and not na(s.level)
+        if s.brkK < 0
+            if k >= firstBreak and (c - s.level) * s.side > 0
+                s.brkK := k
+                ev := 1
+        else if k > s.brkK + RETEST_BARS
+            s.done := true
+        else if (s.level - c) * s.side > INV_ATR * atr
+            s.done := true
+            ev := 2
+        else
+            bool touched = s.side > 0 ? l <= s.level + TOL_ATR * atr : h >= s.level - TOL_ATR * atr
+            if touched and (c - s.level) * s.side > 0
+                s.done := true
+                ev := 3
+    ev
+
+bool manualMode = modeIn == "MANUAL"
+float manCall = manCallIn > 0 ? manCallIn : na
+float manPut = manPutIn > 0 ? manPutIn : na
+
+var int sesTd = na
+var int k = -1
+var bool orOk = false
+var float orH = na
+var float orL = na
+var Setup upOR = Setup.new(side = 1)
+var Setup dnOR = Setup.new(side = -1)
+var Setup upPD = Setup.new(side = 1)
+var Setup dnPD = Setup.new(side = -1)
+// الخطة: 0 لا شيء، 1 إشارة تنتظر الدخول، 2 مفتوحة، 3 انتهت
+var int pStage = 0
+var int pSide = 0
+var string pRule = ""
+var int pSigK = -1
+var float pAtr = na
+var float pLevel = na
+var float pEntry = na
+var float pStop = na
+var float pT1 = na
+var float pT2 = na
+var float pT3 = na
+var float pBest = 0.0
+var float pR = na
+var string lastEventAr = "لا حدث بعد"
+var int lastEventMs = na
+
+bool evBreakUp = false
+bool evBreakDn = false
+bool evInvUp = false
+bool evInvDn = false
+bool evRetestUp = false
+bool evRetestDn = false
+bool evSignal = false
+bool evT1 = false
+bool evT2 = false
+bool evT3 = false
+bool evStop = false
+bool evTime = false
+string evBreakUpWhat = ""
+string evBreakDnWhat = ""
+
+string evRuleUp = "S3"
+string evRuleDn = "S3"
+
+bool armed = bar5 and symOk and mm >= OPEN_MIN and mm < CLOSE_MIN
+if armed
+    if na(sesTd) or td5 != sesTd
+        sesTd := td5
+        k := 0
+        orOk := mm == OPEN_MIN
+        orH := h5
+        orL := l5
+        upOR := Setup.new(side = 1, level = manualMode ? manCall : na)
+        dnOR := Setup.new(side = -1, level = manualMode ? manPut : na)
+        upPD := Setup.new(side = 1, level = pdh)
+        dnPD := Setup.new(side = -1, level = pdl)
+        pStage := 0
+        pSide := 0
+        pRule := ""
+        pSigK := -1
+        pEntry := na
+        pStop := na
+        pT1 := na
+        pT2 := na
+        pT3 := na
+        pR := na
+        lastEventAr := "جلسة جديدة"
+        lastEventMs := t5c
+    else
+        k += 1
+        if k < OR_BARS
+            orH := math.max(orH, h5)
+            orL := math.min(orL, l5)
+    if k == OR_BARS and orOk and not manualMode
+        upOR.level := orH
+        dnOR.level := orL
+
+    // 1) إدارة الخطة أولاً (كما في البحث): الدخول على افتتاح الشمعة التالية للإشارة
+    if pStage == 1 and k == pSigK + 1
+        if mm > EXIT_MIN
+            pStage := 3
+        else
+            pStage := 2
+            pEntry := o5
+            pStop := o5 - pSide * pAtr
+            pT1 := o5 + pSide * 0.5 * pAtr
+            pT2 := o5 + pSide * pAtr
+            pT3 := o5 + pSide * 1.5 * pAtr
+            pBest := 0.0
+    if pStage == 2
+        float adverse = pSide > 0 ? l5 : h5
+        float favour = pSide > 0 ? h5 : l5
+        if (adverse - pStop) * pSide <= 0
+            pStage := 3
+            pR := -1.0
+            evStop := true
+        else
+            bool hadT1 = pBest >= 0.5 * pAtr
+            pBest := math.max(pBest, (favour - pEntry) * pSide)
+            if not hadT1 and pBest >= 0.5 * pAtr
+                evT1 := true
+            if (favour - pT2) * pSide >= 0
+                pStage := 3
+                pR := 1.0
+                evT2 := true
+                evT3 := pBest >= 1.5 * pAtr
+            else if mm == EXIT_MIN
+                pStage := 3
+                pR := (c5 - pEntry) * pSide / pAtr
+                evTime := true
+
+    // 2) الأحداث والإشارات
+    bool inWin = mm >= FIRST_SIG and mm <= LAST_SIG
+    int fBreak = manualMode ? 0 : OR_BARS
+    int evU = stepSetup(upOR, k, fBreak, h5, l5, c5, atr15)
+    int evD = stepSetup(dnOR, k, fBreak, h5, l5, c5, atr15)
+    int evPU = stepSetup(upPD, k, 0, h5, l5, c5, atr15)
+    int evPD = stepSetup(dnPD, k, 0, h5, l5, c5, atr15)
+    bool framesUp = trend60 == 1 and conf15 == 1
+    bool framesDn = trend60 == -1 and conf15 == -1
+    evBreakUp := evU == 1 or evPU == 1
+    evBreakDn := evD == 1 or evPD == 1
+    evBreakUpWhat := evU == 1 ? (manualMode ? "مستوى CALL اليدوي" : "قمة الافتتاح") : "قمة اليوم السابق"
+    evBreakDnWhat := evD == 1 ? (manualMode ? "مستوى PUT اليدوي" : "قاع الافتتاح") : "قاع اليوم السابق"
+    evInvUp := evU == 2 or evPU == 2
+    evInvDn := evD == 2 or evPD == 2
+    evRetestUp := evU == 3 or evPU == 3
+    evRetestDn := evD == 3 or evPD == 3
+    evRuleUp := evU == 2 or evU == 3 ? "S3" : "S4"
+    evRuleDn := evD == 2 or evD == 3 ? "S3" : "S4"
+
+    int sigSide = 0
+    string sigRule = ""
+    float sigLevel = na
+    bool orReady = not na(upOR.level) and not na(dnOR.level) and (manualMode or (orOk and k >= OR_BARS))
+    if pStage == 0 and inWin and not na(atr15) and atr15 > 0
+        if orReady and c5 > upOR.level and framesUp
+            sigSide := 1
+            sigRule := "S2"
+            sigLevel := upOR.level
+        else if orReady and c5 < dnOR.level and framesDn
+            sigSide := -1
+            sigRule := "S2"
+            sigLevel := dnOR.level
+        else if evU == 3
+            sigSide := 1
+            sigRule := "S3"
+            sigLevel := upOR.level
+        else if evD == 3
+            sigSide := -1
+            sigRule := "S3"
+            sigLevel := dnOR.level
+        else if evPU == 3 and framesUp
+            sigSide := 1
+            sigRule := "S4"
+            sigLevel := upPD.level
+        else if evPD == 3 and framesDn
+            sigSide := -1
+            sigRule := "S4"
+            sigLevel := dnPD.level
+    if sigSide != 0
+        pStage := 1
+        pSide := sigSide
+        pRule := sigRule
+        pSigK := k
+        pAtr := atr15
+        pLevel := sigLevel
+        evSignal := true
+
+// ─── المنطقة والنص ─────────────────────────────────────────────────────────────
+string zoneCode = (pStage == 1 or pStage == 2) ? (pSide > 0 ? "CALL_WATCH" : "PUT_WATCH") : "WAIT"
+string zoneAr = zoneCode == "CALL_WATCH" ? "مراقبة CALL" : zoneCode == "PUT_WATCH" ? "مراقبة PUT" : "انتظار"
+string ruleAr = pRule == "S2" ? "اختراق نطاق الافتتاح مع الفريمات" : pRule == "S3" ? "إعادة اختبار نطاق الافتتاح" : pRule == "S4" ? "إعادة اختبار مستوى اليوم السابق مع الفريمات" : ""
+string waitWhy = not symOk ? "رمز غير معتمد: لا إشارات" : not frameOk ? "افتح شارت 1 أو 5 دقائق" : not session.ismarket ? "خارج الجلسة النظامية" : pStage == 3 ? "انتهت خطة الجلسة" : mm > LAST_SIG ? "انتهت نافذة الإشارات 14:30 نيويورك" : "لا إشارة بعد"
+
+riyadh(int t) =>
+    na(t) ? "" : str.format_time(t, "HH:mm", "Asia/Riyadh") + " الرياض"
+
+num(float x) =>
+    na(x) ? "null" : str.tostring(x)
+
+fmt(float x) =>
+    na(x) ? "—" : str.tostring(x, format.mintick)
+
+// الحقول نصوص آمنة: الرمز من syminfo والنص العربي بلا علامات اقتباس أو شرطة مائلة.
+jsonEvent(string evType, string dir, string rule, float level, string textAr) =>
+    string day = str.format_time(t5c, "yyyy-MM-dd", TZ)
+    "{\"schema\":\"ghazi.radar.pro_omega.v1\",\"event_id\":\"" + symKey + "|" + day + "|" + dir + "|" + rule + "|" + evType + "\",\"event_type\":\"" + evType + "\",\"direction\":\"" + dir + "\",\"rule\":\"" + rule + "\",\"symbol_id\":\"" + symKey + "\",\"instrument_type\":\"" + syminfo.type + "\",\"zone\":\"" + zoneCode + "\",\"level\":" + num(level) + ",\"entry_ref\":" + num(pEntry) + ",\"stop\":" + num(pStop) + ",\"t1\":" + num(pT1) + ",\"t2\":" + num(pT2) + ",\"t3\":" + num(pT3) + ",\"atr15\":" + num(atr15) + ",\"trend60\":" + str.tostring(trend60) + ",\"conf15\":" + str.tostring(conf15) + ",\"session_ny\":\"" + day + "\",\"bar_close_ms\":" + str.tostring(t5c) + ",\"bar_close_riyadh\":\"" + str.format_time(t5c, "yyyy-MM-dd HH:mm", "Asia/Riyadh") + "\",\"observed_at_ms\":" + str.tostring(timenow) + ",\"research_status\":\"" + researchStatus(rule) + "\",\"text_ar\":\"" + textAr + "\"}"
+
+string sym = syminfo.ticker
+string dirCode = pSide > 0 ? "CALL" : "PUT"
+string frameNote = trend60 == 1 and conf15 == 1 ? "الفريمان صاعدان" : trend60 == -1 and conf15 == -1 ? "الفريمان هابطان" : "الفريمان غير متوافقين"
+
+if armed and alertsOn
+    if evBreakUp
+        alert(jsonEvent("BREAKOUT", "CALL", "S1", upOR.brkK == k ? upOR.level : upPD.level, sym + " — اختراق: إغلاق 5د فوق " + evBreakUpWhat + " • " + frameNote + " • " + riyadh(t5c)), alert.freq_once_per_bar_close)
+    if evBreakDn
+        alert(jsonEvent("BREAKDOWN", "PUT", "S1", dnOR.brkK == k ? dnOR.level : dnPD.level, sym + " — كسر: إغلاق 5د تحت " + evBreakDnWhat + " • " + frameNote + " • " + riyadh(t5c)), alert.freq_once_per_bar_close)
+    if evRetestUp
+        alert(jsonEvent("RETEST_HELD", "CALL", evRuleUp, evRuleUp == "S3" ? upOR.level : upPD.level, sym + " — إعادة اختبار صمدت فوق المستوى • " + riyadh(t5c)), alert.freq_once_per_bar_close)
+    if evRetestDn
+        alert(jsonEvent("RETEST_HELD", "PUT", evRuleDn, evRuleDn == "S3" ? dnOR.level : dnPD.level, sym + " — إعادة اختبار صمدت تحت المستوى • " + riyadh(t5c)), alert.freq_once_per_bar_close)
+    if evInvUp
+        alert(jsonEvent("INVALIDATED", "CALL", evRuleUp, evRuleUp == "S3" ? upOR.level : upPD.level, sym + " — أُلغي سيناريو الصعود: إغلاق تحت المستوى بأكثر من 0.25 ATR • " + riyadh(t5c)), alert.freq_once_per_bar_close)
+    if evInvDn
+        alert(jsonEvent("INVALIDATED", "PUT", evRuleDn, evRuleDn == "S3" ? dnOR.level : dnPD.level, sym + " — أُلغي سيناريو الهبوط: إغلاق فوق المستوى بأكثر من 0.25 ATR • " + riyadh(t5c)), alert.freq_once_per_bar_close)
+    if evSignal
+        alert(jsonEvent(zoneCode, dirCode, pRule, pLevel, sym + " — " + zoneAr + " (" + ruleAr + ") • الدخول المرجعي افتتاح الشمعة التالية • " + statusAr(researchStatus(pRule)) + " • " + riyadh(t5c)), alert.freq_once_per_bar_close)
+    if alertTargets and evStop
+        alert(jsonEvent("STOP", dirCode, pRule, pStop, sym + " — وقف الخطة عند " + fmt(pStop) + " (−1R) • " + riyadh(t5c)), alert.freq_once_per_bar_close)
+    if alertTargets and evT1
+        alert(jsonEvent("T1", dirCode, pRule, pT1, sym + " — الهدف الأول " + fmt(pT1) + " • " + riyadh(t5c)), alert.freq_once_per_bar_close)
+    if alertTargets and evT2
+        alert(jsonEvent(evT3 ? "T3" : "T2", dirCode, pRule, evT3 ? pT3 : pT2, sym + (evT3 ? " — الهدف الثالث " + fmt(pT3) : " — الهدف الثاني " + fmt(pT2)) + " • نهاية الخطة (+1R) • " + riyadh(t5c)), alert.freq_once_per_bar_close)
+    if alertTargets and evTime
+        alert(jsonEvent("TIME_EXIT", dirCode, pRule, c5, sym + " — خروج وقتي 15:55 نيويورك بنتيجة " + str.tostring(pR, "#.##") + "R • " + riyadh(t5c)), alert.freq_once_per_bar_close)
+
+if armed
+    if evSignal
+        lastEventAr := zoneAr + ": " + ruleAr
+    else if evStop
+        lastEventAr := "وقف الخطة (−1R)"
+    else if evT2
+        lastEventAr := evT3 ? "الهدف الثالث، نهاية الخطة (+1R)" : "الهدف الثاني، نهاية الخطة (+1R)"
+    else if evTime
+        lastEventAr := "خروج وقتي " + str.tostring(pR, "#.##") + "R"
+    else if evT1
+        lastEventAr := "الهدف الأول"
+    else if evInvUp or evInvDn
+        lastEventAr := evInvUp ? "أُلغي سيناريو الصعود" : "أُلغي سيناريو الهبوط"
+    else if evRetestUp or evRetestDn
+        lastEventAr := evRetestUp ? "إعادة اختبار صمدت فوق المستوى" : "إعادة اختبار صمدت تحت المستوى"
+    else if evBreakUp or evBreakDn
+        lastEventAr := evBreakUp ? "اختراق " + evBreakUpWhat + " • " + frameNote : "كسر " + evBreakDnWhat + " • " + frameNote
+    if evSignal or evStop or evT1 or evT2 or evTime or evInvUp or evInvDn or evRetestUp or evRetestDn or evBreakUp or evBreakDn
+        lastEventMs := t5c
+
+// تنبيهات ثابتة النص (بلا JSON) لمن يفضّل alertcondition. اختر «مرة عند إغلاق الشمعة».
+alertcondition(armed and evSignal and pSide > 0, "غازي PRO Ω: مراقبة CALL", "{{ticker}}: مراقبة CALL (قاعدة بحثية غير مؤكدة)")
+alertcondition(armed and evSignal and pSide < 0, "غازي PRO Ω: مراقبة PUT", "{{ticker}}: مراقبة PUT (قاعدة بحثية غير مؤكدة)")
+alertcondition(armed and (evInvUp or evInvDn), "غازي PRO Ω: إلغاء", "{{ticker}}: أُلغي السيناريو")
+
+// ─── الرسم ─────────────────────────────────────────────────────────────────────
+bool inSes = session.ismarket and td5 == sesTd and symOk and frameOk
+bool orShown = inSes and showOR and k >= OR_BARS and not na(upOR.level)
+plot(orShown ? upOR.level : na, "مستوى CALL (نطاق الافتتاح أو اليدوي)", color = #22c55e, style = plot.style_linebr)
+plot(orShown ? dnOR.level : na, "مستوى PUT (نطاق الافتتاح أو اليدوي)", color = #ef4444, style = plot.style_linebr)
+plot(inSes and showPD ? upPD.level : na, "قمة اليوم السابق", color = #0ea5e9, style = plot.style_linebr)
+plot(inSes and showPD ? dnPD.level : na, "قاع اليوم السابق", color = #f97316, style = plot.style_linebr)
+bool planShown = inSes and showPlan and pStage == 2
+plot(planShown ? pEntry : na, "الدخول المرجعي", color = #e2e8f0, style = plot.style_linebr)
+plot(planShown ? pStop : na, "الوقف (1 ATR)", color = #f43f5e, style = plot.style_linebr)
+plot(planShown ? pT1 : na, "T1 (0.5 ATR)", color = #a3e635, style = plot.style_linebr)
+plot(planShown ? pT2 : na, "T2 (1 ATR)", color = #4ade80, style = plot.style_linebr)
+plot(planShown ? pT3 : na, "T3 (1.5 ATR)", color = #16a34a, style = plot.style_linebr)
+plot(showVwap and vwapOk and session.ismarket ? vwapV : na, "VWAP", color = #eab308, style = plot.style_linebr)
+bool cmp = modeIn == "COMPARE"
+plot(cmp and inSes ? manCall : na, "CALL اليدوي (مقارنة)", color = color.new(#22c55e, 50), style = plot.style_circles)
+plot(cmp and inSes ? manPut : na, "PUT اليدوي (مقارنة)", color = color.new(#ef4444, 50), style = plot.style_circles)
+plotshape(armed and evSignal and pSide > 0, "مراقبة CALL", shape.triangleup, location.belowbar, #22c55e, text = "CALL", textcolor = #22c55e, size = size.tiny)
+plotshape(armed and evSignal and pSide < 0, "مراقبة PUT", shape.triangledown, location.abovebar, #ef4444, text = "PUT", textcolor = #ef4444, size = size.tiny)
+plotshape(armed and (evInvUp or evInvDn), "إلغاء", shape.xcross, location.abovebar, #f59e0b, size = size.tiny)
+
+// ─── اللوحة ────────────────────────────────────────────────────────────────────
+toPos(string s) =>
+    s == "أعلى اليسار" ? position.top_left : s == "أسفل اليمين" ? position.bottom_right : s == "أسفل اليسار" ? position.bottom_left : position.top_right
+
+var table panel = na
+if showTable and barstate.islast
+    if na(panel)
+        panel := table.new(toPos(tablePosIn), 2, 10, bgcolor = color.new(#0f172a, 15), border_width = 0)
+    color txt = #e2e8f0
+    color zc = zoneCode == "CALL_WATCH" ? #22c55e : zoneCode == "PUT_WATCH" ? #ef4444 : #94a3b8
+    string frames = "D" + arrow(trD) + " 4H" + arrow(tr240) + " 60" + arrow(trend60) + " 30" + arrow(tr30) + " 15" + arrow(tr15) + " 5" + arrow(tr5) + " 1" + arrow(tr1)
+    string vw = isIndex ? "غير متاح: المؤشر بلا حجم" : not vwapOk ? "لا حجم في الجلسة" : close > vwapV ? "السعر فوق VWAP" : close < vwapV ? "السعر تحت VWAP" : "على VWAP"
+    string lvl = pStage >= 1 ? fmt(pLevel) + " • دخول " + fmt(pEntry) : "CALL " + fmt(upOR.level) + " • PUT " + fmt(dnOR.level)
+    string tg = pStage >= 2 ? fmt(pT1) + " / " + fmt(pT2) + " / " + fmt(pT3) : "—"
+    string st = pRule == "" ? "S2 " + statusAr(RS_S2) : pRule + " " + statusAr(researchStatus(pRule))
+    string cmpTxt = not cmp ? "" : "يدوي CALL " + fmt(manCall) + (na(manCall) ? "" : close > manCall ? " (فوقه)" : " (تحته)") + " • PUT " + fmt(manPut) + (na(manPut) ? "" : close < manPut ? " (تحته)" : " (فوقه)")
+    table.cell(panel, 1, 0, "غازي رادار PRO Ω", text_color = txt, text_size = size.small, text_halign = text.align_right)
+    table.cell(panel, 0, 0, identityAr, text_color = txt, text_size = size.small)
+    table.cell(panel, 1, 1, "المنطقة", text_color = txt, text_size = size.small, text_halign = text.align_right)
+    table.cell(panel, 0, 1, zoneCode == "WAIT" ? zoneAr + " • " + waitWhy : zoneAr, text_color = zc, text_size = size.small)
+    table.cell(panel, 1, 2, "آخر حدث", text_color = txt, text_size = size.tiny, text_halign = text.align_right)
+    table.cell(panel, 0, 2, lastEventAr + (na(lastEventMs) ? "" : " • " + riyadh(lastEventMs)), text_color = txt, text_size = size.tiny)
+    table.cell(panel, 1, 3, "المستوى", text_color = txt, text_size = size.tiny, text_halign = text.align_right)
+    table.cell(panel, 0, 3, lvl, text_color = txt, text_size = size.tiny)
+    table.cell(panel, 1, 4, "T1 / T2 / T3", text_color = txt, text_size = size.tiny, text_halign = text.align_right)
+    table.cell(panel, 0, 4, tg, text_color = txt, text_size = size.tiny)
+    table.cell(panel, 1, 5, "الوقف", text_color = txt, text_size = size.tiny, text_halign = text.align_right)
+    table.cell(panel, 0, 5, pStage >= 2 ? fmt(pStop) + " (1 ATR)" : "—", text_color = txt, text_size = size.tiny)
+    table.cell(panel, 1, 6, "الفريمات", text_color = txt, text_size = size.tiny, text_halign = text.align_right)
+    table.cell(panel, 0, 6, frames, text_color = txt, text_size = size.tiny)
+    table.cell(panel, 1, 7, "VWAP", text_color = txt, text_size = size.tiny, text_halign = text.align_right)
+    table.cell(panel, 0, 7, vw, text_color = txt, text_size = size.tiny)
+    table.cell(panel, 1, 8, "حالة البحث", text_color = txt, text_size = size.tiny, text_halign = text.align_right)
+    table.cell(panel, 0, 8, st, text_color = #f59e0b, text_size = size.tiny)
+    table.cell(panel, 1, 9, cmp ? "مقارنة" : "ATR 15د", text_color = txt, text_size = size.tiny, text_halign = text.align_right)
+    table.cell(panel, 0, 9, cmp ? cmpTxt : fmt(atr15), text_color = txt, text_size = size.tiny)
