@@ -424,7 +424,13 @@ async function main() {
   metrics.AUTO_PROBED_TOTAL = pool.filter(r => r.last_probe).length;
   metrics.AUTO_VERIFIED_STORES = pool.filter(r => /^VERIFIED_/.test(r.status)).length;
   metrics.AUTO_PROMOTED_TO_SCAN = promoted.length;
-  metrics.DISCOVERY_THIS_RUN = discoveryReport ? { ccQueries: discoveryReport.ccQueries, ccNew: discoveryReport.ccNew, communityNew: discoveryReport.communityNew, probed: discoveryReport.probed, errors: (discoveryReport.errors || []).slice(0, 5) } : null;
+  metrics.DISCOVERY_THIS_RUN = discoveryReport ? { ccQueries: discoveryReport.ccQueries ?? 0, ccNew: discoveryReport.ccNew ?? 0, communityNew: discoveryReport.communityNew ?? 0, directoryPages: discoveryReport.directoryPages ?? 0, directoryNew: discoveryReport.directoryNew ?? 0, directoryQueue: discoveryReport.directoryQueue ?? 0, ccPausedUntil: discoveryReport.ccPausedUntil ?? null, ccPausedReason: discoveryReport.ccPausedReason ?? null, probed: discoveryReport.probed ?? 0, errors: [...(discoveryReport.errors || []), ...(discoveryReport.error ? [discoveryReport.error] : [])].slice(0, 5) } : null;
+  metrics.COUPONS_ANNOUNCED = couponMerge.coupons.length;
+  metrics.COUPONS_FRESH = freshCoupons.length;
+  metrics.CATALOG_ITEMS = catalog.counts.items;
+  metrics.CATALOG_STORES = catalog.counts.stores;
+  metrics.CATALOG_EXACT_MULTI_STORE_GROUPS = catalog.counts.comparableAcrossStores;
+  metrics.DEALS_UNCLASSIFIED = published.filter(d => d.category === "منوع").length;
   metrics.AUDIT = { sampled: audit.sampled, confirmed: audit.confirmed, removed: audit.removed, expired: audit.expired, unreachable: audit.unreachable };
   metrics.ACTIVE_SEASONS = seasons.map(s => s.labelAr);
   // published-deal mix (what the site shows) and stock picture of this run — real counts only

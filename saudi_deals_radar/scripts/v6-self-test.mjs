@@ -320,4 +320,39 @@ t("adaptive intervals and exploration quota", () => {
   assert.equal(sel.filter(k => Number(k.slice(1)) >= 8).length, 2); // 25% of 8 slots reserved for never-scanned
 });
 
+
+t("targeted category recovery and unknown remains unknown", () => {
+  for (const [title, brand, expected] of [
+    ["صنادل مسطحة — 36 / White", "", "أحذية"], ["185/65/15 اريسون", "", "السيارات"],
+    ["Dynamo 205 R16 113R", "", "السيارات"], ["Margaret Wall Light", "", "منزل وأثاث"],
+    ["Gold Picture Frame", "", "منزل وأثاث"], ["Quilted Satin Fabric", "Farsh", "أقمشة ومنسوجات"],
+    ["Palazzo striped Sheer", "Farsh", "أقمشة ومنسوجات"], ["Zip Card Case", "", "شنط وإكسسوارات"],
+    ["شماغ فاخر قطن", "", "ملابس"], ["R20 ملكي نص كلوش", "", "ملابس"],
+    ["كريزي ان لوف اودي بارفيوم", "", "عطور"], ["Daisydazzle — One Size / Ice", "Aldo", "منوع"],
+    ["Velvet mystery", "Unknown", "منوع"]
+  ]) assert.equal(classifyProductCategory({ title, brand }), expected, title);
+});
+await t("directory failures preserve queue and respect retry/pause", async () => {
+  const state = { pool: {} }, dir = { key: "retry", listings: ["https://dir.example/stores"], follow: "^/stores/[^/]+$" };
+  let outcome = "timeout", visited = 0;
+  const client = { get: async u => {
+    if (u.endsWith("/stores")) return { kind: "ok", body: '<a href="/stores/alpha">A</a>', url: u };
+    visited++;
+    return outcome === "ok" ? { kind: "ok", body: '<a href="https://alpha-store.sa/">A</a>', url: u } : { kind: outcome };
+  } };
+  const first = await crawlDirectory({ client, state, dir, now: NOW });
+  assert.equal(first.error, "timeout");
+  assert.equal(state.dirs.retry.queue.length, 1);
+  assert.equal(Object.keys(state.dirs.retry.seen).length, 0);
+  await crawlDirectory({ client, state, dir, now: NOW + 1000 }); assert.equal(visited, 1);
+  outcome = "robots_disallowed";
+  await crawlDirectory({ client, state, dir, now: NOW + HOUR + 1 });
+  assert.equal(state.dirs.retry.queue.length, 1); assert.equal(visited, 2);
+  outcome = "ok";
+  await crawlDirectory({ client, state, dir, now: NOW + 2 * HOUR }); assert.equal(visited, 2);
+  const retry = await crawlDirectory({ client, state, dir, now: NOW + 8 * DAY });
+  assert.equal(retry.added, 1); assert.equal(state.dirs.retry.queue.length, 0);
+  assert.ok(state.dirs.retry.seen["https://dir.example/stores/alpha"]);
+});
+
 console.log(`v6 self-test: ${n} groups passed`);
