@@ -1,0 +1,181 @@
+# GHAZI RADAR PRO Ω: pre-registered research protocol (2026-12-09)
+
+This document is committed **before** any PRO Ω test run on TradingView. Its git commit time is the
+registration time. Nothing below may change after a run's output has been seen. If a run exposes a code
+defect, the fix is recorded in the "Amendments" section with its time, and every later run is labelled as a
+re-run. The holdout (test) split is evaluated once per hypothesis. Losing trades are never removed.
+
+## 1. Question
+
+Do four fixed intraday rules make money in the **underlying's** move, measured in R after costs, on data
+they never saw? The rules come from the PRO Ω indicator's CALL / PUT / WAIT zones.
+
+- A positive answer says nothing about options P&L. Option prices, spreads, IV and decay are not modelled.
+  Real bid/ask is never replaced by OHLC or Black-Scholes.
+- A positive answer is not a profitability claim and not trader intent.
+- The result is a research verdict per (rule, group) only.
+
+## 2. Data, rights and limits
+
+- **Source.** TradingView, through the owner's connected account (MCP tools `run-pine-indicator` and
+  `search-symbols`).
+- **Approval.** The owner approved temporary internal-test use on 2026-12-09, on three conditions:
+  - the use is allowed by the platform terms and the account;
+  - nothing is stored or published;
+  - the free quota is not exceeded.
+- **Terms.** TradingView's terms page could not be read from this environment, so the terms stay
+  **UNVERIFIED** and are reported as such.
+- **What the runs do.** All computation runs inside the platform: the Pine script computes on TradingView's
+  own servers. Only aggregate statistics are copied into this repository:
+  - trade counts;
+  - mean R;
+  - hit rates;
+  - p-values and intervals.
+
+  No bar, price, level or per-trade record is written to the repository, to bot-state, to artifacts, to
+  logs or to the site. Nothing is sent to the bot.
+- **Session.** The runner computes the regular session only (09:30–16:00 America/New_York). Every rule
+  below is RTH-only.
+- **History depth.** History is whatever the platform serves for a 5-minute chart. The number of sessions
+  per split is recorded from the run itself. Nothing is padded or extrapolated.
+- **Quota.** The quota is the free daily allowance. No add-on is bought. When the quota is exhausted, runs
+  wait for the next day. Run order is in §9.
+
+## 3. Instruments and groups (identity kept)
+
+Symbols are confirmed with `search-symbols` before the first run. An index is never replaced by an ETF.
+
+| group | instruments | notes |
+|---|---|---|
+| A — indices | `SP:SPX`, `NASDAQ:NDX` | no volume: no rule uses volume or VWAP |
+| B — leaders | NVDA, AAPL, MSFT, AMZN, META, GOOGL, TSLA, AVGO (their primary US listing) | if the platform limits a run to fewer symbols, the first *k* in this order are used and *k* is recorded |
+| C — index ETFs | `AMEX:SPY`, `NASDAQ:QQQ`, `AMEX:IWM`, `AMEX:DIA` | traded instruments in their own right, **not** proxies for SPX/NDX |
+
+## 4. Common definitions (identical for every rule and group)
+
+- **Chart and session.**
+  - Chart: 5-minute bars, RTH only.
+  - Opening range (OR): the high and low of 09:30–09:45, which are the first three bars. The OR is known
+    only after the 09:45 bar has closed.
+- **ATR.** ATR(14) on 15-minute bars, taken from the last *completed* 15-minute bar:
+  `request.security(sym, "15", ta.atr(14)[1], lookahead = barmerge.lookahead_on)`.
+- **Trend frames** (both from completed bars only, by the same `[1]` + `lookahead_on` pattern):
+  - 60-minute trend: EMA20 vs EMA50 of the last completed 60-minute bar.
+  - 15-minute confirmation: close of the last completed 15-minute bar vs its EMA20.
+- **Daily reference.** PDH and PDL are the previous RTH session's high and low.
+- **Trade window and count.**
+  - A signal can occur from the 09:45 bar to the 14:30 bar.
+  - At most one trade per symbol per rule per session: the first valid signal.
+- **Entry.** At the **open** of the bar after the signal bar (delay 0). Delays are in §7.
+- **R unit and exits.**
+  - Stop: entry ∓ 1.0 × ATR. 1 R = 1 ATR.
+  - Target T2: entry ± 1.0 × ATR (+1 R).
+  - Time exit: close of the 15:55 bar.
+  - If stop and target are both touched inside one bar, the trade is counted as a stop (conservative).
+- **Descriptive targets.** T1 = 0.5 ATR, T2 = 1.0 ATR, T3 = 1.5 ATR. Hit rates for T1 and T3 are reported
+  as description only; exits use T2.
+- **Costs.**
+  - 0.05 R per round trip is subtracted from every trade.
+  - Sensitivity: 0.10 R.
+- **Look-ahead guards.**
+  - No `lookahead_on` without `[1]`.
+  - The OR is used only after it is complete.
+  - PDH and PDL come from the previous session.
+  - Entries are at the next bar's open or later.
+  - No future bar enters any decision.
+
+## 5. Rules (parameters fixed here; none are fitted)
+
+| id | rule | long side (CALL zone) | short side (PUT zone) |
+|---|---|---|---|
+| S0 | **control** | same signal bars as S1, direction from a fixed pseudo-random bit (hash of date and symbol index) | — |
+| S1 | ORB break | a bar closes above OR high | a bar closes below OR low |
+| S2 | ORB break + frames (the PRO Ω CALL/PUT zone) | S1 long, and 60m EMA20 > EMA50, and 15m close > 15m EMA20 | mirror |
+| S3 | ORB break → retest held | after an S1 long break, within the next 6 bars a bar has low ≤ ORH + 0.1 ATR and closes > ORH; entry after that bar. A close < ORH − 0.25 ATR first cancels the setup (invalidation) | mirror around ORL |
+| S4 | PDH/PDL break → retest held + frames | a bar closes above PDH, then a retest as in S3 with PDH as the level, and the S2 frame filter holds at the retest bar | mirror around PDL |
+
+- The WAIT zone is every bar where no rule gives a signal.
+- S0 should come out near −cost. A clearly positive S0 means a defect or a drift bias: verdicts are then
+  flagged and not issued.
+
+## 6. Splits, folds, embargo
+
+- **Chronological split by session:** the first 60% of sessions are development, the next 20% are
+  validation, the last 20% are test. The proportions are rounded down to whole sessions.
+- **Embargo.** The first session of validation and the first session of test are dropped. Trades close the
+  same day, so no trade spans a split; the embargo also removes overnight carry of the PDH/PDL reference.
+- **Walk-forward description.** All sessions are cut into five consecutive folds and the mean R is reported
+  per fold. Nothing is fitted, so the folds show stability only.
+- **Use of each split.**
+  - Development is used only to check that the code runs and the counts are sane.
+  - No parameter is changed after any split's output has been seen.
+
+## 7. Delays (latency stress)
+
+A delay of *d* minutes means entry at the first bar open at or after (signal-bar close + *d*). On 5-minute
+bars this gives:
+
+| d (min) | 0 | 1 | 5 | 16 | 27 |
+|---|---|---|---|---|---|
+| entry bar after the signal bar | +1 | +2 | +2 | +5 | +7 |
+
+Delays 1 and 5 therefore coincide on this chart, and that is reported. The primary test uses d = 0. Other
+delays report test-split mean R and trade count.
+
+## 8. Statistics and verdicts
+
+- **Unit of resampling: the session.** Within a group, R is summed per session across all its symbols, and
+  the number of trades per session is kept. This joint treatment preserves the correlation between symbols
+  on the same day.
+- **Bootstrap.**
+  - Moving-block bootstrap over test-split sessions.
+  - Block length: 5 sessions. Resamples: 2000.
+  - Fixed linear-congruential seed: 20261209.
+  - Statistic: mean R per trade, which is Σ R divided by the number of trades.
+  - One-sided p-value for H0 "mean ≤ 0", recentred:
+    p = share of resamples with (mean* − mean) ≥ mean.
+  - 90% percentile interval.
+- **Family.** S1–S4 × groups A, B, C = **12 hypotheses**, tested with Holm at α = 0.05 family-wise. S0 is
+  not in the family.
+- **Verdict** per (rule, group), on the test split:
+  - **INSUFFICIENT**: fewer than 100 test trades.
+  - **PASS**: all of the following hold:
+    - test mean R after 0.05 R cost is above 0;
+    - the Holm-adjusted p is below 0.05;
+    - validation mean R is above 0;
+    - test mean R at d = 5 is still above 0.
+  - **FAIL**: anything else with 100 or more test trades.
+- **What a verdict allows.**
+  - A PASS allows the rule's zone to be labelled "tested out of sample (underlying move)".
+  - Nothing is ever labelled "confirmed".
+  - FAIL and INSUFFICIENT verdicts are published with the same prominence as PASS.
+
+## 9. Run plan (free quota)
+
+1. `search-symbols` for `SP:SPX` and `NASDAQ:NDX`, to confirm identity and type `index`.
+2. Compile the research script once (`validate-pine-script`).
+3. Primary runs at d = 0: group A, then C, then B (B has the most symbols, so it is most likely to hit
+   platform limits).
+4. Delay runs, worst first: d = 27, then d = 16, then d = 1/5, in the order A, C, B.
+5. Cost sensitivity at 0.10 R: computed in the same runs, no extra calls.
+
+If the quota runs out, the remaining runs wait for the next day. Work that needs no connection continues
+meanwhile: the Python reference and its unit tests, the Telegram templates, and the docs.
+
+## 10. Implementation checks before the first test run
+
+- A Python reference of §4–§5 with unit tests on synthetic sessions covers:
+  - break;
+  - break with no retest;
+  - retest held;
+  - invalidation before entry;
+  - stop and target in the same bar;
+  - time exit;
+  - delays;
+  - embargo.
+- The Pine research script is checked against the same synthetic cases where Pine allows. Where it does
+  not, the check is written down as not done.
+
+## Amendments
+
+(none)
