@@ -178,4 +178,45 @@ meanwhile: the Python reference and its unit tests, the Telegram templates, and 
 
 ## Amendments
 
-(none)
+All amendments below were committed on 2026-12-09, **before any test run**: no market data had been
+computed by the research script at that time. Each is an implementation detail that §4–§8 left open or that
+the platform forces; none changes a rule parameter, a split, a cost, a delay or a verdict criterion.
+
+- **A1. Higher frames built in the script from the 5-minute RTH bars** (replaces the `request.security(sym,
+  "15" / "60", …[1], lookahead_on)` pattern in §4).
+  - Reason: every symbol of a group is evaluated inside one `request.security(sym, "5", …)` call. A second,
+    nested request per symbol and frame would multiply the requests and the platform cost, and the runner
+    computes RTH only, so RTH-built frames are what the platform would return anyway.
+  - 15-minute buckets start at 09:30 (09:30, 09:45, …, 15:45). 60-minute buckets start at 09:30 (09:30, 10:30,
+    …, 15:30); the last one covers 15:30–16:00.
+  - A bucket counts as completed only when the first 5-minute bar of the next bucket arrives, and that
+    update runs **before** any decision on that bar. A decision therefore sees the last completed 15m and 60m
+    bars and nothing later, which is the look-ahead guard of §4.
+  - ATR(14): true range against the previous 15m close (high − low for the very first bar), Wilder smoothing
+    seeded with the simple mean of the first 14 true ranges (as `ta.atr`).
+  - EMAs: α = 2 / (n + 1), seeded with the first close. The 15m confirmation reads 0 (unknown) until 20 15m
+    bars have completed; the 60m trend reads 0 until 50 60m bars have completed. A frame that reads 0 never
+    agrees with a side, so S2 and S4 cannot signal during warm-up.
+- **A2. Random generators.** The "fixed linear-congruential" generator of §8 is MINSTD (Park–Miller):
+  `x ← 48271 · x mod (2³¹ − 1)`, started at `20261209 mod (2³¹ − 1)`. Each block start is `x mod (m − w + 1)`
+  for m sessions and block width w = min(5, m). S0's direction is the parity of `⌊x / 65536⌋` after one step
+  from `(yyyymmdd · 31 + symbol index) mod (2³¹ − 1)`. Every product stays below 2⁵³, so Pine floats and
+  Python integers give identical sequences.
+- **A3. Trades without a 15:55 bar.** A session that has no 15:55 bar (an early close) ends an open trade at
+  the close of that session's last bar, as `_exit_bar` in the Python reference does. A signal whose entry
+  bar would come after the time-exit bar is not traded. The final session on the chart is included only if
+  its trades have closed; a run is made outside the regular session so that no session is partial.
+- **A4. A signal with no ATR yet** (the first sessions, before 14 15m bars have completed) is not traded, and
+  it still uses up that rule's one trade for the session. This is what `simulate` does when ATR is missing.
+- **A5. Report layout.** The platform plots at most 64 series, so the script has three report modes
+  (`main`, `folds`, `selftest`) on 60 numbered outputs plus four fixed ones (sessions, first and last session
+  date, trades that were emitted but could not be placed on a chart session). The meaning of every output is
+  written in the script's header. A non-zero "lost trades" count is reported next to the verdicts.
+- **A6. Self-test.** The `selftest` report runs 15 synthetic checks on the same engine, with no market data:
+  - the cases of `tests/test_pro_omega_rules.py` (target, stop-first, time exit, delays, S2 frames,
+    S3 held / invalidated / untouched, S4 with and without frames and without a previous session, S0 bar);
+  - the S0 directions and one bootstrap result, both against values computed by the Python reference;
+  - the split arithmetic.
+
+  The test runs only if all 15 checks pass. A failed check is a code defect: it is fixed and recorded here
+  before any test run.
