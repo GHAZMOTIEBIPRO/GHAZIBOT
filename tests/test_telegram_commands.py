@@ -103,7 +103,9 @@ def test_map_without_data_answers_in_arabic_and_shows_the_raw_reason_escaped(tmp
     monkeypatch.setattr(tc, "_symbol_map", lambda symbol, now, env: (
         {"symbol": symbol, "state": "NO_DATA", "reason": "odd <tag> & more"}, {}))
     text = tc.answer("map", "NVDA", now, {}, tmp_path)["text"]
-    assert "التفاصيل في /map" in text and "<code>odd &lt;tag&gt; &amp; more</code>" in text
+    # already in /map: no pointer back to /map, the raw reason follows (review #511)
+    assert "سبب غير مصنّف (النص الأصلي أدناه)" in text and "التفاصيل في /map" not in text
+    assert "<code>odd &lt;tag&gt; &amp; more</code>" in text
     check_html(text)
 
 

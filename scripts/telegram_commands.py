@@ -235,7 +235,8 @@ def answer(command: str, arg: str | None, now, env, state_dir: Path) -> dict[str
 
         raw = str(m.get("reason") or "")
         detail = f" <code>{html.escape(raw)}</code>" if raw else ""
-        return {"text": rtl_line(f"{html.escape(str(arg))}: لا بيانات — {html.escape(report.reason_ar(raw))}{detail}")}
+        reason = report.unavailable_reason_ar(raw, on_demand=True)
+        return {"text": rtl_line(f"{html.escape(str(arg))}: لا بيانات — {html.escape(reason)}{detail}")}
     if command == "map":
         from options_radar import price_map_chart as chart
         from options_radar.telegram_ar import clock_ar, day_month_ar

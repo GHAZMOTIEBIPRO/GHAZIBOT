@@ -115,7 +115,7 @@ def test_slots_follow_new_york_time_dst_late_and_holidays():
 def _maps():
     plan = _plan("NVDA", week_high=112.0)
     maps = {"SPY": pm.build_map(_card(_plan("SPY")), _plan("SPY")),
-            "QQQ": {"schema": pm.SCHEMA, "symbol": "QQQ", "state": "NO_DATA", "reason": "provider refused"},
+            "QQQ": {"schema": pm.SCHEMA, "symbol": "QQQ", "state": "NO_DATA", "reason": "prior-session levels unavailable"},
             "NVDA": pm.build_map(_card(plan, "UP"), plan),
             "AMD": pm.build_map(_card(_plan("AMD")), _plan("AMD"))}
     return maps
@@ -131,8 +131,8 @@ def test_render_lists_every_symbol_and_keeps_messages_valid():
     joined = "\n".join(texts)
     for symbol in maps:
         assert f"<b>{symbol}</b>" in joined
-    assert "متأخر 15 دقيقة" in texts[0] and "SPX / NDX: لا مصدر مرخص" in texts[0] and "المزود رفض الطلب" in joined
-    assert "provider refused" not in joined  # the pushed message is Arabic; the raw reason stays in /map
+    assert "متأخر 15 دقيقة" in texts[0] and "SPX / NDX: لا مصدر مرخص" in texts[0] and "مستويات الجلسة السابقة غير متاحة" in joined
+    assert "prior-session levels" not in joined  # the pushed message is Arabic; the raw reason stays in /map
     assert "T1 112.00" in joined and "إبطال 109.00" in joined
     assert "T1 112.00 (قمة الأسبوع السابق)" in report.card(maps["NVDA"], methods=True)  # /map keeps methods
     assert "مراقبة CALL" in joined and "احتمال نجاح" in joined
@@ -151,7 +151,6 @@ def test_unavailable_reasons_are_arabic_keep_their_own_numbers_and_never_leak_ra
         "ATR14 unavailable (fewer than 15 completed sessions)": "ATR14 غير متاح: أقل من 15 جلسة مكتملة",
         "daily bar quality checks did not pass": "الشموع اليومية لم تجتز فحوص الجودة",
         "no completed reading": "لا قراءة مكتملة",
-        "provider refused": "المزود رفض الطلب",
         "not fetched within the run's time budget": "لم يُجلب ضمن مهلة التشغيل",
         "needs 22 completed bars for EMA20 and its slope, has 9": "يلزم 22 شمعة مكتملة لـ EMA20 وميله، والمتاح 9",
         "no bars": "لا شموع لهذا الرمز",
@@ -160,10 +159,10 @@ def test_unavailable_reasons_are_arabic_keep_their_own_numbers_and_never_leak_ra
         "NO_CLOSED_SESSION": "لا جلسة مغلقة بعد",
     }
     for raw, arabic in cases.items():
-        assert report.reason_ar(raw) == arabic
+        assert report.unavailable_reason_ar(raw) == arabic
     # an unknown reason (or one carrying markup) is never printed raw in a pushed message
-    assert report.reason_ar("HTTP 500 <b>oops</b> token=abc") == "تعذّر الحساب (التفاصيل في /map)"
-    assert report.reason_ar(None) == report.reason_ar("  ") == "سبب غير معروف"
+    assert report.unavailable_reason_ar("HTTP 500 <b>oops</b> token=abc") == "تعذّر الحساب (التفاصيل في /map)"
+    assert report.unavailable_reason_ar(None) == report.unavailable_reason_ar("  ") == "سبب غير معروف"
     row = report.row({"symbol": "XYZ", "state": "NO_DATA", "reason": "stale: last daily bar 2026-09-05"})
     assert "التفاصيل في /map" in row and "stale" not in row
     check_html(row)

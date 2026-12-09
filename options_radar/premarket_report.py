@@ -89,7 +89,6 @@ _REASON_AR = (
     (re.compile(r"^daily bar quality checks did not pass$"), lambda m: "الشموع اليومية لم تجتز فحوص الجودة"),
     (re.compile(r"^provider supplies no completed bars for this frame$"), lambda m: "المزود لا يقدم شموعاً مكتملة لهذا الفريم"),
     (re.compile(r"^no completed reading$"), lambda m: "لا قراءة مكتملة"),
-    (re.compile(r"^provider refused.*$"), lambda m: "المزود رفض الطلب"),
     (re.compile(r"^not fetched within the run's time budget$"), lambda m: "لم يُجلب ضمن مهلة التشغيل"),
     (re.compile(r"^no bars$"), lambda m: "لا شموع لهذا الرمز"),
     (re.compile(r"^DATA_USE_PERMISSION_REQUIRED$"), lambda m: "استخدام البيانات غير مأذون بعد (موافقة المالك مطلوبة)"),
@@ -100,22 +99,29 @@ _REASON_AR = (
 )
 
 
-def reason_ar(reason: Any) -> str:
-    """The unavailable reason in Arabic (plain text); unknown reasons are not printed raw."""
+REASON_EMPTY_AR = "سبب غير معروف"
+REASON_PUSHED_FALLBACK_AR = "تعذّر الحساب (التفاصيل في /map)"
+REASON_ON_DEMAND_FALLBACK_AR = "سبب غير مصنّف (النص الأصلي أدناه)"
+
+
+def unavailable_reason_ar(reason: Any, *, on_demand: bool = False) -> str:
+    """The unavailable reason in Arabic, as PLAIN text (the caller escapes it; unlike tg_layout.reason_ar, which
+    returns HTML). An unrecognised reason is never printed raw: a pushed row points to /map; on demand (/map
+    itself) the caller shows the raw reason escaped right after this text."""
     text = str(reason or "").strip()
     if not text:
-        return "سبب غير معروف"
+        return REASON_EMPTY_AR
     for pattern, fmt in _REASON_AR:
         m = pattern.match(text)
         if m:
             return fmt(m)
-    return "تعذّر الحساب (التفاصيل في /map)"
+    return REASON_ON_DEMAND_FALLBACK_AR if on_demand else REASON_PUSHED_FALLBACK_AR
 
 
 def row(m: dict[str, Any]) -> str:
     """Two short lines per symbol; an unavailable symbol keeps its row with the reason."""
     if m.get("state") == "NO_DATA":
-        return rtl_line(f"{_sym(m['symbol'])} — لا بيانات: {html.escape(reason_ar(m.get('reason')))}")
+        return rtl_line(f"{_sym(m['symbol'])} — لا بيانات: {html.escape(unavailable_reason_ar(m.get('reason')))}")
     ref = m["reference"]
     gap = f" ({ref['gap_pct']:+.2f}%)" if isinstance(ref.get("gap_pct"), (int, float)) else ""
     return "\n".join([rtl_line(f"{_sym(m['symbol'])} {_p(ref['price'])}{gap}{DOT}{m['state_ar']}{DOT}{_frames(m)}"),
