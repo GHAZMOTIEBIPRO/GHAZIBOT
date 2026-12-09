@@ -144,4 +144,6 @@ def test_the_gamma_gate_counts_say_which_condition_failed_and_nothing_else():
     text = json.dumps(out)
     assert "6020" not in text and "6000" not in text and "max_pain" not in text
     assert hunter.gamma_gate_counts({"eligible": 0, "valid": 0, "missing_oi": 0, "stale_oi": 0})["coverage"] is None
+    # floored, so a failing 227/240 (0.9458) never reads as the 0.95 the gate requires
+    assert hunter.gamma_gate_counts({"eligible": 240, "valid": 227, "missing_oi": 0, "stale_oi": 0})["coverage"] == 0.945
     assert hunter.gamma_gate_counts({"eligible": True, "valid": 1, "missing_oi": 0, "stale_oi": 0}) is None

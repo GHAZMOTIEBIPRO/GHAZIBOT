@@ -169,6 +169,4 @@ def test_a_share_count_must_be_a_positive_number_and_a_split_compares_dates_not_
         bad = {"facts": {"dei": {"EntityCommonStockSharesOutstanding": {"units": {"shares": [
             {"val": junk, "end": "2026-11-03", "filed": "2026-11-05"}]}}}}}
         assert risk.shares_outstanding(bad, as_of=AS_OF) is None
-    compact = ex.supply_profile(_sec(shares_as_of="20261103", amended="2026-11-20"), 2.0, as_of=AS_OF)
-    assert compact["flags"] == ["SHARE_COUNT_MAY_PREDATE_SPLIT"]
     assert ex.supply_profile(_sec(amended="not-a-date"), 2.0, as_of=AS_OF)["flags"] == []

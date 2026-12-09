@@ -283,7 +283,7 @@ def gamma_gate_counts(context: dict[str, Any]) -> dict[str, Any] | None:
     eligible, valid, missing, stale = (context[k] for k in keys)
     return {"eligible": eligible, "valid": valid, "missing_oi": missing, "stale_oi": stale,
             "no_gamma": max(eligible - valid - missing - stale, 0),
-            "coverage": round(valid / eligible, 2) if eligible else None}
+            "coverage": (valid * 1000 // eligible) / 1000 if eligible else None}  # floored: 0.9458 never reads 0.95
 
 
 MAX_CARDS = 5  # a scheduled digest shows the best five; /options shows more on demand

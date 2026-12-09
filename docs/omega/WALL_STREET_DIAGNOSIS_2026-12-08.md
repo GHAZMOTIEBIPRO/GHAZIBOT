@@ -52,7 +52,7 @@ The probe is `scripts/probe_realtime_entitlements.py` → `contracts_inventory`.
 15:17Z = 10:17 New York, digest DELIVERED; public log line, counts only):
 - SPXW: `INSUFFICIENT_EVIDENCE:CHAIN_OR_OI_QUALITY`. The pagination failure did not recur: the chain reached the
   quality gate. Which part of the gate failed (coverage, missing OI or stale OI) is not in that log line; the gate's
-  counts are now logged (PHASE2 §8), so the next session says which.
+  counts are logged once that change is merged (PHASE2 §8), so a later session says which.
 - NDXP: `INSUFFICIENT_EVIDENCE:NO_CONTRACT_INVENTORY`, as expected.
 - `coverage.with_open_interest`: 28,855 of 58,934 contracts seen.
 - `budget_funnel`: 58,934 scanned → 49,967 two-sided → 40,992 screenable → 979 in budget → 662 with activity.

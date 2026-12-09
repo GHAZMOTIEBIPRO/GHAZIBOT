@@ -192,7 +192,7 @@ def scan(env: dict, now: datetime, state_data: Path, headers: dict, *, dry_run: 
     symbols = universe(state_data)
     # a symbol the provider answers with null (or anything but an object) is dropped, not allowed to end the run
     snaps = {s: v for s, v in snapshots(symbols, headers).items() if isinstance(v, dict)}
-    pre =[s for s, v in snaps.items() if sc.PRICE_MIN <= _price(v) <= sc.PRICE_MAX and _liquid(v)]
+    pre = [s for s, v in snaps.items() if sc.PRICE_MIN <= _price(v) <= sc.PRICE_MAX and _liquid(v)]
     # under 0.50 with the same IEX dollar-volume floor: counted for the owner, never scanned or alerted
     isolated = sum(1 for v in snaps.values() if explosion_omega.tier(_price(v)) == "ISOLATED" and _liquid(v))
     hist = daily_history(pre, (open_at - timedelta(days=120)).date().isoformat(),
