@@ -158,14 +158,15 @@ export async function crawlDirectory({ client, state, dir, now = Date.now(), dea
   state.dirs ||= {};
   const d = state.dirs[dir.key] ||= { queue: [], seen: {}, listedAt: 0 };
   const out = { pages: 0, added: 0, error: null };
-  if (d.pausedUntil > now) return out;
+  if (d.pausedUntil > now || d.retryAfter > now) return out;
   let follow; try { follow = new RegExp(dir.follow, "i"); } catch { out.error = "bad_follow"; return out; }
   if (!d.queue.length && (!d.listedAt || now - d.listedAt > 7 * DAY)) {
+    let allListed = true;
     for (const listing of dir.listings || []) {
-      if (Date.now() >= deadline) break;
+      if (Date.now() >= deadline) { allListed = false; break; }
       const r = await client.get(listing);
       out.pages++;
-      if (r.kind !== "ok") { if (["refused", "challenge", "rate_limited", "robots_disallowed"].includes(r.kind)) { d.pausedUntil = now + 7 * DAY; out.error = r.kind; return out; } continue; }
+      if (r.kind !== "ok") { if (["refused", "challenge", "rate_limited", "robots_disallowed"].includes(r.kind)) { d.pausedUntil = now + 7 * DAY; out.error = r.kind; return out; } allListed = false; out.error = r.kind; continue; }
       const origin = new URL(r.url || listing).origin;
       for (const m of String(r.body).matchAll(/href=["']([^"'#\s]+)["']/gi)) {
         let u; try { u = new URL(m[1], origin); } catch { continue; }
@@ -174,15 +175,25 @@ export async function crawlDirectory({ client, state, dir, now = Date.now(), dea
         if (!d.seen[k] && !d.queue.includes(k)) d.queue.push(k);
       }
     }
-    d.listedAt = now;
+    if (allListed) d.listedAt = now;
+    else d.retryAfter = now + 3_600_000;
   }
   let n = 0;
   while (d.queue.length && n < DIR_PAGES_PER_RUN && Date.now() < deadline) {
     const page = d.queue.shift();
-    d.seen[page] = now; n++;
+    n++;
     const r = await client.get(page);
     out.pages++;
-    if (r.kind !== "ok") { if (["refused", "challenge", "rate_limited", "robots_disallowed"].includes(r.kind)) { d.pausedUntil = now + 7 * DAY; out.error = r.kind; break; } continue; }
+    if (r.kind !== "ok") {
+      out.error = r.kind;
+      if (r.status === 404 || r.status === 410 || r.kind === "not_found") { d.seen[page] = now; continue; }
+      // Transient or blocked pages are not successful visits. Preserve queue and respect backoff.
+      d.queue.unshift(page);
+      if (["refused", "challenge", "rate_limited", "robots_disallowed"].includes(r.kind)) d.pausedUntil = now + 7 * DAY;
+      else d.retryAfter = now + 3_600_000;
+      break;
+    }
+    d.seen[page] = now;
     out.added += addCandidates(state.pool, merchantLinks(r.body, page).slice(0, 5), `directory:${dir.key}`, now);
   }
   const seenKeys = Object.keys(d.seen);
@@ -246,6 +257,9 @@ export async function runDiscovery({ client, state, communityPages = [], directo
     try { await probeCandidate(client, rec, now); } catch (e) { rec.status = "DISCOVERED"; report.errors.push(`probe:${rec.domain}:${String(e).slice(0, 80)}`); }
     report.probed++;
   }
+  report.ccPausedUntil = state.cc.backoffUntil || null;
+  report.ccPausedReason = state.cc.pausedReason || null;
+  report.directoryQueue = Object.values(state.dirs || {}).reduce((sum, d) => sum + (d.queue || []).length, 0);
   for (const r of Object.values(state.pool)) report.byStatus[r.status] = (report.byStatus[r.status] || 0) + 1;
   report.poolSize = Object.keys(state.pool).length;
   log({ discovery: report });
