@@ -1,27 +1,27 @@
 {
  "schema": "ghazi.federal_register_feed.v1",
- "generated_at": "2026-12-09T23:25:08.974251+00:00",
+ "generated_at": "2026-12-10T03:04:15.219161+00:00",
  "window_days": 30,
  "source": "Federal Register API (federalregister.gov), U.S. government publication",
  "rights": "U.S. government works are not subject to copyright (17 U.S.C. 105); no API key",
  "documents_by_agency": {
   "FDA": 56,
-  "FAA": 114,
+  "FAA": 103,
   "FTC": 6,
-  "FERC": 122,
+  "FERC": 114,
   "NRC": 59,
   "NHTSA": 11
  },
  "counts": {
-  "after_noise_filter": 276,
-  "linked": 18,
-  "company_unlinked": 121,
-  "general": 137,
+  "after_noise_filter": 260,
+  "linked": 17,
+  "company_unlinked": 112,
+  "general": 131,
   "by_kind": {
-   "FR_AIRWORTHINESS_DIRECTIVE": 28,
+   "FR_AIRWORTHINESS_DIRECTIVE": 23,
    "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE": 34,
    "FR_SPECIAL_CONDITIONS": 2,
-   "FR_ENERGY_REGULATORY_FILING": 53,
+   "FR_ENERGY_REGULATORY_FILING": 48,
    "FR_NUCLEAR_LICENSE_ACTION": 21,
    "FR_APPROVAL_WITHDRAWN": 1
   }
@@ -583,42 +583,6 @@
      "legal_entity": "General Electric Company",
      "relation": "SAME_ENTITY",
      "listed_company": "GE Aerospace (legal name General Electric Company)",
-     "exposure": "DIRECT",
-     "name_basis": "LEGAL_NAME",
-     "interpretation_confidence": "HIGH",
-     "confidence_basis": "company read from the title with the document type's fixed pattern; runner-verified reviewed row"
-    }
-   ],
-   "unmatched": []
-  },
-  {
-   "document_number": "2026-22817",
-   "date": "2026-11-09",
-   "agency": "FAA",
-   "type": "Rule",
-   "title": "Airworthiness Directives; The Boeing Company Airplanes",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/09/2026-22817/airworthiness-directives-the-boeing-company-airplanes",
-   "effective_on": "2026-12-14",
-   "comments_close_on": null,
-   "status": "LINKED",
-   "kind": "FR_AIRWORTHINESS_DIRECTIVE",
-   "label_ar": "⚠ توجيه صلاحية طيران إلزامي (FAA)",
-   "document_type": "FR_AIRWORTHINESS_DIRECTIVE",
-   "importance": "MEDIUM",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "risk",
-   "companies": [
-    "The Boeing Company"
-   ],
-   "links": [
-    {
-     "name": "The Boeing Company",
-     "ticker": "BA",
-     "legal_entity": "The Boeing Company",
-     "relation": "SAME_ENTITY",
-     "listed_company": "The Boeing Company",
      "exposure": "DIRECT",
      "name_basis": "LEGAL_NAME",
      "interpretation_confidence": "HIGH",
@@ -2007,122 +1971,6 @@
    ]
   },
   {
-   "document_number": "2026-22785",
-   "date": "2026-11-09",
-   "agency": "FAA",
-   "type": "Rule",
-   "title": "Airworthiness Directives; Lycoming Engines",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/09/2026-22785/airworthiness-directives-lycoming-engines",
-   "effective_on": "2026-11-24",
-   "comments_close_on": null,
-   "status": "COMPANY_UNLINKED",
-   "kind": "FR_AIRWORTHINESS_DIRECTIVE",
-   "label_ar": "⚠ توجيه صلاحية طيران إلزامي (FAA)",
-   "document_type": "FR_AIRWORTHINESS_DIRECTIVE",
-   "importance": "MEDIUM",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "risk",
-   "companies": [
-    "Lycoming"
-   ],
-   "links": [],
-   "unmatched": [
-    {
-     "name": "Lycoming",
-     "reason": "NOT_IN_REVIEWED_TABLE"
-    }
-   ]
-  },
-  {
-   "document_number": "2026-22780",
-   "date": "2026-11-09",
-   "agency": "FAA",
-   "type": "Rule",
-   "title": "Airworthiness Directives; Airbus Helicopters",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/09/2026-22780/airworthiness-directives-airbus-helicopters",
-   "effective_on": "2026-12-14",
-   "comments_close_on": null,
-   "status": "COMPANY_UNLINKED",
-   "kind": "FR_AIRWORTHINESS_DIRECTIVE",
-   "label_ar": "⚠ توجيه صلاحية طيران إلزامي (FAA)",
-   "document_type": "FR_AIRWORTHINESS_DIRECTIVE",
-   "importance": "MEDIUM",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "risk",
-   "companies": [
-    "Airbus"
-   ],
-   "links": [],
-   "unmatched": [
-    {
-     "name": "Airbus",
-     "reason": "LISTED_OUTSIDE_US"
-    }
-   ]
-  },
-  {
-   "document_number": "2026-22776",
-   "date": "2026-11-09",
-   "agency": "FAA",
-   "type": "Rule",
-   "title": "Airworthiness Directives; Airbus Helicopters Deutschland GmbH (AHD) Helicopters",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/09/2026-22776/airworthiness-directives-airbus-helicopters-deutschland-gmbh-ahd-helicopters",
-   "effective_on": "2026-12-14",
-   "comments_close_on": null,
-   "status": "COMPANY_UNLINKED",
-   "kind": "FR_AIRWORTHINESS_DIRECTIVE",
-   "label_ar": "⚠ توجيه صلاحية طيران إلزامي (FAA)",
-   "document_type": "FR_AIRWORTHINESS_DIRECTIVE",
-   "importance": "MEDIUM",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "risk",
-   "companies": [
-    "Airbus Helicopters Deutschland GmbH"
-   ],
-   "links": [],
-   "unmatched": [
-    {
-     "name": "Airbus Helicopters Deutschland GmbH",
-     "reason": "LISTED_OUTSIDE_US"
-    }
-   ]
-  },
-  {
-   "document_number": "2026-22774",
-   "date": "2026-11-09",
-   "agency": "FAA",
-   "type": "Rule",
-   "title": "Airworthiness Directives; Rolls-Royce Deutschland Ltd & Co KG Engines",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/09/2026-22774/airworthiness-directives-rolls-royce-deutschland-ltd-and-co-kg-engines",
-   "effective_on": "2026-12-14",
-   "comments_close_on": null,
-   "status": "COMPANY_UNLINKED",
-   "kind": "FR_AIRWORTHINESS_DIRECTIVE",
-   "label_ar": "⚠ توجيه صلاحية طيران إلزامي (FAA)",
-   "document_type": "FR_AIRWORTHINESS_DIRECTIVE",
-   "importance": "MEDIUM",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "risk",
-   "companies": [
-    "Rolls-Royce Deutschland Ltd & Co KG"
-   ],
-   "links": [],
-   "unmatched": [
-    {
-     "name": "Rolls-Royce Deutschland Ltd & Co KG",
-     "reason": "LISTED_OUTSIDE_US"
-    }
-   ]
-  },
-  {
    "document_number": "2026-24954",
    "date": "2026-12-09",
    "agency": "FERC",
@@ -3506,151 +3354,6 @@
    ]
   },
   {
-   "document_number": "2026-22808",
-   "date": "2026-11-09",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "FFP Missouri 12, LLC; Notice of Request for Extension of Time To Commence and Complete Construction Accepted for Filing, Soliciting Comments, Motions To Intervene, and Protests",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/09/2026-22808/ffp-missouri-12-llc-notice-of-request-for-extension-of-time-to-commence-and-complete-construction",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "COMPANY_UNLINKED",
-   "kind": "FR_ENERGY_REGULATORY_FILING",
-   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
-   "document_type": "FR_ENERGY_REGULATORY_FILING",
-   "importance": "LOW",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "status",
-   "companies": [
-    "FFP Missouri 12, LLC"
-   ],
-   "links": [],
-   "unmatched": [
-    {
-     "name": "FFP Missouri 12, LLC",
-     "reason": "NOT_IN_REVIEWED_TABLE"
-    }
-   ]
-  },
-  {
-   "document_number": "2026-22805",
-   "date": "2026-11-09",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Red River Hydro LLC; Notice of Request for Extension of Time To Commence and Complete Construction Accepted for Filing, Soliciting Comments, Motions To Intervene, and Protests",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/09/2026-22805/red-river-hydro-llc-notice-of-request-for-extension-of-time-to-commence-and-complete-construction",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "COMPANY_UNLINKED",
-   "kind": "FR_ENERGY_REGULATORY_FILING",
-   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
-   "document_type": "FR_ENERGY_REGULATORY_FILING",
-   "importance": "LOW",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "status",
-   "companies": [
-    "Red River Hydro LLC"
-   ],
-   "links": [],
-   "unmatched": [
-    {
-     "name": "Red River Hydro LLC",
-     "reason": "NOT_IN_REVIEWED_TABLE"
-    }
-   ]
-  },
-  {
-   "document_number": "2026-22804",
-   "date": "2026-11-09",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Northern Illinois Hydropower, LLC; Notice of Request for Extension of Time To Commence and Complete Construction Accepted for Filing, Soliciting Comments, Motions To Intervene, and Protests",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/09/2026-22804/northern-illinois-hydropower-llc-notice-of-request-for-extension-of-time-to-commence-and-complete",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "COMPANY_UNLINKED",
-   "kind": "FR_ENERGY_REGULATORY_FILING",
-   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
-   "document_type": "FR_ENERGY_REGULATORY_FILING",
-   "importance": "LOW",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "status",
-   "companies": [
-    "Northern Illinois Hydropower, LLC"
-   ],
-   "links": [],
-   "unmatched": [
-    {
-     "name": "Northern Illinois Hydropower, LLC",
-     "reason": "NOT_IN_REVIEWED_TABLE"
-    }
-   ]
-  },
-  {
-   "document_number": "2026-22803",
-   "date": "2026-11-09",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Northern Illinois Hydropower, LLC; Notice of Request for Extension of Time To Commence and Complete Construction Accepted for Filing, Soliciting Comments, Motions To Intervene, and Protests",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/09/2026-22803/northern-illinois-hydropower-llc-notice-of-request-for-extension-of-time-to-commence-and-complete",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "COMPANY_UNLINKED",
-   "kind": "FR_ENERGY_REGULATORY_FILING",
-   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
-   "document_type": "FR_ENERGY_REGULATORY_FILING",
-   "importance": "LOW",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "status",
-   "companies": [
-    "Northern Illinois Hydropower, LLC"
-   ],
-   "links": [],
-   "unmatched": [
-    {
-     "name": "Northern Illinois Hydropower, LLC",
-     "reason": "NOT_IN_REVIEWED_TABLE"
-    }
-   ]
-  },
-  {
-   "document_number": "2026-22801",
-   "date": "2026-11-09",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "FFP Missouri 5, LLC; Notice of Request for Extension of Time To Commence and Complete Construction Accepted for Filing, Soliciting Comments, Motions To Intervene, and Protests",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/09/2026-22801/ffp-missouri-5-llc-notice-of-request-for-extension-of-time-to-commence-and-complete-construction",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "COMPANY_UNLINKED",
-   "kind": "FR_ENERGY_REGULATORY_FILING",
-   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
-   "document_type": "FR_ENERGY_REGULATORY_FILING",
-   "importance": "LOW",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "status",
-   "companies": [
-    "FFP Missouri 5, LLC"
-   ],
-   "links": [],
-   "unmatched": [
-    {
-     "name": "FFP Missouri 5, LLC",
-     "reason": "NOT_IN_REVIEWED_TABLE"
-    }
-   ]
-  },
-  {
    "document_number": "2026-24852",
    "date": "2026-12-08",
    "agency": "NRC",
@@ -4970,61 +4673,6 @@
    "status": "GENERAL"
   },
   {
-   "document_number": "2026-22784",
-   "date": "2026-11-09",
-   "agency": "FAA",
-   "type": "Proposed Rule",
-   "title": "Conditional Expected Casualty Exception for Failures Resulting in an Uncontrolled Atmospheric Return",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/09/2026-22784/conditional-expected-casualty-exception-for-failures-resulting-in-an-uncontrolled-atmospheric-return",
-   "effective_on": null,
-   "comments_close_on": "2026-12-09",
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-22783",
-   "date": "2026-11-09",
-   "agency": "FAA",
-   "type": "Proposed Rule",
-   "title": "Flight Safety Limits Objectives Burden Reducing Clarification",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/09/2026-22783/flight-safety-limits-objectives-burden-reducing-clarification",
-   "effective_on": null,
-   "comments_close_on": "2026-12-09",
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-22782",
-   "date": "2026-11-09",
-   "agency": "FAA",
-   "type": "Proposed Rule",
-   "title": "Flight Abort Burden Reducing Clarification on End of Flight Safety Limits",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/09/2026-22782/flight-abort-burden-reducing-clarification-on-end-of-flight-safety-limits",
-   "effective_on": null,
-   "comments_close_on": "2026-12-09",
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-22781",
-   "date": "2026-11-09",
-   "agency": "FAA",
-   "type": "Rule",
-   "title": "Technical Corrections of Commercial Space Transportation Regulations",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/09/2026-22781/technical-corrections-of-commercial-space-transportation-regulations",
-   "effective_on": "2026-11-09",
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-22729",
-   "date": "2026-11-09",
-   "agency": "FAA",
-   "type": "Notice",
-   "title": "Noise Compatibility Program for Seattle-Tacoma International Airport, King County, Washington",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/09/2026-22729/noise-compatibility-program-for-seattle-tacoma-international-airport-king-county-washington",
-   "effective_on": "2026-10-26",
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
    "document_number": "2026-23714",
    "date": "2026-11-20",
    "agency": "FTC",
@@ -5108,6 +4756,61 @@
    "type": "Notice",
    "title": "Records Governing Off-the-Record Communications",
    "source_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24649/records-governing-off-the-record-communications",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-24648",
+   "date": "2026-12-04",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Filing Process and Data Collection for the Electric Quarterly Report; Notice of Xbrl-Csv Instructional Webinar",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24648/filing-process-and-data-collection-for-the-electric-quarterly-report-notice-of-xbrl-csv",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-24647",
+   "date": "2026-12-04",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Montana-Dakota Utilities Co.; Notice of Institution of Section 206 Proceeding and Refund Effective Date",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24647/montana-dakota-utilities-co-notice-of-institution-of-section-206-proceeding-and-refund-effective",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-24412",
+   "date": "2026-12-02",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Vector Pipeline L.P.; Notice of Application and Establishing Intervention Deadline",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/02/2026-24412/vector-pipeline-lp-notice-of-application-and-establishing-intervention-deadline",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-24226",
+   "date": "2026-11-30",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Greenwood County, South Carolina; Notice of Intent To Prepare an Environmental Assessment",
+   "source_url": "https://www.federalregister.gov/documents/2026/11/30/2026-24226/greenwood-county-south-carolina-notice-of-intent-to-prepare-an-environmental-assessment",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-24102",
+   "date": "2026-11-27",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Leopold, Diane G.; Notice of Filing",
+   "source_url": "https://www.federalregister.gov/documents/2026/11/27/2026-24102/leopold-diane-g-notice-of-filing",
    "effective_on": null,
    "comments_close_on": null,
    "status": "GENERAL"
