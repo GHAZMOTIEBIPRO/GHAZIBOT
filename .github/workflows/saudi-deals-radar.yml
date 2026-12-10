@@ -149,8 +149,7 @@ jobs:
         with:
           fetch-depth: 1
           sparse-checkout: |
-            saudi_deals_radar/scripts/validate-output.mjs
-            saudi_deals_radar/scripts/check-state.mjs
+            saudi_deals_radar/scripts/
           sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
