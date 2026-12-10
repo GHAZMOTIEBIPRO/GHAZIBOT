@@ -135,6 +135,20 @@ jobs:
             fi
           }
 
+          # 24x7 News Flash keeps its own ~50-minute scan loop and dispatches its successor; each pass
+          # here only restarts a broken chain: no run in progress or queued, and none created in the
+          # last 10 minutes. An API error counts as "unknown" and dispatches nothing (no duplicates).
+          news_watchdog() {
+            active="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow news-flash-24x7.yml --limit 5 \
+              --json status --jq '[.[] | select(.status != "completed")] | length' 2>/dev/null || echo unknown)"
+            age="$(age_minutes news-flash-24x7.yml)"
+            echo "News Flash watchdog: active=${active} last_created=${age}m"
+            if [[ "$active" == "0" ]] && (( age >= 10 )); then
+              echo "Restarting the News Flash chain"
+              gh workflow run news-flash-24x7.yml --repo "$GITHUB_REPOSITORY" --ref main
+            fi
+          }
+
           dispatch_pass() {
           # Fast Explosion scans only api.nasdaq.com; with that gate closed a
           # dispatch can only end in a skip, so it is not dispatched at all.
@@ -244,6 +258,7 @@ jobs:
             # secret, so it only wakes the command job; that job peeks first and stops in seconds
             # when nothing is pending.
             dispatch_if_stale telegram-commands.yml 9 "Telegram commands"
+            news_watchdog || echo "::warning title=News watchdog failed::pass ${pass}"
             # Owner-private opening Fib + shadow: their own crons arrived ~9h late on
             # 2026-11-16. Reads only date markers; the runners still decide delivery.
             python3 scripts/private_schedule_rescue.py --repo "$GITHUB_REPOSITORY" \
@@ -289,7 +304,8 @@ jobs:
           Fast Explosion -> Stock Radar
           Options Contract -> Options Research Enrichment
           Stock/Options -> Cross Confirmation / state / dashboard
-          News Flash remains independent 24x7.
+          News Flash runs its own 24x7 loop (a scan every 2 minutes, ~50-minute runs that chain);
+          every pass here restarts that chain when no News Flash run is active or queued.
           Stock Outcome Auditor receives intraday coverage dispatch here plus its end-of-day fallback.
           Other end-of-day auditors and weekly research labs remain independent.
           EOF

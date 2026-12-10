@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 from datetime import datetime, timezone
 from pathlib import Path
@@ -82,6 +83,13 @@ def main() -> None:
         type=int,
         default=int(os.getenv("NEWS_FLASH_MAX_NEW_ALERTS", "5")),
     )
+    parser.add_argument(
+        "--max-per-hour",
+        type=int,
+        default=int(os.getenv("NEWS_FLASH_MAX_PER_HOUR", "6")),
+    )
+    # Counts only (no symbols or headlines), read by the workflow loop to decide a mid-run state push.
+    parser.add_argument("--stats-out", default="")
     args = parser.parse_args()
     state_path = Path(args.state)
     _install_reclaim_overlay(state_path)
@@ -90,11 +98,14 @@ def main() -> None:
         max_age_minutes=max(10, min(args.max_age_minutes, 180)),
         update_window_minutes=max(30, min(args.update_window_minutes, 480)),
         max_new_alerts=max(1, min(args.max_new_alerts, 8)),
+        max_per_hour=max(1, min(args.max_per_hour, 30)),
     )
     print(
         "News Flash 24x7 + reclaim: "
         + " ".join(f"{key}={value}" for key, value in stats.items())
     )
+    if args.stats_out:
+        Path(args.stats_out).write_text(json.dumps(stats, sort_keys=True), encoding="utf-8")
 
 
 if __name__ == "__main__":

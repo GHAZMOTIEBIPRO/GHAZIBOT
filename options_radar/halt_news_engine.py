@@ -79,6 +79,9 @@ class NewsEvent:
     relevance: float
     sentiment: float
     provider: str
+    # Structured facts a provider states itself (SEC: "form:8-K", "item:1.01"), so materiality need
+    # not be guessed from words in a headline or a company name.
+    tags: tuple[str, ...] = ()
 
 
 def _symbol_from_text(text: str, known_symbols: set[str] | None = None) -> str:
@@ -382,7 +385,8 @@ def fetch_sec_current_filings(known_symbols: set[str] | None = None) -> list[New
         out.append(NewsEvent(symbol=e["symbol"], headline=f"{e['form']} {e['company']}: {label}",
                              source=e["source"], url=e["url"] or "", published=e["published"] or "",
                              relevance=0.9 if e["items"] or e["form"] != "8-K" else 0.6, sentiment=0.0,
-                             provider="sec_current_feed"))
+                             provider="sec_current_feed",
+                             tags=(f"form:{e['form']}", *(f"item:{item}" for item in e["items"]))))
     return out
 
 

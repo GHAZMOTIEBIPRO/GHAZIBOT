@@ -34,7 +34,38 @@ TITLE = re.compile(r"^(?P<form>[^ ]+(?: [^ ]+)?) - (?P<name>.+?) \((?P<cik>\d{10
 ITEMS_AR = {"1.01": "اتفاق جوهري", "1.02": "إنهاء اتفاق جوهري", "2.01": "استحواذ أو تصرف بأصول", "2.02": "نتائج مالية",
             "2.03": "التزام مالي مباشر", "3.01": "إشعار شطب أو عدم امتثال إدراج", "3.02": "بيع أسهم غير مسجلة (تخفيف محتمل)",
             "3.03": "تعديل حقوق المساهمين", "5.02": "تغيير في الإدارة", "5.07": "تصويت المساهمين", "7.01": "إفصاح Reg FD",
-            "8.01": "أحداث أخرى"}
+            "8.01": "أحداث أخرى", "1.03": "إفلاس أو حراسة قضائية", "1.05": "حادث أمن سيبراني جوهري",
+            "2.04": "تسريع التزام مالي", "2.05": "تكاليف خروج أو تسريح", "2.06": "انخفاض قيمة جوهري",
+            "4.01": "تغيير المراجع الخارجي", "4.02": "عدم الاعتماد على قوائم مالية سابقة",
+            "5.01": "تغيير السيطرة", "5.03": "تعديل النظام الأساسي"}
+# How material each 8-K item or form is for the 24x7 news flash, from the SEC item's own meaning
+# (scripts/send_news_flash_24x7.py sends >= 2). Routine items (results 2.02, officer changes 5.02,
+# Reg FD 7.01, "other events" 8.01, votes, exhibits) stay below the flash line: in earnings season
+# there are hundreds a day, and an item number does not say whether the content is market-moving.
+ITEM_WEIGHT = {"1.03": 5, "3.01": 5, "4.02": 5, "1.05": 4, "2.01": 4, "2.04": 4, "3.02": 4, "5.01": 4,
+               "1.01": 3, "1.02": 3, "2.05": 3, "2.06": 3, "3.03": 3, "4.01": 3,
+               "2.02": 1, "2.03": 1, "5.02": 1, "5.03": 1, "5.07": 1, "7.01": 1, "8.01": 1, "9.01": 0}
+FORM_WEIGHT = {"424B5": 4, "S-1": 3, "SC 13D": 3, "SC 13D/A": 1, "6-K": 1, "8-K": 1}
+# Items and forms whose plain reading is adverse for holders (insolvency, delisting notice, restated
+# accounts, new shares sold). Everything else is left undirected.
+ADVERSE = {"1.03", "3.01", "4.02", "3.02", "424B5"}
+
+
+def materiality(form: str, items: list[str] | tuple[str, ...]) -> tuple[int, str, list[str]]:
+    """(weight, bias, Arabic reasons) of one SEC filing from its form and 8-K items; amendments rank one lower."""
+    canonical = sec_forms.canonical_form(form)
+    base = canonical.removesuffix("/A")
+    scored = [(ITEM_WEIGHT.get(item, 1), item) for item in items]
+    weight = max([FORM_WEIGHT.get(canonical, FORM_WEIGHT.get(base, 1))] + [w for w, _ in scored])
+    if canonical.endswith("/A") and canonical != "SC 13D/A":
+        weight -= 1
+    adverse = base in ADVERSE or any(item in ADVERSE for item in items)
+    reasons = [ITEMS_AR[item] for w, item in sorted(scored, reverse=True) if w >= 2 and item in ITEMS_AR]
+    if not reasons and FORM_WEIGHT.get(canonical, 0) >= 2:
+        reasons = [FORM_AR.get(canonical, canonical)]
+    return max(0, weight), ("NEGATIVE" if adverse and weight >= 2 else "NEUTRAL"), reasons[:3]
+
+
 FORM_AR = {"424B5": "نشرة طرح (تخفيف محتمل)", "S-1": "تسجيل طرح أسهم", "SC 13D": "حصة ملكية مؤثرة ≥5%",
            "SC 13D/A": "تعديل حصة ملكية مؤثرة ≥5%", "6-K": "إفصاح مُصدر أجنبي", "8-K": "حدث جوهري"}
 

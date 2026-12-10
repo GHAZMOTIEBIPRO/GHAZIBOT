@@ -13,8 +13,10 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import pandas as pd
+import requests
 
 from options_radar.halt_news_engine import NewsEvent, collect_fast_news
+from options_radar.sec_current_feed import materiality as sec_materiality
 from options_radar.source_permissions import allowed
 from options_radar.yahoo_optional import yf  # lazy: Yahoo is gated; see yahoo_optional.py
 from scripts.telegram_transport import edit_html_message, send_html_message
@@ -128,7 +130,10 @@ def _load(path: Path) -> dict[str, Any]:
     events = payload.get("events")
     if not isinstance(events, dict):
         events = {}
-    return {"schema": STATE_SCHEMA, "events": events}
+    seen = payload.get("seen")
+    if not isinstance(seen, dict):
+        seen = {}
+    return {"schema": STATE_SCHEMA, "events": events, "seen": seen}
 
 
 def _save(path: Path, payload: dict[str, Any]) -> None:
@@ -184,7 +189,20 @@ def event_fingerprint(event: NewsEvent) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
 
 
+def _tag_values(event: NewsEvent, prefix: str) -> list[str]:
+    return [tag[len(prefix):] for tag in (getattr(event, "tags", ()) or ()) if str(tag).startswith(prefix)]
+
+
 def classify_materiality(event: NewsEvent) -> tuple[str, int, list[str]]:
+    if event.provider == "sec_current_feed":
+        # A filing's weight comes from its form and 8-K items (sec_current_feed.materiality). Its headline
+        # is an Arabic label plus the company name, so English keywords never matched a label and only
+        # misfired on names ("... Acquisition Corp": the one SEC flash sent 2026-11-10..12-09).
+        forms = _tag_values(event, "form:")
+        if not forms:
+            return "NEUTRAL", 0, []
+        weight, bias, reasons = sec_materiality(forms[0], _tag_values(event, "item:"))
+        return bias, weight, reasons
     text = str(event.headline or "").lower()
     positive = [(term, weight) for term, weight in _POSITIVE_TERMS.items() if term in text]
     negative = [(term, weight) for term, weight in _NEGATIVE_TERMS.items() if term in text]
@@ -215,6 +233,8 @@ def classify_materiality(event: NewsEvent) -> tuple[str, int, list[str]]:
 
 
 def source_class(event: NewsEvent) -> str:
+    if event.provider == "sec_current_feed":
+        return "OFFICIAL"
     return "DIRECT_COMPANY_RELEASE" if event.provider in _DIRECT_PROVIDERS else "SECONDARY_NEWS"
 
 
@@ -379,7 +399,8 @@ SHORT_ACTION_AR = {
     "NO_REACTION": "لا حركة بعد: ضعه تحت المراقبة.",
     "UNPRICED": "لا تسعير بعد الخبر؛ تُحدَّث الرسالة نفسها لاحقاً.",
 }
-SOURCE_CLASS_AR = {"OFFICIAL": "رسمي", "WIRE": "وكالة", "MEDIA": "إعلام"}
+SOURCE_CLASS_AR = {"OFFICIAL": "إفصاح رسمي", "WIRE": "وكالة", "MEDIA": "إعلام",
+                   "DIRECT_COMPANY_RELEASE": "بيان الشركة", "SECONDARY_NEWS": "إعلام"}
 
 
 def format_message(record: dict[str, Any]) -> str:
@@ -463,6 +484,7 @@ def _record_from_event(
         "age_minutes": round(age_minutes, 2),
         "reaction": reaction,
         "reaction_state": status,
+        "tags": list(getattr(event, "tags", ()) or ()),
     }
 
 
@@ -476,7 +498,49 @@ def _event_from_record(record: dict[str, Any]) -> NewsEvent:
         relevance=1.0,
         sentiment=0.0,
         provider=str(record.get("provider") or ""),
+        tags=tuple(str(tag) for tag in record.get("tags") or () if isinstance(tag, str)),
     )
+
+
+SEND_STOP_STATUSES = {401, 403}
+SEEN_TTL_SECONDS = 72 * 3600
+LATE_LOOKBACK_MINUTES = 24 * 60
+
+
+def send_outcome(exc: BaseException) -> tuple[str, bool]:
+    """(delivery label, stop sending in this pass) for a send or edit that raised.
+
+    Only RETRY (an explicit 429 after the transport's own bounded backoff) leaves the item eligible for a
+    later pass. A transport loss or a 5xx is UNCONFIRMED (Telegram may have accepted it) and an explicit
+    refusal is final: both are recorded so the same item is never sent again.
+    """
+    if isinstance(exc, (requests.ConnectionError, requests.Timeout)):
+        return "UNCONFIRMED", True
+    if isinstance(exc, requests.HTTPError):
+        status = exc.response.status_code if exc.response is not None else 0
+        if status == 429:
+            return "RETRY", True
+        if status == 0 or status >= 500:
+            return "UNCONFIRMED", True
+        return f"REFUSED_{status}", status in SEND_STOP_STATUSES
+    if isinstance(exc, ValueError):
+        return "INVALID_TEXT", False
+    return "REFUSED", True
+
+
+def _seconds(later: datetime, earlier: datetime) -> int:
+    return max(0, round((later - earlier).total_seconds()))
+
+
+def _sent_within(registry: dict[str, Any], now: datetime, seconds: int) -> int:
+    count = 0
+    for record in registry.values():
+        if not isinstance(record, dict) or record.get("delivery") not in (None, "SENT", "UNCONFIRMED"):
+            continue
+        stamp = parse_published(str(record.get("sent_at") or ""), now=now)
+        if stamp is not None and (now - stamp).total_seconds() <= seconds:
+            count += 1
+    return count
 
 
 def run(
@@ -485,25 +549,38 @@ def run(
     max_age_minutes: int,
     update_window_minutes: int,
     max_new_alerts: int,
+    max_per_hour: int = 6,
 ) -> dict[str, int]:
     now = datetime.now(timezone.utc)
     state = _load(state_path)
     registry: dict[str, Any] = state["events"]
+    seen: dict[str, Any] = state["seen"]
 
     events = collect_fast_news(known_symbols=None)
     fresh: list[tuple[datetime, int, NewsEvent]] = []
+    late_first_seen = 0
     for event in events:
         published = parse_published(event.published, now=now)
         if published is None:
             continue
         age_minutes = (now - published).total_seconds() / 60.0
-        if age_minutes < -2 or age_minutes > max_age_minutes:
+        if age_minutes < -2 or age_minutes > LATE_LOOKBACK_MINUTES:
             continue
         _, materiality, _ = classify_materiality(event)
         if materiality < 2:
             continue
+        fp = event_fingerprint(event)
+        if age_minutes > max_age_minutes:
+            # First seen only after the flash window closed: a coverage gap (no pass ran) or a late feed.
+            if fp not in registry and fp not in seen:
+                seen[fp] = now.isoformat()
+                late_first_seen += 1
+            continue
+        if fp not in registry:
+            seen.setdefault(fp, now.isoformat())
         fresh.append((published, materiality, event))
-    fresh.sort(key=lambda row: (row[0], row[1]), reverse=True)
+    # Most material first, then newest, so the hourly cap keeps the items that matter most.
+    fresh.sort(key=lambda row: (row[1], row[0]), reverse=True)
 
     active_records: list[tuple[str, dict[str, Any], datetime]] = []
     for fp, record in list(registry.items()):
@@ -517,53 +594,79 @@ def run(
         if 0 <= age <= update_window_minutes and record.get("message_id"):
             active_records.append((fp, record, published))
 
-    fresh_symbols = [event.symbol for _, _, event in fresh if event_fingerprint(event) not in registry]
+    pending = [(published, event) for published, _, event in fresh if event_fingerprint(event) not in registry]
+    budget = max(0, min(max_new_alerts, max_per_hour - _sent_within(registry, now, 3600)))
     active_symbols = [record.get("symbol") for _, record, _ in active_records]
-    frames = download_price_frames([*fresh_symbols[:max_new_alerts], *active_symbols])
+    frames = download_price_frames([*(event.symbol for _, event in pending[:budget]), *active_symbols])
 
-    sent = 0
-    edited = 0
+    stats = {"sent": 0, "edited": 0, "unconfirmed": 0, "refused": 0, "retry_later": 0, "edit_errors": 0}
+    discovery: list[int] = []
+    delivery: list[int] = []
     new_fingerprints: set[str] = set()
-    for published, _, event in fresh:
-        if sent >= max_new_alerts:
+    stop_sending = False
+    capped = 0
+    for index, (published, event) in enumerate(pending):
+        if stop_sending:
+            break
+        if stats["sent"] + stats["unconfirmed"] >= budget:
+            capped = len(pending) - index  # left for a later pass while still inside the flash window
             break
         fp = event_fingerprint(event)
-        if fp in registry:
-            continue
-        record = _record_from_event(
-            event,
-            published=published,
-            now=now,
-            frame=frames.get(str(event.symbol).upper()),
-        )
-        result = send_html_message(format_message(record))
-        record["message_id"] = result.message_id
-        record["sent_at"] = now.isoformat()
+        first_seen = parse_published(str(seen.get(fp) or ""), now=now) or now
+        record = _record_from_event(event, published=published, now=now, frame=frames.get(str(event.symbol).upper()))
+        record["first_seen_at"] = first_seen.isoformat()
+        record["discovery_s"] = _seconds(first_seen, published)
+        try:
+            result = send_html_message(format_message(record))
+        except Exception as exc:  # noqa: BLE001 - every failure is classified, recorded and never blindly resent
+            label, stop_sending = send_outcome(exc)
+            print(f"News flash send not confirmed: {label} ({type(exc).__name__})")
+            if label == "RETRY":
+                stats["retry_later"] += 1
+                continue
+            record["delivery"] = label
+            record["sent_at"] = datetime.now(timezone.utc).isoformat()
+            stats["unconfirmed" if label == "UNCONFIRMED" else "refused"] += 1
+        else:
+            done = datetime.now(timezone.utc)
+            record["message_id"] = result.message_id
+            record["delivery"] = "SENT"
+            record["sent_at"] = done.isoformat()
+            record["delivery_s"] = _seconds(done, first_seen)
+            discovery.append(record["discovery_s"])
+            delivery.append(record["delivery_s"])
+            stats["sent"] += 1
         registry[fp] = record
+        seen.pop(fp, None)
         new_fingerprints.add(fp)
-        sent += 1
+        _save(state_path, state)  # a crash after this point can no longer resend the item
 
+    edit_stop = False
     for fp, old_record, published in active_records[:10]:
-        if fp in new_fingerprints:
+        if fp in new_fingerprints or edit_stop:
             continue
         event = _event_from_record(old_record)
-        current = _record_from_event(
-            event,
-            published=published,
-            now=now,
-            frame=frames.get(str(event.symbol).upper()),
-        )
-        current["message_id"] = old_record.get("message_id")
-        current["sent_at"] = old_record.get("sent_at")
+        current = _record_from_event(event, published=published, now=now, frame=frames.get(str(event.symbol).upper()))
+        for key in ("message_id", "sent_at", "delivery", "first_seen_at", "discovery_s", "delivery_s"):
+            if key in old_record:
+                current[key] = old_record[key]
         if not should_edit(old_record, current):
             continue
         message_id = int(old_record.get("message_id") or 0)
         if message_id <= 0:
             continue
-        edit_html_message(message_id, format_message(current))
-        current["updated_at"] = now.isoformat()
+        try:
+            edit_html_message(message_id, format_message(current))
+        except Exception as exc:  # noqa: BLE001 - an edit is never repeated blindly either
+            label, edit_stop = send_outcome(exc)
+            print(f"News flash edit not confirmed: {label} ({type(exc).__name__})")
+            old_record["last_edit_error"] = label
+            stats["edit_errors"] += 1
+            continue
+        current["updated_at"] = datetime.now(timezone.utc).isoformat()
         registry[fp] = current
-        edited += 1
+        stats["edited"] += 1
+        _save(state_path, state)
 
     # Keep the dedupe registry bounded while retaining enough history to avoid
     # replaying older feed items after a temporary provider outage.
@@ -572,11 +675,25 @@ def run(
         published = parse_published(str(record.get("published") or ""), now=now) if isinstance(record, dict) else None
         if published and published.timestamp() < cutoff:
             registry.pop(fp, None)
+    for fp, first in list(seen.items()):
+        stamp = parse_published(str(first or ""), now=now)
+        if stamp is None or (now - stamp).total_seconds() > SEEN_TTL_SECONDS:
+            seen.pop(fp, None)
 
     state["schema"] = STATE_SCHEMA
     state["events"] = registry
+    state["seen"] = seen
     _save(state_path, state)
-    return {"discovered": len(events), "fresh_material": len(fresh), "sent": sent, "edited": edited}
+    return {
+        "discovered": len(events),
+        "fresh_material": len(fresh),
+        **stats,
+        "capped": capped,
+        "late_first_seen": late_first_seen,
+        "discovery_s_max": max(discovery, default=-1),
+        "discovery_s_median": sorted(discovery)[len(discovery) // 2] if discovery else -1,
+        "delivery_s_max": max(delivery, default=-1),
+    }
 
 
 def main() -> None:
@@ -585,6 +702,7 @@ def main() -> None:
     parser.add_argument("--max-age-minutes", type=int, default=int(os.getenv("NEWS_FLASH_MAX_AGE_MINUTES", "60")))
     parser.add_argument("--update-window-minutes", type=int, default=int(os.getenv("NEWS_FLASH_UPDATE_WINDOW_MINUTES", "240")))
     parser.add_argument("--max-new-alerts", type=int, default=int(os.getenv("NEWS_FLASH_MAX_NEW_ALERTS", "5")))
+    parser.add_argument("--max-per-hour", type=int, default=int(os.getenv("NEWS_FLASH_MAX_PER_HOUR", "6")))
     args = parser.parse_args()
 
     stats = run(
@@ -592,6 +710,7 @@ def main() -> None:
         max_age_minutes=max(10, min(args.max_age_minutes, 180)),
         update_window_minutes=max(30, min(args.update_window_minutes, 480)),
         max_new_alerts=max(1, min(args.max_new_alerts, 8)),
+        max_per_hour=max(1, min(args.max_per_hour, 30)),
     )
     print(
         "News Flash 24x7: "
