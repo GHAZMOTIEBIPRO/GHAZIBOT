@@ -14,7 +14,6 @@ const CUE = String.raw`(?:كود(?:\s+ال)?(?:خصم|كوبون)?|كوبون(?:
 const CODE_RX = new RegExp(String.raw`${CUE}\s*[:：\-–«"'“]?\s*([A-Za-z0-9][A-Za-z0-9_-]{2,19})(?![A-Za-z0-9_-])`, "gi");
 const STOP = new Set(["THE", "AND", "FOR", "YOUR", "HERE", "NOW", "THIS", "COPY", "APPLY", "BELOW", "ABOVE", "AT", "CHECKOUT", "TO", "GET", "OFF", "ON", "IN", "SAR", "SR", "USD", "HTTP", "HTTPS", "WWW", "PROMO", "CODE", "COUPON", "DISCOUNT", "VOUCHER", "SALE", "FREE", "SHIPPING", "NEW", "ALL", "ORDER", "ORDERS", "OFFER", "ONLY", "VALID", "WITH", "USE", "ENTER", "FIRST", "EXTRA"]);
 
-function near(text, i, span = 160) { return text.slice(Math.max(0, i - span), Math.min(text.length, i + span)); }
 const num = s => Number(String(s).replace(/,/g, ""));
 
 export function extractCoupons(html, { sourceKey, store, pageUrl, now = Date.now() } = {}) {
@@ -27,7 +26,11 @@ export function extractCoupons(html, { sourceKey, store, pageUrl, now = Date.now
     if (/^(https?|www)/i.test(code)) continue;
     // a real code is usually written in capitals or with digits; plain lowercase words are prose, not codes
     if (code === code.toLowerCase() && !/\d/.test(code)) continue;
-    const ctx = near(text, m.index);
+    // A pipe separates independent banners/promotions; never borrow their terms.
+    const left = text.lastIndexOf("|", m.index);
+    const right = text.indexOf("|", m.index + m[0].length);
+    const ctx = text.slice(Math.max(0, m.index - 160, left + 1),
+      Math.min(text.length, m.index + 160, right < 0 ? text.length : right));
     const pct = ctx.match(/(\d{1,2})\s*(?:%|٪|في\s*المئة|percent)/i);
     const amt = ctx.match(/(?:خصم|discount|off|وفر)\D{0,12}(\d{1,4}(?:,\d{3})*)\s*(?:ريال|ر\.?س|SAR|SR)/i) || ctx.match(/(\d{1,4}(?:,\d{3})*)\s*(?:ريال|ر\.?س|SAR|SR)\s*(?:خصم|off|discount)/i);
     const minOrder = ctx.match(/(?:للطلبات|عند\s+الشراء|على\s+الطلبات|طلبات)\s*(?:فوق|أكثر\s+من|بقيمة|من)\s*(\d{2,5}(?:,\d{3})*)/i) || ctx.match(/(?:orders?|purchases?|spend)\s*(?:over|above|of|from)\s*(?:SAR|SR)?\s*(\d{2,5}(?:,\d{3})*)/i);

@@ -187,6 +187,18 @@ t("coupons: only codes the store announces in visible text, next to explicit cod
   assert.equal(m2.coupons.length, 0);
 });
 
+t("coupons: independent banner terms do not leak across pipe separators", () => {
+  const html = '<p>Free delivery on orders of SAR 300+* | or 5% off your first order under SAR 300 with code IWpet — *Terms apply</p>';
+  const [c] = extractCoupons(html, { sourceKey: "s", store: "S", pageUrl: "https://s.sa/" });
+  assert.equal(c.code, "IWPET");
+  assert.equal(c.discountValue, 5);
+  assert.equal(c.minOrder, null);
+  assert.equal(c.freeShipping, null);
+  assert.equal(c.newCustomersOnly, true);
+  assert.ok(c.evidenceText.includes("under SAR 300"));
+  assert.ok(!c.evidenceText.includes("Free delivery"));
+});
+
 await t("merchant directory: listing -> merchant pages -> merchant sites; refusals pause; pages visited once", async () => {
   const pages = {
     "https://dir.example/en-sa/stores": `<a href="/en-sa/stores/alpha">A</a><a href="/en-sa/stores/beta">B</a><a href="/en-sa/help">x</a><a href="https://apps.apple.com/app/1">app</a>`,
