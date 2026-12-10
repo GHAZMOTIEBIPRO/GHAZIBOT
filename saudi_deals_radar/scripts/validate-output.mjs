@@ -1,3 +1,4 @@
+import { validExternalCoupon } from "./v5/tawfeer.mjs";
 // Publication gate: refuse to publish data that breaks the policy, whatever produced it.
 // Usage: node scripts/validate-output.mjs public/data
 // deals.json  = the main section: exact discount >= 50%.
@@ -48,9 +49,9 @@ if (fs.existsSync(`${dir}/coupons.json`)) {
   const c = JSON.parse(fs.readFileSync(`${dir}/coupons.json`, "utf8"));
   if (!Array.isArray(c.coupons)) errs.push("coupons is not an array");
   for (const x of c.coupons || []) {
-    if (!/^[A-Z0-9][A-Z0-9_-]{2,19}$/.test(x.code || "")) errs.push(`coupons: bad code ${x.id}`);
-    if (x.status !== "official_announcement") errs.push(`coupons: unsupported status ${x.status} ${x.id}`);
-    if (!/^VERIFIED_/.test(x.storeVerification || "")) errs.push(`coupons: unverified store ${x.id}`);
+    if (!/^[A-Za-z0-9][A-Za-z0-9_-]{2,19}$/.test(x.code || "")) errs.push(`coupons: bad code ${x.id}`);
+    if (x.status==="official_announcement") { if (!/^VERIFIED_/.test(x.storeVerification || "")) errs.push(`coupons: unverified store ${x.id}`); }
+    else if (!validExternalCoupon(x,nowMs)) errs.push(`coupons: unsupported or invalid external evidence ${x.id}`);
     if (!/^https?:\/\//.test(x.sourceUrl || "")) errs.push(`coupons: bad sourceUrl ${x.id}`);
     const t = Date.parse(x.lastVerified);
     if (!Number.isFinite(t) || t > nowMs + 5 * 60_000 || nowMs - t > 49 * 3_600_000) errs.push(`coupons: stale ${x.id}`);

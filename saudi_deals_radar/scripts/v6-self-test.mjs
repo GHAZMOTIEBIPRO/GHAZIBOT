@@ -8,6 +8,9 @@ import { collapseSizes, collapseTranslations } from "./v6/collapse.mjs";
 import { cleanText } from "./v5/normalize.mjs";
 import { extractCoupons, mergeCoupons } from "./v6/coupons.mjs";
 import { classifyProductCategory } from "./core.mjs";
+import { importMerchantRows, censusMetrics } from "./v5/market-census.mjs";
+import { provisionalSources } from "./v6/discovery.mjs";
+import { tawfeerCoupons,tawfeerStores,validExternalCoupon } from "./v5/tawfeer.mjs";
 import { rotatingCatalogPage } from "./v5/catalog-cursor.mjs";
 import { buildCatalog } from "./v6/catalog.mjs";
 import { partialOfferKey, retainUnvisitedOffer } from "./v6/partial-offers.mjs";
@@ -385,5 +388,31 @@ t("new diverse category labels require product cues",()=>{
  assert.equal(classifyProductCategory({title:"دفتر ملاحظات A5"}),"قرطاسية ومكتبات");
  assert.equal(classifyProductCategory({title:"Camping chair foldable"}),"رحلات وتخييم");
  assert.equal(classifyProductCategory({title:"فحمات فرامل أمامية"}),"السيارات");
+});
+t("market census imports only licensed rows, deduplicates Saudi first and requires global shipping evidence",()=>{
+ const d={authorization:"licensed_or_owner_supplied",provider:"Fixture",licenseUrl:"https://provider.example/license",rows:[
+ {name:"global duplicate",url:"https://www.merchant.example/",scope:"GLOBAL",shippingEvidenceUrl:"https://merchant.example/shipping"},
+ {name:"local",url:"https://merchant.example/",scope:"SA"},
+ {name:"global",url:"https://global.example/",scope:"GLOBAL",shippingEvidenceUrl:"https://global.example/delivery"},
+ {name:"unproven",url:"https://other.example/",scope:"GLOBAL"},
+ {name:"bad",url:"https://127.0.0.1/",scope:"SA"}]};
+ const x=importMerchantRows(d);assert.deepEqual(x.sources.map(s=>s.nameAr),["local","global"]);
+ assert.ok(x.sources.every(s=>s.publishAllowed===false));assert.equal(x.rejected.duplicate,1);assert.equal(x.rejected.missingShippingEvidence,1);assert.equal(x.rejected.invalid,1);
+ assert.throws(()=>importMerchantRows({...d,authorization:"unknown"}));
+ const m=censusMetrics({channels:[{access:"review_required"}],apps:[{}],unresolved:[{}]},x.sources,{});
+ assert.equal(m.merchantDomains,2);assert.equal(m.verifiedDomains,0);assert.equal(m.researchChannels,1);
+});
+t("provisional discovery is not source verification",()=>{
+ const pool={a:{source_id:"auto_a",domain:"a.sa",origin:"https://a.sa",storeLike:true,status:"UNVERIFIED"},b:{source_id:"auto_b",domain:"b.sa",origin:"https://b.sa",storeLike:false,status:"UNVERIFIED"}};
+ const x=provisionalSources(pool,new Set(),{});assert.equal(x.length,1);assert.equal(x[0].publishAllowed,false);assert.equal(x[0].marketChannel,"saudi");
+ assert.equal(provisionalSources(pool,new Set(),{auto_a:{lastAttemptAt:1}}).length,0);
+});
+t("licensed Saudi feed preserves test date, attribution and expiry",()=>{
+ const now=Date.parse("2026-12-10T02:00:00Z"),built="2026-12-09T18:36:26Z";
+ const row={store:"shop",store_name:{ar:"متجر"},code:"SAVE20",currency:"SAR",test:{result:"discount_applied",last_tested:"2026-12-09",needs_retest:false},page:{ar:"https://sauditawfeer.com/stores/shop/#code"},offer:{ar:"خصم"},percent:20,ends:"2026-12-10"};
+ const feed={built,licence:"CC-BY-4.0",coupons:[row,{...row,code:"OLD",test:{...row.test,last_tested:"2026-12-06"}},{...row,code:"BAD",test:{...row.test,needs_retest:true}},{...row,code:"EXPIRED",ends:"2026-12-09"},{...row,code:"FAKE",page:{ar:"https://bad.example/"}}]};
+ const got=tawfeerCoupons(feed,now);assert.equal(got.length,1);assert.equal(got[0].lastVerified,"2026-12-08T21:00:00.000Z");assert.equal(got[0].status,"third_party_tested");assert.ok(validExternalCoupon(got[0],now));assert.equal(validExternalCoupon({...got[0],lastVerified:new Date(now).toISOString()},now),false);
+ const stores={built,licence:"CC-BY-4.0",country:"SA",stores:[{name:{ar:"متجر"},official_site:"https://shop.example/sa",page:row.page}]};
+ const x=tawfeerStores(stores,new Set(),now);assert.equal(x.length,1);assert.equal(x[0].publishAllowed,false);assert.equal(tawfeerStores(stores,new Set(["shop.example"]),now).length,0);
 });
 console.log(`v6 self-test: ${n} groups passed`);

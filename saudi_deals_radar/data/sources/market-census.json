@@ -1,0 +1,931 @@
+{
+  "version": 1,
+  "researchedAt": "2026-12-10",
+  "policy": "Inventory only: directory/app names do not count as verified merchants or live offers. No third-party automation until access reviewed/authorized. Saudi first; global direct delivery proof required. No personal contact data.",
+  "categories": [
+    "marketplace",
+    "electronics",
+    "appliances",
+    "home",
+    "housewares",
+    "garden",
+    "grocery",
+    "food_delivery",
+    "restaurants",
+    "fashion",
+    "shoes",
+    "jewelry",
+    "beauty",
+    "fragrance",
+    "health_beauty",
+    "kids",
+    "stationery",
+    "books",
+    "sports",
+    "camping",
+    "automotive",
+    "tools",
+    "business_supplies",
+    "religious_goods",
+    "travel",
+    "hotels",
+    "transport",
+    "telecom",
+    "education",
+    "digital",
+    "pets",
+    "gifts",
+    "services",
+    "outlet"
+  ],
+  "channels": [
+    {
+      "id": "sa_business",
+      "name": "المركز السعودي للأعمال",
+      "scope": "SA",
+      "kind": "government_verification",
+      "url": "https://eauthenticate.saudibusiness.gov.sa/certificate-details",
+      "access": "lookup_only"
+    },
+    {
+      "id": "shoprank",
+      "name": "ShopRank",
+      "scope": "SA",
+      "kind": "merchant_database",
+      "url": "https://shoprank.com/countries/saudi-arabia",
+      "access": "licensed_export"
+    },
+    {
+      "id": "allecom",
+      "name": "AllEcomStores",
+      "scope": "SA",
+      "kind": "merchant_database",
+      "url": "https://allecomstores.com/top-stores/saudi-arabia",
+      "access": "licensed_export"
+    },
+    {
+      "id": "aftership",
+      "name": "AfterShip",
+      "scope": "SA",
+      "kind": "merchant_database",
+      "url": "https://ecommerce.aftership.com/countries/sa/stores",
+      "access": "review_required"
+    },
+    {
+      "id": "tabby",
+      "name": "تابي",
+      "scope": "SA",
+      "kind": "payment_directory",
+      "url": "https://tabby.sa/en-SA/shop/stores",
+      "access": "review_required"
+    },
+    {
+      "id": "tamara",
+      "name": "تمارا",
+      "scope": "SA",
+      "kind": "payment_directory",
+      "url": "https://tamara.co/en-sa/stores",
+      "access": "review_required"
+    },
+    {
+      "id": "directoryksa",
+      "name": "دليل المتاجر",
+      "scope": "SA",
+      "kind": "merchant_directory",
+      "url": "https://www.directoryksa.com/stores",
+      "access": "review_required"
+    },
+    {
+      "id": "alshaya",
+      "name": "الشايع — روابط المتاجر الرسمية",
+      "scope": "SA",
+      "kind": "first_party_directory",
+      "url": "https://www.alshaya.com/sa/en/customer-zone/saudi-arabia/shop-online/",
+      "access": "public_links"
+    },
+    {
+      "id": "waffari",
+      "name": "وفري",
+      "scope": "SA",
+      "kind": "price_comparison",
+      "url": "https://sa.waffari.com/stores",
+      "access": "review_required"
+    },
+    {
+      "id": "qooty",
+      "name": "قوتي",
+      "scope": "SA",
+      "kind": "flyer_directory",
+      "url": "https://qooty.net/en/stores",
+      "access": "review_required"
+    },
+    {
+      "id": "d4d",
+      "name": "D4D",
+      "scope": "SA",
+      "kind": "flyer_directory",
+      "url": "https://sa.d4donline.com/en/saudi-arabia/riyadh/offers",
+      "access": "review_required"
+    },
+    {
+      "id": "tsawq",
+      "name": "تسوق نت",
+      "scope": "SA",
+      "kind": "flyer_directory",
+      "url": "https://tsawq.net/sa/ar/all-stores",
+      "access": "review_required"
+    },
+    {
+      "id": "ilofo",
+      "name": "iLofo",
+      "scope": "SA",
+      "kind": "flyer_directory",
+      "url": "https://sa.ilofo.com/en/stores",
+      "access": "review_required"
+    },
+    {
+      "id": "el3rod",
+      "name": "العروض",
+      "scope": "SA",
+      "kind": "flyer_directory",
+      "url": "https://el3rod.com/",
+      "access": "review_required"
+    },
+    {
+      "id": "dreamflyer",
+      "name": "Dream Flyer",
+      "scope": "SA",
+      "kind": "flyer_directory",
+      "url": "https://dreamflyer.net/sa/ar/",
+      "access": "review_required"
+    },
+    {
+      "id": "ksadiscounts",
+      "name": "خصومات السعودية",
+      "scope": "SA",
+      "kind": "flyer_directory",
+      "url": "https://ksadiscounts.com/ar/cities/riyadh",
+      "access": "review_required"
+    },
+    {
+      "id": "wowdeals",
+      "name": "Wowdeals",
+      "scope": "SA",
+      "kind": "flyer_directory",
+      "url": "https://www.wowdeals.me/ar/sa/riyadh/catalogs",
+      "access": "review_required"
+    },
+    {
+      "id": "3orod",
+      "name": "عروض نت",
+      "scope": "SA",
+      "kind": "flyer_directory",
+      "url": "https://3orod.net/sa/",
+      "access": "review_required"
+    },
+    {
+      "id": "yallatawfer",
+      "name": "يلا توفير",
+      "scope": "SA",
+      "kind": "coupon_directory",
+      "url": "https://yallatawfer.com/offers/",
+      "access": "review_required"
+    },
+    {
+      "id": "daleel",
+      "name": "دليل الكوبونات",
+      "scope": "SA",
+      "kind": "coupon_directory",
+      "url": "https://daleel-coupons.com/",
+      "access": "review_required"
+    },
+    {
+      "id": "qansah",
+      "name": "قنصة",
+      "scope": "SA",
+      "kind": "coupon_directory",
+      "url": "https://qansah.com/sa-ar/",
+      "access": "review_required"
+    },
+    {
+      "id": "codha",
+      "name": "كودها",
+      "scope": "SA",
+      "kind": "coupon_directory",
+      "url": "https://codhadeals.com/",
+      "access": "review_required"
+    },
+    {
+      "id": "muktashif",
+      "name": "مكتشف",
+      "scope": "SA",
+      "kind": "coupon_directory",
+      "url": "https://muktashif-coupons.com/en/sa/stores/",
+      "access": "review_required"
+    },
+    {
+      "id": "wafarhaa",
+      "name": "وفرها",
+      "scope": "SA",
+      "kind": "coupon_directory",
+      "url": "https://wafarhaa.com/en/stores",
+      "access": "review_required"
+    },
+    {
+      "id": "couponradar",
+      "name": "CouponsRadar",
+      "scope": "SA",
+      "kind": "coupon_directory",
+      "url": "https://couponsradar.com/ar/saudi-arabia/",
+      "access": "review_required"
+    },
+    {
+      "id": "sauditawfeer",
+      "name": "Saudi Tawfeer",
+      "scope": "SA",
+      "kind": "coupon_directory",
+      "url": "https://sauditawfeer.com/en/stores/",
+      "access": "review_required"
+    },
+    {
+      "id": "apple_food",
+      "name": "Apple App Store — الطعام",
+      "scope": "SA",
+      "kind": "app_directory",
+      "url": "https://apps.apple.com/sa/iphone/charts/6023",
+      "access": "review_required"
+    },
+    {
+      "id": "google_offers",
+      "name": "دليل عروض السعودية — Google Play",
+      "scope": "SA",
+      "kind": "app_directory",
+      "url": "https://play.google.com/store/apps/details?id=com.dalil.offers.ksa",
+      "access": "review_required"
+    },
+    {
+      "id": "social",
+      "name": "حسابات المتاجر الرسمية",
+      "scope": "SA",
+      "kind": "social",
+      "url": "https://www.instagram.com/",
+      "access": "official_api_required"
+    },
+    {
+      "id": "sendit",
+      "name": "Sendit.to",
+      "scope": "GLOBAL",
+      "kind": "shipping_directory",
+      "url": "https://saudi-arabia.sendit.to/shops/",
+      "access": "review_required"
+    },
+    {
+      "id": "admitad",
+      "name": "Admitad",
+      "scope": "GLOBAL",
+      "kind": "affiliate_feed",
+      "url": "https://www.admitad.com/ar-sa/affiliates/",
+      "access": "authorization_required"
+    },
+    {
+      "id": "arabclicks",
+      "name": "ArabClicks",
+      "scope": "SA",
+      "kind": "affiliate_feed",
+      "url": "https://www.arabclicks.com/publishers/solutions/",
+      "access": "authorization_required"
+    },
+    {
+      "id": "salla",
+      "name": "سلة",
+      "scope": "SA",
+      "kind": "platform_api",
+      "url": "https://docs.salla.dev/",
+      "access": "authorization_required"
+    },
+    {
+      "id": "zid",
+      "name": "زد",
+      "scope": "SA",
+      "kind": "platform_api",
+      "url": "https://docs.zid.sa/start-here",
+      "access": "authorization_required"
+    }
+  ],
+  "apps": [
+    {
+      "name": "هنقرستيشن",
+      "url": "https://hungerstation.com/",
+      "category": "food_delivery",
+      "scope": "SA",
+      "status": "candidate",
+      "access": "authorization_or_public_offer_required",
+      "evidence_url": "https://www.cst.gov.sa/en/knowledge-center/reports/saudi-internet-22"
+    },
+    {
+      "name": "جاهز",
+      "url": "https://jahez.net/",
+      "category": "food_delivery",
+      "scope": "SA",
+      "status": "candidate",
+      "access": "authorization_or_public_offer_required",
+      "evidence_url": "https://www.cst.gov.sa/en/knowledge-center/reports/saudi-internet-22"
+    },
+    {
+      "name": "مرسول",
+      "url": "https://mrsool.co/",
+      "category": "delivery",
+      "scope": "SA",
+      "status": "candidate",
+      "access": "authorization_or_public_offer_required",
+      "evidence_url": "https://www.cst.gov.sa/en/knowledge-center/reports/saudi-internet-22"
+    },
+    {
+      "name": "كيتا",
+      "url": null,
+      "category": "food_delivery",
+      "scope": "SA",
+      "status": "candidate",
+      "access": "authorization_or_public_offer_required",
+      "evidence_url": "https://www.cst.gov.sa/en/knowledge-center/reports/saudi-internet-22"
+    },
+    {
+      "name": "تويو",
+      "url": null,
+      "category": "food_delivery",
+      "scope": "SA",
+      "status": "candidate",
+      "access": "authorization_or_public_offer_required",
+      "evidence_url": "https://www.cst.gov.sa/en/knowledge-center/reports/saudi-internet-22"
+    },
+    {
+      "name": "ذا شفز",
+      "url": null,
+      "category": "food_delivery",
+      "scope": "SA",
+      "status": "candidate",
+      "access": "authorization_or_public_offer_required",
+      "evidence_url": "https://www.cst.gov.sa/en/knowledge-center/reports/saudi-internet-22"
+    },
+    {
+      "name": "شقردي",
+      "url": null,
+      "category": "food_delivery",
+      "scope": "SA",
+      "status": "candidate",
+      "access": "authorization_or_public_offer_required",
+      "evidence_url": "https://www.cst.gov.sa/en/knowledge-center/reports/saudi-internet-22"
+    },
+    {
+      "name": "نعناع",
+      "url": null,
+      "category": "grocery_delivery",
+      "scope": "SA",
+      "status": "candidate",
+      "access": "authorization_or_public_offer_required",
+      "evidence_url": "https://www.cst.gov.sa/en/knowledge-center/reports/saudi-internet-22"
+    },
+    {
+      "name": "نينجا",
+      "url": null,
+      "category": "grocery_delivery",
+      "scope": "SA",
+      "status": "candidate",
+      "access": "authorization_or_public_offer_required",
+      "evidence_url": "https://www.cst.gov.sa/en/knowledge-center/reports/saudi-internet-22"
+    },
+    {
+      "name": "نون فود",
+      "url": null,
+      "category": "food_delivery",
+      "scope": "SA",
+      "status": "candidate",
+      "access": "authorization_or_public_offer_required",
+      "evidence_url": "https://www.cst.gov.sa/en/knowledge-center/reports/saudi-internet-22"
+    },
+    {
+      "name": "دووس",
+      "url": "https://doos.sa/en",
+      "category": "grocery_delivery",
+      "scope": "SA",
+      "status": "candidate",
+      "access": "authorization_or_public_offer_required",
+      "evidence_url": "https://www.cst.gov.sa/en/knowledge-center/reports/saudi-internet-22"
+    },
+    {
+      "name": "كالو",
+      "url": null,
+      "category": "meal_plans",
+      "scope": "SA",
+      "status": "candidate",
+      "access": "authorization_or_public_offer_required",
+      "evidence_url": "https://www.cst.gov.sa/en/knowledge-center/reports/saudi-internet-22"
+    },
+    {
+      "name": "بركة",
+      "url": null,
+      "category": "food_deals",
+      "scope": "SA",
+      "status": "candidate",
+      "access": "authorization_or_public_offer_required",
+      "evidence_url": "https://www.cst.gov.sa/en/knowledge-center/reports/saudi-internet-22"
+    },
+    {
+      "name": "المطار",
+      "url": null,
+      "category": "travel",
+      "scope": "SA",
+      "status": "candidate",
+      "access": "authorization_or_public_offer_required",
+      "evidence_url": "https://www.cst.gov.sa/en/knowledge-center/reports/saudi-internet-22"
+    },
+    {
+      "name": "المسافر",
+      "url": null,
+      "category": "travel",
+      "scope": "SA",
+      "status": "candidate",
+      "access": "authorization_or_public_offer_required",
+      "evidence_url": "https://www.cst.gov.sa/en/knowledge-center/reports/saudi-internet-22"
+    },
+    {
+      "name": "فلاي أديل",
+      "url": null,
+      "category": "travel",
+      "scope": "SA",
+      "status": "candidate",
+      "access": "authorization_or_public_offer_required",
+      "evidence_url": "https://www.cst.gov.sa/en/knowledge-center/reports/saudi-internet-22"
+    },
+    {
+      "name": "ويجو",
+      "url": null,
+      "category": "travel",
+      "scope": "SA",
+      "status": "candidate",
+      "access": "authorization_or_public_offer_required",
+      "evidence_url": "https://www.cst.gov.sa/en/knowledge-center/reports/saudi-internet-22"
+    },
+    {
+      "name": "فلاي ناس",
+      "url": null,
+      "category": "travel",
+      "scope": "SA",
+      "status": "candidate",
+      "access": "authorization_or_public_offer_required",
+      "evidence_url": "https://www.cst.gov.sa/en/knowledge-center/reports/saudi-internet-22"
+    }
+  ],
+  "unresolved": [
+    {
+      "name": "نستو",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://qooty.net/en/stores"
+    },
+    {
+      "name": "مانويل",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://qooty.net/en/stores"
+    },
+    {
+      "name": "السدحان",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://qooty.net/en/stores"
+    },
+    {
+      "name": "أسواق رامز",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://qooty.net/en/stores"
+    },
+    {
+      "name": "الوفاء",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://qooty.net/en/stores"
+    },
+    {
+      "name": "جراند هايبر",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://qooty.net/en/stores"
+    },
+    {
+      "name": "مارك آند سيف",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://qooty.net/en/stores"
+    },
+    {
+      "name": "أسواق الجزيرة",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://qooty.net/en/stores"
+    },
+    {
+      "name": "ركن العائلة",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://qooty.net/en/stores"
+    },
+    {
+      "name": "صيدلية غاية",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://qooty.net/en/stores"
+    },
+    {
+      "name": "الشتاء والصيف",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://qooty.net/en/stores"
+    },
+    {
+      "name": "إيدي",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://qooty.net/en/stores"
+    },
+    {
+      "name": "صيدليات المجتمع",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://qooty.net/en/stores"
+    },
+    {
+      "name": "العقيل",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://qooty.net/en/stores"
+    },
+    {
+      "name": "أسواق العرف",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "أوفر ماركت",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "وهج مارت",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "بن عفيف",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "بيناس",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "متاجر",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "مزايا الغذاء",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "أسواق القصر",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "نوري",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "سنترو",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "كبايان",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "هدى هايبر",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "أسواق العماد",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "تخفيضات العائلة",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "منافس",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "A Markets",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "على كيفك",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "هلا ماركت",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "بوخمسين",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "الغنيم",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "إيليت 10",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "ون ميم",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "A2Z",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "العامر",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "ميرا مارت",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "المنتزه",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "المخيزيم",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "الدكان",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "حصاد البساتين",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "سروات",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "ساج",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "وي ون",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "مينا",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "ليان",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "دي مارت",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "بجت فود",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "جراند مارت",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "النهضة",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "النجمة",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "أسترا",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "أبراج هايبر",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "برايم ماركت",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "باريس هايبر",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "العادل",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "المدينة هايبر",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "فيفا",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "مكة هايبر",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sa.ilofo.com/en/stores"
+    },
+    {
+      "name": "ستايلي",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sauditawfeer.com/en/stores/"
+    },
+    {
+      "name": "دبدوب",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sauditawfeer.com/en/stores/"
+    },
+    {
+      "name": "يولا",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sauditawfeer.com/en/stores/"
+    },
+    {
+      "name": "مترو برازيل",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sauditawfeer.com/en/stores/"
+    },
+    {
+      "name": "فلوروز",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sauditawfeer.com/en/stores/"
+    },
+    {
+      "name": "أوبشن بي",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sauditawfeer.com/en/stores/"
+    },
+    {
+      "name": "بلانكو",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://sauditawfeer.com/en/stores/"
+    },
+    {
+      "name": "الزامل",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://tabby.sa/en-SA/shop/stores?category=f200dac5-2df5-4c82-b541-3a51dd1c8c1e"
+    },
+    {
+      "name": "السيراميك السعودي",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://tabby.sa/en-SA/shop/stores?category=f200dac5-2df5-4c82-b541-3a51dd1c8c1e"
+    },
+    {
+      "name": "سوفا هوم",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://tabby.sa/en-SA/shop/stores?category=f200dac5-2df5-4c82-b541-3a51dd1c8c1e"
+    },
+    {
+      "name": "مستودع الأثاث",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://tabby.sa/en-SA/shop/stores?category=f200dac5-2df5-4c82-b541-3a51dd1c8c1e"
+    },
+    {
+      "name": "آشلي",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://tabby.sa/en-SA/shop/stores?category=f200dac5-2df5-4c82-b541-3a51dd1c8c1e"
+    },
+    {
+      "name": "هومز للأثاث",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://tabby.sa/en-SA/shop/stores?category=f200dac5-2df5-4c82-b541-3a51dd1c8c1e"
+    },
+    {
+      "name": "فاكتوري فيرنتشر",
+      "scope": "SA",
+      "status": "needs_official_url",
+      "evidence_url": "https://tabby.sa/en-SA/shop/stores?category=f200dac5-2df5-4c82-b541-3a51dd1c8c1e"
+    }
+  ]
+}
