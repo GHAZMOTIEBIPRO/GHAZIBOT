@@ -17,7 +17,7 @@ if [[ -s "$previous" ]] && cmp -s "$previous" "$current"; then
   exit 0
 fi
 
-git fetch origin bot-state:refs/remotes/origin/bot-state --depth=20
+git fetch origin +bot-state:refs/remotes/origin/bot-state --depth=20
 git worktree remove --force "$worktree" >/dev/null 2>&1 || true
 rm -rf "$worktree"
 git worktree prune
@@ -37,7 +37,7 @@ fi
 git commit -q -m "state: update 24x7 news flash [skip ci]"
 
 for attempt in 1 2 3; do
-  git fetch origin bot-state:refs/remotes/origin/bot-state --depth=20
+  git fetch origin +bot-state:refs/remotes/origin/bot-state --depth=20
   if git rebase -q origin/bot-state; then
     if git push -q origin HEAD:bot-state; then
       echo "News flash state persisted"

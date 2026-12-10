@@ -45,10 +45,10 @@ ITEMS_AR = {"1.01": "اتفاق جوهري", "1.02": "إنهاء اتفاق جو
 ITEM_WEIGHT = {"1.03": 5, "3.01": 5, "4.02": 5, "1.05": 4, "2.01": 4, "2.04": 4, "3.02": 4, "5.01": 4,
                "1.01": 3, "1.02": 3, "2.05": 3, "2.06": 3, "3.03": 3, "4.01": 3,
                "2.02": 1, "2.03": 1, "5.02": 1, "5.03": 1, "5.07": 1, "7.01": 1, "8.01": 1, "9.01": 0}
-FORM_WEIGHT = {"424B5": 4, "S-1": 3, "SC 13D": 3, "SC 13D/A": 1, "6-K": 1, "8-K": 1}
+FORM_WEIGHT = {"424B5": 3, "S-1": 3, "SC 13D": 3, "SC 13D/A": 1, "6-K": 1, "8-K": 1}
 # Items and forms whose plain reading is adverse for holders (insolvency, delisting notice, restated
 # accounts, new shares sold). Everything else is left undirected.
-ADVERSE = {"1.03", "3.01", "4.02", "3.02", "424B5"}
+ADVERSE = {"1.03", "3.01", "4.02", "3.02"}
 
 
 def materiality(form: str, items: list[str] | tuple[str, ...]) -> tuple[int, str, list[str]]:

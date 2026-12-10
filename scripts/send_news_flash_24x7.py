@@ -120,16 +120,28 @@ def _number(value: Any, default: float = 0.0) -> float:
     return number if math.isfinite(number) else default
 
 
+class StateUnreadable(RuntimeError):
+    """The dedupe registry exists but cannot be read: never replace it with an empty one (resends)."""
+
+
 def _load(path: Path) -> dict[str, Any]:
     try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        payload = {}
-    if not isinstance(payload, dict):
-        payload = {}
-    events = payload.get("events")
-    if not isinstance(events, dict):
-        events = {}
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        text = ""
+    except OSError as exc:
+        raise StateUnreadable(f"news flash state unreadable: {type(exc).__name__}") from exc
+    if not text:
+        if path.exists():
+            raise StateUnreadable("news flash state is empty")
+        return {"schema": STATE_SCHEMA, "events": {}, "seen": {}}
+    try:
+        payload = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise StateUnreadable("news flash state is not valid JSON") from exc
+    if not isinstance(payload, dict) or not isinstance(payload.get("events", {}), dict):
+        raise StateUnreadable("news flash state has no event registry")
+    events = payload.get("events") or {}
     seen = payload.get("seen")
     if not isinstance(seen, dict):
         seen = {}
@@ -510,10 +522,13 @@ LATE_LOOKBACK_MINUTES = 24 * 60
 def send_outcome(exc: BaseException) -> tuple[str, bool]:
     """(delivery label, stop sending in this pass) for a send or edit that raised.
 
-    Only RETRY (an explicit 429 after the transport's own bounded backoff) leaves the item eligible for a
-    later pass. A transport loss or a 5xx is UNCONFIRMED (Telegram may have accepted it) and an explicit
-    refusal is final: both are recorded so the same item is never sent again.
+    Sends go out with max_attempts=1, so the transport never repeats a request itself. Only RETRY (an
+    explicit 429: Telegram refused it before accepting) leaves the item eligible for a later pass. A
+    transport loss, a 5xx or an unreadable reply to a 200 is UNCONFIRMED (Telegram may have accepted it)
+    and an explicit refusal is final: both are recorded so the same item is never sent again.
     """
+    if isinstance(exc, (requests.exceptions.JSONDecodeError, json.JSONDecodeError)):
+        return "UNCONFIRMED", True  # HTTP 200 whose body could not be read: delivery unknown
     if isinstance(exc, (requests.ConnectionError, requests.Timeout)):
         return "UNCONFIRMED", True
     if isinstance(exc, requests.HTTPError):
@@ -605,19 +620,22 @@ def run(
     new_fingerprints: set[str] = set()
     stop_sending = False
     capped = 0
+    attempts = 0
     for index, (published, event) in enumerate(pending):
         if stop_sending:
             break
-        if stats["sent"] + stats["unconfirmed"] >= budget:
-            capped = len(pending) - index  # left for a later pass while still inside the flash window
+        # Every request counts, refusals included, so one pass never makes more than `budget` sends.
+        if attempts >= budget:
+            capped = len(pending) - index  # gauge for this pass: left for a later pass inside the window
             break
+        attempts += 1
         fp = event_fingerprint(event)
         first_seen = parse_published(str(seen.get(fp) or ""), now=now) or now
         record = _record_from_event(event, published=published, now=now, frame=frames.get(str(event.symbol).upper()))
         record["first_seen_at"] = first_seen.isoformat()
         record["discovery_s"] = _seconds(first_seen, published)
         try:
-            result = send_html_message(format_message(record))
+            result = send_html_message(format_message(record), max_attempts=1)
         except Exception as exc:  # noqa: BLE001 - every failure is classified, recorded and never blindly resent
             label, stop_sending = send_outcome(exc)
             print(f"News flash send not confirmed: {label} ({type(exc).__name__})")

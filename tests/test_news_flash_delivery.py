@@ -31,7 +31,8 @@ class _Sender:
         self.failures = list(failures or [])
         self.texts: list[str] = []
 
-    def __call__(self, text: str) -> SimpleNamespace:
+    def __call__(self, text: str, *, max_attempts: int = 3) -> SimpleNamespace:
+        assert max_attempts == 1  # the flash never lets the transport repeat a send (5xx included)
         self.texts.append(text)
         if self.failures:
             raise self.failures.pop(0)
@@ -56,8 +57,9 @@ def test_sec_weight_comes_from_form_and_items_not_from_the_company_name() -> Non
     # The one SEC flash of 2026-11-10..12-09: an "other events" 8-K scored 4 on the word "Acquisition".
     assert flash.classify_materiality(_sec(("form:8-K", "item:8.01"), name="BHAV Acquisition Corp II"))[1] < 2
     assert flash.classify_materiality(_sec(("form:8-K", "item:1.01"))) == ("NEUTRAL", 3, ["اتفاق جوهري"])
+    # A prospectus supplement can be a dilutive offering or a debt shelf take-down: material, undirected.
     bias, weight, _ = flash.classify_materiality(_sec(("form:424B5",)))
-    assert (bias, weight) == ("NEGATIVE", 4)
+    assert (bias, weight) == ("NEUTRAL", 3)
     assert flash.classify_materiality(_sec(("form:8-K", "item:4.02")))[:2] == ("NEGATIVE", 5)
     assert flash.classify_materiality(_sec(("form:8-K/A", "item:1.01")))[1] == 2
     assert flash.classify_materiality(_sec(("form:SCHEDULE 13D",)))[1] == 3
@@ -115,7 +117,7 @@ def test_refusal_is_final_and_401_stops_the_pass(monkeypatch: pytest.MonkeyPatch
 def test_hourly_cap_keeps_the_most_material(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     events = [_sec(("form:8-K", "item:1.01"), symbol="LOW", minutes_ago=1),
               _sec(("form:8-K", "item:4.02"), symbol="TOP", minutes_ago=9),
-              _sec(("form:424B5",), symbol="MID", minutes_ago=5)]
+              _sec(("form:8-K", "item:2.01"), symbol="MID", minutes_ago=5)]
     sender = _Sender()
     first = _pass(monkeypatch, tmp_path, events, sender, max_per_hour=2)
     assert (first["sent"], first["capped"]) == (2, 1)
@@ -133,15 +135,71 @@ def test_material_item_first_seen_after_the_window_is_counted_once(monkeypatch: 
     assert sender.texts == []
 
 
-def test_loop_chain_and_orchestrator_watchdog_are_wired() -> None:
+def test_unreadable_registry_stops_the_pass_instead_of_starting_empty(monkeypatch: pytest.MonkeyPatch,
+                                                                       tmp_path: Path) -> None:
+    sender = _Sender()
+    for broken in ("", "{not json", '{"events": []}'):
+        (tmp_path / "state.json").write_text(broken, encoding="utf-8")
+        with pytest.raises(flash.StateUnreadable):
+            _pass(monkeypatch, tmp_path, [_sec(("form:8-K", "item:1.01"))], sender)
+        assert (tmp_path / "state.json").read_text(encoding="utf-8") == broken  # never overwritten
+    assert sender.texts == []
+    assert flash._load(tmp_path / "absent.json")["events"] == {}  # a confirmed absence starts empty
+
+
+def test_unreadable_reply_to_a_send_is_unconfirmed(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    assert flash.send_outcome(requests.exceptions.JSONDecodeError("bad", "doc", 0)) == ("UNCONFIRMED", True)
+    assert flash.send_outcome(_http_error(502)) == ("UNCONFIRMED", True)
+    assert flash.send_outcome(ValueError("empty text")) == ("INVALID_TEXT", False)
+    events = [_sec(("form:8-K", "item:1.01"), symbol="AAA"), _sec(("form:8-K", "item:2.01"), symbol="BBB")]
+    sender = _Sender([requests.exceptions.JSONDecodeError("bad", "doc", 0)])
+    stats = _pass(monkeypatch, tmp_path, events, sender)
+    assert (stats["unconfirmed"], len(sender.texts)) == (1, 1)
+
+
+def test_refusals_count_against_the_per_pass_budget(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    events = [_sec(("form:8-K", "item:1.01"), symbol=s) for s in ("AAA", "BBB", "CCC", "DDD")]
+    sender = _Sender([_http_error(400), _http_error(400), _http_error(400), _http_error(400)])
+    stats = _pass(monkeypatch, tmp_path, events, sender, max_new_alerts=2)
+    assert (len(sender.texts), stats["refused"], stats["capped"]) == (2, 2, 2)
+
+
+def _run(run_id: int, minutes_ago: float, conclusion: str, status: str = "completed") -> dict:
+    created = datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc) - timedelta(minutes=minutes_ago)
+    return {"id": run_id, "status": status, "conclusion": conclusion, "created_at": created.isoformat()}
+
+
+def test_guard_holds_while_an_earlier_send_may_be_missing_from_bot_state() -> None:
+    from scripts.news_flash_guard import decide
+
+    now = datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc)
+    steps = {2: ("success", "failure"), 3: (None, None), 4: ("cancelled", None), 5: ("failure", "success")}
+
+    def check(runs: list[dict]) -> bool:
+        return decide(runs, lambda run_id: steps[run_id], now=now, current_run_id="1", hold_minutes=65)[0]
+
+    assert check([_run(1, 0, "", "in_progress"), _run(9, 5, "success")])
+    assert not check([_run(2, 30, "failure")])  # scanned, push failed: hold
+    assert check([_run(2, 70, "failure")])  # older than the window: its items can no longer be sent
+    assert check([_run(3, 10, "cancelled")])  # replaced while queued: never scanned
+    assert not check([_run(4, 10, "cancelled")])  # runner lost mid-scan
+    assert check([_run(5, 10, "failure")])  # scan failed, state pushed
+    # A later successful (held) run does not clear an earlier unconfirmed push.
+    assert not check([_run(9, 5, "success"), _run(2, 30, "failure")])
+
+
+def test_orchestrator_dispatches_single_pass_runs_around_the_clock() -> None:
     workflow = Path(".github/workflows/news-flash-24x7.yml").read_text(encoding="utf-8")
-    assert "NEWS_FLASH_PASS_SECONDS" in workflow and "NEWS_FLASH_RUN_MINUTES" in workflow
-    assert "gh workflow run news-flash-24x7.yml" in workflow
-    assert "news-loop-complete" in workflow  # no successor after an early or failed loop
-    assert "vars.NEWS_FLASH_SELF_CHAIN" in workflow
+    assert "gh workflow run" not in workflow and "actions: write" not in workflow  # no self-chain
+    assert "actions: read" in workflow and "scripts.news_flash_guard" in workflow
+    assert "env.NEWS_STATE_OK == 'true'" in workflow  # scan and persist only from a restored registry
+    assert "git cat-file -e origin/bot-state:state/news/news_flash_24x7.json" in workflow
     assert "scripts/persist_news_flash_state.sh" in workflow
-    assert "timeout-minutes: 58" in workflow
+    from scripts.news_flash_guard import PERSIST_STEP, SCAN_STEP
+
+    assert f"- name: {SCAN_STEP}\n" in workflow and f"- name: {PERSIST_STEP}\n" in workflow
     orchestrator = Path(".github/workflows/market-orchestrator.yml").read_text(encoding="utf-8")
-    assert "news_watchdog" in orchestrator
+    assert "news_dispatch" in orchestrator and "news_watchdog" not in orchestrator
     assert 'select(.status != "completed")' in orchestrator
+    assert "vars.NEWS_FLASH_24X7" in orchestrator
     assert "persist_news_flash_state.sh" not in orchestrator  # one writer for the news registry

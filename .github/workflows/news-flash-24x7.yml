@@ -1,12 +1,9 @@
 name: BLACK BOX News Flash 24x7
 
 on:
+  # market-orchestrator.yml dispatches one pass every ~5 minutes, around the clock, whenever no
+  # News Flash run is active or queued (its news_dispatch); this workflow never chains itself.
   workflow_dispatch:
-    inputs:
-      single:
-        description: "One scan only: no loop and no successor"
-        type: boolean
-        default: false
   push:
     branches: [main]
     paths:
@@ -17,10 +14,10 @@ on:
       - "options_radar/halt_news_engine.py"
       - "options_radar/sec_current_feed.py"
       - "scripts/persist_news_flash_state.sh"
+      - "scripts/news_flash_guard.py"
   schedule:
-    # Fallback only: GitHub delivered 2 of these 288 crons on 2026-12-09. Each run now scans every
-    # NEWS_FLASH_PASS_SECONDS for ~50 minutes and dispatches its successor; market-orchestrator.yml
-    # restarts the chain when no run is active or queued. Offset from :00 to reduce queue pressure.
+    # Fallback only: GitHub delivered 2 of these 288 crons on 2026-12-09. A successful cron run also
+    # wakes market-orchestrator.yml (workflow_run), which restarts its own chain and the dispatches.
     - cron: "2,7,12,17,22,27,32,37,42,47,52,57 * * * *"
 
 concurrency:
@@ -29,9 +26,8 @@ concurrency:
 
 permissions:
   contents: write
-  # actions: write only to dispatch this workflow's own successor (workflow_dispatch is the one
-  # GITHUB_TOKEN event GitHub starts); the concurrency group keeps one running + one pending.
-  actions: write
+  # actions: read only for scripts/news_flash_guard.py (this workflow's own run and step outcomes).
+  actions: read
 
 env:
   YAHOO_AUTOMATED_ACCESS_APPROVED: ${{ vars.YAHOO_AUTOMATED_ACCESS_APPROVED || 'false' }}
@@ -47,7 +43,7 @@ env:
 jobs:
   news-flash:
     runs-on: ubuntu-latest
-    timeout-minutes: 58
+    timeout-minutes: 15
     env:
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -59,9 +55,6 @@ jobs:
       # Rolling cap over the last 60 minutes (sent + unconfirmed), most material first.
       NEWS_FLASH_MAX_PER_HOUR: "6"
       # SEC EDGAR fair access allows 10 requests/second; one pass makes one request per form type (5).
-      NEWS_FLASH_PASS_SECONDS: "120"
-      NEWS_FLASH_RUN_MINUTES: "50"
-      NEWS_FLASH_SINGLE: ${{ inputs.single && 'true' || 'false' }}
 
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -107,88 +100,52 @@ jobs:
         run: python scripts/telegram_connection_bootstrap.py --connection-path telegram_runtime/connection.json
 
       - name: Restore durable news-flash state
+        # Fail closed: the pass runs only from the registry on bot-state (or a confirmed absence of
+        # one), and only when no earlier run inside the flash window may have sent without pushing.
         if: env.TELEGRAM_READY == 'true'
-        shell: bash
-        run: |
-          mkdir -p data/live .news-flash-before
-          printf '{"schema":"news_flash_24x7_v1","events":{}}\n' > data/live/news_flash_24x7.json
-          if git fetch origin bot-state:refs/remotes/origin/bot-state --depth=1 >/dev/null 2>&1; then
-            if git show origin/bot-state:state/news/news_flash_24x7.json > .news-flash-state.tmp 2>/dev/null; then
-              if [[ -s .news-flash-state.tmp ]]; then
-                mv .news-flash-state.tmp data/live/news_flash_24x7.json
-              fi
-            fi
-          fi
-          cp data/live/news_flash_24x7.json .news-flash-before/news_flash_24x7.json
-
-      - name: Scan keyless news mesh and track reaction/reclaim (loop)
-        if: env.TELEGRAM_READY == 'true'
-        shell: bash
-        run: |
-          set -uo pipefail
-          start=$(date -u +%s)
-          budget=$(( NEWS_FLASH_RUN_MINUTES * 60 ))
-          if [[ "$NEWS_FLASH_SINGLE" == "true" ]]; then budget=0; fi
-          stats="$RUNNER_TEMP/news_pass.json"
-          passes=0
-          failures=0
-          while :; do
-            pass_start=$(date -u +%s)
-            passes=$((passes + 1))
-            rm -f "$stats"
-            if python -m scripts.send_news_flash_reclaiming --state data/live/news_flash_24x7.json --stats-out "$stats"; then
-              failures=0
-              # A send, edit or recorded refusal is pushed at once (dedupe survives a lost runner);
-              # first-seen times alone wait for the push at the end of the run.
-              touched=$(jq -r '(.sent + .edited + .unconfirmed + .refused) // 1' "$stats" 2>/dev/null || echo 1)
-              if (( touched > 0 )); then
-                bash scripts/persist_news_flash_state.sh data/live/news_flash_24x7.json .news-flash-before/news_flash_24x7.json \
-                  || echo "::warning title=News state push failed::pass ${passes}; pushed again at the end of the run"
-              fi
-            else
-              failures=$((failures + 1))
-              echo "::warning title=News pass failed::pass ${passes} (consecutive: ${failures})"
-              if (( failures >= 3 )); then
-                echo "Three consecutive failed passes: the loop ends without a successor."
-                exit 1
-              fi
-            fi
-            now=$(date -u +%s)
-            if (( now - start + NEWS_FLASH_PASS_SECONDS > budget )); then
-              break
-            fi
-            wait_s=$(( NEWS_FLASH_PASS_SECONDS - (now - pass_start) ))
-            sleep $(( wait_s > 5 ? wait_s : 5 ))
-          done
-          echo "News flash loop: passes=${passes} seconds=$(( $(date -u +%s) - start ))"
-          if [[ "$NEWS_FLASH_SINGLE" != "true" ]]; then touch "$RUNNER_TEMP/news-loop-complete"; fi
-
-      - name: Persist changed flash state to bot-state
-        if: always() && env.TELEGRAM_READY == 'true'
-        run: bash scripts/persist_news_flash_state.sh data/live/news_flash_24x7.json .news-flash-before/news_flash_24x7.json
-
-      - name: Hand the 24x7 loop to its successor
-        if: always() && env.TELEGRAM_READY == 'true' && env.NEWS_FLASH_SINGLE != 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          # Kill switch: set repository variable NEWS_FLASH_SELF_CHAIN=false.
-          NEWS_FLASH_SELF_CHAIN: ${{ vars.NEWS_FLASH_SELF_CHAIN || 'true' }}
         run: |
           set -uo pipefail
-          if [[ "$NEWS_FLASH_SELF_CHAIN" == "false" ]]; then
-            echo "Self-chain switched off (vars.NEWS_FLASH_SELF_CHAIN)."
+          echo "NEWS_STATE_OK=false" >> "$GITHUB_ENV"
+          mkdir -p data/live .news-flash-before
+          if ! python -m scripts.news_flash_guard --repo "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID" \
+              --hold-minutes $(( NEWS_FLASH_MAX_AGE_MINUTES + 5 )); then
+            echo "::warning title=News pass held::an earlier run's state push is unconfirmed or the run history is unavailable"
             exit 0
           fi
-          if [[ ! -f "$RUNNER_TEMP/news-loop-complete" ]]; then
-            echo "::warning title=News loop ended early::no successor; the orchestrator watchdog or the cron restarts the chain"
+          if ! git fetch origin +bot-state:refs/remotes/origin/bot-state --depth=1 >/dev/null 2>&1; then
+            echo "::warning title=News state unavailable::bot-state fetch failed; no pass (never from an empty registry)"
             exit 0
           fi
-          for attempt in 1 2 3; do
-            if gh workflow run news-flash-24x7.yml --repo "$GITHUB_REPOSITORY" --ref main; then
-              echo "Successor dispatched at $(date -u +%H:%M)Z."
+          if git cat-file -e origin/bot-state:state/news/news_flash_24x7.json 2>/dev/null; then
+            if ! git show origin/bot-state:state/news/news_flash_24x7.json > data/live/news_flash_24x7.json; then
+              echo "::warning title=News state unreadable::no pass"
               exit 0
             fi
-            sleep $((attempt * 10))
-          done
-          echo "::warning title=News self-chain failed::the orchestrator watchdog or the cron restarts the chain"
+          else
+            echo "::notice title=News state absent::bot-state has no registry yet; starting an empty one"
+            printf '{"schema":"news_flash_24x7_v1","events":{},"seen":{}}\n' > data/live/news_flash_24x7.json
+          fi
+          cp data/live/news_flash_24x7.json .news-flash-before/news_flash_24x7.json
+          echo "NEWS_STATE_OK=true" >> "$GITHUB_ENV"
+
+      - name: Scan keyless news mesh and track reaction/reclaim
+        if: env.TELEGRAM_READY == 'true' && env.NEWS_STATE_OK == 'true'
+        shell: bash
+        run: |
+          set -uo pipefail
+          stats="$RUNNER_TEMP/news_pass.json"
+          status=0
+          python -m scripts.send_news_flash_reclaiming --state data/live/news_flash_24x7.json --stats-out "$stats" || status=$?
+          # Counts and seconds only (no symbols, titles or chat identifiers).
+          if [[ -s "$stats" ]]; then
+            jq -r '"News flash pass: " + (to_entries | map("\(.key)=\(.value)") | join(" "))' "$stats" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$status"
+
+      - name: Persist changed flash state to bot-state
+        # Runs after a failed or cancelled scan too: every send is saved locally before the next one.
+        if: always() && env.TELEGRAM_READY == 'true' && env.NEWS_STATE_OK == 'true'
+        run: bash scripts/persist_news_flash_state.sh data/live/news_flash_24x7.json .news-flash-before/news_flash_24x7.json
