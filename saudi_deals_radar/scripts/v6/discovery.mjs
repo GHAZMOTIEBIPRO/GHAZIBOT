@@ -151,10 +151,10 @@ export function promotedSources(pool, knownDomains) {
 // where price, shipping and identity gates still decide. Never treat a directory as shipping evidence.
 export function provisionalSources(pool,knownDomains,state,limit=30){
  const used=new Set(knownDomains);
- return Object.values(pool).filter(r=>r.storeLike===true&&["SHIPPING_UNCERTAIN","UNVERIFIED"].includes(r.status))
- .sort((a,b)=>(b.last_success||0)-(a.last_success||0)).filter(r=>{
-  if(!r.domain||used.has(r.domain)||state[r.source_id]?.lastAttemptAt)return false;used.add(r.domain);return true;
- }).slice(0,limit).map(r=>({key:r.source_id,nameAr:r.merchant_name||r.domain,domain:r.domain,origin:r.origin,saudiFulfillment:"unknown",priority:48,sourceRole:"merchant_direct",publishAllowed:false,countryScope:null,marketChannel:/\.sa$/.test(r.domain)?"saudi":"global",pages:[],autoDiscovered:true,provisional:true}));
+ const candidates=Object.values(pool).filter(r=>r.storeLike===true&&["SHIPPING_UNCERTAIN","UNVERIFIED"].includes(r.status)).sort((a,b)=>(b.last_success||0)-(a.last_success||0));
+ const verified=candidates.filter(r=>/^VERIFIED_/.test(state[r.source_id]?.verification?.status||""));
+ const pending=candidates.filter(r=>!state[r.source_id]?.lastAttemptAt&&!verified.includes(r)).slice(0,limit);
+ return [...verified,...pending].filter(r=>{if(!r.domain||used.has(r.domain))return false;used.add(r.domain);return true;}).map(r=>({key:r.source_id,nameAr:r.merchant_name||r.domain,domain:r.domain,origin:r.origin,saudiFulfillment:"unknown",priority:48,sourceRole:"merchant_direct",publishAllowed:false,countryScope:null,marketChannel:/\.sa$/.test(r.domain)?"saudi":"global",pages:[],autoDiscovered:true,provisional:true}));
 }
 
 /** One discovery cycle. state = { pool, cc: { collection, collectionAt, cursor: {patternIdx, page} } } */

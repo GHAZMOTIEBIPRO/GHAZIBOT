@@ -10,6 +10,7 @@ import { extractCoupons, mergeCoupons } from "./v6/coupons.mjs";
 import { classifyProductCategory } from "./core.mjs";
 import { importMerchantRows, censusMetrics } from "./v5/market-census.mjs";
 import { provisionalSources } from "./v6/discovery.mjs";
+import { tawfeerCoupons,tawfeerStores,validExternalCoupon } from "./v5/tawfeer.mjs";
 import { rotatingCatalogPage } from "./v5/catalog-cursor.mjs";
 import { buildCatalog } from "./v6/catalog.mjs";
 import { partialOfferKey, retainUnvisitedOffer } from "./v6/partial-offers.mjs";
@@ -405,5 +406,13 @@ t("provisional discovery is not source verification",()=>{
  const pool={a:{source_id:"auto_a",domain:"a.sa",origin:"https://a.sa",storeLike:true,status:"UNVERIFIED"},b:{source_id:"auto_b",domain:"b.sa",origin:"https://b.sa",storeLike:false,status:"UNVERIFIED"}};
  const x=provisionalSources(pool,new Set(),{});assert.equal(x.length,1);assert.equal(x[0].publishAllowed,false);assert.equal(x[0].marketChannel,"saudi");
  assert.equal(provisionalSources(pool,new Set(),{auto_a:{lastAttemptAt:1}}).length,0);
+});
+t("licensed Saudi feed preserves test date, attribution and expiry",()=>{
+ const now=Date.parse("2026-12-10T02:00:00Z"),built="2026-12-09T18:36:26Z";
+ const row={store:"shop",store_name:{ar:"متجر"},code:"SAVE20",currency:"SAR",test:{result:"discount_applied",last_tested:"2026-12-09",needs_retest:false},page:{ar:"https://sauditawfeer.com/stores/shop/#code"},offer:{ar:"خصم"},percent:20,ends:"2026-12-10"};
+ const feed={built,licence:"CC-BY-4.0",coupons:[row,{...row,code:"OLD",test:{...row.test,last_tested:"2026-12-06"}},{...row,code:"BAD",test:{...row.test,needs_retest:true}},{...row,code:"EXPIRED",ends:"2026-12-09"},{...row,code:"FAKE",page:{ar:"https://bad.example/"}}]};
+ const got=tawfeerCoupons(feed,now);assert.equal(got.length,1);assert.equal(got[0].lastVerified,"2026-12-08T21:00:00.000Z");assert.equal(got[0].status,"third_party_tested");assert.ok(validExternalCoupon(got[0],now));assert.equal(validExternalCoupon({...got[0],lastVerified:new Date(now).toISOString()},now),false);
+ const stores={built,licence:"CC-BY-4.0",country:"SA",stores:[{name:{ar:"متجر"},official_site:"https://shop.example/sa",page:row.page}]};
+ const x=tawfeerStores(stores,new Set(),now);assert.equal(x.length,1);assert.equal(x[0].publishAllowed,false);assert.equal(tawfeerStores(stores,new Set(["shop.example"]),now).length,0);
 });
 console.log(`v6 self-test: ${n} groups passed`);
