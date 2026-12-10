@@ -1,33 +1,69 @@
 {
  "schema": "ghazi.federal_register_feed.v1",
- "generated_at": "2026-12-10T04:29:10.076222+00:00",
+ "generated_at": "2026-12-10T09:50:45.979898+00:00",
  "window_days": 30,
  "source": "Federal Register API (federalregister.gov), U.S. government publication",
  "rights": "U.S. government works are not subject to copyright (17 U.S.C. 105); no API key",
  "documents_by_agency": {
   "FDA": 56,
-  "FAA": 103,
+  "FAA": 111,
   "FTC": 6,
-  "FERC": 114,
-  "NRC": 59,
+  "FERC": 124,
+  "NRC": 64,
   "NHTSA": 11
  },
  "counts": {
-  "after_noise_filter": 260,
-  "linked": 17,
-  "company_unlinked": 112,
-  "general": 131,
+  "after_noise_filter": 280,
+  "linked": 19,
+  "company_unlinked": 124,
+  "general": 137,
   "by_kind": {
-   "FR_AIRWORTHINESS_DIRECTIVE": 23,
-   "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE": 34,
+   "FR_AIRWORTHINESS_DIRECTIVE": 29,
+   "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE": 35,
    "FR_SPECIAL_CONDITIONS": 2,
-   "FR_ENERGY_REGULATORY_FILING": 48,
-   "FR_NUCLEAR_LICENSE_ACTION": 21,
+   "FR_ENERGY_REGULATORY_FILING": 54,
+   "FR_NUCLEAR_LICENSE_ACTION": 22,
    "FR_APPROVAL_WITHDRAWN": 1
   }
  },
  "link_policy": "exact normalised name in data/issuer_links.json or data/fda_sponsor_aliases.json; no similarity matching; joint ventures, partly owned and private companies excluded",
  "linked": [
+  {
+   "document_number": "2026-25134",
+   "date": "2026-12-10",
+   "agency": "FAA",
+   "type": "Rule",
+   "title": "Airworthiness Directives; The Boeing Company Airplanes",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/10/2026-25134/airworthiness-directives-the-boeing-company-airplanes",
+   "effective_on": "2027-01-14",
+   "comments_close_on": null,
+   "status": "LINKED",
+   "kind": "FR_AIRWORTHINESS_DIRECTIVE",
+   "label_ar": "⚠ توجيه صلاحية طيران إلزامي (FAA)",
+   "document_type": "FR_AIRWORTHINESS_DIRECTIVE",
+   "importance": "MEDIUM",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "risk",
+   "companies": [
+    "The Boeing Company"
+   ],
+   "links": [
+    {
+     "name": "The Boeing Company",
+     "ticker": "BA",
+     "legal_entity": "The Boeing Company",
+     "relation": "SAME_ENTITY",
+     "listed_company": "The Boeing Company",
+     "exposure": "DIRECT",
+     "name_basis": "LEGAL_NAME",
+     "interpretation_confidence": "HIGH",
+     "confidence_basis": "company read from the title with the document type's fixed pattern; runner-verified reviewed row"
+    }
+   ],
+   "unmatched": []
+  },
   {
    "document_number": "2026-24950",
    "date": "2026-12-09",
@@ -592,6 +628,45 @@
    "unmatched": []
   },
   {
+   "document_number": "2026-25083",
+   "date": "2026-12-10",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Northern Natural Gas Company; Notice of Availability of the Environmental Assessment for the Proposed Central Mainline Corridor Expansion Project",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/10/2026-25083/northern-natural-gas-company-notice-of-availability-of-the-environmental-assessment-for-the-proposed",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "LINKED",
+   "kind": "FR_ENERGY_REGULATORY_FILING",
+   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
+   "document_type": "FR_ENERGY_REGULATORY_FILING",
+   "importance": "LOW",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "status",
+   "companies": [
+    "Northern Natural Gas Company"
+   ],
+   "links": [
+    {
+     "name": "Northern Natural Gas Company",
+     "ticker": "BRK.B",
+     "legal_entity": "Northern Natural Gas Company",
+     "relation": "MAJORITY_OWNED_SUBSIDIARY",
+     "validity_source": "https://en.wikipedia.org/wiki/Northern_Natural_Gas",
+     "ownership_band": "MAJORITY",
+     "relation_as_of": "2026-10-29",
+     "listed_company": "Berkshire Hathaway Inc. (Class B)",
+     "exposure": "INDIRECT",
+     "name_basis": "LEGAL_NAME",
+     "interpretation_confidence": "MEDIUM",
+     "confidence_basis": "the named entity is linked through a documented ownership relation, not the listed company itself; its share of any effect is not assessed"
+    }
+   ],
+   "unmatched": []
+  },
+  {
    "document_number": "2026-23361",
    "date": "2026-11-17",
    "agency": "FERC",
@@ -691,6 +766,180 @@
     {
      "name": "Global Blood Therapeutics",
      "reason": "NOT_IN_REVIEWED_TABLE"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-25158",
+   "date": "2026-12-10",
+   "agency": "FAA",
+   "type": "Rule",
+   "title": "Airworthiness Directives; Airbus Helicopters",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/10/2026-25158/airworthiness-directives-airbus-helicopters",
+   "effective_on": "2027-01-15",
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_AIRWORTHINESS_DIRECTIVE",
+   "label_ar": "⚠ توجيه صلاحية طيران إلزامي (FAA)",
+   "document_type": "FR_AIRWORTHINESS_DIRECTIVE",
+   "importance": "MEDIUM",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "risk",
+   "companies": [
+    "Airbus"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Airbus",
+     "reason": "LISTED_OUTSIDE_US"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-25157",
+   "date": "2026-12-10",
+   "agency": "FAA",
+   "type": "Rule",
+   "title": "Airworthiness Directives; Bell Textron Canada Limited Helicopters",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/10/2026-25157/airworthiness-directives-bell-textron-canada-limited-helicopters",
+   "effective_on": "2027-01-14",
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_AIRWORTHINESS_DIRECTIVE",
+   "label_ar": "⚠ توجيه صلاحية طيران إلزامي (FAA)",
+   "document_type": "FR_AIRWORTHINESS_DIRECTIVE",
+   "importance": "MEDIUM",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "risk",
+   "companies": [
+    "Bell Textron Canada Limited"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Bell Textron Canada Limited",
+     "reason": "OWNERSHIP_NOT_VERIFIED"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-25156",
+   "date": "2026-12-10",
+   "agency": "FAA",
+   "type": "Rule",
+   "title": "Airworthiness Directives; Bell Textron Canada Limited Helicopters",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/10/2026-25156/airworthiness-directives-bell-textron-canada-limited-helicopters",
+   "effective_on": "2027-01-14",
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_AIRWORTHINESS_DIRECTIVE",
+   "label_ar": "⚠ توجيه صلاحية طيران إلزامي (FAA)",
+   "document_type": "FR_AIRWORTHINESS_DIRECTIVE",
+   "importance": "MEDIUM",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "risk",
+   "companies": [
+    "Bell Textron Canada Limited"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Bell Textron Canada Limited",
+     "reason": "OWNERSHIP_NOT_VERIFIED"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-25142",
+   "date": "2026-12-10",
+   "agency": "FAA",
+   "type": "Proposed Rule",
+   "title": "Airworthiness Directives; Airbus SAS Airplanes",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/10/2026-25142/airworthiness-directives-airbus-sas-airplanes",
+   "effective_on": null,
+   "comments_close_on": "2027-01-25",
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE",
+   "label_ar": "مقترح توجيه صلاحية طيران (FAA)",
+   "document_type": "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE",
+   "importance": "LOW",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "status",
+   "companies": [
+    "Airbus SAS"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Airbus SAS",
+     "reason": "LISTED_OUTSIDE_US"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-25136",
+   "date": "2026-12-10",
+   "agency": "FAA",
+   "type": "Rule",
+   "title": "Airworthiness Directives; Airbus SAS Airplanes",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/10/2026-25136/airworthiness-directives-airbus-sas-airplanes",
+   "effective_on": "2027-01-14",
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_AIRWORTHINESS_DIRECTIVE",
+   "label_ar": "⚠ توجيه صلاحية طيران إلزامي (FAA)",
+   "document_type": "FR_AIRWORTHINESS_DIRECTIVE",
+   "importance": "MEDIUM",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "risk",
+   "companies": [
+    "Airbus SAS"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Airbus SAS",
+     "reason": "LISTED_OUTSIDE_US"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-25133",
+   "date": "2026-12-10",
+   "agency": "FAA",
+   "type": "Rule",
+   "title": "Airworthiness Directives; Airbus Canada Limited Partnership (Type Certificate Previously Held by C Series Aircraft Limited Partnership (CSALP); Bombardier, Inc.) Airplanes",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/10/2026-25133/airworthiness-directives-airbus-canada-limited-partnership-type-certificate-previously-held-by-c",
+   "effective_on": "2027-01-14",
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_AIRWORTHINESS_DIRECTIVE",
+   "label_ar": "⚠ توجيه صلاحية طيران إلزامي (FAA)",
+   "document_type": "FR_AIRWORTHINESS_DIRECTIVE",
+   "importance": "MEDIUM",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "risk",
+   "companies": [
+    "Airbus Canada Limited Partnership"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Airbus Canada Limited Partnership",
+     "reason": "LISTED_OUTSIDE_US"
     }
    ]
   },
@@ -1967,6 +2216,151 @@
     {
      "name": "Airbus SAS",
      "reason": "LISTED_OUTSIDE_US"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-25085",
+   "date": "2026-12-10",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Natural Gas Pipeline Company of America, LLC; Notice of Schedule for the Preparation of an Environmental Assessment for the Proposed Amarillo Expansion Project",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/10/2026-25085/natural-gas-pipeline-company-of-america-llc-notice-of-schedule-for-the-preparation-of-an",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_ENERGY_REGULATORY_FILING",
+   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
+   "document_type": "FR_ENERGY_REGULATORY_FILING",
+   "importance": "LOW",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "status",
+   "companies": [
+    "Natural Gas Pipeline Company of America, LLC"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Natural Gas Pipeline Company of America, LLC",
+     "reason": "JOINT_VENTURE"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-25084",
+   "date": "2026-12-10",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "The Dam, LLC; Notice of Availability of Environmental Assessment",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/10/2026-25084/the-dam-llc-notice-of-availability-of-environmental-assessment",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_ENERGY_REGULATORY_FILING",
+   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
+   "document_type": "FR_ENERGY_REGULATORY_FILING",
+   "importance": "LOW",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "status",
+   "companies": [
+    "The Dam, LLC"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "The Dam, LLC",
+     "reason": "NOT_IN_REVIEWED_TABLE"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-25079",
+   "date": "2026-12-10",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Boardwalk Storage Company, LLC; Notice of Application and Establishing Intervention Deadline",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/10/2026-25079/boardwalk-storage-company-llc-notice-of-application-and-establishing-intervention-deadline",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_ENERGY_REGULATORY_FILING",
+   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
+   "document_type": "FR_ENERGY_REGULATORY_FILING",
+   "importance": "LOW",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "status",
+   "companies": [
+    "Boardwalk Storage Company, LLC"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Boardwalk Storage Company, LLC",
+     "reason": "NOT_IN_REVIEWED_TABLE"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-25078",
+   "date": "2026-12-10",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Great River Hydro, LLC; Notice of Availability of Environmental Assessment",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/10/2026-25078/great-river-hydro-llc-notice-of-availability-of-environmental-assessment",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_ENERGY_REGULATORY_FILING",
+   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
+   "document_type": "FR_ENERGY_REGULATORY_FILING",
+   "importance": "LOW",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "status",
+   "companies": [
+    "Great River Hydro, LLC"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Great River Hydro, LLC",
+     "reason": "NOT_IN_REVIEWED_TABLE"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-25076",
+   "date": "2026-12-10",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Double E Pipeline, LLC; Notice of Schedule for the Preparation of an Environmental Assessment for the Texas Mainline Compressor Station Project",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/10/2026-25076/double-e-pipeline-llc-notice-of-schedule-for-the-preparation-of-an-environmental-assessment-for-the",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_ENERGY_REGULATORY_FILING",
+   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
+   "document_type": "FR_ENERGY_REGULATORY_FILING",
+   "importance": "LOW",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "status",
+   "companies": [
+    "Double E Pipeline, LLC"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Double E Pipeline, LLC",
+     "reason": "PARTLY_OWNED"
     }
    ]
   },
@@ -3354,6 +3748,35 @@
    ]
   },
   {
+   "document_number": "2026-25067",
+   "date": "2026-12-10",
+   "agency": "NRC",
+   "type": "Notice",
+   "title": "Duke Energy Progress, LLC; Brunswick Steam Electric Plant, Units 1 and 2; Subsequent License Renewal Application",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/10/2026-25067/duke-energy-progress-llc-brunswick-steam-electric-plant-units-1-and-2-subsequent-license-renewal",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_NUCLEAR_LICENSE_ACTION",
+   "label_ar": "إجراء ترخيص نووي (NRC)",
+   "document_type": "FR_NUCLEAR_LICENSE_ACTION",
+   "importance": "LOW",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "status",
+   "companies": [
+    "Duke Energy Progress, LLC"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Duke Energy Progress, LLC",
+     "reason": "NOT_IN_REVIEWED_TABLE"
+    }
+   ]
+  },
+  {
    "document_number": "2026-24852",
    "date": "2026-12-08",
    "agency": "NRC",
@@ -4695,6 +5118,28 @@
    "status": "GENERAL"
   },
   {
+   "document_number": "2026-25088",
+   "date": "2026-12-10",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Utica Water and Power Authority; Notice of Application for Surrender of License and Issuance of a Conduit Exemption Accepted for Filing, Soliciting Comments, Motions To Intervene, Protests, Recommendations, and Terms and Conditions",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/10/2026-25088/utica-water-and-power-authority-notice-of-application-for-surrender-of-license-and-issuance-of-a",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-25082",
+   "date": "2026-12-10",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Utica Water and Power Authority; Notice of Application for Surrender of License and Issuance of a Conduit Exemption Accepted for Filing, Soliciting Comments, Motions To Intervene, Protests, Recommendations, and Terms and Conditions",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/10/2026-25082/utica-water-and-power-authority-notice-of-application-for-surrender-of-license-and-issuance-of-a",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
    "document_number": "2026-24956",
    "date": "2026-12-09",
    "agency": "FERC",
@@ -4789,28 +5234,6 @@
    "type": "Notice",
    "title": "Vector Pipeline L.P.; Notice of Application and Establishing Intervention Deadline",
    "source_url": "https://www.federalregister.gov/documents/2026/12/02/2026-24412/vector-pipeline-lp-notice-of-application-and-establishing-intervention-deadline",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-24226",
-   "date": "2026-11-30",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Greenwood County, South Carolina; Notice of Intent To Prepare an Environmental Assessment",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/30/2026-24226/greenwood-county-south-carolina-notice-of-intent-to-prepare-an-environmental-assessment",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-24102",
-   "date": "2026-11-27",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Leopold, Diane G.; Notice of Filing",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/27/2026-24102/leopold-diane-g-notice-of-filing",
    "effective_on": null,
    "comments_close_on": null,
    "status": "GENERAL"
