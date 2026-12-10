@@ -1,6 +1,6 @@
 {
  "schema": "ghazi.daily_plan_sheet.v1",
- "generated_at": "2026-12-10T06:51:35.204908+00:00",
+ "generated_at": "2026-12-10T13:36:16.538224+00:00",
  "title_ar": "موجز الجلسة والمحركات",
  "readiness": {
   "session_and_catalysts": "AVAILABLE",
@@ -29,7 +29,7 @@
    "basis": "NasdaqTrader Nasdaq Listed file and the S&P 500 directory (no prices)"
   },
   "with_official_news": {
-   "count": 59,
+   "count": 60,
    "basis": "catalyst_watchlist.json events (30 days)"
   },
   "bars_fetched": {
@@ -108,6 +108,18 @@
  },
  "catalysts": [
   {
+   "symbol": "BA",
+   "kind": "FR_AIRWORTHINESS_DIRECTIVE",
+   "date": "2026-12-10",
+   "source": "Federal Register",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/10/2026-25134/airworthiness-directives-the-boeing-company-airplanes",
+   "score": 53.5,
+   "risk_flags": [
+    "توجيه صلاحية طيران إلزامي (FAA)"
+   ],
+   "size": "MARKET_CAP_UNVERIFIED"
+  },
+  {
    "symbol": "LLY",
    "kind": "TRIAL_RESULTS_POSTED",
    "date": "2026-12-09",
@@ -126,18 +138,6 @@
    "score": 48.0,
    "risk_flags": [],
    "size": "KNOWN_LARGE_ISSUER_LIST"
-  },
-  {
-   "symbol": "BA",
-   "kind": "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE",
-   "date": "2026-12-09",
-   "source": "Federal Register",
-   "source_url": "https://www.federalregister.gov/documents/2026/12/09/2026-24917/airworthiness-directives-the-boeing-company-airplanes",
-   "score": 47.1,
-   "risk_flags": [
-    "توجيه صلاحية طيران إلزامي (FAA)"
-   ],
-   "size": "MARKET_CAP_UNVERIFIED"
   },
   {
    "symbol": "NVO",
@@ -229,7 +229,13 @@
    "XOM"
   ],
   "published": false,
-  "delivery": "NOT_ATTEMPTED"
+  "delivery": "DELIVERED",
+  "report": {
+   "slot": "EARLY",
+   "status": "DELIVERED",
+   "late": false,
+   "late_minutes": 6
+  }
  },
  "public_price_plans": {},
  "notes_ar": [
