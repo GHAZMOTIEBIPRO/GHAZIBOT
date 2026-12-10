@@ -15,7 +15,8 @@ import { evaluate, REJECTION_LABELS_AR } from "./v5/price-truth.mjs";
 import { loadRegistry, originFor, channelFor, shippingEvidenceFor, selectSources, updateSourceState, isScannable } from "./v5/registry.mjs";
 import { classifyProductCategory, seasonalInfo, isSaudiNationalDayWindow, dealScore } from "./core.mjs";
 import { storeSignals, decideStatus, shippingEvidenceForStatus, policyLink, identityLevel, identityConflicts } from "./v6/verify-store.mjs";
-import { runDiscovery, promotedSources, commerceMap } from "./v6/discovery.mjs";
+import { runDiscovery, promotedSources, provisionalSources, commerceMap } from "./v6/discovery.mjs";
+import { loadMarketCensus, censusMetrics } from "./v5/market-census.mjs";
 import { activeSeasons, seasonBoost } from "./v6/seasons.mjs";
 import { auditSample, recheckDeal, auditVerdict } from "./v6/auditor.mjs";
 import { collapseSizes, collapseTranslations } from "./v6/collapse.mjs";
@@ -71,6 +72,7 @@ async function main() {
   const started = Date.now();
   await fs.mkdir(DATA, { recursive: true });
   const sources = await loadRegistry();
+  const {inventory:marketInventory}=await loadMarketCensus();
   const state = await readState(`${DATA}/source-state.json`, {});
   const memory = await readState(MEMORY_FILE, {});
   const previous = await readJson("public/data/deals.json", { deals: [] });
@@ -82,6 +84,8 @@ async function main() {
   const knownDomains = new Set(sources.map(s => String(s.domain || "").replace(/^www\./, "")));
   const promoted = promotedSources(discoveryState.pool || {}, knownDomains);
   sources.push(...promoted); // verified auto-discovered stores join the scanning pool
+  const provisional=provisionalSources(discoveryState.pool||{},new Set([...knownDomains,...promoted.map(s=>s.domain)]),state);
+  sources.push(...provisional);
   // the same VAT/CR printed on two different domains = a possibly cloned store: no publication for either
   const conflicted = identityConflicts(Object.entries(state).map(([key, s]) => ({ key, origin: s.origin, signals: s.verification?.signals })));
   const seasons = activeSeasons(new Date(started));
@@ -431,7 +435,9 @@ async function main() {
   metrics.AUTO_PROBED_TOTAL = pool.filter(r => r.last_probe).length;
   metrics.AUTO_VERIFIED_STORES = pool.filter(r => /^VERIFIED_/.test(r.status)).length;
   metrics.AUTO_PROMOTED_TO_SCAN = promoted.length;
-  metrics.DISCOVERY_THIS_RUN = discoveryReport ? { ccQueries: discoveryReport.ccQueries ?? 0, ccNew: discoveryReport.ccNew ?? 0, communityNew: discoveryReport.communityNew ?? 0, directoryPages: discoveryReport.directoryPages ?? 0, directoryNew: discoveryReport.directoryNew ?? 0, directoryQueue: discoveryReport.directoryQueue ?? 0, ccPausedUntil: discoveryReport.ccPausedUntil ?? null, ccPausedReason: discoveryReport.ccPausedReason ?? null, probed: discoveryReport.probed ?? 0, errors: [...(discoveryReport.errors || []), ...(discoveryReport.error ? [discoveryReport.error] : [])].slice(0, 5) } : null;
+  metrics.AUTO_PROVISIONAL_SCANNED_CANDIDATES=provisional.length;
+  metrics.MARKET_CENSUS=censusMetrics(marketInventory,sources,state);
+  metrics.DISCOVERY_THIS_RUN = discoveryReport ? { ccQueries: discoveryReport.ccQueries ?? 0, ccNew: discoveryReport.ccNew ?? 0, communityNew: discoveryReport.communityNew ?? 0, communityAttempts: discoveryReport.communityAttempts ?? 0, directoryPages: discoveryReport.directoryPages ?? 0, directoryNew: discoveryReport.directoryNew ?? 0, directoryQueue: discoveryReport.directoryQueue ?? 0, ccPausedUntil: discoveryReport.ccPausedUntil ?? null, ccPausedReason: discoveryReport.ccPausedReason ?? null, probed: discoveryReport.probed ?? 0, errors: [...(discoveryReport.errors || []), ...(discoveryReport.error ? [discoveryReport.error] : [])].slice(0, 5) } : null;
   metrics.COUPONS_ANNOUNCED = couponMerge.coupons.length;
   metrics.COUPONS_FRESH = freshCoupons.length;
   metrics.CATALOG_ITEMS = catalog.counts.items;

@@ -118,7 +118,8 @@ export async function probeCandidate(client, rec, now) {
   rec.last_success = now;
   const platform = detectPlatform(home.body);
   rec.platform = platform;
-  if (!looksLikeStore(home.body, platform)) { rec.status = "SUSPENDED"; rec.not_a_store = true; return rec; }
+  rec.storeLike = looksLikeStore(home.body, platform);
+  if (!rec.storeLike) { rec.status = "SUSPENDED"; rec.not_a_store = true; return rec; }
   const sig = storeSignals({ origin: home.url || rec.origin, html: home.body });
   const d = decideStatus(sig);
   rec.status = d.status;
@@ -143,6 +144,17 @@ export function promotedSources(pool, knownDomains) {
   return Object.values(pool)
     .filter(r => /^VERIFIED_/.test(r.status) && !knownDomains.has(r.domain))
     .map(r => ({ key: r.source_id, nameAr: r.merchant_name || r.domain, domain: r.domain, origin: r.origin, saudiFulfillment: r.status === "VERIFIED_LOCAL" ? "local" : "sa_storefront", priority: 55, sourceRole: "merchant_direct", publishAllowed: true, countryScope: r.status === "VERIFIED_LOCAL" ? "SA" : "SA_storefront", marketChannel: r.status === "VERIFIED_LOCAL" ? "saudi" : "global", pages: [], autoDiscovered: true }));
+}
+
+
+// Home-page verification is not the last word: promising candidates get one full engine scan,
+// where price, shipping and identity gates still decide. Never treat a directory as shipping evidence.
+export function provisionalSources(pool,knownDomains,state,limit=30){
+ const used=new Set(knownDomains);
+ return Object.values(pool).filter(r=>r.storeLike===true&&["SHIPPING_UNCERTAIN","UNVERIFIED"].includes(r.status))
+ .sort((a,b)=>(b.last_success||0)-(a.last_success||0)).filter(r=>{
+  if(!r.domain||used.has(r.domain)||state[r.source_id]?.lastAttemptAt)return false;used.add(r.domain);return true;
+ }).slice(0,limit).map(r=>({key:r.source_id,nameAr:r.merchant_name||r.domain,domain:r.domain,origin:r.origin,saudiFulfillment:"unknown",priority:48,sourceRole:"merchant_direct",publishAllowed:false,countryScope:null,marketChannel:/\.sa$/.test(r.domain)?"saudi":"global",pages:[],autoDiscovered:true,provisional:true}));
 }
 
 /** One discovery cycle. state = { pool, cc: { collection, collectionAt, cursor: {patternIdx, page} } } */
@@ -236,13 +248,19 @@ export async function runDiscovery({ client, state, communityPages = [], directo
     else { state.cc.backoffUntil = now + 3_600_000; report.errors.push(`cc:${pat.id}:${r.kind}:${r.status}`); break; } // keep the cursor
   }
   // -- community / directory pages --
-  for (const pageUrl of communityPages.slice(0, 6)) {
+  const uniqueCommunity=[...new Set(communityPages)];
+  const start=Math.max(0,Number(state.communityCursor)||0)%Math.max(1,uniqueCommunity.length);
+  const selected=Array.from({length:Math.min(6,uniqueCommunity.length)},(_,i)=>uniqueCommunity[(start+i)%uniqueCommunity.length]);
+  report.communityAttempts=0;
+  for (const pageUrl of selected) {
     if (Date.now() >= deadline) break;
     const r = await client.get(pageUrl);
-    if (r.kind !== "ok") continue;
+    report.communityAttempts++;
+    if (r.kind !== "ok") {report.errors.push("community:"+r.kind);continue;}
     report.communityPages++;
     report.communityNew += addCandidates(state.pool, merchantLinks(r.body, pageUrl), "community", now);
   }
+  state.communityCursor=uniqueCommunity.length?(start+report.communityAttempts)%uniqueCommunity.length:0;
   // -- public merchant directories (two levels: listing -> merchant page -> merchant's own site) --
   report.directoryPages = 0; report.directoryNew = 0;
   for (const dir of directories) {

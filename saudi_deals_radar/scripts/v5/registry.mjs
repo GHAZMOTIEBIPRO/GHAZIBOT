@@ -1,5 +1,6 @@
 // Source registry + per-source operational state + adaptive scheduler.
 import fs from "node:fs/promises";
+import { loadMarketCensus, importMerchantRows } from "./market-census.mjs";
 
 const HOUR = 3_600_000, DAY = 24 * HOUR;
 
@@ -27,6 +28,8 @@ export async function loadRegistry(dir = "data/sources") {
       });
     }
   } catch { /* optional file */ }
+  const {imports}=await loadMarketCensus(dir);
+  if(imports){const imported=importMerchantRows(imports,new Set(sources.map(s=>s.domain)));sources.push(...imported.sources);}
   return sources;
 }
 
