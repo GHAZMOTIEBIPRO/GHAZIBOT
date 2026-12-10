@@ -1,8 +1,8 @@
 {
  "schema": "ghazi.source_log.v1",
- "generated_at": "2026-12-10T14:44:34.267292+00:00",
+ "generated_at": "2026-12-10T18:58:08.532144+00:00",
  "window_days": 14,
- "window_start": "2026-11-26T14:44:34.267292+00:00",
+ "window_start": "2026-11-26T18:58:08.532144+00:00",
  "method": "One run = one published version of the producer's file (distinct generated_at) on bot-state. NOT_ATTEMPTED (gate, key, terms) is excluded from the ratio; a run that never wrote its file is not seen here (see workflow reliability).",
  "method_ar": "كل تشغيل = نسخة منشورة من ملف المصدر على bot-state خلال النافذة. التشغيل الموقوف بسبب شرط أو مفتاح لا يُحسب فشلًا ولا نجاحًا. نجاح الجلب لا يعني صحة التحليل.",
  "sources": [
@@ -68,10 +68,10 @@
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2026-12-10T09:56:03.545105+00:00",
+   "last_run_at": "2026-12-10T18:51:51.790789+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "ACCOUNT_ENTITLEMENT_NOT_ASSERTED",
-   "last_commit": "0f33dac2cd"
+   "last_commit": "4d1b21c598"
   },
   {
    "key": "cboe_delayed",
@@ -94,16 +94,16 @@
     ]
    },
    "rights_key": "cboe_delayed",
-   "runs_seen": 319,
+   "runs_seen": 313,
    "attempted": 0,
    "succeeded": 0,
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2026-12-10T14:22:02.005994+00:00",
+   "last_run_at": "2026-12-10T18:52:13.370180+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "SOURCE_TERMS_BLOCKED",
-   "last_commit": "268178ec7a"
+   "last_commit": "3ee42a810a"
   },
   {
    "key": "sec_edgar",
@@ -128,14 +128,14 @@
    "rights_key": "sec_edgar",
    "runs_seen": 48,
    "attempted": 48,
-   "succeeded": 39,
-   "fully_ok": 39,
-   "success_ratio": 0.812,
-   "last_success_at": "2026-12-10T12:04:26.243522+00:00",
-   "last_run_at": "2026-12-10T12:04:26.243522+00:00",
+   "succeeded": 40,
+   "fully_ok": 40,
+   "success_ratio": 0.833,
+   "last_success_at": "2026-12-10T18:51:48.186784+00:00",
+   "last_run_at": "2026-12-10T18:51:48.186784+00:00",
    "last_outcome": "OK",
    "last_detail": "OK",
-   "last_commit": "017713fc1f"
+   "last_commit": "819f96c3ef"
   },
   {
    "key": "company_ir_feeds",
@@ -158,10 +158,10 @@
     ]
    },
    "rights_key": "company_ir_feeds",
-   "runs_seen": 55,
-   "attempted": 55,
-   "succeeded": 55,
-   "fully_ok": 55,
+   "runs_seen": 53,
+   "attempted": 53,
+   "succeeded": 53,
+   "fully_ok": 53,
    "success_ratio": 1.0,
    "last_success_at": "2026-12-10T09:50:50.819372+00:00",
    "last_run_at": "2026-12-10T09:50:50.819372+00:00",
@@ -350,10 +350,10 @@
     "unknown": []
    },
    "rights_key": "usaspending",
-   "runs_seen": 55,
-   "attempted": 55,
-   "succeeded": 55,
-   "fully_ok": 55,
+   "runs_seen": 53,
+   "attempted": 53,
+   "succeeded": 53,
+   "fully_ok": 53,
    "success_ratio": 1.0,
    "last_success_at": "2026-12-10T09:51:03.570158+00:00",
    "last_run_at": "2026-12-10T09:51:03.570158+00:00",
@@ -414,9 +414,9 @@
     ]
    },
    "rights_key": null,
-   "runs_seen": 55,
-   "attempted": 55,
-   "succeeded": 55,
+   "runs_seen": 53,
+   "attempted": 53,
+   "succeeded": 53,
    "fully_ok": 0,
    "success_ratio": 1.0,
    "last_success_at": "2026-12-10T09:50:12.733077+00:00",
@@ -446,10 +446,10 @@
     "unknown": []
    },
    "rights_key": "federal_register",
-   "runs_seen": 55,
-   "attempted": 55,
-   "succeeded": 55,
-   "fully_ok": 55,
+   "runs_seen": 53,
+   "attempted": 53,
+   "succeeded": 53,
+   "fully_ok": 53,
    "success_ratio": 1.0,
    "last_success_at": "2026-12-10T09:50:45.979898+00:00",
    "last_run_at": "2026-12-10T09:50:45.979898+00:00",
@@ -510,16 +510,16 @@
     "unknown": []
    },
    "rights_key": "yahoo",
-   "runs_seen": 61,
+   "runs_seen": 60,
    "attempted": 0,
    "succeeded": 0,
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2026-12-10T14:04:41.375271+00:00",
+   "last_run_at": "2026-12-10T18:51:55.854480+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "SOURCE_TERMS_BLOCKED",
-   "last_commit": "40e627ce66"
+   "last_commit": "39966249a3"
   }
  ],
  "research_only": true
