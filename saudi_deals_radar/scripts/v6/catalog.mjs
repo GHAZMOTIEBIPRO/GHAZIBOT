@@ -4,7 +4,10 @@
 // Compact rows (one array per product) keep the public file small; the site loads it only on demand.
 const DAY = 86_400_000;
 export const CATALOG_FIELDS = ["id", "sourceKey", "store", "title", "category", "price", "currency", "url", "image", "seenAt", "low30", "high30", "matchKey", "brand"];
-export const CATALOG_MAX_ITEMS = 50_000;
+export const CATALOG_MAX_ITEMS = 100_000;
+// Retain a bounded compatibility file well below the publisher's 90 MiB guard.
+export const CATALOG_MAX_BYTES = 64 * 1024 * 1024;
+const CATALOG_METADATA_RESERVE = 64 * 1024;
 const KEEP_DAYS = 7;
 
 function window30(entry, now) {
@@ -18,7 +21,7 @@ export function catalogRow(o, memory, now) {
   return [o.id, o.sourceKey, o.store, String(o.title || "").slice(0, 140), o.category || "منوع", o.price, o.currency, o.url, o.image || null, Math.floor(now / 60000), low, high, o.matchKey || null, o.brand || null];
 }
 
-export function buildCatalog({ previous = [], observations = [], memory = {}, scannedKeys = new Set(), observedIds = new Set(), verifiedKeys = new Set(), keepVerified = new Set(), now = Date.now(), maxItems = CATALOG_MAX_ITEMS }) {
+export function buildCatalog({ previous = [], observations = [], memory = {}, scannedKeys = new Set(), observedIds = new Set(), verifiedKeys = new Set(), keepVerified = new Set(), now = Date.now(), maxItems = CATALOG_MAX_ITEMS, maxBytes = CATALOG_MAX_BYTES }) {
   const I = Object.fromEntries(CATALOG_FIELDS.map((f, i) => [f, i]));
   const byId = new Map(), freshIds=new Set();
   // Partial scans are not evidence that unvisited units disappeared; preserve original observation timestamps.
@@ -38,6 +41,10 @@ export function buildCatalog({ previous = [], observations = [], memory = {}, sc
   // the normal freshness/store checks; the remaining slots retain recency order.
   const reserve = Math.floor(maxItems / 10);
   const selected = new Map();
+  let usedBytes = 2, skippedForBytes = 0;
+  const rowBytes = r => Buffer.byteLength(JSON.stringify(r)) + 1;
+  const budget = maxBytes - CATALOG_METADATA_RESERVE;
+  const add = (r,bytes=rowBytes(r)) => { selected.set(r[I.id],r); usedBytes+=bytes; };
   if (ranked.length > maxItems && reserve >= 2) {
     const first = new Map();
     for (const row of ranked) {
@@ -47,19 +54,23 @@ export function buildCatalog({ previous = [], observations = [], memory = {}, sc
       if (!prior) { first.set(key, row); continue; }
       if (prior[I.sourceKey] === row[I.sourceKey]) continue;
       if (selected.size + 2 > reserve) break;
-      selected.set(prior[I.id], prior);
-      selected.set(row[I.id], row);
+      const aBytes=rowBytes(prior), bBytes=rowBytes(row);
+      if(usedBytes+aBytes+bBytes>budget){first.delete(key);continue;}
+      add(prior,aBytes);add(row,bBytes);
       first.delete(key);
     }
   }
   for (const row of ranked) {
     if (selected.size >= maxItems) break;
-    selected.set(row[I.id], row);
+    if(selected.has(row[I.id]))continue;
+    const bytes=rowBytes(row);
+    if(usedBytes+bytes>budget){skippedForBytes++;continue;}
+    add(row,bytes);
   }
   const items = [...selected.values()].sort((a, b) => b[I.seenAt] - a[I.seenAt]);
   const stores = new Set(items.map(r => r[I.sourceKey]));
   const groups = new Map();
   for (const r of items) if (r[I.matchKey]) groups.set(r[I.currency]+":"+r[I.matchKey], (groups.get(r[I.currency]+":"+r[I.matchKey]) || new Set()).add(r[I.sourceKey]));
   const multiStore = [...groups.values()].filter(s => s.size > 1).length;
-  return { items, fields: CATALOG_FIELDS, maxItems, counts: { items: items.length, stores: stores.size, fresh: items.filter(r=>freshIds.has(r[I.id])).length, retained:items.filter(r=>!freshIds.has(r[I.id])).length, eligibleBeforeCap:byId.size, droppedByCap:Math.max(0,byId.size-items.length), comparableAcrossStores: multiStore } };
+  return { items, fields: CATALOG_FIELDS, maxItems, counts: { items: items.length, stores: stores.size, fresh: items.filter(r=>freshIds.has(r[I.id])).length, retained:items.filter(r=>!freshIds.has(r[I.id])).length, eligibleBeforeCap:byId.size, droppedByCap:Math.max(0,byId.size-items.length), droppedByByteBudget:skippedForBytes, comparableAcrossStores: multiStore } };
 }
