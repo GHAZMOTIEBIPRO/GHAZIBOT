@@ -66,9 +66,12 @@ if (fs.existsSync(`${dir}/catalog.json`)) {
   const F = k.fields || [];
   const iPrice = F.indexOf("price"), iUrl = F.indexOf("url"), iCur = F.indexOf("currency");
   if (!Array.isArray(k.items) || iPrice < 0 || iUrl < 0) errs.push("catalog: bad shape");
-  for (const r of (k.items || []).slice(0, 50_000)) {
+  const seenCatalogIds = new Set();
+  for (const r of (Array.isArray(k.items) ? k.items : [])) {
     if (!Array.isArray(r) || r.length !== F.length) { errs.push("catalog: row/field mismatch"); break; }
-    if (!(typeof r[iPrice] === "number" && r[iPrice] > 0) || !/^https?:\/\//.test(r[iUrl] || "") || !/^[A-Z]{3}$/.test(r[iCur] || "")) { errs.push(`catalog: bad row ${r[0]}`); break; }
+    if (typeof r[0] !== "string" || !r[0] || seenCatalogIds.has(r[0])) { errs.push(`catalog: missing or duplicate id ${r[0]}`); break; }
+    seenCatalogIds.add(r[0]);
+    if (!(typeof r[iPrice] === "number" && Number.isFinite(r[iPrice]) && r[iPrice] > 0) || !/^https?:\/\//.test(r[iUrl] || "") || !/^[A-Z]{3}$/.test(r[iCur] || "")) { errs.push(`catalog: bad row ${r[0]}`); break; }
   }
   catalogCount = (k.items || []).length;
 }

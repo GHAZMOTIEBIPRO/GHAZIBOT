@@ -32,7 +32,31 @@ export function buildCatalog({ previous = [], observations = [], memory = {}, sc
     if (!verifiedKeys.has(o.sourceKey) || !Number.isFinite(o.price) || !(o.price > 0) || !/^[A-Z]{3}$/.test(o.currency || "") || !/^https?:\/\//.test(o.url || "")) continue;
     byId.set(o.id, catalogRow(o, memory, now));freshIds.add(o.id);
   }
-  const items = [...byId.values()].sort((a, b) => b[I.seenAt] - a[I.seenAt]).slice(0, maxItems);
+  const ranked = [...byId.values()].sort((a, b) => b[I.seenAt] - a[I.seenAt]);
+  // Keep a bounded reserve for exact, same-currency comparisons. Reserve at most
+  // 10% of slots, in complete pairs from distinct stores. All rows already passed
+  // the normal freshness/store checks; the remaining slots retain recency order.
+  const reserve = Math.floor(maxItems / 10);
+  const selected = new Map();
+  if (ranked.length > maxItems && reserve >= 2) {
+    const first = new Map();
+    for (const row of ranked) {
+      if (!row[I.matchKey]) continue;
+      const key = JSON.stringify([row[I.currency], row[I.matchKey]]);
+      const prior = first.get(key);
+      if (!prior) { first.set(key, row); continue; }
+      if (prior[I.sourceKey] === row[I.sourceKey]) continue;
+      if (selected.size + 2 > reserve) break;
+      selected.set(prior[I.id], prior);
+      selected.set(row[I.id], row);
+      first.delete(key);
+    }
+  }
+  for (const row of ranked) {
+    if (selected.size >= maxItems) break;
+    selected.set(row[I.id], row);
+  }
+  const items = [...selected.values()].sort((a, b) => b[I.seenAt] - a[I.seenAt]);
   const stores = new Set(items.map(r => r[I.sourceKey]));
   const groups = new Map();
   for (const r of items) if (r[I.matchKey]) groups.set(r[I.currency]+":"+r[I.matchKey], (groups.get(r[I.currency]+":"+r[I.matchKey]) || new Set()).add(r[I.sourceKey]));
