@@ -141,8 +141,9 @@ jobs:
           # News Flash: one scan per run, dispatched from every pass (about every 5 minutes, around the
           # clock while NEWS_FLASH_24X7 is on) when no run is in progress or queued and none was
           # created in the last 4 minutes. An API error counts as "unknown" and dispatches nothing.
-          # The run itself holds its pass while an earlier send may be missing from bot-state
-          # (scripts/news_flash_guard.py), so a dispatch here can never cause a resend.
+          # The run itself holds its pass while an earlier run that scanned has no confirmed state
+          # push and ended less than the flash window ago (scripts/news_flash_guard.py); that guard,
+          # not this dispatch, is what prevents a resend.
           news_dispatch() {
             active="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow news-flash-24x7.yml --limit 5 \
               --json status --jq '[.[] | select(.status != "completed")] | length' 2>/dev/null || echo unknown)"

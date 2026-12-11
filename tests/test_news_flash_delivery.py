@@ -164,9 +164,11 @@ def test_refusals_count_against_the_per_pass_budget(monkeypatch: pytest.MonkeyPa
     assert (len(sender.texts), stats["refused"], stats["capped"]) == (2, 2, 2)
 
 
-def _run(run_id: int, minutes_ago: float, conclusion: str, status: str = "completed") -> dict:
-    created = datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc) - timedelta(minutes=minutes_ago)
-    return {"id": run_id, "status": status, "conclusion": conclusion, "created_at": created.isoformat()}
+def _run(run_id: int, minutes_ago: float, conclusion: str, status: str = "completed", ended_ago: float | None = None) -> dict:
+    noon = datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc)
+    created = noon - timedelta(minutes=minutes_ago)
+    updated = noon - timedelta(minutes=minutes_ago if ended_ago is None else ended_ago)
+    return {"id": run_id, "status": status, "conclusion": conclusion, "created_at": created.isoformat(), "updated_at": updated.isoformat()}
 
 
 def test_guard_holds_while_an_earlier_send_may_be_missing_from_bot_state() -> None:
@@ -186,6 +188,24 @@ def test_guard_holds_while_an_earlier_send_may_be_missing_from_bot_state() -> No
     assert check([_run(5, 10, "failure")])  # scan failed, state pushed
     # A later successful (held) run does not clear an earlier unconfirmed push.
     assert not check([_run(9, 5, "success"), _run(2, 30, "failure")])
+    # The hold runs from the run's end, not its creation: queued 70 minutes, scanned and ended 30 minutes ago.
+    assert not check([_run(2, 70, "failure", ended_ago=30)])
+    assert check([_run(2, 140, "failure", ended_ago=70)])
+    assert not decide([{"id": 7, "status": "completed", "conclusion": "failure"}], lambda run_id: steps[run_id], now=now, current_run_id="1", hold_minutes=65)[0]
+
+
+def test_guard_reads_a_started_but_unconcluded_step_as_run() -> None:
+    from scripts.news_flash_guard import PERSIST_STEP, SCAN_STEP, step_outcomes_from_jobs
+
+    def jobs(scan: dict, persist: dict) -> dict:
+        return {"jobs": [{"steps": [{"name": "Checkout"}, {"name": SCAN_STEP, **scan}, {"name": PERSIST_STEP, **persist}]}]}
+
+    started = "2026-12-10T11:50:00Z"
+    assert step_outcomes_from_jobs(jobs({"conclusion": None, "started_at": started}, {"conclusion": None, "started_at": None})) == ("interrupted", None)
+    assert step_outcomes_from_jobs(jobs({"conclusion": None, "started_at": None}, {"conclusion": None})) == (None, None)
+    assert step_outcomes_from_jobs(jobs({"conclusion": "skipped", "started_at": started}, {"conclusion": "success"})) == ("skipped", "success")
+    # A job that never started (a queued run replaced under the concurrency group) lists no steps.
+    assert step_outcomes_from_jobs({"jobs": []}) == (None, None)
 
 
 def test_orchestrator_dispatches_single_pass_runs_around_the_clock() -> None:

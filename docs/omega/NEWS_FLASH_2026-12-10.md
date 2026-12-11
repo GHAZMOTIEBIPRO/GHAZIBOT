@@ -48,13 +48,23 @@ English keywords. A label never matched; only a company name could, and then wro
 5. **Cadence: one scheduler.**
    - `market-orchestrator.yml` dispatches one News Flash run from every pass (about every 5 minutes) when no run is in progress or queued and none was created in the last 4 minutes. An API error dispatches nothing.
    - Each News Flash run makes one scan (SEC fair access allows 10 requests a second; a scan makes 5) and never dispatches anything; it holds `actions: read` only.
-   - Around the clock: while `vars.NEWS_FLASH_24X7` is not `false`, the orchestrator keeps its 5-minute passes and its self-chain at night and at weekends. Every market engine it dispatches stays gated by its own hours, so those passes dispatch News Flash and the owner's Telegram command job only.
+   - Around the clock: while `vars.NEWS_FLASH_24X7` is not `false`, the orchestrator keeps its 5-minute passes and its self-chain at night and at weekends.
+     - At night (23:00–11:59 UTC) those passes dispatch only News Flash and the owner's Telegram command job.
+     - At weekends, two blocks also dispatch, because neither has a weekday check:
+       - from 12:00 to 22:59 UTC, the eleven hour-gated engines (SPX heartbeat, Company News, Free Data Health, SEC pulse and others);
+       - from 14:00 to 21:59 UTC, Index Research.
+
+       Each runs at most once per its own staleness interval, which is 18 to 360 minutes. These dispatches are not new: before this change, every completed News Flash run woke the orchestrator at weekends (`workflow_run`). What changes is that the chain, not those wake-ups, now sets their cadence, so they can reach their interval limit. A weekday check on those two blocks would stop it. That is a separate scheduling change and is not part of this one.
    - Kill switches: `vars.NEWS_FLASH_24X7=false` returns to weekday 08–23Z passes; `vars.ORCHESTRATOR_SELF_CHAIN=false` stops the chain altogether.
    - The cron stays as a fallback; a successful cron run also wakes the orchestrator (`workflow_run`).
 6. **No pass from a guessed registry (fail closed).**
    - The run scans only after it restored the registry from bot-state, or bot-state confirmed there is none (`git cat-file -e`). A fetch or read failure skips the scan and the push.
    - An existing registry that is empty or not valid JSON stops the pass (`StateUnreadable`); it is never replaced by an empty one.
-   - `scripts/news_flash_guard.py` holds the scan while any earlier run in the last 65 minutes scanned but did not push its state (its persist step did not succeed). Items older than the 60-minute window are never sent, so those sends cannot repeat. A run history error also holds the scan.
+   - `scripts/news_flash_guard.py` holds the scan while any earlier run that ended in the last 65 minutes scanned but did not push its state (its persist step did not succeed).
+     - The 65 minutes count from the run's last update (`updated_at`), which is never before its scan, so a run that queued for a long time is not released early.
+     - A step that started but never concluded (the runner was lost) counts as having run.
+     - Items older than the 60-minute window are never sent, so those sends cannot repeat.
+     - A run history error also holds the scan.
    - The bot-state fetches force-update the remote-tracking ref (`+bot-state:`), so another writer's commits between restore and push cannot make the fetch fail.
    - The news registry keeps a single writer: this workflow, through `scripts/persist_news_flash_state.sh`.
 

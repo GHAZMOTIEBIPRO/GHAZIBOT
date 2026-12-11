@@ -3,9 +3,11 @@
 Each news-flash run restores its dedupe registry from bot-state and pushes it back in its last step.
 If a run scanned (and so may have sent) but that push did not succeed, bot-state lacks the run's sends
 and a new pass would send them again. Items older than the flash window (NEWS_FLASH_MAX_AGE_MINUTES)
-are never sent, so every pass waits until each such run is older than the window plus a margin. The
-registry is never guessed or rebuilt, and an API error holds the pass too (fail closed; the
-orchestrator dispatches the next pass a few minutes later).
+are never sent, so every pass waits until each such run ended more than the window plus a margin ago.
+The hold is measured from the run's last update (`updated_at`), which is never before its scan; a run
+that queued for a while is therefore not released early. A step that started but has no conclusion (the
+runner was lost) counts as run. The registry is never guessed or rebuilt, and an API error holds the
+pass too (fail closed; the orchestrator dispatches the next pass a few minutes later).
 
 Exit codes: 0 = clear to scan, 3 = hold. Only run ids, step outcomes and times are printed.
 """
@@ -45,15 +47,18 @@ def decide(
     for run in runs:
         if str(run.get("id")) == current_run_id or run.get("status") != "completed":
             continue
-        created = _parse(run.get("created_at"))
-        if created is None or now - created > window:
+        stamps = [s for s in (_parse(run.get("created_at")), _parse(run.get("updated_at"))) if s is not None]
+        if not stamps:
+            return False, f"run {run.get('id')} has no readable time; fail closed"
+        ended = max(stamps)  # the run's last update, never before its scan step
+        if now - ended > window:
             continue
         if run.get("conclusion") == "success":
             continue  # every step passed, the persist step included
         scan, persist = step_outcomes(run.get("id"))
         if scan in NOT_RUN or persist == "success":
             continue  # nothing could have been sent, or what was sent is on bot-state
-        until = (created + window).strftime("%H:%MZ")
+        until = (ended + window).strftime("%H:%MZ")
         return False, f"run {run.get('id')} scanned (scan={scan}) without a confirmed state push (persist={persist}); hold until {until}"
     return True, "no earlier run with an unconfirmed state push inside the window"
 
@@ -70,14 +75,23 @@ def _runs(repo: str) -> list[dict[str, Any]]:
     return runs
 
 
-def _step_outcomes(repo: str, run_id: Any) -> tuple[str | None, str | None]:
-    payload = json.loads(_gh([f"repos/{repo}/actions/runs/{int(run_id)}/jobs?per_page=20"]))
+def step_outcomes_from_jobs(payload: dict[str, Any]) -> tuple[str | None, str | None]:
+    """(scan, persist) conclusions from a run's jobs payload. A step that started but never concluded
+    reads "interrupted" (it may have sent); only a step that never started reads None."""
     found: dict[str, str | None] = {}
     for job in payload.get("jobs") or []:
         for step in job.get("steps") or []:
-            if step.get("name") in (SCAN_STEP, PERSIST_STEP):
-                found[step["name"]] = step.get("conclusion")
+            name = step.get("name")
+            if name in (SCAN_STEP, PERSIST_STEP):
+                conclusion = step.get("conclusion")
+                if conclusion is None and step.get("started_at"):
+                    conclusion = "interrupted"
+                found[name] = conclusion
     return found.get(SCAN_STEP), found.get(PERSIST_STEP)
+
+
+def _step_outcomes(repo: str, run_id: Any) -> tuple[str | None, str | None]:
+    return step_outcomes_from_jobs(json.loads(_gh([f"repos/{repo}/actions/runs/{int(run_id)}/jobs?per_page=20"])))
 
 
 def main() -> int:
