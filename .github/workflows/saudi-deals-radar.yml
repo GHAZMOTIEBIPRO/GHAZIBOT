@@ -104,7 +104,7 @@ jobs:
       - name: Validate published outputs
         id: validate
         working-directory: saudi_deals_radar
-        run: node scripts/validate-output.mjs public/data
+        run: node scripts/validate-output.mjs public/data --require-catalog-shards
       - name: Check engine state (also after a failed or timed-out scan)
         if: ${{ !cancelled() && steps.restore.outputs.restored == 'true' }}
         working-directory: saudi_deals_radar
@@ -121,6 +121,8 @@ jobs:
             saudi_deals_radar/public/data/offers.json
             saudi_deals_radar/public/data/coupons.json
             saudi_deals_radar/public/data/catalog.json
+            saudi_deals_radar/public/data/catalog-manifest.json
+            saudi_deals_radar/public/data/catalog-shard-*.json
             saudi_deals_radar/public/data/ops-status.json
             saudi_deals_radar/public/data/source-health.json
             saudi_deals_radar/public/data/review-queue.json
@@ -174,7 +176,7 @@ jobs:
           node saudi_deals_radar/scripts/check-state.mjs out/data/v5/*
           publish "$STATE_BRANCH" "$STATE_SHA" out/data/v5
           if [ "$DATA_OK" = "true" ]; then
-            node saudi_deals_radar/scripts/validate-output.mjs out/public/data
+            node saudi_deals_radar/scripts/validate-output.mjs out/public/data --require-catalog-shards
             publish "$DATA_BRANCH" "$DATA_SHA" out/public/data
             # Daily backup (Riyadh day) of state + data, only after a validated run.
             BACKUP_SHA=$(git ls-remote --heads origin deals-radar-backup | cut -f1)

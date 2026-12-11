@@ -1,3 +1,4 @@
+import { verifyCatalogShards } from "./v6/catalog-shards.mjs";
 import { validExternalCoupon } from "./v5/tawfeer.mjs";
 // Publication gate: refuse to publish data that breaks the policy, whatever produced it.
 // Usage: node scripts/validate-output.mjs public/data
@@ -74,8 +75,18 @@ if (fs.existsSync(`${dir}/catalog.json`)) {
     if (!(typeof r[iPrice] === "number" && Number.isFinite(r[iPrice]) && r[iPrice] > 0) || !/^https?:\/\//.test(r[iUrl] || "") || !/^[A-Z]{3}$/.test(r[iCur] || "")) { errs.push(`catalog: bad row ${r[0]}`); break; }
   }
   catalogCount = (k.items || []).length;
+  const manifestPath = `${dir}/catalog-manifest.json`;
+  if (fs.existsSync(manifestPath) || process.argv.includes("--require-catalog-shards")) {
+    try {
+      const manifest = JSON.parse(fs.readFileSync(manifestPath,"utf8"));
+      verifyCatalogShards(k,manifest,name=>fs.readFileSync(`${dir}/${name}`,"utf8"));
+      const listed=new Set(manifest.shards.map(s=>s.file));
+      if(fs.readdirSync(dir).some(name=>/^catalog-shard-.*\.json$/.test(name)&&!listed.has(name))) throw Error("unlisted catalog shard");
+    } catch(e){errs.push("catalog shards: "+String(e).slice(0,160));}
+  }
 }
 
+if (process.argv.includes("--require-catalog-shards") && !fs.existsSync(`${dir}/catalog.json`)) errs.push("missing catalog");
 const ops = JSON.parse(fs.readFileSync(`${dir}/ops-status.json`, "utf8"));
 if (!ops.metrics || typeof ops.metrics !== "object") errs.push("ops-status has no metrics");
 for (const [k, v] of Object.entries(ops.metrics || {})) {
