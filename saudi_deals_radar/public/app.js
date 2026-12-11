@@ -140,21 +140,105 @@ $("#couponsPanel").addEventListener("click", async e => {
   try { await navigator.clipboard.writeText(b.dataset.code); b.textContent = "تم النسخ ✓"; } catch { b.textContent = b.dataset.code; }
 });
 const normTitle = s => String(s || "").toLowerCase().replace(/[—–|(),.\-_/]+/g, " ").replace(/\s+/g, " ").trim();
-async function openCompare() {
-  // Reload on entry so a stale browser session does not keep outdated observations.
-  $("#compareResults").innerHTML = `<p class="note">جارٍ تحميل قاعدة المقارنة…</p>`;
-  try {
-    const { json: k } = await loadData("catalog.json");
-    const F = Object.fromEntries((k.fields || []).map((f, i) => [f, i]));
-    const nowMin = Date.now() / 60000;
-    catalog = (Array.isArray(k.items) ? k.items : []).filter(r => Array.isArray(r) && safeUrl(r[F.url]) && Number.isFinite(Number(r[F.price])) && Number(r[F.price]) > 0 && /^[A-Z]{3}$/.test(r[F.currency] || "") && Number.isFinite(Number(r[F.seenAt])) && Number(r[F.seenAt]) <= nowMin + 5 && nowMin - Number(r[F.seenAt]) <= 7 * 1440).map(r => ({ id: r[F.id], store: r[F.store], title: r[F.title], category: r[F.category], price: Number(r[F.price]), currency: r[F.currency], url: r[F.url], low30: r[F.low30], high30: r[F.high30], matchKey: r[F.matchKey], brand: r[F.brand], seenAt: r[F.seenAt] }));
-    $("#compareNote").textContent = `${catalog.length} منتجًا من ${new Set(catalog.map(x => x.store)).size} متجرًا — آخر أسعار مرصودة (قد تتغير) — المقارنة داخل العملة نفسها، دون الشحن والرسوم.`;
-    $("#compareResults").innerHTML = "";
-  } catch { catalog = []; $("#compareResults").innerHTML = `<p class="empty">قاعدة المقارنة غير متاحة بعد.</p>`; }
+let compareManifest = null, compareBase = null, compareEpoch = 0;
+const CMP_ALL = "__all__";
+function validCompareManifest(m) {
+  const required = ["id","sourceKey","store","title","category","price","currency","url","seenAt","matchKey"];
+  const stamp = Date.parse(m?.generatedAt);
+  if(m?.version!==1 || m.engine!=="v6" || !Number.isFinite(stamp) || stamp>Date.now()+300000 || Date.now()-stamp>7*86400000 ||
+     !Array.isArray(m.fields) || !required.every(f=>m.fields.includes(f)) || new Set(m.fields).size!==m.fields.length ||
+     !Number.isInteger(m.totalRows) || m.totalRows<0 || !Array.isArray(m.shards) || m.shards.length>2500) return false;
+  const seen=new Set(); let rows=0;
+  for(const s of m.shards){
+    if(typeof s?.category!=="string" || !s.category || s.category===CMP_ALL ||
+       !/^[a-f0-9]{64}$/.test(s.sha256||"") || s.file!=="catalog-shard-"+s.sha256+".json" ||
+       seen.has(s.file) || !Number.isInteger(s.rows)||s.rows<1||s.rows>2000||
+       !Number.isInteger(s.bytes)||s.bytes<2||s.bytes>2*1024*1024) return false;
+    seen.add(s.file);rows+=s.rows;
+  }
+  return rows===m.totalRows;
 }
+async function fetchCompareShard(base,s,m) {
+  const ctl=new AbortController(), timer=setTimeout(()=>ctl.abort(),8000);
+  try {
+    const response=await fetch(base+s.file,{cache:"force-cache",signal:ctl.signal});
+    if(!response.ok)throw Error("shard unavailable");
+    const body=await response.arrayBuffer();
+    if(body.byteLength!==s.bytes || !globalThis.crypto?.subtle)throw Error("shard size/integrity unavailable");
+    const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",body)),n=>n.toString(16).padStart(2,"0")).join("");
+    if(hash!==s.sha256)throw Error("shard digest mismatch");
+    const rows=JSON.parse(new TextDecoder().decode(body));
+    const ci=m.fields.indexOf("category");
+    if(!Array.isArray(rows)||rows.length!==s.rows||!rows.every(e=>Array.isArray(e)&&e.length===2&&Number.isInteger(e[0])&&e[0]>=0&&e[0]<m.totalRows&&Array.isArray(e[1])&&e[1].length===m.fields.length&&e[1][ci]===s.category))throw Error("shard row mismatch");
+    return rows;
+  } finally {clearTimeout(timer);}
+}
+function compareRows(k,filter="") {
+  const F=Object.fromEntries((k.fields||[]).map((f,i)=>[f,i])), nowMin=Date.now()/60000;
+  return (Array.isArray(k.items)?k.items:[]).filter(r=>Array.isArray(r)&&(!filter||r[F.category]===filter)&&safeUrl(r[F.url])&&Number.isFinite(Number(r[F.price]))&&Number(r[F.price])>0&&/^[A-Z]{3}$/.test(r[F.currency]||"")&&Number.isFinite(Number(r[F.seenAt]))&&Number(r[F.seenAt])<=nowMin+5&&nowMin-Number(r[F.seenAt])<=7*1440).map(r=>({id:r[F.id],store:r[F.store],title:r[F.title],category:r[F.category],price:Number(r[F.price]),currency:r[F.currency],url:r[F.url],low30:r[F.low30],high30:r[F.high30],matchKey:r[F.matchKey],brand:r[F.brand],seenAt:r[F.seenAt]}));
+}
+async function loadCompareSelection(selection) {
+  const epoch=++compareEpoch;
+  catalog=null;
+  $("#compareResults").innerHTML='<p class="note">جارٍ تحميل قاعدة المقارنة…</p>';
+  const filter=selection===CMP_ALL?"":selection;
+  let data=null, modeLabel="";
+  try {
+    if(compareManifest && filter){
+      try{
+        const manifest=compareManifest, base=compareBase;
+        const shards=manifest.shards.filter(s=>s.category===filter), entries=[];
+        if(!shards.length)throw Error("unknown category");
+        // Limit parallel network requests and never use partial data for price comparisons.
+        for(let i=0;i<shards.length;i+=4){
+          const batch=await Promise.all(shards.slice(i,i+4).map(s=>fetchCompareShard(base,s,manifest)));
+          for(const rows of batch)for(const row of rows)entries.push(row);
+          if(epoch!==compareEpoch)return;
+        }
+        if(new Set(entries.map(e=>e[0])).size!==entries.length)throw Error("duplicate shard rows");
+        data={fields:manifest.fields,items:entries.map(e=>e[1])};
+        modeLabel="الفئة المحددة — ";
+      } catch {modeLabel="نسخة الكتالوج الاحتياطية — ";}
+    }
+    if(!data){const {json:k}=await loadData("catalog.json");data=k; if(compareManifest&&!modeLabel)modeLabel="الكتالوج الكامل — ";}
+    if(epoch!==compareEpoch)return;
+    catalog=compareRows(data,filter);
+    $("#compareNote").textContent=modeLabel+catalog.length+" منتجًا من "+new Set(catalog.map(x=>x.store)).size+" متجرًا — آخر أسعار مرصودة (قد تتغير) — المقارنة داخل العملة نفسها، دون الشحن والرسوم.";
+    $("#compareResults").innerHTML="";
+    renderCompare();
+  }catch{
+    if(epoch!==compareEpoch)return;
+    catalog=null;
+    $("#compareResults").innerHTML='<p class="empty">قاعدة المقارنة غير متاحة بعد.</p>';
+  }
+}
+async function openCompare() {
+  const epoch=++compareEpoch;
+  catalog=null;compareManifest=null;compareBase=null;
+  const select=$("#compareCategory");
+  select.hidden=true;select.replaceChildren();
+  $("#compareResults").innerHTML='<p class="note">جارٍ تحميل فئات المقارنة…</p>';
+  for(const base of DATA_BASES){
+    try{const m=await fetchJsonWithTimeout(base+"catalog-manifest.json");if(validCompareManifest(m)){if(epoch!==compareEpoch)return;compareManifest=m;compareBase=base;break;}}catch{}
+  }
+  if(epoch!==compareEpoch)return;
+  if(!compareManifest)return loadCompareSelection(CMP_ALL);
+  select.add(new Option("اختر فئة للبحث السريع",""));
+  for(const cat of [...new Set(compareManifest.shards.map(s=>s.category))].sort((a,b)=>a.localeCompare(b,"ar")))select.add(new Option(cat,cat));
+  select.add(new Option("جميع الفئات — تحميل الكتالوج الكامل",CMP_ALL));
+  select.hidden=false;
+  $("#compareNote").textContent="اختر فئة لتحميل بياناتها فقط، أو جميع الفئات للبحث الشامل.";
+  $("#compareResults").innerHTML="";
+}
+$("#compareCategory").addEventListener("change",()=>{
+  const selection=$("#compareCategory").value;
+  if(selection)loadCompareSelection(selection);
+  else {++compareEpoch;catalog=null;$("#compareResults").innerHTML="";$("#compareNote").textContent="اختر فئة لتحميل بياناتها فقط، أو جميع الفئات للبحث الشامل.";}
+});
 function renderCompare() {
   const q = normTitle($("#compareSearch").value);
-  if (!catalog || q.length < 2) { $("#compareResults").innerHTML = ""; return; }
+  if (!catalog) return;
+  if (q.length < 2) { $("#compareResults").innerHTML = ""; return; }
   const words = q.split(" ");
   const hits = catalog.filter(x => { if (Date.now() / 60000 - Number(x.seenAt) > 7 * 1440) return false; const t = normTitle(`${x.title} ${x.brand || ""} ${x.store} ${x.category || ""}`); return words.every(w => t.includes(w)); });
   const groups = new Map();
