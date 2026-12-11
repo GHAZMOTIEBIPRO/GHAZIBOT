@@ -64,8 +64,8 @@ string identityAr = indexOk ? syminfo.ticker + " • مؤشر (ليس صندوق
 
 // ─── الفريم المحرك: شمعة 5 دقائق مكتملة من الجلسة النظامية ─────────────────────
 int tfSec = timeframe.in_seconds()
-bool frameOk = chart.is_standard and timeframe.isintraday and tfSec <= 300 and 300 % tfSec == 0
-string rthId = ticker.modify(syminfo.tickerid, session.regular)
+bool frameOk = chart.is_standard and timeframe.isintraday and tfSec >= 60 and tfSec <= 300 and 300 % tfSec == 0
+string rthId = ticker.modify(ticker.standard(syminfo.tickerid), session.regular)
 // قيم شمعة 5د تُطلب بـ lookahead_on لكنها تُقرأ فقط عند شمعة الشارت التي يساوي إغلاقُها إغلاقَ شمعة 5د.
 [t5c, o5, h5, l5, c5, td5] = request.security(rthId, "5", [time_close, open, high, low, close, time_tradingday], lookahead = barmerge.lookahead_on)
 bool bar5 = frameOk and barstate.isconfirmed and not na(t5c) and time_close == t5c
@@ -86,7 +86,9 @@ int trend60 = frameTrend("60")
 int tr30 = frameTrend("30")
 int tr15 = frameTrend("15")
 int tr5 = frameTrend("5")
-[l1f, l1s] = request.security_lower_tf(rthId, "1", [ta.ema(close, 20), ta.ema(close, 50)])
+// على شارت الثواني لا يُطلب فريم أعلى من الشارت (خطأ تشغيل)؛ الإشارات معطلة هناك أصلاً.
+string ltf = tfSec >= 60 ? "1" : timeframe.period
+[l1f, l1s] = request.security_lower_tf(rthId, ltf, [ta.ema(close, 20), ta.ema(close, 50)])
 var int tr1 = 0
 if barstate.isconfirmed and l1s.size() > 0
     float f1 = l1f.last()

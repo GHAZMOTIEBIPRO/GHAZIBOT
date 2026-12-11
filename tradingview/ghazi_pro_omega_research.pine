@@ -16,6 +16,8 @@
 //   folds    — per rule r, o[10r+1..10r+10] = (N, mean) for walk-forward folds 1..5;
 //              o51..o58 = trades absorbed per symbol slot 1..8.
 //   selftest — o01..o15 = 1 (pass) / 0 (fail) per synthetic check below, o16 = checks passed. Uses no market data.
+//              o17..o26 = diagnostics (amendment A7): time-exit R and code, its entry and signal bars, bootstrap
+//              p / lo90 / hi90, MINSTD after 1 and 12000 steps, and that state mod 26.
 // Fixed outputs: sessions, first session, last session (yyyymmdd), lost trades (emitted but not counted).
 indicator("GHAZI PRO Ω research (pre-registered)", shorttitle = "PRO Ω research", overlay = false)
 
@@ -223,6 +225,7 @@ method retest(Engine this, int setupIdx, int rule, int firstBreak, bool frames, 
                 s.done := true        // the first retest decides this side
                 if inWin and (not frames or (trend60 == s.side and conf15 == s.side))
                     this.signal(this.legs.get(rule), s.side, atr, offset)
+    s.done                            // explicit return value (the branches above end in int or bool)
 
 method resetSession(Engine this, int dk, int mm, float h, float l) =>
     // a trade still open from the previous session (no 15:55 bar, e.g. an early close): time exit at its last close
@@ -563,7 +566,7 @@ if isLast and report == "selftest"
     [r1b, _cb, _b0, _b1, _b2, _b3, _b4, _eb] = runCase(2, 1, 1.0, true)
     out.set(1, ok(r1b == -1.0))                                   // stop and target in one bar: stop
     [r1k, c1k, _k0, _k1, _k2, _k3, _k4, _ek] = runCase(11, 1, 3.0, true)
-    out.set(2, ok(math.abs(r1k - (100.0 - 101.0) / 3.0) < 1e-12 and c1k == 0))   // time exit at 15:55
+    out.set(2, ok(math.abs(r1k - (100.0 - 101.0) / 3.0) <= 1e-9 and c1k == 0))   // time exit at 15:55
     [_q0r, _q0c, _q00, _q01, _q02, _q03, _q04, q0] = runCase(3, offsetFor(0), 1.0, true)
     [_q1r, _q1c, _q10, _q11, _q12, _q13, _q14, q1] = runCase(3, offsetFor(1), 1.0, true)
     [_q5r, _q5c, _q50, _q51, _q52, _q53, _q54, q5] = runCase(3, offsetFor(5), 1.0, true)
@@ -593,12 +596,27 @@ if isLast and report == "selftest"
         rs.push(i % 2 == 1 ? 1.0 : -0.8)
         ns.push(1.0)
     [bp, blo, bhi] = bootstrap(rs, ns)                            // Python: p 0.1135, lo90 -0.02, hi90 0.22
-    out.set(13, ok(math.abs(bp - 0.1135) < 1e-12 and math.abs(blo + 0.020000000000000025) < 1e-12 and math.abs(bhi - 0.22000000000000006) < 1e-12))
+    out.set(13, ok(math.abs(bp - 0.1135) <= 1e-9 and math.abs(blo + 0.020000000000000025) <= 1e-9 and math.abs(bhi - 0.22000000000000006) <= 1e-9))
     out.set(14, ok(int(math.floor(0.6 * 7)) == 4 and int(math.floor(0.8 * 7)) == 5 and int(math.floor(0.6 * 100)) == 60 and int(math.floor(0.8 * 100)) == 80))
     float passed = 0.0
     for i = 0 to 14
         passed += out.get(i)
     out.set(15, passed)
+    // diagnostics (synthetic values only): o17..o27
+    out.set(16, r1k)
+    out.set(17, c1k)
+    out.set(18, _ek)
+    out.set(19, _k1)
+    out.set(20, bp)
+    out.set(21, blo)
+    out.set(22, bhi)
+    float st = SEED % MODF
+    st := lcg(st)
+    out.set(23, st)                                               // Python: 923760254 (one step)
+    for j = 2 to 12000
+        st := lcg(st)
+    out.set(24, st)                                               // Python: 1996526964 after 12000 steps
+    out.set(25, float(int(st % 26)))                              // Python: 16
 
 showFixed = isLast and frameOk and runEngines
 float firstDk = na

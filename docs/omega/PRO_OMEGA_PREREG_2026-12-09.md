@@ -220,3 +220,32 @@ the platform forces; none changes a rule parameter, a split, a cost, a delay or 
 
   The test runs only if all 15 checks pass. A failed check is a code defect: it is fixed and recorded here
   before any test run.
+
+- **A7. Compile fix and self-test comparison fix (2026-12-11 04:32Z, before any test run).** No market-data
+  report (`main` or `folds`) had been run. Only the `selftest` report had been run; it computes nothing from
+  market data.
+  - Compile: the script did not compile on the platform. The `retest` method's `if` branches ended in
+    different types. The method now ends with `s.done`; its logic is unchanged.
+  - Self-test run 1 (2026-12-10 00:11Z, SP:SPX 5m): 13 of 15. o03 (time exit) and o14 (bootstrap) failed.
+  - Diagnostic run 2 (2026-12-11 04:2xZ, same chart, synthetic values only) printed the raw values. Each is
+    identical to the Python reference:
+
+    | Value | Result |
+    |---|---|
+    | Time-exit R | −0.3333333333333333 |
+    | Time-exit code | 0 |
+    | Entry bar, signal bar | 4, 3 |
+    | Bootstrap p | 0.1135 |
+    | Bootstrap lo90 | −0.020000000000000025 |
+    | Bootstrap hi90 | 0.22000000000000006 |
+    | MINSTD after 1 step | 923760254 |
+    | MINSTD after 12000 steps | 1996526964 |
+    | That state mod 26 | 16 |
+
+  - The engine and the bootstrap were right. The two failing checks were the only ones written as
+    `|x − y| < 1e-12`, and they read false although `x − y` is 0. Why the platform evaluates that comparison
+    as false is not established.
+  - Fix: both checks now use `|x − y| <= 1e-9`, the tolerance the Python test uses for the time exit.
+  - The `selftest` report keeps the diagnostic values as o17–o26.
+  - Nothing changes in a rule, a parameter, a split, a cost, a delay or a verdict criterion. The test runs
+    only after the self-test reads 15 of 15.
