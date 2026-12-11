@@ -16,6 +16,17 @@ const STOP = new Set(["THE", "AND", "FOR", "YOUR", "HERE", "NOW", "THIS", "COPY"
 
 const num = s => Number(String(s).replace(/,/g, ""));
 
+// Conservative publication window for explicitly Saudi National Day campaign pages.
+// September is a review window, not proof that any individual coupon works.
+function outsideNationalDayWindow(pageUrl, evidence, now) {
+  let path = "";
+  try { path = decodeURIComponent(new URL(pageUrl).pathname).replace(/[-_]+/g, " "); } catch {}
+  const cue = /(?:اليوم\s+الوطني|saudi\s+national\s+day|national\s+day)/iu;
+  if (!cue.test(path) && !cue.test(String(evidence || ""))) return false;
+  const month = new Intl.DateTimeFormat("en", { timeZone: "Asia/Riyadh", month: "numeric" }).format(now);
+  return month !== "9";
+}
+
 export function extractCoupons(html, { sourceKey, store, pageUrl, now = Date.now() } = {}) {
   const text = visibleText(html);
   const out = new Map();
@@ -31,6 +42,7 @@ export function extractCoupons(html, { sourceKey, store, pageUrl, now = Date.now
     const right = text.indexOf("|", m.index + m[0].length);
     const ctx = text.slice(Math.max(0, m.index - 160, left + 1),
       Math.min(text.length, m.index + 160, right < 0 ? text.length : right));
+    if (outsideNationalDayWindow(pageUrl, ctx, now)) continue;
     const pct = ctx.match(/(\d{1,2})\s*(?:%|٪|في\s*المئة|percent)/i);
     const amt = ctx.match(/(?:خصم|discount|off|وفر)\D{0,12}(\d{1,4}(?:,\d{3})*)\s*(?:ريال|ر\.?س|SAR|SR)/i) || ctx.match(/(\d{1,4}(?:,\d{3})*)\s*(?:ريال|ر\.?س|SAR|SR)\s*(?:خصم|off|discount)/i);
     const minOrder = ctx.match(/(?:للطلبات|عند\s+الشراء|على\s+الطلبات|طلبات)\s*(?:فوق|أكثر\s+من|بقيمة|من)\s*(\d{2,5}(?:,\d{3})*)/i) || ctx.match(/(?:orders?|purchases?|spend)\s*(?:over|above|of|from)\s*(?:SAR|SR)?\s*(\d{2,5}(?:,\d{3})*)/i);
@@ -61,16 +73,19 @@ export function extractCoupons(html, { sourceKey, store, pageUrl, now = Date.now
 // Merge this run's codes with the previous file: a store re-scanned this run is authoritative (codes it no
 // longer shows are removed); codes from stores not scanned are kept until ttlHours after lastVerified.
 export function mergeCoupons(previous, fresh, { scannedKeys, now = Date.now(), ttlHours = 48 }) {
-  const freshIds = new Set(fresh.map(c => c.id));
-  let expired = 0;
+  const allowed = c => c.status !== "official_announcement" || !outsideNationalDayWindow(c.sourceUrl, c.evidenceText, now);
+  const accepted = fresh.filter(allowed);
+  const freshIds = new Set(accepted.map(c => c.id));
+  let expired = fresh.length - accepted.length;
   const kept = (previous || []).filter(c => {
     if (freshIds.has(c.id)) return false;
+    if (!allowed(c)) { expired++; return false; }
     if (scannedKeys.has(c.sourceKey)) { expired++; return false; }
     const t = Date.parse(c.lastVerified);
     if (!Number.isFinite(t) || now - t > ttlHours * 3_600_000) { expired++; return false; }
     return true;
   });
   const prevById = new Map((previous || []).map(c => [c.id, c]));
-  const merged = [...fresh.map(c => ({ ...c, firstSeen: prevById.get(c.id)?.firstSeen || c.firstSeen })), ...kept];
+  const merged = [...accepted.map(c => ({ ...c, firstSeen: prevById.get(c.id)?.firstSeen || c.firstSeen })), ...kept];
   return { coupons: merged, expired };
 }

@@ -199,6 +199,22 @@ t("coupons: independent banner terms do not leak across pipe separators", () => 
   assert.ok(!c.evidenceText.includes("Free delivery"));
 });
 
+t("coupons: Saudi National Day campaign outside September is not re-published or retained", () => {
+  const opts = { sourceKey: "lumi", store: "Lumi", pageUrl: "https://s.sa/pages/" + encodeURIComponent("شروط-عروض-اليوم-الوطني") };
+  const html = '<p>شروط وأحكام استخدام عروض اليوم الوطني 1. كوبون الخصم N96 • نسبة الخصم: 40%</p>';
+  const sep = Date.UTC(2026, 8, 23);
+  const dec = Date.UTC(2026, 11, 11);
+  const [old] = extractCoupons(html, { ...opts, now: sep });
+  assert.equal(old.code, "N96");
+  assert.equal(extractCoupons(html, { ...opts, now: dec }).length, 0);
+  const retained = { ...old, lastVerified: new Date(dec - 3600e3).toISOString() };
+  assert.equal(mergeCoupons([retained], [], { scannedKeys: new Set(), now: dec }).coupons.length, 0);
+  assert.equal(mergeCoupons([], [retained], { scannedKeys: new Set(), now: dec }).coupons.length, 0);
+  const ordinary = extractCoupons('<p>خصم 20% استخدم كود SAVE20</p>', { ...opts, pageUrl: "https://s.sa/", now: dec });
+  assert.equal(ordinary.length, 1);
+  assert.equal(mergeCoupons([], ordinary, { scannedKeys: new Set(), now: dec }).coupons.length, 1);
+});
+
 await t("merchant directory: listing -> merchant pages -> merchant sites; refusals pause; pages visited once", async () => {
   const pages = {
     "https://dir.example/en-sa/stores": `<a href="/en-sa/stores/alpha">A</a><a href="/en-sa/stores/beta">B</a><a href="/en-sa/help">x</a><a href="https://apps.apple.com/app/1">app</a>`,
