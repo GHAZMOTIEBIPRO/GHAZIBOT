@@ -276,6 +276,8 @@ def public_diagnostics(result: dict[str, Any]) -> dict[str, Any]:
     contexts = result.get("gamma_contexts") or []
     return {"gamma": {c["root"]: f"{c.get('status')}:{c.get('reason') or '-'}" for c in contexts},
             "gamma_gate": {c["root"]: gate for c in contexts if (gate := gamma_gate_counts(c))},
+            # research shadow (options_radar/gamma_coverage_shadow.py): counts and coverage ratios only
+            "gamma_shadow": {c["root"]: c["coverage_shadow"] for c in contexts if isinstance(c.get("coverage_shadow"), dict)},
             "budget_funnel": budget.get("funnel"), "activity_shadow": budget.get("activity_shadow")}
 
 
