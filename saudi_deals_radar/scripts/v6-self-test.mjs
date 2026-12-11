@@ -403,6 +403,22 @@ t("partial catalog retains unseen products, removes observed unavailable, does n
  const x=buildCatalog({previous:[row("keep"),row("unavailable"),row("unverified","u")],observations:[fresh],scannedKeys:new Set(["s","u"]),observedIds:new Set(["unavailable","fresh"]),verifiedKeys:new Set(["s"]),keepVerified:new Set(["s","u"]),now:NOW});
  assert.deepEqual(x.items.map(r=>r[0]).sort(),["fresh","keep"]);assert.equal(x.items.find(r=>r[0]==="keep")[9],Math.floor(old/60000));
 });
+t("catalog: bounded reserve preserves exact cross-store pairs under cap, not mixed currencies", () => {
+ const now = Date.UTC(2026, 11, 11);
+ const row=(id,source,key,currency,age)=>[id,source,source,id,"منوع",10,currency,"https://s.test/"+id,null,Math.floor((now-age*3600e3)/60000),null,null,key,null];
+ const recent=Array.from({length:24},(_,i)=>row("new"+i,"s",null,"SAR",1));
+ const pair=[row("pairA","a","exact","SAR",2),row("pairB","b","exact","SAR",3)];
+ const wrong=[row("mixedA","a","mixed","SAR",4),row("mixedB","b","mixed","USD",4)];
+ const expired=row("expired","c","exact","SAR",24*8);
+ const x=buildCatalog({previous:[...recent,...pair,...wrong,expired],keepVerified:new Set(["s","a","b","c"]),now,maxItems:20});
+ assert.equal(x.items.length,20);
+ assert.equal(x.counts.comparableAcrossStores,1);
+ assert.equal(x.counts.droppedByCap,8);
+ assert.ok(x.items.some(r=>r[0]==="pairA") && x.items.some(r=>r[0]==="pairB"));
+ assert.ok(!x.items.some(r=>["mixedA","mixedB","expired"].includes(r[0])));
+ assert.equal(new Set(x.items.map(r=>r[0])).size,20);
+});
+
 t("partial offers preserve only truly unvisited units",()=>{
  const deal={id:"old",sourceKey:"s",productUrl:"https://store.test/products/a?variant=1"};
  const context={scannedKeys:new Set(["s"]),successfulPartialKeys:new Set(["s"]),observedIds:new Set(),observedPaths:new Set(),failedPaths:new Set()};
