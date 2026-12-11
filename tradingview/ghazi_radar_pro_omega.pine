@@ -56,7 +56,8 @@ string symKey = syminfo.prefix + ":" + syminfo.ticker
 // حالة كل قاعدة من الاختبار خارج العينة المسجل (docs/omega/PRO_OMEGA_RESULTS_2026-12-11.md: التأخير 0، عينة الاختبار).
 // النتيجة لكل (قاعدة، مجموعة): A = SPX/NDX، B = القادة الثمانية، C = صناديق المؤشرات الأربعة. أي رمز آخر لم يُختبر.
 // لا تُغيَّر إلا من نتيجة تشغيل مسجل جديد.
-bool etfC = equityOk and syminfo.type == "fund" and (syminfo.ticker == "SPY" or syminfo.ticker == "QQQ" or syminfo.ticker == "IWM" or syminfo.ticker == "DIA")
+// Only the exact listings tested (prereg §3): another venue's chart of the same fund reads UNTESTED.
+bool etfC = equityOk and syminfo.type == "fund" and (symKey == "AMEX:SPY" or symKey == "NASDAQ:QQQ" or symKey == "AMEX:IWM" or symKey == "AMEX:DIA")
 bool leaderB = equityOk and syminfo.prefix == "NASDAQ" and (syminfo.ticker == "NVDA" or syminfo.ticker == "AAPL" or syminfo.ticker == "MSFT" or syminfo.ticker == "AMZN" or syminfo.ticker == "META" or syminfo.ticker == "GOOGL" or syminfo.ticker == "TSLA" or syminfo.ticker == "AVGO")
 string grpKey = indexOk ? "A" : etfC ? "C" : leaderB ? "B" : ""
 

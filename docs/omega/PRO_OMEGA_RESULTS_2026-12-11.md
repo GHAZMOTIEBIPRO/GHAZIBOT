@@ -14,16 +14,20 @@ ATR units, not an option result, and says nothing about trader intent.
   and A7 require.
 - **Primary runs.**
   - Time: 2026-12-11, 04:36–04:41Z, outside the regular session (A3).
-  - Tool: `run-pine-indicator` on a 5-minute chart of each group's first symbol, `calc_bars_count` 5000 (the
-    account's limit).
+  - Tool: `run-pine-indicator` on a 5-minute chart of each group's first symbol, with `calc_bars_count` set
+    to 5000.
   - Only last-bar aggregates were read.
 - **History served.** Every group got the same history:
   - 130 sessions, 2026-06-08 → 2026-12-10;
   - 0 lost trades;
   - splits: development is sessions 0–77, validation 79–103, test 105–129, so 25 test sessions remain after
     the embargo.
-- **Consistency check.** S1 development trades in group A are 154 = 78 sessions × 2 symbols − 2. The two
-  missing trades are the first session's signals, which had no ATR yet (A4).
+- **Bars served.** 130 regular sessions of 5-minute bars are about 10,140 bars, so the 5000 setting did not
+  cap the history. The number of bars actually served was not recorded, and why the history starts on
+  2026-06-08 is not established.
+- **Consistency check.** S1 development trades in group A are 154 = 78 sessions × 2 symbols − 2. That is
+  consistent with the first session having no ATR yet (A4); the aggregates cannot show which session the two
+  missing trades came from.
 - **Stored data.** Nothing but the aggregates below was copied. No bar, price, level or per-trade record left
   the platform.
 
@@ -64,17 +68,35 @@ ATR units, not an option result, and says nothing about trader intent.
 - **Raw p, smallest first:** B-S1 0.032, B-S2 0.194, B-S3 0.204, C-S2 0.276, C-S4 0.384, B-S4 0.443,
   C-S3 0.516, A-S3 0.565, A-S4 0.587, C-S1 0.595, A-S2 0.857, A-S1 0.941.
 - **First Holm step.** 0.032 is above 0.05 / 12 = 0.0042, so Holm rejects nothing. The Holm-adjusted p of
-  B-S1 is 12 × 0.032 = 0.384.
+  B-S1 is 12 × 0.032 = 0.384; every other adjusted p is 1.000.
+
+## Control check (§5)
+
+§5 says S0 should come out near −cost, and that a clearly positive S0 means a defect or a drift bias, in
+which case the verdicts are flagged and not issued. §5 gives no numeric threshold, so the check is stated
+here in full:
+
+| group | dev S0 | val S0 | test S0 | test p | 90% interval |
+|---|---|---|---|---|---|
+| A | −0.103 | −0.090 | +0.030 | 0.377 | [−0.130, 0.190] |
+| B | −0.058 | −0.149 | +0.081 | 0.216 | [−0.033, 0.242] |
+| C | −0.152 | −0.130 | +0.005 | 0.376 | [−0.101, 0.082] |
+
+S0 is negative in development and validation in every group. In the test split it is above zero in all
+three, but every 90% interval contains zero and every p is at least 0.2. S0 is therefore not clearly
+positive, and the verdicts below are issued.
 
 ## Verdicts (§8)
 
 | | S1 | S2 | S3 | S4 |
 |---|---|---|---|---|
 | A (SPX, NDX) | INSUFFICIENT (50 trades) | INSUFFICIENT (34) | INSUFFICIENT (33) | INSUFFICIENT (8) |
-| B (leaders) | **FAIL** (185: Holm p 0.384; validation −0.048) | INSUFFICIENT (99) | **FAIL** (119: Holm p ≥ 0.384) | INSUFFICIENT (35) |
+| B (leaders) | **FAIL** (185: Holm p 0.384; validation −0.048) | INSUFFICIENT (99) | **FAIL** (119: Holm p 1.000) | INSUFFICIENT (35) |
 | C (index ETFs) | INSUFFICIENT (99) | INSUFFICIENT (62) | INSUFFICIENT (70) | INSUFFICIENT (19) |
 
-C-S1 and B-S2 have 99 test trades. The threshold is 100, and nothing is rounded.
+C-S1 and B-S2 have 99 test trades. The threshold is 100, and nothing is rounded. With one trade per symbol
+and session at most, group C can reach at most 100 test trades (4 symbols × 25 sessions) and group A at most
+50, so neither group can in practice pass the 100-trade threshold on this history.
 
 ## What this does and does not show
 
@@ -83,21 +105,28 @@ C-S1 and B-S2 have 99 test trades. The threshold is 100, and nothing is rounded.
 - **Opening-range breakout on the indices.** S1 on SPX/NDX has a test mean of −0.33 R, with a 90% interval
   entirely below zero (−0.69 to −0.09). This is not a family verdict, because the sample is under 100 trades.
 - **Rules versus the random control.** On the leaders, none of S1–S3 beats the random-direction control S0
-  in the test split (S0 +0.081, S1 +0.069). That points to drift in the period, not to the rules.
+  in the test split (S0 +0.081, S1 +0.069). S0 itself is not distinguishable from zero (see the control
+  check), so this says only that the rules do not beat a random direction; it is not a finding of drift.
 - **Bootstrap caveat.** For B-S1 the 90% interval includes zero although the recentred p is 0.032. The
   registered moving-block bootstrap is not circular, so it under-samples the first and last four test
-  sessions, and its distribution is not centred on the sample mean. The rule was applied as registered; with
-  Holm the conclusion is the same either way.
-- **Sample size.** History is limited to what a 5000-bar 5-minute chart serves, about 130 sessions. A test
-  split of 25 sessions cannot reach 100 trades for the two-symbol index group, whatever the rule. A larger
-  sample needs more history, which is not bought.
+  sessions, and its distribution is not centred on the sample mean. Here it sits below the mean (the interval
+  is centred near +0.01, the mean is +0.069), and the p is recentred on the sample mean, so 0.032 is if
+  anything too small: the FAIL holds more firmly. The rule was applied as registered.
+- **Sample size.** The history served was 130 sessions. A test split of 25 sessions cannot reach 100 trades
+  for groups A or C, whatever the rule. A larger sample needs more history, which is not bought.
 
-## Not run, and why
+## Deviation from the protocol: runs not made
 
-| run | status | reason |
+§6 requires the per-fold report and §7 the delay results; §9 allows waiting only when the quota has run out.
+The quota had not run out: the platform reported that more than half of the daily tool-call quota was used.
+The runs below were skipped, and that was decided **after** the d = 0 results had been seen.
+
+| run | status | effect |
 |---|---|---|
-| Delays d = 27, 16, 1/5 (A, C, B) | NOT_RUN | No verdict depends on them: both FAILs already fail Holm, and no rule is a PASS candidate. The owner asked to economise, and the platform reported more than half of the daily tool-call quota used. They can run on a later day with the same script. |
-| Walk-forward folds (A, C, B) | NOT_RUN | Descriptive only (§6); same reason. |
+| Delays d = 27, 16, 1/5 (A, C, B) | Deviation from §7/§9, pending | No §8 verdict depends on them: a delay result can only block a PASS, there is none, and both FAILs already fail Holm. |
+| Walk-forward folds (A, C, B) | Deviation from §6/§9, pending | Descriptive only (§6); no verdict depends on them. |
+
+Both are to be run on a later day with the script at commit 246f044, unchanged, and reported here.
 
 ## Effect on the indicator
 
@@ -107,9 +136,10 @@ C-S1 and B-S2 have 99 test trades. The threshold is 100, and nothing is rounded.
 |---|---|---|---|
 | A | SPX/NDX | "عينة الاختبار غير كافية" | "عينة الاختبار غير كافية" |
 | B | the 8 leaders | "فشلت في الاختبار خارج العينة" | "عينة الاختبار غير كافية" |
-| C | the 4 ETFs | "عينة الاختبار غير كافية" | "عينة الاختبار غير كافية" |
+| C | AMEX:SPY, NASDAQ:QQQ, AMEX:IWM, AMEX:DIA (the tested listings only) | "عينة الاختبار غير كافية" | "عينة الاختبار غير كافية" |
 
-- Any other symbol reads "لم تُختبر خارج العينة بعد".
+- Any other symbol reads "لم تُختبر خارج العينة بعد", including another venue's chart of the same fund.
 - The same value is in every alert's `research_status` field.
-- It was validated on the platform (`validate-pine-script`: valid, no errors or warnings) and not saved to
-  the account.
+- The version at commit 4d2838d was validated on the platform (`validate-pine-script`: valid, no errors or
+  warnings). The later restriction of group C to the tested listings changes one expression and has not been
+  validated on the platform yet; it will be with the pending runs. Nothing was saved to the account.
