@@ -27,6 +27,10 @@ def _job_text(job: dict) -> str:
         local = ROOT / uses.lstrip("./") / "action.yml"
         if uses.startswith("./") and local.exists():
             parts.append(local.read_text(encoding="utf-8"))
+        # A repository shell script the step runs counts as part of the job (e.g. the news-state push).
+        for script in re.findall(r"\bbash (scripts/[\w./-]+\.sh)\b", str(step.get("run") or "")):
+            if (ROOT / script).is_file():
+                parts.append((ROOT / script).read_text(encoding="utf-8"))
     return "\n".join(parts)
 
 
