@@ -13,6 +13,7 @@ import { provisionalSources } from "./v6/discovery.mjs";
 import { tawfeerCoupons,tawfeerStores,validExternalCoupon } from "./v5/tawfeer.mjs";
 import { rotatingCatalogPage } from "./v5/catalog-cursor.mjs";
 import { buildCatalog } from "./v6/catalog.mjs";
+import { buildCatalogShards, verifyCatalogShards, SHARD_MAX_BYTES } from "./v6/catalog-shards.mjs";
 import { partialOfferKey, retainUnvisitedOffer } from "./v6/partial-offers.mjs";
 import fs from "node:fs";
 import os from "node:os";
@@ -419,6 +420,21 @@ t("catalog: bounded reserve preserves exact cross-store pairs under cap, not mix
  assert.equal(new Set(x.items.map(r=>r[0])).size,20);
 });
 
+t("catalog shards: category partition, bounded size, exact coverage, tamper and missing rejection",()=>{
+ const catalog={engine:"v6",generatedAt:"2026-12-11T00:00:00Z",dataAsOf:"2026-12-11T00:00:00Z",fields:["id","category","title"],items:Array.from({length:50001},(_,i)=>["id"+i,i%2?"أطفال":"منزل","منتج "+i])};
+ const {manifest,files}=buildCatalogShards(catalog);
+ assert.equal(manifest.totalRows,50001);
+ assert.ok(manifest.shards.length>25);
+ assert.ok(manifest.shards.every(s=>s.bytes<=SHARD_MAX_BYTES&&s.rows<=2000));
+ assert.equal(verifyCatalogShards(catalog,manifest,n=>files.get(n)).rows,50001);
+ assert.throws(()=>verifyCatalogShards(catalog,{...manifest,shards:manifest.shards.slice(1)},n=>files.get(n)),/incomplete/);
+ assert.throws(()=>verifyCatalogShards(catalog,manifest,n=>files.get(n)+" "),/digest/);
+ assert.throws(()=>verifyCatalogShards(catalog,manifest,n=>undefined));
+ const small=buildCatalogShards({...catalog,items:catalog.items.slice(0,100)},{maxBytes:256,maxRows:100});
+ assert.ok(small.manifest.shards.every(s=>s.bytes<=256));
+ assert.equal(verifyCatalogShards({...catalog,items:catalog.items.slice(0,100)},small.manifest,n=>small.files.get(n)).rows,100);
+ assert.throws(()=>buildCatalogShards({...catalog,items:[["x","a","x".repeat(1000)]]},{maxBytes:128}),/row exceeds/);
+});
 t("partial offers preserve only truly unvisited units",()=>{
  const deal={id:"old",sourceKey:"s",productUrl:"https://store.test/products/a?variant=1"};
  const context={scannedKeys:new Set(["s"]),successfulPartialKeys:new Set(["s"]),observedIds:new Set(),observedPaths:new Set(),failedPaths:new Set()};
