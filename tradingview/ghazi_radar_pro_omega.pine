@@ -43,14 +43,6 @@ RETEST_BARS = 6
 TOL_ATR     = 0.1
 INV_ATR     = 0.25
 TZ          = "America/New_York"
-// حالة كل قاعدة بعد الاختبار خارج العينة. تُحدَّث فقط من نتيجة التشغيل المسجل (PASS / FAIL / INSUFFICIENT).
-RS_S2 = "UNTESTED"
-RS_S3 = "UNTESTED"
-RS_S4 = "UNTESTED"
-
-researchStatus(string rule) =>
-    rule == "S2" ? RS_S2 : rule == "S3" ? RS_S3 : rule == "S4" ? RS_S4 : "UNTESTED"
-
 statusAr(string st) =>
     st == "PASS" ? "مختبرة خارج العينة (حركة الأصل فقط)" : st == "FAIL" ? "فشلت في الاختبار خارج العينة" : st == "INSUFFICIENT" ? "عينة الاختبار غير كافية" : "لم تُختبر خارج العينة بعد"
 
@@ -60,6 +52,18 @@ bool indexOk = isIndex and ((syminfo.ticker == "SPX" and (syminfo.prefix == "SP"
 bool equityOk = (syminfo.prefix == "NASDAQ" or syminfo.prefix == "NYSE" or syminfo.prefix == "AMEX" or syminfo.prefix == "BATS") and (syminfo.type == "stock" or syminfo.type == "fund" or syminfo.type == "dr") and syminfo.currency == "USD"
 bool symOk = indexOk or equityOk
 string symKey = syminfo.prefix + ":" + syminfo.ticker
+
+// حالة كل قاعدة من الاختبار خارج العينة المسجل (docs/omega/PRO_OMEGA_RESULTS_2026-12-11.md: التأخير 0، عينة الاختبار).
+// النتيجة لكل (قاعدة، مجموعة): A = SPX/NDX، B = القادة الثمانية، C = صناديق المؤشرات الأربعة. أي رمز آخر لم يُختبر.
+// لا تُغيَّر إلا من نتيجة تشغيل مسجل جديد.
+bool etfC = equityOk and syminfo.type == "fund" and (syminfo.ticker == "SPY" or syminfo.ticker == "QQQ" or syminfo.ticker == "IWM" or syminfo.ticker == "DIA")
+bool leaderB = equityOk and syminfo.prefix == "NASDAQ" and (syminfo.ticker == "NVDA" or syminfo.ticker == "AAPL" or syminfo.ticker == "MSFT" or syminfo.ticker == "AMZN" or syminfo.ticker == "META" or syminfo.ticker == "GOOGL" or syminfo.ticker == "TSLA" or syminfo.ticker == "AVGO")
+string grpKey = indexOk ? "A" : etfC ? "C" : leaderB ? "B" : ""
+
+researchStatus(string rule) =>
+    bool known = rule == "S1" or rule == "S2" or rule == "S3" or rule == "S4"
+    grpKey == "" or not known ? "UNTESTED" : grpKey == "B" and (rule == "S1" or rule == "S3") ? "FAIL" : "INSUFFICIENT"
+
 string identityAr = indexOk ? syminfo.ticker + " • مؤشر (ليس صندوقاً)" : not symOk ? syminfo.ticker + " • رمز غير معتمد" : syminfo.type == "fund" ? syminfo.ticker + " • صندوق متداول" : syminfo.ticker + " • سهم"
 
 // ─── الفريم المحرك: شمعة 5 دقائق مكتملة من الجلسة النظامية ─────────────────────
@@ -415,7 +419,7 @@ if showTable and barstate.islast
     string vw = isIndex ? "غير متاح: المؤشر بلا حجم" : not vwapOk ? "لا حجم في الجلسة" : close > vwapV ? "السعر فوق VWAP" : close < vwapV ? "السعر تحت VWAP" : "على VWAP"
     string lvl = pStage >= 1 ? fmt(pLevel) + " • دخول " + fmt(pEntry) : "CALL " + fmt(upOR.level) + " • PUT " + fmt(dnOR.level)
     string tg = pStage >= 2 ? fmt(pT1) + " / " + fmt(pT2) + " / " + fmt(pT3) : "—"
-    string st = pRule == "" ? "S2 " + statusAr(RS_S2) : pRule + " " + statusAr(researchStatus(pRule))
+    string st = pRule == "" ? "S2 " + statusAr(researchStatus("S2")) : pRule + " " + statusAr(researchStatus(pRule))
     string cmpTxt = not cmp ? "" : "يدوي CALL " + fmt(manCall) + (na(manCall) ? "" : close > manCall ? " (فوقه)" : " (تحته)") + " • PUT " + fmt(manPut) + (na(manPut) ? "" : close < manPut ? " (تحته)" : " (فوقه)")
     table.cell(panel, 1, 0, "غازي رادار PRO Ω", text_color = txt, text_size = size.small, text_halign = text.align_right)
     table.cell(panel, 0, 0, identityAr, text_color = txt, text_size = size.small)
