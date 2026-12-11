@@ -34,7 +34,7 @@ jobs:
       data_sha: ${{ steps.restore.outputs.data_sha }}
       data_ok: ${{ steps.validate.outcome == 'success' }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
           persist-credentials: false
@@ -145,7 +145,7 @@ jobs:
       DATA_SHA: ${{ needs.scan.outputs.data_sha }}
       DATA_OK: ${{ needs.scan.outputs.data_ok }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
           sparse-checkout: |
