@@ -1,6 +1,7 @@
 // Optional browser check of the public page with fixture data (needs Playwright + Chrome).
 // Usage: node scripts/ui-check.mjs <outDir>   -> writes mobile/desktop screenshots, exits non-zero on failure.
 import { chromium } from "playwright";
+import { buildCatalogShards } from "./v6/catalog-shards.mjs";
 import http from "node:http";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -81,14 +82,33 @@ try {
   assert.match(await page.locator(".coupon").innerText(), /SAVE20/);
   assert.equal(await page.locator("#grid").isHidden(), true, "deals grid hidden in the codes section");
   // price comparison: same product in two stores grouped, cheapest first
+  const fixture=JSON.parse(await fs.readFile(path.join(root,"data/catalog.json"),"utf8"));
+  fixture.items.push(["extra","g","متجر إضافي","حذاء","أحذية",100,"SAR","https://example.com/g",null,Math.floor(now/60000),null,null,null,null]);
+  const sharded=buildCatalogShards(fixture);
+  for(const [name,body] of sharded.files)await fs.writeFile(path.join(root,"data",name),body);
+  await fs.writeFile(path.join(root,"data/catalog-manifest.json"),JSON.stringify(sharded.manifest));
+  const compareRequests=[];
+  page.on("request",r=>{if(r.url().includes("catalog"))compareRequests.push(r.url());});
   await page.click('[data-section="compare"]');
-  await page.fill("#compareSearch", "غسالة");
+  await page.waitForSelector("#compareCategory:visible");
+  await page.selectOption("#compareCategory","أجهزة منزلية");
+  await page.fill("#compareSearch","غسالة");
   await page.waitForSelector(".cmp-group");
   assert.equal(await page.locator(".cmp-group").count(), 3, "different currencies and unproven matches remain separate; stale row excluded");
   assert.equal(await page.locator(".cheapest").count(), 1);
   assert.equal(await page.locator(".deal-filter-heading:visible").count(), 0);
   assert.match(await page.locator(".cmp-row").first().innerText(), /متجر ب/);
   assert.match(await page.locator(".cmp-group").first().innerText(), /الأرخص/);
+  assert.ok(!compareRequests.some(u=>u.endsWith("/catalog.json")),"category search never downloads full catalog");
+  const other=sharded.manifest.shards.find(s=>s.category==="أحذية");
+  assert.ok(!compareRequests.some(u=>u.endsWith(other.file)),"unselected category not downloaded");
+  await page.route("**/catalog-shard-*.json",r=>r.abort());
+  await page.selectOption("#compareCategory","أحذية");
+  await page.waitForFunction(()=>document.querySelector("#compareNote").textContent.includes("الاحتياطية"));
+  assert.ok(compareRequests.some(u=>u.endsWith("/catalog.json")),"missing shard falls back to legacy file");
+  await page.unroute("**/catalog-shard-*.json");
+  await fs.rm(path.join(root,"data/catalog-manifest.json"));
+  for(const name of sharded.files.keys())await fs.rm(path.join(root,"data",name));
   await page.click('[data-section="main"]');
   assert.equal(await page.locator("#grid").isHidden(), false);
   assert.equal(await page.locator(".card").count(), 2, "main section restored");
