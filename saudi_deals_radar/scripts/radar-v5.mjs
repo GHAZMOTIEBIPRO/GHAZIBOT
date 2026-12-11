@@ -25,10 +25,11 @@ import { extractCoupons, mergeCoupons } from "./v6/coupons.mjs";
 import { buildCatalog } from "./v6/catalog.mjs";
 import { buildCatalogShards } from "./v6/catalog-shards.mjs";
 import { partialOfferKey, retainUnvisitedOffer } from "./v6/partial-offers.mjs";
+import { selectTierOffers, OFFERS_MAX_PER_TIER } from "./v6/offer-budget.mjs";
 
 const env = (k, d) => (process.env[k] !== undefined && process.env[k] !== "" ? Number(process.env[k]) : d);
 // Separate sections below the main 50% section (owner request 2026-12-03): 30–49% and 10–29%.
-const OFFER_MIN_PERCENT = 10, OFFERS_MAX_PER_TIER = 3000;
+const OFFER_MIN_PERCENT = 10;
 const CFG = {
   maxSources: env("RADAR_MAX_SOURCES", 36),
   concurrency: env("RADAR_CONCURRENCY", 4),
@@ -372,9 +373,10 @@ async function main() {
   const offersEligible = collapseTranslations(collapseSizes([...offerById.values()].map(d => ({ ...d, category: classifyProductCategory({ title: d.title, category: d.storeCategory ?? d.category, brand: d.brand }) }))))
     .sort((a, b) => b.discountPercent - a.discountPercent || (b.score || 0) - (a.score || 0));
   const tierOf = p => (p >= 30 ? "30-49" : "10-29");
-  const offersPublished=["30-49","10-29"].flatMap(t=>offersEligible.filter(d=>tierOf(d.discountPercent)===t).slice(0,OFFERS_MAX_PER_TIER));
-  const offerCounts = { eligibleBeforeCap:offersEligible.length,droppedByCap:offersEligible.length-offersPublished.length,maxPerTier:OFFERS_MAX_PER_TIER,total: offersPublished.length, "30-49": offersPublished.filter(d => tierOf(d.discountPercent) === "30-49").length, "10-29": offersPublished.filter(d => tierOf(d.discountPercent) === "10-29").length, gradeA: offersPublished.filter(d => d.evidenceGrade === "A").length, gradeB: offersPublished.filter(d => d.evidenceGrade === "B").length, newOrReverified: offerQualified.length, retained: offersRetained.length, expiredRemoved: offersExpired };
-  await writeAtomic("public/data/offers.json", { engine: "v6", generatedAt, dataAsOf: lastSuccessfulScan, policy: { minDiscountPercent: OFFER_MIN_PERCENT, maxDiscountPercentExclusive: 50, tiers: ["30-49", "10-29"], publishedGrades: ["A", "B"], publishedStores: ["VERIFIED_LOCAL", "VERIFIED_INTERNATIONAL"], note: "منفصلة عن قسم الخصومات 50% فأكثر" }, dealTtlHours: CFG.dealTtlHours, counts: offerCounts, offers: offersPublished.map(d => ({ ...d, tier: tierOf(d.discountPercent) })) });
+  const selection = selectTierOffers(offersEligible);
+  const offersPublished = selection.offers;
+  const offerCounts = { eligibleBeforeCap:offersEligible.length,droppedByCap:offersEligible.length-offersPublished.length,droppedByCount:selection.droppedByCount,droppedByBytes:selection.droppedByBytes,maxPerTier:OFFERS_MAX_PER_TIER,total: offersPublished.length, "30-49": offersPublished.filter(d => tierOf(d.discountPercent) === "30-49").length, "10-29": offersPublished.filter(d => tierOf(d.discountPercent) === "10-29").length, gradeA: offersPublished.filter(d => d.evidenceGrade === "A").length, gradeB: offersPublished.filter(d => d.evidenceGrade === "B").length, newOrReverified: offerQualified.length, retained: offersRetained.length, expiredRemoved: offersExpired };
+  await writeAtomic("public/data/offers.json", { engine: "v6", generatedAt, dataAsOf: lastSuccessfulScan, policy: { minDiscountPercent: OFFER_MIN_PERCENT, maxDiscountPercentExclusive: 50, tiers: ["30-49", "10-29"], publishedGrades: ["A", "B"], publishedStores: ["VERIFIED_LOCAL", "VERIFIED_INTERNATIONAL"], note: "منفصلة عن قسم الخصومات 50% فأكثر" }, dealTtlHours: CFG.dealTtlHours, counts: offerCounts, offers: offersPublished });
   // ---- COUPON INTELLIGENCE: only from stores verified this run; a re-scanned store is authoritative ----
   const freshCoupons = perSource.filter(s => /^VERIFIED_/.test(s.verification?.status || "")).flatMap(s => (s.coupons || []).map(c => ({ ...c, storeVerification: s.verification.status })));
   const couponMerge = mergeCoupons((previousCoupons.coupons||[]).filter(c=>c.status==="official_announcement"), freshCoupons, { scannedKeys, now });
@@ -464,6 +466,8 @@ async function main() {
   metrics.CATALOG_DROPPED_BY_CAP=catalog.counts.droppedByCap;
   metrics.OFFERS_ELIGIBLE_BEFORE_CAP=offerCounts.eligibleBeforeCap;
   metrics.OFFERS_DROPPED_BY_CAP=offerCounts.droppedByCap;
+  metrics.OFFERS_DROPPED_BY_BYTE_BUDGET=offerCounts.droppedByBytes;
+  metrics.CATALOG_DROPPED_BY_BYTE_BUDGET=catalog.counts.droppedByByteBudget;
   metrics.CATALOG_STORES = catalog.counts.stores;
   metrics.CATALOG_EXACT_MULTI_STORE_GROUPS = catalog.counts.comparableAcrossStores;
   metrics.DEALS_UNCLASSIFIED = published.filter(d => d.category === "منوع").length;
