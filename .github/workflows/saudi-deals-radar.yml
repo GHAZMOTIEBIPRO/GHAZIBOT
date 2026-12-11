@@ -111,7 +111,7 @@ jobs:
         run: node scripts/check-state.mjs data/v5/source-state.json data/v5/price-memory.json.gz data/v5/discovery.json.gz
       - name: Upload run outputs
         if: ${{ !cancelled() && steps.restore.outputs.restored == 'true' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: radar-outputs
           retention-days: 7
