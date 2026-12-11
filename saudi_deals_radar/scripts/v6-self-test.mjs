@@ -15,6 +15,7 @@ import { rotatingCatalogPage } from "./v5/catalog-cursor.mjs";
 import { buildCatalog, CATALOG_MAX_ITEMS, CATALOG_MAX_BYTES } from "./v6/catalog.mjs";
 import { buildCatalogShards, verifyCatalogShards, SHARD_MAX_BYTES } from "./v6/catalog-shards.mjs";
 import { partialOfferKey, retainUnvisitedOffer } from "./v6/partial-offers.mjs";
+import { selectTierOffers, OFFERS_MAX_PER_TIER, OFFERS_MAX_BYTES } from "./v6/offer-budget.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -116,6 +117,21 @@ t("site categories are a fixed Arabic set, never a store's raw product type", ()
   assert.equal(classifyProductCategory({ title: "Washing-up bowl", category: "Washing-up bowl" }), "منوع");
 });
 
+t("offer scale: independent tier limits, byte budget and ranked order", () => {
+  const rows = [40, 20].flatMap(p => Array.from({ length: 5001 }, (_, i) => ({ id: p + "-" + i, discountPercent: p, title: "عرض سعودي " + i })));
+  const x = selectTierOffers(rows);
+  assert.equal(OFFERS_MAX_PER_TIER, 5000);
+  assert.equal(x.offers.length, 10000);
+  assert.equal(x.droppedByCount, 2);
+  assert.equal(x.droppedByBytes, 0);
+  assert.equal(x.offers[0].id, "40-0");
+  assert.equal(x.offers[5000].id, "20-0");
+  assert.ok(Buffer.byteLength(JSON.stringify({ offers: x.offers })) < OFFERS_MAX_BYTES);
+  const y = selectTierOffers([{ id: "big", discountPercent: 40, title: "س".repeat(500) }, { id: "small", discountPercent: 40 }, { id: "other", discountPercent: 20 }], { maxTierBytes: 140 });
+  assert.deepEqual(y.offers.map(r => r.id), ["small", "other"]);
+  assert.equal(y.droppedByBytes, 1);
+  assert.equal(y.droppedByCount, 0);
+});
 t("publication gate keeps the sections apart: offers.json only 10–49.99%, never a 50%+ unit or a duplicate", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "radar-gate-"));
   const iso = new Date().toISOString();
@@ -134,6 +150,10 @@ t("publication gate keeps the sections apart: offers.json only 10–49.99%, neve
   write([item("a", 40, 100)], [item("b", 50, 100)]);   // exactly 50% belongs to the main section
   assert.equal(gate(), false);
   write([item("a", 40, 100)], [item("a", 70, 100)]);   // same unit in both files
+  assert.equal(gate(), false);
+  write([item("a", 40, 100)], [item("b", 70, 100), item("b", 70, 100)]);
+  assert.equal(gate(), false);
+  write([item("a", 40, 100)], [{ ...item("b", 70, 100), tier: "10-29" }]);
   assert.equal(gate(), false);
   write([item("a", 40, 100)], [item("b", 91, 100)]);   // 9% is below the offers floor
   assert.equal(gate(), false);
