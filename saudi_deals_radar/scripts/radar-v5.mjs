@@ -23,6 +23,7 @@ import { auditSample, recheckDeal, auditVerdict } from "./v6/auditor.mjs";
 import { collapseSizes, collapseTranslations } from "./v6/collapse.mjs";
 import { extractCoupons, mergeCoupons } from "./v6/coupons.mjs";
 import { buildCatalog } from "./v6/catalog.mjs";
+import { buildCatalogShards } from "./v6/catalog-shards.mjs";
 import { partialOfferKey, retainUnvisitedOffer } from "./v6/partial-offers.mjs";
 
 const env = (k, d) => (process.env[k] !== undefined && process.env[k] !== "" ? Number(process.env[k]) : d);
@@ -383,7 +384,14 @@ async function main() {
 
   // ---- PRICE COMPARISON base: regular-price products too (kept apart from deals) ----
   const catalog = buildCatalog({ previous: previousCatalog.items, observations: catalogObs, memory, scannedKeys, observedIds:seenThisRun, now, verifiedKeys: new Set(perSource.filter(s => /^VERIFIED_/.test(s.verification?.status || "")).map(s => s.key)), keepVerified: new Set(Object.entries(state).filter(([, s]) => /^VERIFIED_/.test(s.verification?.status || "")).map(([k]) => k)) });
-  await writeAtomic("public/data/catalog.json", { engine: "v6", generatedAt, dataAsOf: lastSuccessfulScan, policy: { noteAr: "أسعار عادية ومخفضة من متاجر متحقق منها، للمقارنة فقط — ليست قسم الخصومات", maxItems: catalog.maxItems }, counts: catalog.counts, fields: catalog.fields, items: catalog.items });
+  const catalogPayload = { engine: "v6", generatedAt, dataAsOf: lastSuccessfulScan, policy: { noteAr: "أسعار عادية ومخفضة من متاجر متحقق منها، للمقارنة فقط — ليست قسم الخصومات", maxItems: catalog.maxItems }, counts: catalog.counts, fields: catalog.fields, items: catalog.items };
+  await writeAtomic("public/data/catalog.json", catalogPayload);
+  const {files: catalogShardFiles, manifest: catalogManifest} = buildCatalogShards(catalogPayload);
+  for (const [name, body] of catalogShardFiles) {
+    const dest = "public/data/" + name, tmp = dest + ".tmp-" + process.pid + "-" + (++tmpSeq);
+    await fs.writeFile(tmp,body,"utf8"); await fs.rename(tmp,dest);
+  }
+  await writeAtomic("public/data/catalog-manifest.json",catalogManifest);
   await writeAtomic("public/data/commerce-map.json", commerceMap(discoveryState.pool || {}, state, now));
 
   // ---- ops status (every number below comes from this run's execution) ----
@@ -449,6 +457,8 @@ async function main() {
   metrics.COUPONS_TOTAL=publishedCoupons.length;
   metrics.TAWFEER_FEED={newCandidateDomains:partnerSources.length,stores:partner.stores?.stores?.length||0,codes:partner.coupons?.coupons?.length||0,errors:partner.errors||[],built:partner.coupons?.built||null};
   metrics.COUPONS_FRESH = freshCoupons.length;
+  metrics.CATALOG_SHARDS = catalogManifest.shards.length;
+  metrics.CATALOG_SHARD_MAX_BYTES = Math.max(0,...catalogManifest.shards.map(s=>s.bytes));
   metrics.CATALOG_ITEMS = catalog.counts.items;
   metrics.CATALOG_RETAINED=catalog.counts.retained;
   metrics.CATALOG_DROPPED_BY_CAP=catalog.counts.droppedByCap;
