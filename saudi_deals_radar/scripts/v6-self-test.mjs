@@ -12,7 +12,7 @@ import { importMerchantRows, censusMetrics } from "./v5/market-census.mjs";
 import { provisionalSources } from "./v6/discovery.mjs";
 import { tawfeerCoupons,tawfeerStores,validExternalCoupon } from "./v5/tawfeer.mjs";
 import { rotatingCatalogPage } from "./v5/catalog-cursor.mjs";
-import { buildCatalog } from "./v6/catalog.mjs";
+import { buildCatalog, CATALOG_MAX_ITEMS, CATALOG_MAX_BYTES } from "./v6/catalog.mjs";
 import { buildCatalogShards, verifyCatalogShards, SHARD_MAX_BYTES } from "./v6/catalog-shards.mjs";
 import { partialOfferKey, retainUnvisitedOffer } from "./v6/partial-offers.mjs";
 import fs from "node:fs";
@@ -420,6 +420,23 @@ t("catalog: bounded reserve preserves exact cross-store pairs under cap, not mix
  assert.equal(new Set(x.items.map(r=>r[0])).size,20);
 });
 
+t("catalog scale: 100k fresh distinct realistic rows, bounded file, overflow accounting",()=>{
+ const now=Date.UTC(2026,11,11), source="s";
+ const obs=Array.from({length:100001},(_,i)=>({id:"product-"+i,sourceKey:source,store:"متجر سعودي",title:"منتج منزلي متعدد الاستخدامات "+i,category:"منزل وأثاث",price:100+i%100,currency:"SAR",url:"https://example.test/products/"+i,image:"https://example.test/images/"+i+".jpg"}));
+ const catalog=buildCatalog({observations:obs,verifiedKeys:new Set([source]),now});
+ assert.equal(CATALOG_MAX_ITEMS,100000);
+ assert.equal(catalog.counts.items,100000);
+ assert.equal(catalog.counts.droppedByCap,1);
+ assert.equal(catalog.counts.droppedByByteBudget,0);
+ const payload={engine:"v6",generatedAt:new Date(now).toISOString(),dataAsOf:new Date(now).toISOString(),fields:catalog.fields,items:catalog.items};
+ assert.ok(Buffer.byteLength(JSON.stringify(payload))<CATALOG_MAX_BYTES);
+ const {manifest,files}=buildCatalogShards(payload);
+ assert.equal(verifyCatalogShards(payload,manifest,n=>files.get(n)).rows,100000);
+ const limited=buildCatalog({observations:obs.slice(0,200),verifiedKeys:new Set([source]),now,maxBytes:70*1024});
+ assert.ok(limited.items.length>0 && limited.items.length<200);
+ assert.ok(limited.counts.droppedByByteBudget>0);
+ assert.ok(Buffer.byteLength(JSON.stringify(limited.items))<=6*1024);
+});
 t("catalog shards: category partition, bounded size, exact coverage, tamper and missing rejection",()=>{
  const catalog={engine:"v6",generatedAt:"2026-12-11T00:00:00Z",dataAsOf:"2026-12-11T00:00:00Z",fields:["id","category","title"],items:Array.from({length:50001},(_,i)=>["id"+i,i%2?"أطفال":"منزل","منتج "+i])};
  const {manifest,files}=buildCatalogShards(catalog);

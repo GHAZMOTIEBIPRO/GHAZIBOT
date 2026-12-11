@@ -1,3 +1,4 @@
+import { CATALOG_MAX_BYTES } from "./v6/catalog.mjs";
 import { verifyCatalogShards } from "./v6/catalog-shards.mjs";
 import { validExternalCoupon } from "./v5/tawfeer.mjs";
 // Publication gate: refuse to publish data that breaks the policy, whatever produced it.
@@ -63,6 +64,7 @@ if (fs.existsSync(`${dir}/coupons.json`)) {
 // catalog.json: comparison base (regular + discounted prices), compact rows matching the declared fields
 let catalogCount = 0;
 if (fs.existsSync(`${dir}/catalog.json`)) {
+  if (fs.statSync(`${dir}/catalog.json`).size > CATALOG_MAX_BYTES) errs.push("catalog: exceeds compatibility byte limit");
   const k = JSON.parse(fs.readFileSync(`${dir}/catalog.json`, "utf8"));
   const F = k.fields || [];
   const iPrice = F.indexOf("price"), iUrl = F.indexOf("url"), iCur = F.indexOf("currency");
