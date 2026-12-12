@@ -11,7 +11,9 @@ import { classifyProductCategory } from "./core.mjs";
 import { importMerchantRows, censusMetrics } from "./v5/market-census.mjs";
 import { provisionalSources } from "./v6/discovery.mjs";
 import { tawfeerCoupons,tawfeerStores,validExternalCoupon } from "./v5/tawfeer.mjs";
-import { rotatingCatalogPage } from "./v5/catalog-cursor.mjs";
+import { rotatingCatalogPage, scanSalePages } from "./v5/catalog-cursor.mjs";
+import { runShopify } from "./v5/adapters/shopify.mjs";
+import { runWoo } from "./v5/adapters/woocommerce.mjs";
 import { buildCatalog, CATALOG_MAX_ITEMS, CATALOG_MAX_BYTES } from "./v6/catalog.mjs";
 import { buildCatalogShards, verifyCatalogShards, SHARD_MAX_BYTES } from "./v6/catalog-shards.mjs";
 import { partialOfferKey, retainUnvisitedOffer } from "./v6/partial-offers.mjs";
@@ -416,6 +418,27 @@ await t("incremental cursor persists, wraps and respects refusal",async()=>{
  const a=await rotatingCatalogPage({...opts,state:{}});assert.deepEqual(a.observations,[1,2]);assert.equal(a.statePatch.page,2);
  const b=await rotatingCatalogPage({...opts,state:a.statePatch});assert.deepEqual(b.observations,[3]);assert.equal(b.statePatch.page,1);
  const d=await rotatingCatalogPage({...opts,state:{page:3}});assert.equal(d.statePatch.page,3);assert.equal(d.observations.length,0);
+});
+await t("sale walker persists cursor, wraps and stops on rate limit",async()=>{
+ const calls=[];let blocked=false;
+ const client={getJson:async u=>{const p=Number(new URL(u).searchParams.get("page"));calls.push(p);return blocked?{kind:"rate_limited",status:429}:{kind:"ok",status:200,json:p<3?[p*2-1,p*2]:[5]};}};
+ const options={client,pageSize:2,maxPages:2,urlFor:p=>"https://s.test/?page="+p,read:x=>x,convert:x=>({observations:x})};
+ const a=await scanSalePages(options);assert.deepEqual(a.observations,[1,2,3,4]);assert.equal(a.nextPage,3);
+ const b=await scanSalePages({...options,startPage:a.nextPage});assert.deepEqual(b.observations,[5]);assert.equal(b.nextPage,1);
+ blocked=true;calls.length=0;const c=await scanSalePages({...options,startPage:2});assert.deepEqual(calls,[2]);assert.equal(c.nextPage,2);
+});
+await t("WooCommerce bulk sale cursor reaches later products",async()=>{
+ const opts={source:{key:"woo"},origin:"https://woo.test",observedAt:new Date(NOW).toISOString(),maxPages:1,
+  client:{getJson:async u=>{const p=Number(new URL(u).searchParams.get("page"));const sale=u.includes("on_sale=true");
+   const products=Array.from({length:sale?100:0},(_,i)=>({id:(p-1)*100+i+1,name:"Item",permalink:"https://woo.test/product/"+((p-1)*100+i+1),prices:{price:"1000",regular_price:"2000",currency_code:"SAR",currency_minor_unit:2},is_in_stock:true}));return {kind:"ok",status:200,json:products};}}};
+ const a=await runWoo(opts);assert.equal(a.observations[0].productId,"1");assert.equal(a.statePatch.wooSalePage,2);
+ const b=await runWoo({...opts,state:a.statePatch});assert.equal(b.observations[0].productId,"101");assert.equal(b.statePatch.wooSalePage,3);
+});
+await t("Shopify rotates collections despite observation budget",async()=>{
+ const opts={source:{key:"shop",pages:[{url:"https://shop.test/collections/first"},{url:"https://shop.test/collections/second"}]},origin:"https://shop.test",currency:"SAR",observedAt:new Date(NOW).toISOString(),maxPages:1,maxObservations:1,
+ client:{getJson:async u=>{const h=u.match(/collections\/([^/]+)/)?.[1];return {kind:"ok",status:200,json:{products:h?[{id:h,title:h,handle:h,variants:[{id:1,price:"10",compare_at_price:"20",available:true}]}]:[]}};}}};
+ const a=await runShopify(opts);assert.equal(a.observations[0].productId,"first");assert.equal(a.statePatch.shopifySaleHandle,1);
+ const b=await runShopify({...opts,state:a.statePatch});assert.equal(b.observations[0].productId,"second");assert.equal(b.statePatch.shopifySaleHandle,2);
 });
 t("partial catalog retains unseen products, removes observed unavailable, does not freshen timestamp",()=>{
  const old=NOW-2*HOUR;
