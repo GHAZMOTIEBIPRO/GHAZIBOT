@@ -43,7 +43,7 @@ export async function runWoo({ client, source, origin, observedAt, state = {}, m
     read:j=>j,convert:rows=>wooProductsToObservations(rows,{sourceKey:source.key,observedAt,origin})});
   const {observations,trace,rejected}=sale;
   let extra={observations:[],trace:[],statePatch:{}};
-  if(!trace.some(x=>["refused","challenge","rate_limited","host_backed_off","robots_disallowed","deadline"].includes(x.kind))) extra=await rotatingCatalogPage({client,state,key:"wooCatalogPage",pageSize:100,urlFor:page=>`${origin}/wp-json/wc/store/v1/products?per_page=100&page=${page}`,read:j=>j,convert:rows=>wooProductsToObservations(rows,{sourceKey:source.key,origin,observedAt}).observations});
+  if(!trace.some(x=>["refused","challenge","rate_limited","host_backed_off","robots_disallowed","deadline"].includes(x.kind))) extra=await rotatingCatalogPage({client,state,key:"wooCatalogPage",maxPages:/^VERIFIED_/.test(state.verification?.status||"")?3:1,pageSize:100,urlFor:page=>`${origin}/wp-json/wc/store/v1/products?per_page=100&page=${page}`,read:j=>j,convert:rows=>wooProductsToObservations(rows,{sourceKey:source.key,origin,observedAt}).observations});
   const unique=new Map();for(const row of [...observations,...extra.observations])if(!unique.has(row.productId))unique.set(row.productId,row);
   log({adapter:"woo_store_api",source:source.key,observations:unique.size,catalogNextPage:extra.statePatch.wooCatalogPage??null});
   return {observations:[...unique.values()],trace:[...trace,...extra.trace],rejected,statePatch:{...extra.statePatch,wooSalePage:sale.nextPage}};

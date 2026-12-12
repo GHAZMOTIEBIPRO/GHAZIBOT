@@ -245,28 +245,41 @@ export async function runJsonLd({ client, source, origin, observedAt, state, hom
     for(const o of extractJsonLdObservations(r.body,{sourceKey:source.key,pageUrl:r.url,observedAt}))if(o.productUrl)offerUrl(o.productUrl);
   }
 
-  // 2) XML sitemaps, walked incrementally across runs (cursor in source state)
-  const robots = await client.robotsFor(new URL(origin).origin); // parsed rules (robots map holds promises)
+  // Rotate declared XML sitemap roots and children; never remain on the first three.
+  const robots = await client.robotsFor(new URL(origin).origin);
   const maps = robots && robots !== "DISALLOW_ALL" && robots.sitemaps?.length ? robots.sitemaps : [`${origin}/sitemap.xml`];
-  const productUrls = [];
-  for (const sm of maps.slice(0, 3)) {
-    if (/\.gz$/i.test(sm)) continue;
-    const r = await client.get(sm, { accept: "application/xml,text/xml" });
-    trace.push({ url: sm, kind: r.kind, status: r.status });
-    if (r.kind !== "ok") continue;
-    const parsed = parseSitemap(r.body);
-    const children = parsed.sitemaps.filter(x => /product|prod|item|p-\d|catalog/i.test(x.loc) && !/\.gz$/i.test(x.loc)).slice(0, 3);
-    for (const u of parsed.urls) if (PRODUCT_PATH_RX.test(u.loc) || /product/i.test(sm)) productUrls.push(u.loc);
-    for (const c of children) {
-      const cr = await client.get(c.loc, { accept: "application/xml,text/xml" });
-      trace.push({ url: c.loc, kind: cr.kind, status: cr.status });
-      if (cr.kind === "ok") productUrls.push(...parseSitemap(cr.body).urls.map(u => u.loc));
-      if (productUrls.length >= maxSitemapUrls) break;
+  const storeHost=new URL(origin).hostname.replace(/^www\./,"");
+  const localUrl=raw=>{const url=absoluteUrl(raw,origin);if(!url)return null;try{const u=new URL(url),h=u.hostname.replace(/^www\./,"");return !u.username&&!u.password&&(h===storeHost||h.endsWith("."+storeHost)||storeHost.endsWith("."+h))?url:null;}catch{return null;}};
+  const roots=listingWindow(maps.map(localUrl).filter(u=>u&&!/\.gz(?:\?|$)/i.test(u)),state?.sitemapRootCursor,3);
+  const oldChild=state?.sitemapChildCursors||{};
+  const childCursors=Object.fromEntries(Object.entries(oldChild).filter(([k])=>maps.some(m=>localUrl(m)===k)).slice(0,100));
+  const productUrls=[];
+  const addProducts=xs=>{for(const x of xs){const url=localUrl(x.loc);if(url)productUrls.push(url);}};
+  let rootsWalked=0;
+  for(const sm of roots.selected){
+    const r=await client.get(sm,{accept:"application/xml,text/xml"});
+    trace.push({url:sm,kind:r.kind,status:r.status});
+    if(r.kind==="deadline")break;
+    rootsWalked++;
+    if(r.kind!=="ok")continue;
+    const parsed=parseSitemap(r.body);
+    addProducts(parsed.urls.filter(u=>PRODUCT_PATH_RX.test(u.loc)||/product/i.test(sm)));
+    const children=listingWindow(parsed.sitemaps.filter(x=>/product|prod|item|p-\d|catalog/i.test(x.loc)).map(x=>localUrl(x.loc)).filter(u=>u&&!/\.gz(?:\?|$)/i.test(u)),Object.hasOwn(childCursors,sm)?childCursors[sm]:0,3);
+    let childWalked=0;
+    for(const url of children.selected){
+      const cr=await client.get(url,{accept:"application/xml,text/xml"});
+      trace.push({url,kind:cr.kind,status:cr.status});
+      if(cr.kind==="deadline")break;
+      childWalked++;
+      if(cr.kind==="ok")addProducts(parseSitemap(cr.body).urls);
+      if(productUrls.length>=maxSitemapUrls)break;
     }
-    if (productUrls.length >= maxSitemapUrls) break;
+    childCursors[sm]=children.count?(children.start+childWalked)%children.count:0;
+    if(productUrls.length>=maxSitemapUrls)break;
   }
+  const sitemapRootCursor=roots.count?(roots.start+rootsWalked)%roots.count:0;
   // Watch, sale listings and new sitemap URLs each receive a bounded share.
-  const urls=[...new Set(productUrls)].slice(0,maxSitemapUrls),sales=[...saleCandidates];
+  const urls=[...new Set(productUrls)],sales=[...saleCandidates]; // cursor walks all URLs in the bounded fetched XML batch
   const saleStart=Math.max(0,Math.floor(Number(state?.salePageCursor)||0))%Math.max(1,sales.length);
   const saleQuota=urls.length?Math.floor((maxProductPages-queue.length)/2):maxProductPages-queue.length;
   let saleWalk=0,saleAdded=0;
@@ -297,5 +310,5 @@ export async function runJsonLd({ client, source, origin, observedAt, state, hom
   const inStockUrls = observations.filter(o => o.availability === "in_stock" && o.productUrl).map(o => o.productUrl);
   const watch = [...new Set([...(state?.watch || []).filter(u => inStockUrls.includes(u) || !queue.some(q => q.url === u)), ...inStockUrls])].slice(0, WATCH_MAX);
   log({ adapter: "jsonld_sitemap", source: source.key, dealPages: dealPages.length, sitemapUrls: productUrls.length, productPages: pagesOk, observations: observations.length, htmlPrevious: htmlPrevFound, watch: watch.length });
-  return { observations, trace, statePatch: { listingNext, listingCursor: listingBatch.count ? (listingBatch.start + listingWalked) % listingBatch.count : 0, sitemapCursor: nextCursor, salePageCursor: nextSaleCursor, sitemapSize: productUrls.length, dealPages, watch }, couponsPages, homeHtml: home.kind === "ok" ? home.body : null };
+  return { observations, trace, statePatch: { sitemapRootCursor, sitemapChildCursors: Object.fromEntries(Object.entries(childCursors).slice(-100)), listingNext, listingCursor: listingBatch.count ? (listingBatch.start + listingWalked) % listingBatch.count : 0, sitemapCursor: nextCursor, salePageCursor: nextSaleCursor, sitemapSize: productUrls.length, dealPages, watch }, couponsPages, homeHtml: home.kind === "ok" ? home.body : null };
 }

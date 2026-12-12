@@ -82,7 +82,7 @@ export async function runShopify({ client, source, origin, currency, observedAt,
   }
   const saleRows=observations.slice(0,maxObservations);
   let extra={observations:[],trace:[],statePatch:{}};
-  if(!trace.some(x=>["refused","challenge","rate_limited","host_backed_off","robots_disallowed","deadline"].includes(x.kind))) extra=await rotatingCatalogPage({client,state,key:"shopifyCatalogPage",pageSize:250,urlFor:page=>`${origin}/products.json?limit=250&page=${page}`,read:j=>j?.products,convert:rows=>shopifyProductsToObservations(rows,{sourceKey:source.key,origin,currency,observedAt})});
+  if(!trace.some(x=>["refused","challenge","rate_limited","host_backed_off","robots_disallowed","deadline"].includes(x.kind))) extra=await rotatingCatalogPage({client,state,key:"shopifyCatalogPage",maxPages:/^VERIFIED_/.test(state.verification?.status||"")?3:1,pageSize:250,urlFor:page=>`${origin}/products.json?limit=250&page=${page}`,read:j=>j?.products,convert:rows=>shopifyProductsToObservations(rows,{sourceKey:source.key,origin,currency,observedAt})});
   const unique=new Map();
   for(const row of [...saleRows,...extra.observations]){const key=`${row.productId}:${row.variantId}`;if(!unique.has(key))unique.set(key,row);}
   log({adapter:"shopify_json",source:source.key,collections:saleCollectionsFound,observations:unique.size,catalogNextPage:extra.statePatch.shopifyCatalogPage??null});

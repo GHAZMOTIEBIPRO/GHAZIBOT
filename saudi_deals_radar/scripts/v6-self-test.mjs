@@ -580,4 +580,30 @@ await t("HTML listing continuation reaches new products without extra listing re
   assert.equal(state.listingNext[base],p<3?base+"?page="+(p+1):undefined);
  }
 });
+await t("verified bulk catalog can read three consecutive pages and preserves stop conditions",async()=>{
+ const calls=[];let deny=0;
+ const opts={client:{getJson:async u=>{const p=Number(new URL(u).searchParams.get("page"));calls.push(p);return p===deny?{kind:"rate_limited",status:429}:{kind:"ok",status:200,json:p<4?[p*2-1,p*2]:[7]};}},urlFor:p=>"https://j.test/catalog?page="+p,state:{page:1},key:"page",pageSize:2,read:x=>x,convert:x=>x,maxPages:3};
+ const a=await rotatingCatalogPage(opts);assert.deepEqual(a.observations,[1,2,3,4,5,6]);assert.equal(a.statePatch.page,4);assert.deepEqual(calls,[1,2,3]);
+ calls.length=0;const b=await rotatingCatalogPage({...opts,state:a.statePatch});assert.deepEqual(b.observations,[7]);assert.equal(b.statePatch.page,1);assert.deepEqual(calls,[4]);
+ deny=2;calls.length=0;const c=await rotatingCatalogPage(opts);assert.deepEqual(c.observations,[1,2]);assert.equal(c.statePatch.page,2);assert.deepEqual(calls,[1,2]);
+});
+await t("generic sitemap exploration rotates roots and no longer truncates first URLs",async()=>{
+ const base="https://j.test",calls=[];
+ const xml=xs=>"<urlset>"+xs.map(x=>"<url><loc>"+x+"</loc></url>").join("")+"</urlset>";
+ const roots=Array.from({length:4},(_,i)=>base+"/products-"+(i+1)+".xml");
+ const client={robotsFor:async()=>({sitemaps:[...roots,"https://else.test/products.xml"]}),get:async u=>{calls.push(u);return {kind:"ok",status:200,url:u,body:roots.includes(u)?xml([base+"/products/"+roots.indexOf(u)]):""};}};
+ const opts={client,source:{key:"j"},origin:base,observedAt:new Date(NOW).toISOString(),home:{kind:"ok",url:base+"/",body:""},maxProductPages:1};
+ const first=await runJsonLd(opts);assert.ok(!calls.includes(roots[3]));assert.equal(first.statePatch.sitemapRootCursor,3);
+ calls.length=0;await runJsonLd({...opts,state:first.statePatch});assert.ok(calls.includes(roots[3]));assert.ok(!calls.some(u=>u.includes("else.test")));
+ const many=Array.from({length:5},(_,i)=>base+"/products/item"+(i+1));
+ const one={robotsFor:async()=>({sitemaps:[roots[0]]}),get:async u=>{calls.push(u);return {kind:"ok",status:200,url:u,body:u===roots[0]?xml(many):""};}};
+ calls.length=0;await runJsonLd({...opts,client:one,maxSitemapUrls:3,state:{sitemapCursor:4}});assert.ok(calls.includes(many[4]));
+});
+await t("generic sitemap child index rotates beyond the first three maps",async()=>{
+ const base="https://j.test",root=base+"/sitemap.xml",children=Array.from({length:5},(_,i)=>base+"/products-"+i+".xml"),calls=[];
+ const client={robotsFor:async()=>({sitemaps:[root]}),get:async u=>{calls.push(u);return {kind:"ok",status:200,url:u,body:u===root?"<sitemapindex>"+children.map(x=>"<sitemap><loc>"+x+"</loc></sitemap>").join("")+"</sitemapindex>":""};}};
+ const opts={client,source:{key:"j"},origin:base,observedAt:new Date(NOW).toISOString(),home:{kind:"ok",url:base+"/",body:""},maxProductPages:1};
+ const first=await runJsonLd(opts);assert.equal(first.statePatch.sitemapChildCursors[root],3);assert.ok(!calls.includes(children[4]));
+ calls.length=0;await runJsonLd({...opts,state:first.statePatch});assert.ok(calls.includes(children[4]));
+});
 console.log(`v6 self-test: ${n} groups passed`);
