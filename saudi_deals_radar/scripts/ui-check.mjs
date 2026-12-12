@@ -36,7 +36,7 @@ const write = (gen) => Promise.all([
   fs.writeFile(path.join(root, "data/catalog.json"), JSON.stringify({ engine: "v6", generatedAt: gen, fields: ["id", "sourceKey", "store", "title", "category", "price", "currency", "url", "image", "seenAt", "low30", "high30", "matchKey", "brand"], items: [["1", "a", "متجر أ", "غسالة سامسونج 9 كيلو", "أجهزة منزلية", 1499, "SAR", "https://example.com/a", null, Math.floor(now / 60000), 1399, 1599, "m1", "Samsung"], ["2", "b", "متجر ب", "غسالة سامسونج 9 كيلو", "أجهزة منزلية", 1299, "SAR", "https://example.com/b", null, Math.floor(now / 60000), null, null, "m1", "Samsung"], ["4", "c", "متجر دولي", "غسالة سامسونج 9 كيلو", "أجهزة منزلية", 99, "USD", "https://example.com/d", null, Math.floor(now / 60000), null, null, "m1", "Samsung"], ["5", "e", "متجر غير مطابق", "غسالة سامسونج 9 كيلو", "أجهزة منزلية", 50, "SAR", "https://example.com/e", null, Math.floor(now / 60000), null, null, null, "Samsung"], ["6", "f", "متجر قديم", "غسالة سامسونج 9 كيلو", "أجهزة منزلية", 1, "SAR", "https://example.com/f", null, 1, null, null, "m1", "Samsung"], ["3", "b", "متجر ب", "مكنسة دايسون", "أجهزة منزلية", 2100, "SAR", "https://example.com/c", null, Math.floor(now / 60000), null, null, "m2", "Dyson"]] })),
   fs.writeFile(path.join(root, "data/ops-status.json"), JSON.stringify({ generatedAt: gen, metrics: { LAST_SUCCESSFUL_SCAN: gen, NEXT_SCHEDULED_SCAN: new Date(now + 3 * 3600e3).toISOString(), SOURCES_DISCOVERED: 167, SOURCES_CONNECTED: 20, SOURCES_WORKING: 12, SOURCES_PRODUCING_DEALS: 3, SOURCES_BLOCKED: 9, PRODUCTS_EXTRACTED: 2400, PRODUCTS_REJECTED: 2390, LIVE_VERIFIED_DEALS: 3, PRICE_HISTORY_UNITS: 2400, ERROR_RATE: 12.5 }, rejectionReasons: [{ labelAr: "خصم أقل من 50%", count: 2000 }] })),
 ]);
-const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json" };
+const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml" };
 const server = http.createServer(async (req, res) => {
   try { const p = path.join(root, decodeURIComponent(new URL(req.url, "http://x").pathname.replace(/\/$/, "/index.html"))); const body = await fs.readFile(p); res.writeHead(200, { "content-type": types[path.extname(p)] || "text/plain" }); res.end(body); }
   catch { res.writeHead(404); res.end(); }
@@ -105,6 +105,11 @@ try {
   await page.waitForSelector(".coupon");
   assert.equal(await page.locator(".coupon").count(), 1);
   assert.match(await page.locator(".coupon").innerText(), /SAVE20/);
+  await page.fill("#couponSearch","غير موجود");
+  assert.equal(await page.locator(".coupon").count(),0);
+  await page.fill("#couponSearch","save20");
+  assert.equal(await page.locator(".coupon").count(),1);
+
   assert.equal(await page.locator("#grid").isHidden(), true, "deals grid hidden in the codes section");
   // price comparison: same product in two stores grouped, cheapest first
   const fixture=JSON.parse(await fs.readFile(path.join(root,"data/catalog.json"),"utf8"));
@@ -183,5 +188,17 @@ try {
   await large.waitForFunction(()=>document.querySelectorAll(".card").length===1);
   assert.match(await large.locator(".card .title").innerText(),/136/);
   await large.close();
+  // Official production path with scoped PWA assets, using synthetic data.
+  const pwaRoot=path.join(root,"deals");
+  await fs.mkdir(pwaRoot);
+  for(const f of ["index.html","app.js","styles.css","manifest.webmanifest","icon.svg","sw.js"])await fs.copyFile(path.join(here,"../../public/deals",f),path.join(pwaRoot,f));
+  await fs.cp(path.join(root,"data"),path.join(pwaRoot,"data"),{recursive:true});
+  const manifest=JSON.parse(await fs.readFile(path.join(pwaRoot,"manifest.webmanifest"),"utf8"));
+  assert.equal(manifest.scope,"/deals/");assert.equal(manifest.start_url,"/deals/");
+  const pwa=await browser.newPage({viewport:{width:390,height:844}});
+  await pwa.route(/fonts\.(googleapis|gstatic)\.com|raw\.githubusercontent\.com/,r=>r.abort());
+  await pwa.goto(base+"deals/");await pwa.waitForSelector(".card");
+  await pwa.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration("/deals/"))?.active);
+  await pwa.close();
   console.log("UI_CHECK_OK");
 } finally { await browser.close(); server.close(); await fs.rm(root, { recursive: true, force: true }); }
