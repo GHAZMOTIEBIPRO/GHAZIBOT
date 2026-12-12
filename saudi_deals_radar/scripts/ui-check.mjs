@@ -34,7 +34,7 @@ const write = (gen) => Promise.all([
   fs.writeFile(path.join(root, "data/offers.json"), JSON.stringify({ engine: "v6", generatedAt: gen, offers })),
   fs.writeFile(path.join(root, "data/coupons.json"), JSON.stringify({ engine: "v6", generatedAt: gen, policy: { noteAr: "أكواد يعلنها المتجر نفسه" }, coupons: [{ id: "s:SAVE20", code: "SAVE20", store: "متجر العود", status: "official_announcement", statusAr: "معلن من المتجر على موقعه — لم يُجرَّب", discountType: "percent", discountValue: 20, minOrder: 200, sourceUrl: "https://example.com/", lastVerified: gen, evidenceText: "استخدم كود SAVE20" }, { id: "s:OLD20", code: "OLD20", store: "متجر قديم", status: "official_announcement", sourceUrl: "https://example.com/", lastVerified: new Date(now - 49 * 3600e3).toISOString() }, { id: "s:END20", code: "END20", store: "متجر قديم", status: "official_announcement", sourceUrl: "https://example.com/", lastVerified: gen, expiryText: "2000-01-01" }] })),
   fs.writeFile(path.join(root, "data/catalog.json"), JSON.stringify({ engine: "v6", generatedAt: gen, fields: ["id", "sourceKey", "store", "title", "category", "price", "currency", "url", "image", "seenAt", "low30", "high30", "matchKey", "brand"], items: [["1", "a", "متجر أ", "غسالة سامسونج 9 كيلو", "أجهزة منزلية", 1499, "SAR", "https://example.com/a", null, Math.floor(now / 60000), 1399, 1599, "m1", "Samsung"], ["2", "b", "متجر ب", "غسالة سامسونج 9 كيلو", "أجهزة منزلية", 1299, "SAR", "https://example.com/b", null, Math.floor(now / 60000), null, null, "m1", "Samsung"], ["4", "c", "متجر دولي", "غسالة سامسونج 9 كيلو", "أجهزة منزلية", 99, "USD", "https://example.com/d", null, Math.floor(now / 60000), null, null, "m1", "Samsung"], ["5", "e", "متجر غير مطابق", "غسالة سامسونج 9 كيلو", "أجهزة منزلية", 50, "SAR", "https://example.com/e", null, Math.floor(now / 60000), null, null, null, "Samsung"], ["6", "f", "متجر قديم", "غسالة سامسونج 9 كيلو", "أجهزة منزلية", 1, "SAR", "https://example.com/f", null, 1, null, null, "m1", "Samsung"], ["3", "b", "متجر ب", "مكنسة دايسون", "أجهزة منزلية", 2100, "SAR", "https://example.com/c", null, Math.floor(now / 60000), null, null, "m2", "Dyson"]] })),
-  fs.writeFile(path.join(root, "data/ops-status.json"), JSON.stringify({ generatedAt: gen, metrics: { LAST_SUCCESSFUL_SCAN: gen, NEXT_SCHEDULED_SCAN: new Date(now + 3 * 3600e3).toISOString(), SOURCES_DISCOVERED: 167, SOURCES_CONNECTED: 20, SOURCES_WORKING: 12, SOURCES_PRODUCING_DEALS: 3, SOURCES_BLOCKED: 9, PRODUCTS_EXTRACTED: 2400, PRODUCTS_REJECTED: 2390, LIVE_VERIFIED_DEALS: 3, PRICE_HISTORY_UNITS: 2400, ERROR_RATE: 12.5 }, rejectionReasons: [{ labelAr: "خصم أقل من 50%", count: 2000 }] })),
+  fs.writeFile(path.join(root, "data/ops-status.json"), JSON.stringify({ generatedAt: gen, metrics: { LAST_SUCCESSFUL_SCAN: gen, NEXT_SCHEDULED_SCAN: new Date(now + 3 * 3600e3).toISOString(), SOURCES_DISCOVERED: 167, SOURCES_CONNECTED: 20, SOURCES_WORKING: 12, SOURCES_PRODUCING_DEALS: 3, SOURCES_BLOCKED: 9, PRODUCTS_EXTRACTED: 2400, PRODUCTS_REJECTED: 2390, LIVE_VERIFIED_DEALS: 3, OFFERS_30_49: 1, OFFERS_10_29: 2, CATALOG_ITEMS: 1000, COUPONS_TOTAL: 1, MARKET_CENSUS: { merchantDomains: 50 }, PRICE_HISTORY_UNITS: 2400, ERROR_RATE: 12.5 }, rejectionReasons: [{ labelAr: "خصم أقل من 50%", count: 2000 }] })),
 ]);
 const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml" };
 const server = http.createServer(async (req, res) => {
@@ -142,7 +142,12 @@ try {
   await page.click('[data-section="main"]');
   assert.equal(await page.locator("#grid").isHidden(), false);
   assert.equal(await page.locator(".card").count(), 2, "main section restored");
-  await page.locator("#ops summary").click();
+  await page.locator("#opsJump").click();
+  assert.equal(await page.locator("#ops").getAttribute("open"), "");
+  assert.equal(await page.locator("#opsOverview dd").first().innerText(), "6");
+  assert.match(await page.locator("#opsTargets").innerText(), /0\.50%/);
+  assert.match(await page.locator("#opsTargets").innerText(), /0\.10%/);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)<=1,"ops dashboard fits mobile");
   assert.match(await page.locator("#opsBody").innerText(), /مصادر تنتج عروضًا/);
   await page.screenshot({ path: path.join(outDir, "radar-mobile.png"), fullPage: true });
   // stale data must be announced
