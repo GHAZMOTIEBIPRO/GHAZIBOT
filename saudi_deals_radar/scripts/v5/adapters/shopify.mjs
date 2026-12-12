@@ -1,7 +1,7 @@
 // Shopify adapter: public storefront JSON (/collections/<handle>/products.json, /products.json).
 // One observation per variant, so size/volume never mixes. compare_at_price is a store-declared previous price.
 import { toNumber, inferCondition, sizeToken, cleanText } from "../normalize.mjs";
-import { rotatingCatalogPage } from "../catalog-cursor.mjs";
+import { rotatingCatalogPage, scanSalePages } from "../catalog-cursor.mjs";
 
 const DEFAULT_SALE_HANDLES = ["sale", "outlet", "clearance"];
 const SALE_HANDLE_RX = /(sale|outlet|clearance|offer|deal|promo|discount|last-chance|final|flash|black-friday|white-friday|national-day|founding|تخفيض|عروض|خصم|تصفية)/i;
@@ -55,29 +55,28 @@ export function shopifyHandlesFromPages(pages = []) {
   const handles = new Set();
   for (const p of pages) {
     const m = String(p.url || p).match(/\/collections\/([^/?#]+)/);
-    if (m) handles.add(decodeURIComponent(m[1]));
+    if (m) { try { handles.add(decodeURIComponent(m[1])); } catch { /* malformed URL */ } }
   }
   return [...handles];
 }
 
 export async function runShopify({ client, source, origin, currency, observedAt, homeHtml = "", state = {}, maxPages = 4, maxObservations = 800, log = () => {} }) {
   const handles = [...new Set([...shopifyHandlesFromPages(source.pages), ...shopifyHandlesFromHtml(homeHtml), ...DEFAULT_SALE_HANDLES])];
-  const observations = [];
-  const trace = [];
-  let saleCollectionsFound = 0;
-  for (const h of handles) {
-    if (observations.length >= maxObservations) break;
-    for (let page = 1; page <= maxPages; page++) {
-      const url = `${origin}/collections/${encodeURIComponent(h)}/products.json?limit=250&page=${page}`;
-      const r = await client.getJson(url);
-      trace.push({ url, kind: r.kind, status: r.status });
-      if (r.kind !== "ok" || !Array.isArray(r.json?.products)) break;
-      if (!r.json.products.length) break;
-      if (page === 1) saleCollectionsFound++;
-      observations.push(...shopifyProductsToObservations(r.json.products, { sourceKey: source.key, origin, currency, observedAt, saleCollection: h }));
-      if (r.json.products.length < 250) break;
-    }
-    if (trace.at(-1) && ["refused", "challenge", "rate_limited", "host_backed_off", "robots_disallowed"].includes(trace.at(-1).kind)) break;
+  const observations = [],trace=[];
+  const start=Math.max(0,Math.floor(Number(state.shopifySaleHandle)||0))%Math.max(1,handles.length);
+  const oldPages=state.shopifySalePages||{};
+  const pages=Object.fromEntries(handles.map(h=>[h,Object.hasOwn(oldPages,h)?oldPages[h]:1]));
+  let nextHandle=start,saleCollectionsFound=0;
+  for(let i=0;i<handles.length&&observations.length<maxObservations;i++){
+    const index=(start+i)%handles.length,h=handles[index];
+    const result=await scanSalePages({client,startPage:pages[h],pageSize:250,maxPages,maxObservations:maxObservations-observations.length,
+      urlFor:page=>`${origin}/collections/${encodeURIComponent(h)}/products.json?limit=250&page=${page}`,
+      read:j=>j?.products,convert:rows=>({observations:shopifyProductsToObservations(rows,{sourceKey:source.key,origin,currency,observedAt,saleCollection:h})})});
+    pages[h]=result.nextPage;
+    observations.push(...result.observations);trace.push(...result.trace);
+    if(result.observations.length)saleCollectionsFound++;
+    if(result.trace.some(x=>["refused","challenge","rate_limited","host_backed_off","robots_disallowed","deadline"].includes(x.kind))){nextHandle=index;break;}
+    nextHandle=(index+1)%handles.length;
   }
   const saleRows=observations.slice(0,maxObservations);
   let extra={observations:[],trace:[],statePatch:{}};
@@ -85,5 +84,5 @@ export async function runShopify({ client, source, origin, currency, observedAt,
   const unique=new Map();
   for(const row of [...saleRows,...extra.observations]){const key=`${row.productId}:${row.variantId}`;if(!unique.has(key))unique.set(key,row);}
   log({adapter:"shopify_json",source:source.key,collections:saleCollectionsFound,observations:unique.size,catalogNextPage:extra.statePatch.shopifyCatalogPage??null});
-  return {observations:[...unique.values()],trace:[...trace,...extra.trace],statePatch:extra.statePatch};
+  return {observations:[...unique.values()],trace:[...trace,...extra.trace],statePatch:{...extra.statePatch,shopifySaleHandle:nextHandle,shopifySalePages:pages}};
 }

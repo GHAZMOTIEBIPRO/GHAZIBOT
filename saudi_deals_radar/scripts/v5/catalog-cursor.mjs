@@ -6,3 +6,24 @@ export async function rotatingCatalogPage({client,urlFor,state,key,pageSize,read
  if(r.kind!=="ok"||!Array.isArray(list)) return {observations:[],trace,statePatch:{[key]:r.status===404&&page>1?1:page}};
  return {observations:convert(list),trace,statePatch:{[key]:list.length<pageSize?1:page+1}};
 }
+
+// Walk public sale pages incrementally rather than repeating the first pages forever.
+// The caller supplies its existing per-run request and observation budgets.
+export async function scanSalePages({client,startPage=1,pageSize,maxPages=1,maxObservations=Infinity,urlFor,read,convert}) {
+ let page=Math.max(1,Math.min(100000,Math.floor(Number(startPage)||1)));
+ const observations=[],trace=[],rejected={};
+ for(let i=0;i<maxPages&&observations.length<maxObservations;i++){
+  const url=urlFor(page),r=await client.getJson(url);
+  trace.push({url,kind:r.kind,status:r.status});
+  if(r.kind!=="ok"){if(page>1&&(r.status===400||r.status===404))page=1;break;}
+  const list=read(r.json);
+  if(!Array.isArray(list))break;
+  if(list.length===0){page=1;break;}
+  const result=convert(list);
+  observations.push(...result.observations);
+  for(const [k,v] of Object.entries(result.rejected||{}))rejected[k]=(rejected[k]||0)+v;
+  if(list.length<pageSize||page>=100000){page=1;break;}
+  page++;
+ }
+ return {observations,trace,rejected,nextPage:page};
+}
