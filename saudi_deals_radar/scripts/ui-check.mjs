@@ -82,6 +82,24 @@ try {
   await page.click('[data-section="main"]');
   assert.equal(await page.locator(".card").count(), 2, "main section is unchanged by offers");
   assert.match(await page.locator("#offers1029").innerText(), /2 عرض/);
+  await page.click('[data-section="all"]');
+  await page.click('[data-mode="all"]');
+  assert.equal(await page.locator(".card").count(),6,"all markets and all discount tiers");
+  await page.locator("[data-watch]").first().click();
+  assert.equal(await page.locator("[data-watch]").first().getAttribute("aria-pressed"),"true");
+  await page.click('[data-section="saved"]');
+  assert.equal(await page.locator(".card").count(),1);
+  assert.match(await page.locator("#watchRows").innerText(),/لم يتغير السعر المرصود/);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("radar:watchlist:v1")).length),1);
+  await page.reload(); await page.waitForSelector(".card");
+  await page.click('[data-section="saved"]');
+  assert.equal(await page.locator(".card").count(),1,"saved list survives reload");
+  await page.locator("[data-remove-watch]").click();
+  assert.equal(await page.locator(".card").count(),0);
+  await page.click('[data-section="main"]');
+  await page.click('[data-mode="saudi"]');
+  assert.equal(await page.locator(".card").count(),2);
+
   // discount codes panel: store-announced code with a copy button; deals grid hidden
   await page.click('[data-section="coupons"]');
   await page.waitForSelector(".coupon");
