@@ -6,7 +6,7 @@ import { BLOCK_RX } from "./core.mjs";
 import { detectPlatform, shopifyCurrency } from "./v5/platform.mjs";
 import { shopifyProductsToObservations, shopifyHandlesFromHtml } from "./v5/adapters/shopify.mjs";
 import { wooProductsToObservations } from "./v5/adapters/woocommerce.mjs";
-import { extractJsonLdObservations, parseSitemap, discoverLinks } from "./v5/adapters/jsonld.mjs";
+import { extractJsonLdObservations, parseSitemap, discoverLinks, listingWindow } from "./v5/adapters/jsonld.mjs";
 import { toNumber, identityKey, matchKey, sizeToken, inferCondition } from "./v5/normalize.mjs";
 import { recordObservation, windowStats, memorySummary } from "./v5/price-memory.mjs";
 import { evaluate, exactPercent, displayPercent } from "./v5/price-truth.mjs";
@@ -116,6 +116,19 @@ t("sitemap and link discovery", () => {
   assert.equal(us.urls[0].lastmod, "2026-11-01");
   const links = discoverLinks(`<a href="/products/x">X item</a><a href="/sale/women">تخفيضات</a><a href="https://other.test/products/y">Y</a>`, "https://j.test/");
   assert.deepEqual(links.products, ["https://j.test/products/x"]); assert.deepEqual(links.dealPages, ["https://j.test/sale/women"]);
+  const campaigns = Array.from({length: 14}, (_,i) => "https://j.test/sale/"+i);
+  const first = listingWindow([...campaigns, campaigns[0]],0);
+  const second = listingWindow(campaigns, first.start + first.selected.length);
+  const third = listingWindow(campaigns, second.start + second.selected.length);
+  assert.equal(first.count,14);
+  assert.equal(first.selected.length,6);
+  assert.equal(new Set([...first.selected,...second.selected,...third.selected]).size,14);
+  assert.equal(third.selected[0], campaigns[12]);
+  assert.deepEqual(listingWindow([],99).selected,[]);
+  const nested = '<script type="application/ld+json">'+JSON.stringify({"@type":"ItemList",itemListElement:[{"@type":"ListItem",item:{"url":"/products/nested"}},{"@type":"ListItem",url:"https://other.test/products/bad"},{"@type":"ListItem",item:"/products/second"},{"@type":"ListItem",url:"/products/third"}]})+'</script><a href="/sale/%ZZ">عرض</a>';
+  const found = discoverLinks(nested,"https://j.test/",{maxProducts:2});
+  assert.deepEqual(found.products,["https://j.test/products/nested","https://j.test/products/second"]);
+  assert.equal(found.dealPages.length,1);
 });
 
 // ---------- price memory ----------
