@@ -147,6 +147,36 @@ export function listingWindow(urls, cursor = 0, limit = 6) {
   return { selected, start, count: unique.length };
 }
 
+// Follow only merchant-provided, consecutive numeric pagination on the same listing.
+const PAGE_PARAMS=new Set(["page","p","pg","pagenumber","product-page"]);
+function listingPageInfo(candidate,base) {
+  const resolved=absoluteUrl(String(candidate||"").replace(/&amp;|&#38;|&#x26;/gi,"&"),base);
+  if(!resolved)return null;
+  try {
+    const u=new URL(resolved),b=new URL(base);
+    if(u.username||u.password||u.protocol!==b.protocol||u.port!==b.port||u.hostname.replace(/^www\./,"")!==b.hostname.replace(/^www\./,"")||u.pathname.replace(/\/$/,"")!==b.pathname.replace(/\/$/,""))return null;
+    const keys=[...u.searchParams.keys()].filter(k=>PAGE_PARAMS.has(k.toLowerCase()));
+    if(keys.length!==1)return null;
+    const key=keys[0],raw=u.searchParams.get(key);
+    if(!/^\d{1,4}$/.test(raw)||Number(raw)<1||Number(raw)>1000)return null;
+    const baseKeys=[...b.searchParams.keys()].filter(k=>PAGE_PARAMS.has(k.toLowerCase()));
+    if(baseKeys.length>1||(baseKeys.length&&baseKeys[0]!==key))return null;
+    const start=baseKeys.length?Number(b.searchParams.get(key)):1;
+    if(!Number.isInteger(start)||start<1)return null;
+    const p=new URL(u),q=new URL(b);p.searchParams.delete(key);q.searchParams.delete(key);p.searchParams.sort();q.searchParams.sort();
+    if(p.searchParams.toString()!==q.searchParams.toString())return null;
+    return {url:u.toString(),page:Number(raw),start,key};
+  }catch{return null;}
+}
+export function nextListingPage(html,current,base=current) {
+  for(const m of String(html).matchAll(/<(?:a|link)\b[^>]*\bhref\s*=\s*["']([^"']+)["'][^>]*>/gi)){
+    const info=listingPageInfo(m[1],base);
+    if(!info)continue;
+    const cur=listingPageInfo(current,base);
+    if(info.page===(cur?.page??info.start)+1 && (!cur||cur.key===info.key))return info.url;
+  }
+  return null;
+}
 export function discoverLinks(html, pageUrl, { maxProducts = 60, maxDealPages = 12 } = {}) {
   const products = [], dealPages = [];
   const seen = new Set();
@@ -199,12 +229,16 @@ export async function runJsonLd({ client, source, origin, observedAt, state, hom
   if(home.kind==="ok"){const found=discoverLinks(home.body,home.url);found.dealPages.forEach(d=>listing.push(d));found.products.forEach(offerUrl);}
   const listingBatch = listingWindow(listing, state?.listingCursor);
   let listingWalked = 0;
-  for (const url of listingBatch.selected) {
+  const listingNext = Object.fromEntries(Object.entries(state?.listingNext||{}).filter(([base,next])=>listing.includes(base)&&listingPageInfo(next,base)).slice(0,100));
+  for (const base of listingBatch.selected) {
+    const url=Object.hasOwn(listingNext,base)?listingNext[base]:base;
     const r = await client.get(url);
     if (r.kind === "deadline") break;
     listingWalked++;
     trace.push({ url, kind: r.kind, status: r.status });
-    if (r.kind !== "ok") continue;
+    if (r.kind !== "ok") { if(r.status===404||r.status===410)delete listingNext[base]; continue; }
+    const next=nextListingPage(r.body,r.url||url,base);
+    if(next)listingNext[base]=next;else delete listingNext[base];
     dealPages.push(url);
     if(couponsPages.length<3)couponsPages.push({url:r.url,html:r.body});
     const found=discoverLinks(r.body,r.url);found.products.forEach(offerUrl);
@@ -263,5 +297,5 @@ export async function runJsonLd({ client, source, origin, observedAt, state, hom
   const inStockUrls = observations.filter(o => o.availability === "in_stock" && o.productUrl).map(o => o.productUrl);
   const watch = [...new Set([...(state?.watch || []).filter(u => inStockUrls.includes(u) || !queue.some(q => q.url === u)), ...inStockUrls])].slice(0, WATCH_MAX);
   log({ adapter: "jsonld_sitemap", source: source.key, dealPages: dealPages.length, sitemapUrls: productUrls.length, productPages: pagesOk, observations: observations.length, htmlPrevious: htmlPrevFound, watch: watch.length });
-  return { observations, trace, statePatch: { listingCursor: listingBatch.count ? (listingBatch.start + listingWalked) % listingBatch.count : 0, sitemapCursor: nextCursor, salePageCursor: nextSaleCursor, sitemapSize: productUrls.length, dealPages, watch }, couponsPages, homeHtml: home.kind === "ok" ? home.body : null };
+  return { observations, trace, statePatch: { listingNext, listingCursor: listingBatch.count ? (listingBatch.start + listingWalked) % listingBatch.count : 0, sitemapCursor: nextCursor, salePageCursor: nextSaleCursor, sitemapSize: productUrls.length, dealPages, watch }, couponsPages, homeHtml: home.kind === "ok" ? home.body : null };
 }
