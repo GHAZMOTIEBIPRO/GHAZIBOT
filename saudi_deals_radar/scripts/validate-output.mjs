@@ -1,4 +1,5 @@
 import { CATALOG_MAX_BYTES } from "./v6/catalog.mjs";
+import { OFFERS_MAX_BYTES, OFFERS_MAX_PER_TIER } from "./v6/offer-budget.mjs";
 import { verifyCatalogShards } from "./v6/catalog-shards.mjs";
 import { validExternalCoupon } from "./v5/tawfeer.mjs";
 // Publication gate: refuse to publish data that breaks the policy, whatever produced it.
@@ -33,15 +34,23 @@ for (const x of d.deals || []) checkItem(x, { minRaw: 50, maxRawExclusive: null,
 
 let offersCount = 0;
 if (fs.existsSync(`${dir}/offers.json`)) {
+  if (fs.statSync(`${dir}/offers.json`).size > OFFERS_MAX_BYTES) errs.push("offers: exceeds compatibility byte limit");
   const o = JSON.parse(fs.readFileSync(`${dir}/offers.json`, "utf8"));
   if (o.engine !== "v6") errs.push(`offers engine is ${o.engine}, expected v6`);
   if (!Array.isArray(o.offers)) errs.push("offers is not an array");
   const ids = new Set((d.deals || []).map(x => x.id));
+  const offerIds = new Set(), tierCounts = {"30-49":0,"10-29":0};
   for (const x of o.offers || []) {
     checkItem(x, { minRaw: o.policy?.minDiscountPercent ?? 10, maxRawExclusive: 50, ttlHours: o.dealTtlHours || 12, label: "offers" });
     if ((o.policy?.minDiscountPercent ?? 10) < 10) errs.push("offers policy below 10%");
     if (ids.has(x.id)) errs.push(`offers: unit also published as a 50%+ deal: ${x.id}`);
+    if (!x.id || offerIds.has(x.id)) errs.push(`offers: missing or duplicate id: ${x.id}`);
+    offerIds.add(x.id);
+    const tier = x.discountPercent >= 30 ? "30-49" : "10-29";
+    if (x.tier !== undefined && x.tier !== tier) errs.push(`offers: inconsistent tier: ${x.id}`);
+    tierCounts[tier]++;
   }
+  if (Object.values(tierCounts).some(n => n > OFFERS_MAX_PER_TIER)) errs.push("offers: exceeds tier count limit");
   offersCount = (o.offers || []).length;
 }
 
