@@ -80,6 +80,7 @@ export function nextIntervalMs(st = {}, { seasonBoost = 1 } = {}) {
   let h;
   if (st.bigDealsLast > 0) h = 1;                       // real-time radar: 70%+ deals are re-checked hourly
   else if (st.dealsLast > 0) h = 2;
+  else if (st.offersLast > 0) h = 3; // 10–49% verified offers also deserve a revisit before their 12h TTL
   else if (st.status === "working" && st.lambda > 0) h = Math.min(24, Math.max(1, Math.round(0.5 / st.lambda))); // ~2 visits per expected change
   else if (st.status === "working") h = (st.changeRate || 0) > 0.05 ? 3 : 6;
   else if (st.status === "connected") h = 24;
@@ -121,7 +122,7 @@ function sourceScore(s, state, now) {
   const overdue = st.nextDueAt ? Math.min(3, Math.max(0, (now - st.nextDueAt) / interval)) : 1;
   let score = (s.priority || 0) * 0.5 + overdue * 20;
   if (st.status === "producing") score += 60 + 20 * Math.min(3, st.bigDealsLast || 0);
-  else if (st.status === "working") score += 30;
+  else if (st.status === "working") score += 30 + (st.offersLast > 0 ? 15 : 0);
   else if (st.status === "blocked" || st.status === "failed") score -= 30; // back from a cooldown: lowest of the known
   if (!st.lastAttemptAt) score += 40;
   if (isProbe(s) && st.status !== "producing" && st.status !== "working") score -= 25;
@@ -149,6 +150,7 @@ export function updateSourceState(prev = {}, outcome, now) {
   st.productsDiscovered = outcome.observations;
   st.productsVerified = outcome.verified;
   st.dealsLast = outcome.deals;
+  st.offersLast = Math.max(0, Number(outcome.offers) || 0);
   st.bigDealsLast = outcome.bigDeals || 0;
   st.changeRate = outcome.observations ? Math.round(((outcome.priceChanges || 0) / outcome.observations) * 1000) / 1000 : st.changeRate || 0;
   // per-source change rate from re-checked units since the previous visit (smoothed; needs >= 10 units)

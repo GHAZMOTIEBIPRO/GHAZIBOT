@@ -358,6 +358,18 @@ t("auditor sample and verdicts", () => {
 t("adaptive intervals and exploration quota", () => {
   assert.equal(nextIntervalMs({ bigDealsLast: 2 }), HOUR);
   assert.equal(nextIntervalMs({ dealsLast: 1 }), 2 * HOUR);
+  assert.equal(nextIntervalMs({ status:"working", offersLast:20,lambda:0.01 }),3*HOUR);
+  assert.equal(nextIntervalMs({ status:"working", offersLast:20,productsDiscovered:1000 }),4*HOUR);
+  const low=updateSourceState({}, {connected:true, observations:100, deals:0,offers:20,primaryKind:"ok",runStart:NOW},NOW);
+  assert.equal(low.offersLast,20);
+  assert.equal(low.status,"working");
+  assert.equal(low.nextDueAt,NOW+3*HOUR);
+  const ranked=[{key:"plain",priority:90,sourceRole:"merchant_direct"},{key:"offers",priority:90,sourceRole:"merchant_direct"}];
+  const ready={plain:{lastAttemptAt:NOW-HOUR,status:"working"},offers:{lastAttemptAt:NOW-HOUR,status:"working",offersLast:20}};
+  assert.equal(selectSources(ranked,ready,{now:NOW,max:1})[0].key,"offers");
+  ready.offers.cooldownUntil=NOW+HOUR;
+  assert.equal(selectSources(ranked,ready,{now:NOW,max:1})[0].key,"plain");
+
   assert.equal(nextIntervalMs({ status: "working", changeRate: 0.2 }), 3 * HOUR);
   assert.equal(nextIntervalMs({ status: "working" }, { seasonBoost: 2 }), 3 * HOUR);
   assert.equal(nextIntervalMs({ status: "connected" }), 24 * HOUR);
