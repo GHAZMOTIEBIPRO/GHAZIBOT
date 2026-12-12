@@ -184,12 +184,22 @@ function couponLine(c) {
   const src = safeUrl(c.sourceUrl);
   return `<article class="coupon"><div class="row"><b>${esc(c.store)}</b><span class="badge">${esc(c.statusAr || "معلن من المتجر")}</span></div><div class="row"><span class="code">${esc(c.code)}</span><button class="copy" data-code="${esc(c.code)}">نسخ الكود</button><span>${v}</span></div>${cond ? `<div class="note">${cond}</div>` : ""}<details class="proof"><summary>${c.status==="third_party_tested"?"شروط ومصدر الاختبار الخارجي":"النص كما ظهر في المتجر"}</summary><p>${esc(c.evidenceText || "")}</p>${Array.isArray(c.terms)?c.terms.map(x=>`<p>${esc(x)}</p>`).join(""):""}${c.maxDiscount?`<p>الحد الأقصى للخصم: ${money(c.maxDiscount)}</p>`:""}${src ? `<a href="${esc(src)}" target="_blank" rel="noopener noreferrer">${c.status==="third_party_tested"?"المصدر: سعودي توفير (CC BY 4.0)":"صفحة المتجر"}</a>` : ""} • ${c.status==="third_party_tested"?"تاريخ اختبار المصدر "+esc(c.providerTestDate):"آخر تحقق "+when(c.lastVerified)}</details></article>`;
 }
+let couponRows=[];
+function filterCoupons(){
+ const query=searchWords($("#couponSearch")?.value||"");
+ const results=couponRows.filter(x=>query.every(w=>searchNorm([x.store,x.code,x.evidenceText].join(" ")).includes(w)));
+ $("#couponResults").innerHTML=results.length?results.map(couponLine).join(""):'<p class="empty">لا توجد أكواد مطابقة حاليًا.</p>';
+ $("#couponSearchCount").textContent=results.length+" كود مطابق";
+}
+$("#couponsPanel").addEventListener("input",e=>{if(e.target.id==="couponSearch")filterCoupons();});
 async function openCoupons() {
   // Recheck freshness whenever the panel is opened.
   try {
     const { json: c } = await loadData("coupons.json");
     const list = (Array.isArray(c.coupons) ? c.coupons : []).filter(x => couponEligible(x));
-    $("#couponsPanel").innerHTML = `<p class="note">${esc(c.policy?.noteAr || "أكواد يعلنها المتجر نفسه على صفحته — لم تُجرَّب.")}</p>` + (list.length ? list.map(couponLine).join("") : `<p class="empty">لا توجد حاليًا أكواد معلنة على صفحات المتاجر المتحقق منها. يُحدَّث القسم تلقائيًا مع كل دورة.</p>`);
+    couponRows=list;
+    $("#couponsPanel").innerHTML = `<p class="note">${esc(c.policy?.noteAr || "أكواد يعلنها المتجر نفسه على صفحته — لم تُجرَّب.")}</p><input id="couponSearch" type="search" placeholder="ابحث باسم المتجر أو الكود" aria-label="بحث الأكواد"><p id="couponSearchCount" class="note" role="status"></p><div id="couponResults"></div>`;
+    filterCoupons();
   } catch { $("#couponsPanel").innerHTML = `<p class="empty">قسم الأكواد غير متاح بعد.</p>`; }
 }
 $("#couponsPanel").addEventListener("click", async e => {
