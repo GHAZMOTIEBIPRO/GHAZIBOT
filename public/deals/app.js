@@ -40,9 +40,23 @@ function inView(x) {
   return true;
 }
 
+// Search normalization is for retrieval only, never used to identify identical products.
+const searchNorm = value => String(value ?? "").normalize("NFKC").toLowerCase()
+  .replace(/[\u064b-\u065f\u0670\u0640]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه")
+  .replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-0x660)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-0x6f0))
+  .replace(/[^\p{L}\p{N}]+/gu," ").trim();
+const searchCache = new WeakMap();
+function searchText(x) {
+  if (!searchCache.has(x)) searchCache.set(x,searchNorm([x.title,x.store,x.brand,x.category].filter(Boolean).join(" ")));
+  return searchCache.get(x);
+}
+const searchWords = q => searchNorm(q).split(/\s+/).filter(Boolean);
+const matchesSearch = (x, words) => !words.length || words.every(w=>searchText(x).includes(w));
+const PAGE_SIZE = 60;
+let visibleRows = [], renderedCount = 0;
 function filteredRows() {
-  const q = $("#search").value.trim().toLowerCase();
-  const rows = modeRows().filter(x => (store === "الكل" || x.store === store) && (category === "الكل" || (x.category || "منوع") === category) && inBand(x) && inView(x) && (!seasonalOnly || x.seasonal) && (!q || `${x.title} ${x.store} ${x.brand || ""} ${x.category || ""}`.toLowerCase().includes(q)));
+  const words = searchWords($("#search").value);
+  const rows = modeRows().filter(x => (store === "الكل" || x.store === store) && (category === "الكل" || (x.category || "منوع") === category) && inBand(x) && inView(x) && (!seasonalOnly || x.seasonal) && matchesSearch(x, words));
   const sort = $("#sort").value;
   if (sort === "score") rows.sort((a, b) => (b.score || 0) - (a.score || 0));
   if (sort === "discount") rows.sort((a, b) => (b.discountPercent || 0) - (a.discountPercent || 0));
@@ -70,9 +84,17 @@ function evidence(x) {
 }
 
 function render() {
-  const rows = filteredRows(); $("#empty").hidden = rows.length > 0;
-  $("#grid").innerHTML = rows.map(x => `<article class="card"><div class="img">${imageMarkup(x)}</div><div class="body"><div class="topline"><span class="store">${esc(x.store)}</span>${x.seasonal ? `<span class="season-tag">${esc(x.seasonalLabel || "عرض موسمي")}</span>` : ""}</div><div class="title">${esc(x.title)}</div><div class="category">${esc(x.category || "منوع")}${x.brand ? ` • ${esc(x.brand)}` : ""}</div><div class="price"><span class="now">${money(x.currentPrice, x.currency)}</span><span class="old">${money(x.previousPrice, x.currency)}</span><span class="discount">−${Number(x.discountPercent)}%</span></div><div class="meta"><span class="badge">توفير ${money(x.savings, x.currency)}</span>${x.lowestSinceMonitoring ? `<span class="badge good">أقل سعر مرصود</span>` : ""}${x.condition && x.condition !== "new" ? `<span class="badge">${esc(CONDITION_AR[x.condition] || x.condition)}</span>` : ""}<span class="badge">✓ متوفر</span><span class="badge">${ago(x.verifiedAt)}</span>${evidence(x)}</div><a class="buy" href="${esc(safeUrl(x.productUrl))}" target="_blank" rel="noopener noreferrer">فتح العرض في المتجر</a></div></article>`).join("");
+  visibleRows = filteredRows(); renderedCount = 0; $("#grid").replaceChildren(); $("#empty").hidden = visibleRows.length > 0;
+  appendResults();
 }
+function appendResults() {
+  const rows = visibleRows.slice(renderedCount,renderedCount+PAGE_SIZE);
+  $("#grid").insertAdjacentHTML("beforeend", rows.map(x => `<article class="card"><div class="img">${imageMarkup(x)}</div><div class="body"><div class="topline"><span class="store">${esc(x.store)}</span>${x.seasonal ? `<span class="season-tag">${esc(x.seasonalLabel || "عرض موسمي")}</span>` : ""}</div><div class="title">${esc(x.title)}</div><div class="category">${esc(x.category || "منوع")}${x.brand ? ` • ${esc(x.brand)}` : ""}</div><div class="price"><span class="now">${money(x.currentPrice, x.currency)}</span><span class="old">${money(x.previousPrice, x.currency)}</span><span class="discount">−${Number(x.discountPercent)}%</span></div><div class="meta"><span class="badge">توفير ${money(x.savings, x.currency)}</span>${x.lowestSinceMonitoring ? `<span class="badge good">أقل سعر مرصود</span>` : ""}${x.condition && x.condition !== "new" ? `<span class="badge">${esc(CONDITION_AR[x.condition] || x.condition)}</span>` : ""}<span class="badge">✓ متوفر</span><span class="badge">${ago(x.verifiedAt)}</span>${evidence(x)}</div><a class="buy" href="${esc(safeUrl(x.productUrl))}" target="_blank" rel="noopener noreferrer">فتح العرض في المتجر</a></div></article>`).join(""));
+  renderedCount += rows.length;
+  $("#resultsCount").textContent = "عرض "+renderedCount.toLocaleString("ar-SA")+" من "+visibleRows.length.toLocaleString("ar-SA")+" نتيجة";
+  $("#moreDeals").hidden = renderedCount >= visibleRows.length;
+}
+$("#moreDeals").addEventListener("click",appendResults);
 
 function chips() {
   const base = modeRows(); const cats = ["الكل", ...[...new Set(base.map(x => x.category || "منوع"))].sort((a, b) => a.localeCompare(b, "ar"))];
@@ -99,7 +121,9 @@ function dist(title, obj) {
 
 $("#categoryChips").onclick = e => { const b = e.target.closest("[data-category]"); if (!b) return; category = b.dataset.category; store = "الكل"; chips(); render(); };
 $("#storeChips").onclick = e => { const b = e.target.closest("[data-store]"); if (!b) return; store = b.dataset.store; render(); chips(); };
-for (const id of ["search", "band", "view", "sort"]) $("#" + id).addEventListener(id === "search" ? "input" : "change", render);
+let searchTimer;
+$("#search").addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{if (!PANEL_SECTIONS.has(section)) render();},120);});
+for (const id of ["band","view","sort"]) $("#"+id).addEventListener("change",render);
 document.querySelector(".mode-tabs").onclick = e => { const b = e.target.closest("[data-mode]"); if (!b) return; mode = b.dataset.mode; store = "الكل"; category = "الكل"; seasonalOnly = false; document.querySelectorAll(".mode").forEach(x => x.classList.toggle("active", x.dataset.mode === mode)); chips(); render(); };
 // ---- discount codes (coupons.json) and price comparison (catalog.json): separate panels, loaded on demand ----
 let catalog = null;
@@ -114,7 +138,7 @@ const couponEligible = (x, now = Date.now()) => {
 const PANEL_SECTIONS = new Set(["coupons", "compare"]);
 function showPanels() {
   const panel = PANEL_SECTIONS.has(section);
-  for (const sel of [".controls", "#categoryChips", "#storeChips", "#grid", ".mode-tabs"]) { const el = $(sel); if (el) el.hidden = panel; }
+  for (const sel of [".controls", "#categoryChips", "#storeChips", "#grid", "#browseFooter", ".mode-tabs"]) { const el = $(sel); if (el) el.hidden = panel; }
   document.querySelectorAll(".deal-filter-heading").forEach(el => { el.hidden = panel; });
   if (panel) $("#empty").hidden = true;
   $("#nationalDay").hidden = panel || !all.some(x => x.seasonal);
@@ -139,7 +163,7 @@ $("#couponsPanel").addEventListener("click", async e => {
   const b = e.target.closest("[data-code]"); if (!b) return;
   try { await navigator.clipboard.writeText(b.dataset.code); b.textContent = "تم النسخ ✓"; } catch { b.textContent = b.dataset.code; }
 });
-const normTitle = s => String(s || "").toLowerCase().replace(/[—–|(),.\-_/]+/g, " ").replace(/\s+/g, " ").trim();
+const normTitle = searchNorm;
 let compareManifest = null, compareBase = null, compareEpoch = 0;
 const CMP_ALL = "__all__";
 function validCompareManifest(m) {
@@ -240,7 +264,7 @@ function renderCompare() {
   if (!catalog) return;
   if (q.length < 2) { $("#compareResults").innerHTML = ""; return; }
   const words = q.split(" ");
-  const hits = catalog.filter(x => { if (Date.now() / 60000 - Number(x.seenAt) > 7 * 1440) return false; const t = normTitle(`${x.title} ${x.brand || ""} ${x.store} ${x.category || ""}`); return words.every(w => t.includes(w)); });
+  const hits = catalog.filter(x => { if (Date.now() / 60000 - Number(x.seenAt) > 7 * 1440) return false; return matchesSearch(x,words); });
   const groups = new Map();
   for (const x of hits) { const k = x.matchKey ? `${x.currency}:${x.matchKey}` : `single:${x.id}:${x.store}`; (groups.get(k) || groups.set(k, []).get(k)).push(x); }
   const list = [...groups.values()].map(g => g.sort((a, b) => a.price - b.price)).sort((a, b) => b.length - a.length || a[0].currency.localeCompare(b[0].currency) || a[0].price - b[0].price).slice(0, 40);
