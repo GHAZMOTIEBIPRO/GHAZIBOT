@@ -358,3 +358,6 @@ try {
 $("#mainCount").textContent = `${all.length} عرض • القسم الأساسي`;
 try { const { json: c } = await loadData("coupons.json"); const n = (Array.isArray(c.coupons) ? c.coupons : []).filter(x => couponEligible(x)).length; $("#couponCount").textContent = n ? `${n} كود • مصادر معلنة ومؤرخة` : "لا أكواد معلنة حاليًا"; } catch { $("#couponCount").textContent = "غير متاح بعد"; }
 try { renderOps((await loadData("ops-status.json")).json); } catch { $("#opsBody").textContent = "تعذر تحميل حالة الرادار."; }
+
+// Install support only on the official /deals/ path, not standalone builds or test fixtures.
+if(location.pathname==="/deals/" && "serviceWorker" in navigator && document.querySelector('link[rel="manifest"]')) navigator.serviceWorker.register("/deals/sw.js",{scope:"/deals/"}).catch(()=>{});
