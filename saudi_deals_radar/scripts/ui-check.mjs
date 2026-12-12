@@ -57,6 +57,13 @@ try {
   assert.equal(await page.locator("#nationalDay").isHidden(), true, "no seasonal deals -> no seasonal banner");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   assert.ok(overflow <= 1, `no horizontal overflow on mobile (${overflow}px)`);
+  await page.fill("#search","٥٠ عُود");
+  await page.waitForFunction(()=>document.querySelectorAll(".card").length===1);
+  assert.match(await page.locator(".card .title").innerText(), /عود/);
+  await page.fill("#search","عبايه");
+  await page.waitForFunction(()=>document.querySelector(".card .title")?.textContent.includes("عباية"));
+  await page.fill("#search","");
+  await page.waitForFunction(()=>document.querySelectorAll(".card").length===2);
   await page.selectOption("#band", "70");
   assert.equal(await page.locator(".card").count(), 1, "70-79% band");
   await page.selectOption("#band", "all");
@@ -144,5 +151,19 @@ try {
   await sa.goto(base + "standalone.html"); await sa.waitForSelector(".card");
   assert.equal(await sa.locator(".card").count(), 2, "standalone reads the live channel");
   assert.deepEqual(saErrors.filter(e => /Content Security Policy|Refused/i.test(e)), [], "CSP blocks nothing legitimate");
+  // Independent large dataset: no hidden cap on offers, only progressive rendering.
+  const many = Array.from({length:137},(_,i)=>deal({id:"many"+i,store:"متجر التجربة",title:"هاتف Test "+i,now:10,prev:30,g:"B"}));
+  await fs.writeFile(path.join(root,"data/deals.json"),JSON.stringify({engine:"v5",generatedAt:new Date(now).toISOString(),deals:many}));
+  const large=await browser.newPage({viewport:{width:390,height:844}});
+  await large.route(/fonts\.(googleapis|gstatic)\.com|raw\.githubusercontent\.com/,r=>r.abort());
+  await large.goto(base);
+  await large.waitForFunction(()=>document.querySelectorAll(".card").length===60);
+  await large.click("#moreDeals");assert.equal(await large.locator(".card").count(),120);
+  await large.click("#moreDeals");assert.equal(await large.locator(".card").count(),137);
+  assert.equal(await large.locator("#moreDeals").isHidden(),true);
+  await large.fill("#search","١٣٦ TEST");
+  await large.waitForFunction(()=>document.querySelectorAll(".card").length===1);
+  assert.match(await large.locator(".card .title").innerText(),/136/);
+  await large.close();
   console.log("UI_CHECK_OK");
 } finally { await browser.close(); server.close(); await fs.rm(root, { recursive: true, force: true }); }
