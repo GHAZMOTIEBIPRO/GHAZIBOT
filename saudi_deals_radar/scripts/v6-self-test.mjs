@@ -439,6 +439,22 @@ await t("sale walker persists cursor, wraps and stops on rate limit",async()=>{
  const b=await scanSalePages({...options,startPage:a.nextPage});assert.deepEqual(b.observations,[5]);assert.equal(b.nextPage,1);
  blocked=true;calls.length=0;const c=await scanSalePages({...options,startPage:2});assert.deepEqual(calls,[2]);assert.equal(c.nextPage,2);
 });
+await t("bounded bulk page continuation does not discard variants",async()=>{
+ const client={getJson:async()=>({kind:"ok",status:200,json:[1,2,3,4,5]})};
+ const opts={client,pageSize:5,maxPages:1,maxObservations:2,urlFor:p=>"https://s.test/?page="+p,read:x=>x,convert:x=>({observations:x})};
+ const a=await scanSalePages(opts);assert.deepEqual(a.observations,[1,2]);assert.equal(a.nextPage,1);assert.equal(a.nextOffset,2);
+ const b=await scanSalePages({...opts,startPage:a.nextPage,startOffset:a.nextOffset});assert.deepEqual(b.observations,[3,4]);assert.equal(b.nextOffset,4);
+ const c=await scanSalePages({...opts,startPage:b.nextPage,startOffset:b.nextOffset});assert.deepEqual(c.observations,[5]);assert.equal(c.nextPage,2);assert.equal(c.nextOffset,0);
+ const short=await scanSalePages({...opts,client:{getJson:async()=>({kind:"ok",status:200,json:[7]})},startOffset:4});assert.deepEqual(short.observations,[7]);assert.equal(short.nextOffset,0);
+});
+await t("Shopify carries unfinished variants to the next visit",async()=>{
+ const product={id:"bulk",title:"Bulk",handle:"bulk",variants:Array.from({length:5},(_,i)=>({id:i+1,price:"10",compare_at_price:"20",available:true}))};
+ const opts={source:{key:"shop",pages:[{url:"https://shop.test/collections/sale"}]},origin:"https://shop.test",currency:"SAR",observedAt:new Date(NOW).toISOString(),maxPages:1,maxObservations:2,
+ client:{getJson:async u=>({kind:"ok",status:200,json:{products:u.includes("/collections/sale/")?[product]:[]}})}};
+ let state={},ids=[];
+ for(let i=0;i<3;i++){const r=await runShopify({...opts,state});state=r.statePatch;ids.push(...r.observations.map(x=>x.variantId));}
+ assert.deepEqual(ids,["1","2","3","4","5"]);assert.equal(state.shopifySaleOffsets.sale,0);
+});
 await t("WooCommerce bulk sale cursor reaches later products",async()=>{
  const opts={source:{key:"woo"},origin:"https://woo.test",observedAt:new Date(NOW).toISOString(),maxPages:1,
   client:{getJson:async u=>{const p=Number(new URL(u).searchParams.get("page"));const sale=u.includes("on_sale=true");
