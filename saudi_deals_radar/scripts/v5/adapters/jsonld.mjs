@@ -139,26 +139,36 @@ export function extractHtmlObservation(html, { sourceKey, pageUrl, observedAt, f
   };
 }
 
+// Bounded round-robin queue; no permanent starvation of later campaign pages.
+export function listingWindow(urls, cursor = 0, limit = 6) {
+  const unique = [...new Set(urls.filter(Boolean))];
+  const start = unique.length ? Math.max(0, Math.floor(Number(cursor) || 0)) % unique.length : 0;
+  const selected = Array.from({ length: Math.min(limit, unique.length) }, (_, i) => unique[(start + i) % unique.length]);
+  return { selected, start, count: unique.length };
+}
+
 export function discoverLinks(html, pageUrl, { maxProducts = 60, maxDealPages = 12 } = {}) {
   const products = [], dealPages = [];
   const seen = new Set();
   let host;
   try { host = new URL(pageUrl).hostname.replace(/^www\./, ""); } catch { return { products, dealPages }; }
+  const local = u => { const h = new URL(u).hostname.replace(/^www\./, ""); return h === host || h.endsWith("." + host) || host.endsWith("." + h); };
   for (const n of jsonLdNodes(html)) {
-    if (typeOf(n).includes("listitem") && typeof n.url === "string") {
-      const u = absoluteUrl(n.url, pageUrl);
-      if (u && !seen.has(u)) { seen.add(u); products.push(u); }
+    if (products.length >= maxProducts) break;
+    if (typeOf(n).includes("listitem")) {
+      const raw = n.url || n.item?.url || n.item?.["@id"] || (typeof n.item === "string" ? n.item : null);
+      const u = typeof raw === "string" ? absoluteUrl(raw, pageUrl) : null;
+      if (u && local(u) && !seen.has(u)) { seen.add(u); products.push(u); }
     }
   }
   for (const m of String(html).matchAll(/<a\b[^>]*href=["']([^"'#]+)["'][^>]*>([\s\S]{0,400}?)<\/a>/gi)) {
     const u = absoluteUrl(m[1], pageUrl);
     if (!u || seen.has(u)) continue;
-    const h = new URL(u).hostname.replace(/^www\./, "");
-    if (h !== host && !h.endsWith("." + host) && !host.endsWith("." + h)) continue;
+    if (!local(u)) continue;
     seen.add(u);
     const path = new URL(u).pathname;
     if (PRODUCT_PATH_RX.test(path) && products.length < maxProducts) products.push(u);
-    else if (DEAL_PAGE_RX.test(`${cleanText(m[2])} ${decodeURIComponent(path)}`) && dealPages.length < maxDealPages) dealPages.push(u);
+    else { let decoded = path; try { decoded = decodeURIComponent(path); } catch {} if (DEAL_PAGE_RX.test(`${cleanText(m[2])} ${decoded}`) && dealPages.length < maxDealPages) dealPages.push(u); }
   }
   return { products, dealPages };
 }
@@ -187,8 +197,12 @@ export async function runJsonLd({ client, source, origin, observedAt, state, hom
   const home = homeIn || await client.get(`${origin}/`);
   if (!homeIn) trace.push({ url: `${origin}/`, kind: home.kind, status: home.status });
   if(home.kind==="ok"){const found=discoverLinks(home.body,home.url);found.dealPages.forEach(d=>listing.push(d));found.products.forEach(offerUrl);}
-  for (const url of [...new Set(listing)].slice(0, 6)) {
+  const listingBatch = listingWindow(listing, state?.listingCursor);
+  let listingWalked = 0;
+  for (const url of listingBatch.selected) {
     const r = await client.get(url);
+    if (r.kind === "deadline") break;
+    listingWalked++;
     trace.push({ url, kind: r.kind, status: r.status });
     if (r.kind !== "ok") continue;
     dealPages.push(url);
@@ -249,5 +263,5 @@ export async function runJsonLd({ client, source, origin, observedAt, state, hom
   const inStockUrls = observations.filter(o => o.availability === "in_stock" && o.productUrl).map(o => o.productUrl);
   const watch = [...new Set([...(state?.watch || []).filter(u => inStockUrls.includes(u) || !queue.some(q => q.url === u)), ...inStockUrls])].slice(0, WATCH_MAX);
   log({ adapter: "jsonld_sitemap", source: source.key, dealPages: dealPages.length, sitemapUrls: productUrls.length, productPages: pagesOk, observations: observations.length, htmlPrevious: htmlPrevFound, watch: watch.length });
-  return { observations, trace, statePatch: { sitemapCursor: nextCursor, salePageCursor: nextSaleCursor, sitemapSize: productUrls.length, dealPages, watch }, couponsPages, homeHtml: home.kind === "ok" ? home.body : null };
+  return { observations, trace, statePatch: { listingCursor: listingBatch.count ? (listingBatch.start + listingWalked) % listingBatch.count : 0, sitemapCursor: nextCursor, salePageCursor: nextSaleCursor, sitemapSize: productUrls.length, dealPages, watch }, couponsPages, homeHtml: home.kind === "ok" ? home.body : null };
 }
