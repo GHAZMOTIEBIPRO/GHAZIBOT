@@ -1,6 +1,6 @@
 {
  "schema": "ghazi.daily_plan_sheet.v1",
- "generated_at": "2026-12-12T04:32:41.253750+00:00",
+ "generated_at": "2026-12-12T06:11:47.263715+00:00",
  "title_ar": "موجز الجلسة والمحركات",
  "readiness": {
   "session_and_catalysts": "AVAILABLE",
@@ -50,16 +50,8 @@
   }
  },
  "session": {
-  "today_is_session": true,
-  "today": {
-   "date": "2026-12-11",
-   "open_new_york": "09:30",
-   "close_new_york": "16:00",
-   "open_riyadh": "17:30",
-   "close_riyadh": "00:00",
-   "early_close": false,
-   "utc_offset_new_york": "-0500"
-  },
+  "today_is_session": false,
+  "today": null,
   "next_session": {
    "date": "2026-12-14",
    "open_new_york": "09:30",
@@ -107,6 +99,18 @@
   }
  },
  "catalysts": [
+  {
+   "symbol": "BNAI",
+   "kind": "LISTING_NOTICE",
+   "date": "2026-12-11",
+   "source": "SEC EDGAR",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1838163/000149315226056491/form8-k.htm",
+   "score": 85.8,
+   "risk_flags": [
+    "إشعار إدراج (خطر شطب)"
+   ],
+   "size": "MARKET_CAP_UNVERIFIED"
+  },
   {
    "symbol": "BA",
    "kind": "FR_AIRWORTHINESS_DIRECTIVE",
@@ -158,32 +162,20 @@
    "score": 39.6,
    "risk_flags": [],
    "size": "KNOWN_LARGE_ISSUER_LIST"
-  },
-  {
-   "symbol": "GE",
-   "kind": "FR_AIRWORTHINESS_DIRECTIVE",
-   "date": "2026-12-09",
-   "source": "Federal Register",
-   "source_url": "https://www.federalregister.gov/documents/2026/12/09/2026-24950/airworthiness-directives-engine-alliance-engines",
-   "score": 36.3,
-   "risk_flags": [
-    "توجيه صلاحية طيران إلزامي (FAA)"
-   ],
-   "size": "MARKET_CAP_UNVERIFIED"
   }
  ],
  "macro": {
-  "curve_date": "2026-12-10",
+  "curve_date": "2026-12-11",
   "spreads_bp": {
-   "10Y_2Y": 15.0,
-   "10Y_3M": 57.0
+   "10Y_2Y": 14.0,
+   "10Y_3M": 51.0
   },
   "yields_pct": {
-   "3M": 4.36,
-   "2Y": 4.78,
-   "5Y": 4.78,
-   "10Y": 4.93,
-   "30Y": 5.3
+   "3M": 4.37,
+   "2Y": 4.74,
+   "5Y": 4.73,
+   "10Y": 4.88,
+   "30Y": 5.26
   },
   "regime_series_with_breaks": 1,
   "regime_series": 12
