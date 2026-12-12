@@ -18,10 +18,12 @@ const isOutlet = x => /outlet|clearance|أوتلت|اوتلت|تصفية/i.test(
 const qualified = x => Number(x.discountPercent) >= 50 && (x.evidenceGrade === "A" || x.evidenceGrade === "B") && !!safeUrl(x.productUrl);
 // separate sections below 50% (offers.json): never shown inside the main 50%+ section
 const offerOk = x => Number(x.discountPercent) >= 10 && Number(x.discountPercent) < 50 && (x.evidenceGrade === "A" || x.evidenceGrade === "B") && !!safeUrl(x.productUrl);
-const sectionRows = () => (section === "main" ? all : offersAll.filter(x => (x.tier || (x.discountPercent >= 30 ? "30-49" : "10-29")) === section));
+const sectionRows = () => (section === "all" || section === "saved" ? [...all,...offersAll] : section === "main" ? all : offersAll.filter(x => (x.tier || (x.discountPercent >= 30 ? "30-49" : "10-29")) === section));
 
 function modeRows() {
   const src = sectionRows();
+  if (section === "saved") return src.filter(x=>saved.has(watchKey(x)));
+  if (mode === "all") return src;
   if (mode === "saudi") return src.filter(x => channel(x) === "saudi");
   if (mode === "global") return src.filter(x => channel(x) === "global");
   const rows = [...src].sort((a, b) => (b.score || 0) - (a.score || 0)); const sN = new Map(), cN = new Map(), out = [];
@@ -52,6 +54,36 @@ function searchText(x) {
 }
 const searchWords = q => searchNorm(q).split(/\s+/).filter(Boolean);
 const matchesSearch = (x, words) => !words.length || words.every(w=>searchText(x).includes(w));
+// Device-local watchlist. Never send personal preferences to the server.
+const WATCH_KEY = "radar:watchlist:v1";
+const watchKey = x => JSON.stringify([String(x.sourceKey||x.store||""),String(x.id||""),String(x.currency||"SAR")]);
+const saved = new Map();
+try {
+  const rows = JSON.parse(localStorage.getItem(WATCH_KEY)||"[]");
+  if(Array.isArray(rows)) for(const x of rows.slice(0,500)) if(x && typeof x.key==="string" && x.key.length<1000 && typeof x.title==="string" && Number.isFinite(x.price)&&x.price>0 && safeUrl(x.url)) saved.set(x.key,x);
+} catch {}
+function persistSaved(){try{localStorage.setItem(WATCH_KEY,JSON.stringify([...saved.values()]));return true;}catch{return false;}}
+function updateWatchPanel(){
+  const panel=$("#watchPanel");panel.hidden=section!=="saved";
+  $("#savedCount").textContent=saved.size+" منتج محفوظ";
+  if(section!=="saved")return;
+  const latest=new Map([...all,...offersAll].map(x=>[watchKey(x),x]));
+  $("#watchRows").innerHTML=[...saved.values()].map(x=>{
+    const live=latest.get(x.key),p=live?Number(live.currentPrice):NaN;
+    const change=Number.isFinite(p)&&p<x.price?"انخفض السعر "+money(x.price-p,x.currency):Number.isFinite(p)&&p>x.price?"ارتفع السعر "+money(p-x.price,x.currency):Number.isFinite(p)?"لم يتغير السعر المرصود":"لا يظهر في العروض الحالية — السعر الحالي غير معروف";
+    return `<div class="cmp-row"><span><a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a> · ${esc(x.store)}<br>سعر الحفظ: ${money(x.price,x.currency)} • ${esc(change)}${live?" • آخر رصد: "+esc(when(live.verifiedAt)):""}</span><button type="button" class="chip" data-remove-watch="${esc(x.key)}">إزالة</button></div>`;
+  }).join("")||'<p class="note">احفظ العروض التي تهمك من زر متابعة السعر.</p>';
+}
+$("#watchPanel").addEventListener("click",e=>{const b=e.target.closest("[data-remove-watch]");if(!b)return;saved.delete(b.dataset.removeWatch);if(!persistSaved())$("#watchNotice").textContent="تعذر حفظ التغيير على الجهاز";chips();render();});
+function watchButton(x){const key=watchKey(x),active=saved.has(key);return `<button class="chip watch-button" type="button" data-watch="${esc(key)}" aria-pressed="${active}">${active?"محفوظ ✓":"متابعة السعر"}</button>`;}
+$("#grid").addEventListener("click",e=>{
+  const b=e.target.closest("[data-watch]");if(!b)return;
+  const key=b.dataset.watch,x=visibleRows.find(row=>watchKey(row)===key);if(!x)return;
+  if(saved.has(key))saved.delete(key);
+  else {if(saved.size>=500){$("#watchNotice").textContent="وصلت إلى حد 500 منتج محفوظ";return;}saved.set(key,{key,title:String(x.title||"").slice(0,500),store:String(x.store||"").slice(0,200),url:safeUrl(x.productUrl),price:Number(x.currentPrice),currency:x.currency||"SAR"});}
+  $("#watchNotice").textContent=persistSaved()?"تم تحديث قائمة المتابعة":"تعذر التخزين الدائم؛ التغيير متاح لهذه الجلسة فقط";
+  if(section==="saved"){chips();render();}else{b.textContent=saved.has(key)?"محفوظ ✓":"متابعة السعر";b.setAttribute("aria-pressed",String(saved.has(key)));updateWatchPanel();}
+});
 const PAGE_SIZE = 60;
 let visibleRows = [], renderedCount = 0;
 function filteredRows() {
@@ -85,11 +117,11 @@ function evidence(x) {
 
 function render() {
   visibleRows = filteredRows(); renderedCount = 0; $("#grid").replaceChildren(); $("#empty").hidden = visibleRows.length > 0;
-  appendResults();
+  appendResults(); updateWatchPanel();
 }
 function appendResults() {
   const rows = visibleRows.slice(renderedCount,renderedCount+PAGE_SIZE);
-  $("#grid").insertAdjacentHTML("beforeend", rows.map(x => `<article class="card"><div class="img">${imageMarkup(x)}</div><div class="body"><div class="topline"><span class="store">${esc(x.store)}</span>${x.seasonal ? `<span class="season-tag">${esc(x.seasonalLabel || "عرض موسمي")}</span>` : ""}</div><div class="title">${esc(x.title)}</div><div class="category">${esc(x.category || "منوع")}${x.brand ? ` • ${esc(x.brand)}` : ""}</div><div class="price"><span class="now">${money(x.currentPrice, x.currency)}</span><span class="old">${money(x.previousPrice, x.currency)}</span><span class="discount">−${Number(x.discountPercent)}%</span></div><div class="meta"><span class="badge">توفير ${money(x.savings, x.currency)}</span>${x.lowestSinceMonitoring ? `<span class="badge good">أقل سعر مرصود</span>` : ""}${x.condition && x.condition !== "new" ? `<span class="badge">${esc(CONDITION_AR[x.condition] || x.condition)}</span>` : ""}<span class="badge">✓ متوفر</span><span class="badge">${ago(x.verifiedAt)}</span>${evidence(x)}</div><a class="buy" href="${esc(safeUrl(x.productUrl))}" target="_blank" rel="noopener noreferrer">فتح العرض في المتجر</a></div></article>`).join(""));
+  $("#grid").insertAdjacentHTML("beforeend", rows.map(x => `<article class="card"><div class="img">${imageMarkup(x)}</div><div class="body"><div class="topline"><span class="store">${esc(x.store)}</span>${x.seasonal ? `<span class="season-tag">${esc(x.seasonalLabel || "عرض موسمي")}</span>` : ""}</div><div class="title">${esc(x.title)}</div><div class="category">${esc(x.category || "منوع")}${x.brand ? ` • ${esc(x.brand)}` : ""}</div><div class="price"><span class="now">${money(x.currentPrice, x.currency)}</span><span class="old">${money(x.previousPrice, x.currency)}</span><span class="discount">−${Number(x.discountPercent)}%</span></div><div class="meta"><span class="badge">توفير ${money(x.savings, x.currency)}</span>${x.lowestSinceMonitoring ? `<span class="badge good">أقل سعر مرصود</span>` : ""}${x.condition && x.condition !== "new" ? `<span class="badge">${esc(CONDITION_AR[x.condition] || x.condition)}</span>` : ""}<span class="badge">✓ متوفر</span><span class="badge">${ago(x.verifiedAt)}</span>${evidence(x)}</div>${watchButton(x)}<a class="buy" href="${esc(safeUrl(x.productUrl))}" target="_blank" rel="noopener noreferrer">فتح العرض في المتجر</a></div></article>`).join(""));
   renderedCount += rows.length;
   $("#resultsCount").textContent = "عرض "+renderedCount.toLocaleString("ar-SA")+" من "+visibleRows.length.toLocaleString("ar-SA")+" نتيجة";
   $("#moreDeals").hidden = renderedCount >= visibleRows.length;
@@ -144,6 +176,7 @@ function showPanels() {
   $("#nationalDay").hidden = panel || !all.some(x => x.seasonal);
   $("#couponsPanel").hidden = section !== "coupons";
   $("#comparePanel").hidden = section !== "compare";
+  $("#watchPanel").hidden = section !== "saved";
 }
 function couponLine(c) {
   const v = c.status==="third_party_tested"&&c.evidenceText?esc(c.evidenceText):c.discountType === "percent" ? `خصم ${num(c.discountValue)}%` : c.discountType === "amount" ? `خصم ${money(c.discountValue, c.currency || "SAR")}` : c.discountType === "free_shipping" ? "شحن مجاني" : "قيمة الخصم غير مذكورة بجانب الكود";
@@ -319,6 +352,8 @@ try {
   const n = t => offersAll.filter(x => (x.tier || (x.discountPercent >= 30 ? "30-49" : "10-29")) === t).length;
   $("#offers3049").textContent = `${n("30-49")} عرض • قسم منفصل`;
   $("#offers1029").textContent = `${n("10-29")} عرض • قسم منفصل`;
+  $("#allCount").textContent = `${all.length+offersAll.length} عرض`;
+  if(!PANEL_SECTIONS.has(section)){chips();render();}
 } catch { $("#offers3049").textContent = "غير متاح بعد"; $("#offers1029").textContent = "غير متاح بعد"; }
 $("#mainCount").textContent = `${all.length} عرض • القسم الأساسي`;
 try { const { json: c } = await loadData("coupons.json"); const n = (Array.isArray(c.coupons) ? c.coupons : []).filter(x => couponEligible(x)).length; $("#couponCount").textContent = n ? `${n} كود • مصادر معلنة ومؤرخة` : "لا أكواد معلنة حاليًا"; } catch { $("#couponCount").textContent = "غير متاح بعد"; }
