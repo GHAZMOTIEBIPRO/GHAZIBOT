@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 
 from options_radar import (
     black76,
+    gamma_coverage_shadow,
     gamma_sweep,
     occ,
     parity_reference,
@@ -64,7 +65,7 @@ def context(root, snapshots, metadata, audit, now):
     if forward.get("status") != "OK" or not forward.get("forward"):
         return {**base, "reason": "FORWARD_QUALITY"}
     ref = forward["forward"]
-    rows = []
+    rows, shadow_rows = [], []
     for symbol, p in identities.items():
         if abs(p["strike"] / ref - 1) > 0.05 + 1e-12:
             continue
@@ -84,9 +85,17 @@ def context(root, snapshots, metadata, audit, now):
                      "type": ident["type"], "strike": ident["strike"], "contract_size": ident["contract_size"],
                      "open_interest": api.get("open_interest"), "open_interest_date": api.get("open_interest_date"),
                      "gamma": gamma, "iv": iv, "years": years, "greeks_source": black76.SOURCE})
+        shadow_rows.append({"type": ident["type"], "strike": ident["strike"], "open_interest": api.get("open_interest"),
+                            "open_interest_date": api.get("open_interest_date"), "quote": (q[0], q[1]) if q else None})
     out = spx_intelligence_shadow.assess(rows, root=root, expiry=expiry.isoformat(), reference=ref,
                                          reference_kind="implied_forward", expected_oi_date=expected,
                                          complete_chain=True)
+    # Research shadow (counts only, log only): never feeds the gate above or any displayed value.
+    try:
+        out["coverage_shadow"] = gamma_coverage_shadow.coverage(shadow_rows, forward=ref, years=years,
+                                                                expected_oi_date=expected)
+    except (ValueError, TypeError, ZeroDivisionError, OverflowError) as exc:
+        out["coverage_shadow"] = {"research_only": True, "error": type(exc).__name__}
     out.update(_expiry_metrics(root, expiry.isoformat(), identities, snapshots, metadata, ref, expected, now))
     if out["status"] == "RESEARCH_ONLY":
         out.update(reference=ref, quote_as_of=forward["quotes_as_of"])
