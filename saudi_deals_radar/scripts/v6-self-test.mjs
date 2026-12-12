@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { storeSignals, decideStatus, shippingEvidenceForStatus, policyLink, identityLevel, identityConflicts } from "./v6/verify-store.mjs";
 import { storesFromCdx, merchantLinks, looksLikeStore, siteName, addCandidates, probeQueue, promotedSources, runDiscovery, commerceMap, crawlDirectory } from "./v6/discovery.mjs";
 import { activeSeasons, seasonBoost } from "./v6/seasons.mjs";
-import { structuredHtmlPrevious } from "./v5/adapters/jsonld.mjs";
+import { structuredHtmlPrevious, runJsonLd } from "./v5/adapters/jsonld.mjs";
 import { collapseSizes, collapseTranslations } from "./v6/collapse.mjs";
 import { cleanText } from "./v5/normalize.mjs";
 import { extractCoupons, mergeCoupons } from "./v6/coupons.mjs";
@@ -534,5 +534,22 @@ t("licensed Saudi feed preserves test date, attribution and expiry",()=>{
  const got=tawfeerCoupons(feed,now);assert.equal(got.length,1);assert.equal(got[0].lastVerified,"2026-12-08T21:00:00.000Z");assert.equal(got[0].status,"third_party_tested");assert.ok(validExternalCoupon(got[0],now));assert.equal(validExternalCoupon({...got[0],lastVerified:new Date(now).toISOString()},now),false);
  const stores={built,licence:"CC-BY-4.0",country:"SA",stores:[{name:{ar:"متجر"},official_site:"https://shop.example/sa",page:row.page}]};
  const x=tawfeerStores(stores,new Set(),now);assert.equal(x.length,1);assert.equal(x[0].publishAllowed,false);assert.equal(tawfeerStores(stores,new Set(["shop.example"]),now).length,0);
+});
+await t("HTML listing continuation reaches new products without extra listing requests",async()=>{
+ const base="https://j.test/sale",calls=[];
+ const client={robotsFor:async()=>({sitemaps:[]}),get:async u=>{
+  calls.push(u);const x=new URL(u);
+  if(x.pathname==="/sale"){const p=Number(x.searchParams.get("page")||1);return {kind:"ok",url:u,status:200,body:'<a href="/products/item'+p+'">Item</a>'+(p<3?'<a href="?page='+(p+1)+'">next</a>':"")};}
+  if(x.pathname.startsWith("/products/"))return {kind:"ok",url:u,status:200,body:""};
+  return {kind:"not_found",url:u,status:404,body:""};
+ }};
+ const opts={client,source:{key:"j",pages:[{url:base}]},origin:"https://j.test",observedAt:new Date(NOW).toISOString(),home:{kind:"ok",url:"https://j.test/",body:""},maxProductPages:1};
+ let state={};
+ for(let p=1;p<=3;p++){
+  calls.length=0;const r=await runJsonLd({...opts,state});state=r.statePatch;
+  assert.equal(calls.filter(u=>new URL(u).pathname==="/sale").length,1);
+  assert.ok(calls.includes("https://j.test/products/item"+p));
+  assert.equal(state.listingNext[base],p<3?base+"?page="+(p+1):undefined);
+ }
 });
 console.log(`v6 self-test: ${n} groups passed`);

@@ -6,7 +6,7 @@ import { BLOCK_RX } from "./core.mjs";
 import { detectPlatform, shopifyCurrency } from "./v5/platform.mjs";
 import { shopifyProductsToObservations, shopifyHandlesFromHtml } from "./v5/adapters/shopify.mjs";
 import { wooProductsToObservations } from "./v5/adapters/woocommerce.mjs";
-import { extractJsonLdObservations, parseSitemap, discoverLinks, listingWindow } from "./v5/adapters/jsonld.mjs";
+import { extractJsonLdObservations, parseSitemap, discoverLinks, listingWindow, nextListingPage } from "./v5/adapters/jsonld.mjs";
 import { toNumber, identityKey, matchKey, sizeToken, inferCondition } from "./v5/normalize.mjs";
 import { recordObservation, windowStats, memorySummary } from "./v5/price-memory.mjs";
 import { evaluate, exactPercent, displayPercent } from "./v5/price-truth.mjs";
@@ -129,6 +129,14 @@ t("sitemap and link discovery", () => {
   const found = discoverLinks(nested,"https://j.test/",{maxProducts:2});
   assert.deepEqual(found.products,["https://j.test/products/nested","https://j.test/products/second"]);
   assert.equal(found.dealPages.length,1);
+  const base="https://j.test/sale?sort=discount";
+  const page2=nextListingPage('<a href="?page=2&amp;sort=discount">2</a><a href="?page=3&amp;sort=discount">3</a>',base);
+  assert.equal(page2,"https://j.test/sale?page=2&sort=discount");
+  const page3=nextListingPage('<a href="?page=1&amp;sort=discount">1</a><a href="?page=3&amp;sort=discount">3</a>',page2,base);
+  assert.equal(page3,"https://j.test/sale?page=3&sort=discount");
+  assert.equal(nextListingPage('<a href="?page=2&amp;sort=discount">2</a>',page3,base),null);
+  for(const bad of ['https://other.test/sale?page=2&sort=discount','/checkout?page=2&sort=discount','?page=2&sort=price','?page=1001&sort=discount','?page=2&page=3&sort=discount','?page=3&sort=discount'])assert.equal(nextListingPage('<a href="'+bad+'">next</a>',base),null);
+
 });
 
 // ---------- price memory ----------
