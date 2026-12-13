@@ -2,6 +2,7 @@
 # Hourly cadence for the Saudi Deals Radar (GitHub schedules are best-effort and are skipped for hours here).
 # Chain: radar run ends -> dispatches this workflow -> sleep until (last radar run + interval) -> dispatch radar.
 # Never starts a radar run while one is queued or running; the radar's own concurrency group serialises too.
+gh() { timeout 90 command gh "$@"; }  # a hung API call must never eat the job time budget
 set -euo pipefail
 WF="saudi-deals-radar.yml"
 INTERVAL_MIN="${RADAR_INTERVAL_MIN:-60}"
