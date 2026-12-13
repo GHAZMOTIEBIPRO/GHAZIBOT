@@ -112,8 +112,9 @@ and session at most, group C can reach at most 100 test trades (4 symbols × 25 
   sessions, and its distribution is not centred on the sample mean. Here it sits below the mean (the interval
   is centred near +0.01, the mean is +0.069), and the p is recentred on the sample mean, so 0.032 is if
   anything too small: the FAIL holds more firmly. The rule was applied as registered.
-- **Sample size.** The history served was 130 sessions. A test split of 25 sessions cannot reach 100 trades
-  for groups A or C, whatever the rule. A larger sample needs more history, which is not bought.
+- **Sample size.** The history served was 130 sessions. With a test split of 25 sessions, group A can reach at
+  most 50 trades, and group C can reach 100 only if every symbol trades in every session. A larger sample
+  needs more history, which is not bought.
 
 ## Deviation from the protocol: runs not made
 
