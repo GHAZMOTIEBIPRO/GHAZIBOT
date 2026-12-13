@@ -114146,7 +114146,9 @@
       "signal_session_valid": true,
       "signal_session_reason": "regular_session",
       "signal_session_date": "2026-10-16",
-      "audit_last_attempt_error": "DataUnavailableError"
+      "audit_last_attempt_error": "DataUnavailableError",
+      "audit_recovery_state": "provider_5m_retention_exceeded",
+      "audit_recovery_note": "Kept in coverage denominator; repeated Yahoo 5m retries are suppressed after one attempt because strict intraday evidence is outside the configured recovery window."
     },
     "cc0fae338873ab6e266c": {
       "signal_id": "cc0fae338873ab6e266c",
@@ -114285,7 +114287,9 @@
       "signal_session_valid": true,
       "signal_session_reason": "regular_session",
       "signal_session_date": "2026-10-16",
-      "audit_last_attempt_error": "DataUnavailableError"
+      "audit_last_attempt_error": "DataUnavailableError",
+      "audit_recovery_state": "provider_5m_retention_exceeded",
+      "audit_recovery_note": "Kept in coverage denominator; repeated Yahoo 5m retries are suppressed after one attempt because strict intraday evidence is outside the configured recovery window."
     },
     "07c448b71db06b6beb9b": {
       "signal_id": "07c448b71db06b6beb9b",
@@ -114515,7 +114519,9 @@
         "aligned_evidence_count": 0,
         "available_evidence_count": 2
       },
-      "audit_last_attempt_error": "DataUnavailableError"
+      "audit_last_attempt_error": "DataUnavailableError",
+      "audit_recovery_state": "provider_5m_retention_exceeded",
+      "audit_recovery_note": "Kept in coverage denominator; repeated Yahoo 5m retries are suppressed after one attempt because strict intraday evidence is outside the configured recovery window."
     },
     "79e9f71ee1c1642ed6ca": {
       "signal_id": "79e9f71ee1c1642ed6ca",
@@ -118486,7 +118492,7 @@
       "audit_last_attempt_error": "DataUnavailableError"
     }
   },
-  "updated_at": "2026-12-13T14:31:53.314641+00:00",
+  "updated_at": "2026-12-13T15:45:59.762080+00:00",
   "mode": "HISTORICAL_5M_OUTCOME_AUDIT",
   "decision_authority": false,
   "live_alert_weights_changed": false,
@@ -118546,35 +118552,8 @@
       "2026-10-16"
     ]
   },
-  "attempted_symbols_this_pass": 26,
-  "errors": {
-    "HTZ": "DataUnavailableError",
-    "BDTX": "DataUnavailableError",
-    "BYRN": "DataUnavailableError",
-    "CTNM": "DataUnavailableError",
-    "EQ": "DataUnavailableError",
-    "GPUS": "DataUnavailableError",
-    "HOST": "DataUnavailableError",
-    "MASK": "DataUnavailableError",
-    "MVIS": "DataUnavailableError",
-    "NTWK": "DataUnavailableError",
-    "OKUR": "DataUnavailableError",
-    "SAFX": "DataUnavailableError",
-    "SAIQ": "DataUnavailableError",
-    "SKYA": "DataUnavailableError",
-    "TENX": "DataUnavailableError",
-    "UAMY": "DataUnavailableError",
-    "UNCY": "DataUnavailableError",
-    "VAI": "DataUnavailableError",
-    "VYGR": "DataUnavailableError",
-    "ZNTL": "DataUnavailableError",
-    "JBDI": "DataUnavailableError",
-    "REI": "DataUnavailableError",
-    "LAW": "DataUnavailableError",
-    "ASTI": "DataUnavailableError",
-    "EDIT": "DataUnavailableError",
-    "JACK": "DataUnavailableError"
-  },
+  "attempted_symbols_this_pass": 0,
+  "errors": {},
   "promotion_gate": {
     "minimum_60m_coverage_pct": 90.0,
     "minimum_independent_sessions": 10,
@@ -118624,35 +118603,8 @@
     "policy": "recoverable_recent_first_then_cooled_down_retries",
     "retry_cooldown_hours": 2,
     "maximum_symbols_per_pass": 160,
-    "selected_symbols_this_pass": [
-      "HTZ",
-      "BDTX",
-      "BYRN",
-      "CTNM",
-      "EQ",
-      "GPUS",
-      "HOST",
-      "MASK",
-      "MVIS",
-      "NTWK",
-      "OKUR",
-      "SAFX",
-      "SAIQ",
-      "SKYA",
-      "TENX",
-      "UAMY",
-      "UNCY",
-      "VAI",
-      "VYGR",
-      "ZNTL",
-      "JBDI",
-      "REI",
-      "LAW",
-      "ASTI",
-      "EDIT",
-      "JACK"
-    ],
-    "selected_symbol_count": 26,
+    "selected_symbols_this_pass": [],
+    "selected_symbol_count": 0,
     "symbols_with_no_recoverable_intraday_window": 0,
     "window_only_recoverable_unresolved_signals": true,
     "preserve_prior_verified_checkpoints": true,
