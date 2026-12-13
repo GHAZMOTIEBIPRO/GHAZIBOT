@@ -13,6 +13,9 @@ import { identityKey, matchKey } from "./v5/normalize.mjs";
 import { recordObservation, prune } from "./v5/price-memory.mjs";
 import { readMemory, writeMemory } from "./v6/memory-shards.mjs";
 import { isTestProduct, withSourcePrior } from "./v6/product-hygiene.mjs";
+import { unitPrice } from "./v6/unit-price.mjs";
+// price per kg / litre / piece (per 100 ml for perfume), consumables only; never set when the size is ambiguous
+const withUnitPrice = d => { const u = unitPrice({ title: d.title, size: d.size, price: d.currentPrice, category: d.category }); const { unitPrice: _old, ...rest } = d; return u ? { ...rest, unitPrice: u } : rest; };
 import { evaluate, REJECTION_LABELS_AR } from "./v5/price-truth.mjs";
 import { loadRegistry, originFor, channelFor, shippingEvidenceFor, selectSources, updateSourceState, isScannable } from "./v5/registry.mjs";
 import { classifyProductCategory, seasonalInfo, isSaudiNationalDayWindow, dealScore } from "./core.mjs";
@@ -345,7 +348,7 @@ async function main() {
     grouped.push(best);
   }
   // re-derive the site category for retained deals too (older runs stored a store's raw product type)
-  const recategorized = [...singles, ...grouped].filter(d => !isTestProduct(d.title)).map(d => ({ ...d, category: withSourcePrior(classifyProductCategory({ title: d.title, category: d.storeCategory ?? d.category, brand: d.brand }), sourceCategoryByKey.get(d.sourceKey)) }));
+  const recategorized = [...singles, ...grouped].filter(d => !isTestProduct(d.title)).map(d => ({ ...d, category: withSourcePrior(classifyProductCategory({ title: d.title, category: d.storeCategory ?? d.category, brand: d.brand }), sourceCategoryByKey.get(d.sourceKey)) })).map(withUnitPrice);
   const published = collapseTranslations(collapseSizes(recategorized)).sort((a, b) => (b.score || 0) - (a.score || 0) || b.discountPercent - a.discountPercent);
   const generatedAt = new Date(now).toISOString();
   // public facts only (what the site itself shows): lets a run be audited from its log alone
@@ -376,7 +379,7 @@ async function main() {
   });
   const offerById = new Map();
   for (const d of [...offersRetained, ...offerQualified]) { if (dealIds.has(d.id)) continue; const o = offerById.get(d.id); if (!o || o.verifiedAt <= d.verifiedAt) offerById.set(d.id, d); }
-  const offersEligible = collapseTranslations(collapseSizes([...offerById.values()].filter(d => !isTestProduct(d.title)).map(d => ({ ...d, category: withSourcePrior(classifyProductCategory({ title: d.title, category: d.storeCategory ?? d.category, brand: d.brand }), sourceCategoryByKey.get(d.sourceKey)) }))))
+  const offersEligible = collapseTranslations(collapseSizes([...offerById.values()].filter(d => !isTestProduct(d.title)).map(d => ({ ...d, category: withSourcePrior(classifyProductCategory({ title: d.title, category: d.storeCategory ?? d.category, brand: d.brand }), sourceCategoryByKey.get(d.sourceKey)) })).map(withUnitPrice)))
     .sort((a, b) => b.discountPercent - a.discountPercent || (b.score || 0) - (a.score || 0));
   const tierOf = p => (p >= 30 ? "30-49" : "10-29");
   const selection = selectTierOffers(offersEligible);

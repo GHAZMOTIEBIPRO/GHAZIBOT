@@ -679,4 +679,24 @@ await t("test products never publish; store specialisation is only a last-resort
   assert.equal(classifyProductCategory({ title: "Signature Star Charm Huggies — 37491619GLD" }), "ساعات ومجوهرات");
   assert.notEqual(classifyProductCategory({ title: "حلقة مفاتيح جلد" }), "ساعات ومجوهرات");
 });
+await t("unit price: consumables only, explicit sizes, multipacks both ways, ambiguous -> none", async () => {
+  const { parseQuantity, unitPrice } = await import("./v6/unit-price.mjs");
+  const q = s => { const r = parseQuantity(s); return r ? (r.grams ?? r.ml ?? r.pieces) : null; };
+  assert.equal(q("أرز بسمتي ٥ كغ"), 5000);
+  assert.equal(q("Water 6 x 500 ml"), 3000);
+  assert.equal(q("زولكس تريت قطط سائل كريمي تونة 14 جرام × 7 — 14 جم × 7"), 98);   // production title, trailing multiplier
+  assert.equal(q("مكافأة وولف وايلد كات دجاج كريمي 5×14 جرام"), 70);
+  assert.equal(q("قهوة 250 غ و 1 كغ"), null);          // two sizes: ambiguous
+  assert.equal(q("Lenovo Thinkpad T14 G1 Core i5"), null);  // production false match "14 G"
+  assert.equal(q("ممسحة بخار مع 10 ملحقات 1300 واط"), null);
+  assert.equal(q("255/35R20 97Y"), null);
+  const up = (title, price, category) => unitPrice({ title, price, category });
+  assert.deepEqual(up("أرز بسمتي 5 كغ", 50, "سوبرماركت"), { value: 10, per: "كغ", qty: 5000, qtyUnit: "g" });
+  assert.deepEqual(up("عطر عود 50 مل", 100, "عطور"), { value: 200, per: "100 مل", qty: 50, qtyUnit: "ml" });
+  assert.equal(up("غسالة هاير 7.5 كجم", 1297, "أجهزة منزلية"), null);           // capacity, not quantity
+  assert.equal(up("مايكرويف كهربائي 32 لتر قفل أطفال", 869, "أطفال"), null);     // production: misfiled appliance
+  assert.equal(up("موزّع طعام وماء تلقائي للحيوانات - 3.7 لتر", 27, "سوبرماركت"), null); // shadda + container
+  assert.equal(up("كرتون أكل رطب للقطط 100 جرام", 69, "حيوانات أليفة"), null);   // carton without a count
+  assert.deepEqual(up("كرتون أكل رطب للقطط 12 × 100 جرام", 60, "حيوانات أليفة"), { value: 50, per: "كغ", qty: 1200, qtyUnit: "g" });
+});
 console.log(`v6 self-test: ${n} groups passed`);
