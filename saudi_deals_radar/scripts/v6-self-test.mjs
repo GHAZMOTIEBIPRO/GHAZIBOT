@@ -634,4 +634,34 @@ await t("generic sitemap child index rotates beyond the first three maps",async(
  const first=await runJsonLd(opts);assert.equal(first.statePatch.sitemapChildCursors[root],3);assert.ok(!calls.includes(children[4]));
  calls.length=0;await runJsonLd({...opts,state:first.statePatch});assert.ok(calls.includes(children[4]));
 });
+await t("price memory shards: round trip, one-time migration, partial set refused", async () => {
+  const { readMemory, writeMemory, SHARDS, shardName, LEGACY, shardOf } = await import("./v6/memory-shards.mjs");
+  const { gzipSync } = await import("node:zlib");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "radar-mem-"));
+  const mem = {};
+  for (let i = 0; i < 2000; i++) mem[`k${i}-سعر`] = { s: [{ p: i, a: true, from: 1, to: 2, n: 1, g: 0 }], t: `منتج ${i}` };
+  // migration: only the legacy single file exists -> read from it, write shards, legacy removed
+  fs.writeFileSync(path.join(dir, LEGACY), gzipSync(Buffer.from(JSON.stringify(mem))));
+  const first = await readMemory(dir);
+  assert.equal(first.source, "legacy");
+  assert.deepEqual(first.memory, mem);
+  await writeMemory(dir, first.memory);
+  assert.equal(fs.existsSync(path.join(dir, LEGACY)), false, "legacy file removed after all shards were written");
+  for (let i = 0; i < SHARDS; i++) assert.ok(fs.existsSync(path.join(dir, shardName(i))));
+  const second = await readMemory(dir);
+  assert.equal(second.source, "shards");
+  assert.deepEqual(second.memory, mem);
+  // every key is in exactly the shard its hash names, and the split is reasonably even
+  const sizes = Array.from({ length: SHARDS }, () => 0); for (const k of Object.keys(mem)) sizes[shardOf(k)]++;
+  assert.ok(Math.min(...sizes) > 2000 / SHARDS / 2 && Math.max(...sizes) < 2000 / SHARDS * 2, `uneven shards ${sizes}`);
+  // a stale legacy file next to complete shards is ignored (shards win)
+  fs.writeFileSync(path.join(dir, LEGACY), gzipSync(Buffer.from(JSON.stringify({ stale: 1 }))));
+  assert.deepEqual((await readMemory(dir)).memory, mem);
+  // a missing shard is refused: silently losing 1/16 of the history must stop the run
+  fs.rmSync(path.join(dir, shardName(7)));
+  await assert.rejects(readMemory(dir), /STATE_CORRUPT .*1 of 16 price-memory shards missing/);
+  // a damaged shard is refused too
+  await writeMemory(dir, mem); fs.writeFileSync(path.join(dir, shardName(3)), Buffer.from("not gzip"));
+  await assert.rejects(readMemory(dir), /STATE_CORRUPT/);
+});
 console.log(`v6 self-test: ${n} groups passed`);

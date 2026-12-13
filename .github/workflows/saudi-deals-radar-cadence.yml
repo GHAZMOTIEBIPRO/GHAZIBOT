@@ -17,7 +17,8 @@ jobs:
   cadence:
     if: ${{ vars.RADAR_AUTOCHAIN != 'false' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 62
+    # 57 min max wait + gh calls capped at 90 s each; 75 leaves margin (2026-12-09: a 62-min limit was hit)
+    timeout-minutes: 75
     permissions:
       contents: read
       actions: write   # dispatch saudi-deals-radar.yml
@@ -34,6 +35,8 @@ jobs:
             saudi_deals_radar/scripts/ops
           sparse-checkout-cone-mode: false
       - name: Health check (admin alert issue opens / closes itself)
+        timeout-minutes: 3
+        continue-on-error: true   # an alert-side problem must never stop the hourly dispatch
         run: bash saudi_deals_radar/scripts/ops/health-alert.sh
       - name: Wait for the next hourly slot, then start the radar
         run: bash saudi_deals_radar/scripts/ops/cadence.sh

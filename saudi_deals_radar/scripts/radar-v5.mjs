@@ -11,6 +11,7 @@ import { runWoo } from "./v5/adapters/woocommerce.mjs";
 import { runJsonLd } from "./v5/adapters/jsonld.mjs";
 import { identityKey, matchKey } from "./v5/normalize.mjs";
 import { recordObservation, prune } from "./v5/price-memory.mjs";
+import { readMemory, writeMemory } from "./v6/memory-shards.mjs";
 import { evaluate, REJECTION_LABELS_AR } from "./v5/price-truth.mjs";
 import { loadRegistry, originFor, channelFor, shippingEvidenceFor, selectSources, updateSourceState, isScannable } from "./v5/registry.mjs";
 import { classifyProductCategory, seasonalInfo, isSaudiNationalDayWindow, dealScore } from "./core.mjs";
@@ -55,12 +56,12 @@ async function readState(p, d) {
 }
 // Large state is stored gzip-compressed (~20x smaller): keeps every push far below GitHub's 100 MB file limit.
 async function writeAtomicGz(path, obj) { const tmp = `${path}.tmp-${process.pid}-${++tmpSeq}`; await fs.writeFile(tmp, gzipSync(Buffer.from(JSON.stringify(obj)), { level: 6 })); await fs.rename(tmp, path); }
-const MEMORY_FILE = `${DATA}/price-memory.json.gz`, DISCOVERY_FILE = `${DATA}/discovery.json.gz`;
+const DISCOVERY_FILE = `${DATA}/discovery.json.gz`;
 let tmpSeq = 0;
 async function writeAtomic(path, obj) { const tmp = `${path}.tmp-${process.pid}-${++tmpSeq}`; await fs.writeFile(tmp, JSON.stringify(obj), "utf8"); await fs.rename(tmp, path); }
 let checkpointChain = Promise.resolve();
 const checkpoint = (state, memory) => (checkpointChain = checkpointChain.then(async () => {
-  await writeAtomic(`${DATA}/source-state.json`, state); await writeAtomicGz(MEMORY_FILE, memory);
+  await writeAtomic(`${DATA}/source-state.json`, state); await writeMemory(DATA, memory);
 }).catch(e => console.error("CHECKPOINT_WRITE_FAILED", String(e)))); // a failed checkpoint never aborts the run
 const log = o => console.log(JSON.stringify(o));
 
@@ -77,7 +78,8 @@ async function main() {
   const sources = await loadRegistry();
   const {inventory:marketInventory}=await loadMarketCensus();
   const state = await readState(`${DATA}/source-state.json`, {});
-  const memory = await readState(MEMORY_FILE, {});
+  const { memory, source: memorySource } = await readMemory(DATA); // 16 shards; one-time migration from the single file
+  log({ priceMemory: { source: memorySource, units: Object.keys(memory).length } });
   const previous = await readJson("public/data/deals.json", { deals: [] });
   const previousOffers = await readJson("public/data/offers.json", { offers: [] });
   const previousCoupons = await readJson("public/data/coupons.json", { coupons: [] });
@@ -348,10 +350,10 @@ async function main() {
   const counts = { total: published.length, saudi: published.filter(d => d.marketChannel === "saudi").length, global: published.filter(d => d.marketChannel === "global").length, seasonal: published.filter(d => d.seasonal).length, gradeA: published.filter(d => d.evidenceGrade === "A").length, gradeB: published.filter(d => d.evidenceGrade === "B").length, newOrReverified: qualified.length, retained: retained.length };
 
   await checkpointChain;
-  // measured 2026-12-03: ~43 B/unit gzip, ~300 B/unit raw JSON -> 250k units ~ 11 MB gz / ~75 MB raw,
-  // far below GitHub's 100 MB file limit and V8's ~512 MB string limit. Beyond that: shard by source.
-  prune(memory, now, 120, 60, Number(process.env.RADAR_MEMORY_MAX_UNITS || 250_000));
-  await writeAtomicGz(MEMORY_FILE, memory);
+  // measured 2026-12-13 on production: 250k units = 83 MB raw / 9.6 MB gzip / 329 MB heap and the 250k cap was
+  // full (history was being pruned). 16 shards (v6/memory-shards.mjs) keep each file ~21 MB raw at 1M units.
+  prune(memory, now, 120, 60, Number(process.env.RADAR_MEMORY_MAX_UNITS || 1_000_000));
+  await writeMemory(DATA, memory);
   await writeAtomic(`${DATA}/source-state.json`, state);
   await writeAtomicGz(DISCOVERY_FILE, discoveryState);
   // freshness is only claimed when this run actually reached at least one store

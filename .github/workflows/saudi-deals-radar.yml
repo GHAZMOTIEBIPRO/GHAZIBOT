@@ -79,7 +79,10 @@ jobs:
             done
             echo "$sha"
           }
-          STATE_SHA=$(restore "$STATE_BRANCH" saudi_deals_radar/data/v5 price-memory.json.gz source-state.json discovery.json.gz)
+          # price memory: 16 shards (price-memory-00..15.json.gz); the legacy single file is restored too
+          # so the first run after the format change can migrate it (the engine refuses a partial shard set)
+          MEMORY_FILES=$(printf 'price-memory-%02d.json.gz ' $(seq 0 15))
+          STATE_SHA=$(restore "$STATE_BRANCH" saudi_deals_radar/data/v5 price-memory.json.gz $MEMORY_FILES source-state.json discovery.json.gz)
           DATA_SHA=$(restore "$DATA_BRANCH" saudi_deals_radar/public/data deals.json offers.json coupons.json catalog.json ops-status.json)
           echo "state_sha=$STATE_SHA" >> "$GITHUB_OUTPUT"
           echo "data_sha=$DATA_SHA" >> "$GITHUB_OUTPUT"
@@ -100,6 +103,8 @@ jobs:
           RADAR_DEAL_TTL_HOURS: "12"
           RADAR_PROBE_BUDGET: "40"
           RADAR_AUDIT_MAX: "6"
+          # price memory may grow to 1M units (~1.3 GB heap measured-extrapolated); runners have 16 GB
+          NODE_OPTIONS: "--max-old-space-size=6144"
         run: npm run scan
       - name: Validate published outputs
         id: validate
@@ -108,7 +113,7 @@ jobs:
       - name: Check engine state (also after a failed or timed-out scan)
         if: ${{ !cancelled() && steps.restore.outputs.restored == 'true' }}
         working-directory: saudi_deals_radar
-        run: node scripts/check-state.mjs data/v5/source-state.json data/v5/price-memory.json.gz data/v5/discovery.json.gz
+        run: node scripts/check-state.mjs data/v5/source-state.json data/v5/discovery.json.gz data/v5/price-memory*.json.gz
       - name: Upload run outputs
         if: ${{ !cancelled() && steps.restore.outputs.restored == 'true' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -128,7 +133,7 @@ jobs:
             saudi_deals_radar/public/data/review-queue.json
             saudi_deals_radar/public/data/commerce-map.json
             saudi_deals_radar/data/v5/source-state.json
-            saudi_deals_radar/data/v5/price-memory.json.gz
+            saudi_deals_radar/data/v5/price-memory*.json.gz
             saudi_deals_radar/data/v5/discovery.json.gz
 
   publish:

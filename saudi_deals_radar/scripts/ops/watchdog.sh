@@ -5,6 +5,7 @@
 #  - any other completion (radar or a passive heartbeat workflow) -> re-arm only if the chain is visibly
 #    dead: no radar or cadence run active and the last radar run is older than STALE_MIN.
 # It only ever dispatches saudi-deals-radar-cadence.yml, which itself never overlaps a radar run.
+gh() { timeout 90 command gh "$@"; }  # a hung API call must never eat the job time budget
 set -euo pipefail
 RADAR_WF="saudi-deals-radar.yml"
 CADENCE_WF="saudi-deals-radar-cadence.yml"
@@ -24,9 +25,11 @@ if [ -n "$last" ]; then age_min=$(( ( $(date -u +%s) - $(date -u -d "$last" +%s)
 echo "trigger=$TRIGGER conclusion=${CONCLUSION:-n/a} radar_active=$ra cadence_active=$ca last_radar=${last:-none} (${age_min} min)"
 
 reason=""
-if [ "$TRIGGER" = "Radar Deals Saudi Cadence" ] && [ "$CONCLUSION" != "success" ] && [ "$CONCLUSION" != "cancelled" ]; then
-  # cancelled = superseded by a newer cadence (concurrency); anything else broke the chain
-  [ "$ra" -eq 0 ] && [ "$ca" -eq 0 ] && reason="cadence ended with '$CONCLUSION'"
+if [ "$TRIGGER" = "Radar Deals Saudi Cadence" ] && [ "$CONCLUSION" != "success" ]; then
+  # Any non-success end. "cancelled" is NOT proof of supersession: on 2026-12-09 cadence 48331795054 hit its
+  # job time limit (GitHub reports that as cancelled) and the chain stayed down 6.6 h. A real supersession
+  # leaves the newer cadence active (ca > 0), so this re-arms only when nothing else is running.
+  [ "$ra" -eq 0 ] && [ "$ca" -eq 0 ] && reason="cadence ended with '$CONCLUSION' and no radar/cadence run is active"
 elif [ "$ra" -eq 0 ] && [ "$ca" -eq 0 ] && [ "$age_min" -ge "$STALE_MIN" ]; then
   reason="no radar/cadence run active and last radar run is ${age_min} min old"
 fi
