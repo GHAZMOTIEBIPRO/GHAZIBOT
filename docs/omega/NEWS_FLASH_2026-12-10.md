@@ -49,7 +49,7 @@ English keywords. A label never matched; only a company name could, and then wro
    - `market-orchestrator.yml` dispatches one News Flash run from every pass (about every 5 minutes) when no run is in progress or queued and none was created in the last 4 minutes. An API error dispatches nothing.
    - Each News Flash run makes one scan (SEC fair access allows 10 requests a second; a scan makes 5) and never dispatches anything; it holds `actions: read` only.
    - Around the clock: while `vars.NEWS_FLASH_24X7` is not `false`, the orchestrator keeps its 5-minute passes and its self-chain at night and at weekends.
-     - At night (23:00–11:59 UTC) those passes dispatch only News Flash and the owner's Telegram command job.
+     - At night (about 23:00–11:59 UTC) those passes dispatch mainly News Flash and the owner's Telegram command job. The edges overlap other jobs' own windows: the session tracker runs until 18:30 New York (23:30 UTC in winter), the session preflight starts at 07:40 New York (11:40 UTC in summer), and Fast Explosion's window is 08–23 UTC if its Nasdaq gate is ever opened.
      - At weekends, two blocks also dispatch, because neither has a weekday check:
        - from 12:00 to 22:59 UTC, the eleven hour-gated engines (SPX heartbeat, Company News, Free Data Health, SEC pulse and others);
        - from 14:00 to 21:59 UTC, Index Research.
@@ -80,8 +80,44 @@ English keywords. A label never matched; only a company name could, and then wro
 - The cadence is about 5 minutes plus a run's start-up (about a minute), not real time.
 - If the orchestrator chain breaks (a failed dispatch, a cancelled run), coverage resumes at the next delivered cron of either workflow.
 - **Owner decision on GitHub's terms.** GitHub's Actions terms limit use to activity related to the repository's software project. An around-the-clock orchestrator keeps one runner busy most of the day, every day. The repository is public, so standard runner minutes are not billed, but the terms question is the owner's: `vars.NEWS_FLASH_24X7=false` turns the night and weekend passes off.
-- To be measured after merge, from the Actions API and the pass logs (counts only):
-  - runs per hour and the longest gap between scans;
-  - sends per day;
-  - `discovery_s` and `delivery_s` distributions;
-  - cap hits.
+
+## Runtime results after merge (2026-12-11 04:56Z → 2026-12-13 09:58Z)
+
+Measured from the Actions API and the registry on bot-state (`state/news/news_flash_24x7.json`). Counts and
+seconds only.
+
+**Cadence.**
+- News Flash: 535 runs, all successful (531 dispatched by the orchestrator, 4 from the cron).
+- From Friday 08:00Z on, every UTC hour had 10 or 11 runs, nights and the weekend included. The longest
+  gap between two runs was 10 minutes.
+- Run duration: median 36 s, p90 46 s, max 128 s.
+- **One gap, 04:56–08:00Z on Friday.** The orchestrator run scheduled at 04:27Z started on the code from
+  before this change. Its `bridge` job slept from 04:33 to 08:00 to start the old 08:00 cadence. Concurrency
+  is set for the whole workflow, so every later orchestrator run, including the 04:56 one, waited behind
+  it. On the merged code, with `vars.NEWS_FLASH_24X7` on, the chain never bridges, and no such gap occurred
+  afterwards.
+
+**Sends.**
+- 35 items, all on Friday (SEC accepts no filings at weekends).
+- All 35 are `SENT`: none `UNCONFIRMED` or refused.
+- 35 distinct message ids, links and headlines: no item was sent twice.
+
+**Speed.**
+- `discovery_s` (SEC acceptance to first seen): median 132 s, p90 231 s, max 340 s.
+- `delivery_s` (first seen to Telegram's accept):
+  - 25 items within 60 s;
+  - 2 within 10 minutes;
+  - 8 after 35–56 minutes.
+- **The 8 late items match the hourly cap.**
+  - All 8 were first seen after the close (21:31–22:28 UTC), when filings arrive in a burst.
+  - 5 of them carry the top materiality (5).
+  - The UTC hours 21, 22 and 23 each sent exactly 6 items, the cap, while they waited.
+  - The cap held: at most 6 sends in any 60-minute window.
+  - The pass logs were not read, so another hold (the request budget, a 429) is not ruled out item by item.
+
+**Open, for the owner.** The cap of 6 per hour delays top-materiality filings by up to 56 minutes in the
+after-close burst. Two ways to change that:
+1. exempt materiality 5 from the cap;
+2. when the cap is reached, send the held items as one combined message.
+
+The second keeps the message count down. Neither is changed here.
