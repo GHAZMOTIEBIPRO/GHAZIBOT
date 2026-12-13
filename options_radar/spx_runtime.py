@@ -85,8 +85,7 @@ def context(root, snapshots, metadata, audit, now):
                      "type": ident["type"], "strike": ident["strike"], "contract_size": ident["contract_size"],
                      "open_interest": api.get("open_interest"), "open_interest_date": api.get("open_interest_date"),
                      "gamma": gamma, "iv": iv, "years": years, "greeks_source": black76.SOURCE})
-        shadow_rows.append({"type": ident["type"], "strike": ident["strike"], "open_interest": api.get("open_interest"),
-                            "open_interest_date": api.get("open_interest_date"), "quote": (q[0], q[1]) if q else None})
+        shadow_rows.append({**rows[-1], "quote": (q[0], q[1]) if q else None})  # the gate's own row, plus its quote
     out = spx_intelligence_shadow.assess(rows, root=root, expiry=expiry.isoformat(), reference=ref,
                                          reference_kind="implied_forward", expected_oi_date=expected,
                                          complete_chain=True)
@@ -94,7 +93,7 @@ def context(root, snapshots, metadata, audit, now):
     try:
         out["coverage_shadow"] = gamma_coverage_shadow.coverage(shadow_rows, forward=ref, years=years,
                                                                 expected_oi_date=expected)
-    except (ValueError, TypeError, ZeroDivisionError, OverflowError) as exc:
+    except Exception as exc:  # noqa: BLE001 - a research shadow must never stop the gate or the run
         out["coverage_shadow"] = {"research_only": True, "error": type(exc).__name__}
     out.update(_expiry_metrics(root, expiry.isoformat(), identities, snapshots, metadata, ref, expected, now))
     if out["status"] == "RESEARCH_ONLY":

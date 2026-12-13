@@ -18,8 +18,10 @@ The thresholds (95 % coverage, prior-session OI, 25 % spread) are not touched.
 
 How often it matters, measured with the model on synthetic inputs (`tests/test_gamma_coverage_shadow.py`):
 
-- a quote of one tick (0.05) on a contract 5 % out of the money gives a gamma above 5e-5 at 6 h, 1 h and 15 min
-  to the close, a hundred times above the old cut;
+- a quote of one tick (0.05) on a contract 5 % out of the money gives the same gamma at 6 h, 1 h and 15 min to
+  the close, because the premium fixes σ√t:
+  - on SPX (forward 6,000) about 5.6e-5, roughly 100 times the old cut;
+  - on NDX (forward 21,000) about 6.6e-6, roughly 13 times the old cut;
 - the cut is reached only with premiums far below a tick (about 9e-7 in the test case).
 
 So the fix is expected to change almost nothing in practice; the shadow below counts it on every run
@@ -31,26 +33,36 @@ intrinsic value), `ABOVE_UPPER_BOUND` (at or above the discounted forward for a 
 
 ## 3. The research shadow
 
-`options_radar/gamma_coverage_shadow.py`, called from `spx_runtime.context` after the gate, re-reads the same
-±5 % band contracts and returns counts only:
+`options_radar/gamma_coverage_shadow.py`, called from `spx_runtime.context` after the gate, reads the gate's own
+rows for the ±5 % band (gamma, contract size, OI and its date as the gate saw them) plus each contract's quote, and
+returns counts only:
 
 | Field | Meaning |
 |---|---|
-| `oi_dates` | eligible contracts whose OI is dated the prior session, the one earlier date (`lag`), older, or missing |
-| `lag_days` | calendar days between the expected date and the lag date (none when there is no date within 4 days) |
-| `gamma_reasons` | why a contract with OI has a gamma or not: `ok`, `rounded_zero`, `no_quote`, `wide_quote`, `below_intrinsic`, `above_upper_bound`, `beyond_vol_bracket`, `no_input` |
+| `oi_dates` | band contracts by OI date: the prior session, the one earlier date (`lag`), another or an unreadable date (`other`), or no OI (`missing`). Contracts with a known zero are counted too, so this is not the eligible set |
+| `lag_days` | calendar days between the expected date and the lag date; none when no exactly written date lies within 4 days |
+| `gamma_reasons` | for contracts with OI (a known zero dated the prior session left out): `ok`, `rounded_zero`, `no_quote`, `wide_quote`, `below_intrinsic`, `above_upper_bound`, `beyond_vol_bracket`, `no_input`, `no_size`, `no_gamma` |
 | `eligible`, `valid`, `coverage`, `would_pass` | per variant, below |
-| `pair_iv_used` | contracts made valid in `lag_oi_edge` by the other side's vol |
+| `pair_iv_used` | per reason, contracts made valid in `lag_oi_edge` by the other side's vol; the only reason is `below_intrinsic` |
+
+Every variant applies the gate's own validity rule: a positive finite gamma, a positive contract size, a call or
+put, the Black-76 forward source, and a finite exposure. OI dates are compared as the gate compares them, as
+the same string, so `20261209` is not `2026-12-09` for any variant.
 
 Variants:
 
-- `prod`: the production rule. Its `eligible` and `valid` must equal the gate's own counts; a test checks this on
-  the same synthetic chain.
+- `prod`: the production rule. Its `eligible` and `valid` must equal the gate's own counts. A test checks this
+  through `spx_runtime.context` on a mixed chain:
+  - a wide quote, a missing quote, a mid below intrinsic;
+  - a known zero, a missing OI, a missing contract size;
+  - OI dated D-2, and a date in another format.
 - `lag_oi`: OI dated the prior session or the one earlier date is accepted.
-- `lag_oi_edge`: `lag_oi`, and a contract whose own quote gives no vol (deep in the money, mid at or below
-  intrinsic) takes the vol of the other side at the same strike. On one forward, a call and a put at one strike
-  have the same Black-76 gamma, so no price is invented; only the vol is borrowed, and only when that side has a
-  valid quote of its own.
+- `lag_oi_edge`: `lag_oi`, and a contract whose own mid is at or below intrinsic value takes the vol of the other
+  side at the same strike, when that side has a valid gamma of its own. On one forward, a call and a put at one
+  strike have the same Black-76 gamma, so no price is invented; only the vol is borrowed. Nothing else borrows:
+  - a missing or wide quote stays invalid, so the gate's two-sided, 25 % spread rule is never bypassed;
+  - a premium at or above the upper bound means the quote itself is inconsistent;
+  - a vol outside the bracket on one side and inside it on the other means the two quotes disagree.
 
 What the shadow does not do:
 
@@ -64,8 +76,11 @@ What the shadow does not do:
 
 After merge, in-session options-hunter runs log the counts. The questions, in order:
 
-1. Is `oi_dates.lag` the whole band on every run, and is `lag_days` 1 (or 3 on a Monday)? That confirms the
-   measured D-2 lag.
+1. Is `oi_dates.lag` the whole band on every run, and is `lag_days` as expected? That confirms the measured D-2
+   lag. `lag_days` should be:
+   - 1 on most days, a Monday run included (expected Friday, lag Thursday);
+   - 3 on a Tuesday (expected Monday, lag Friday);
+   - up to 4 after a holiday.
 2. With the lag accepted, does `coverage.lag_oi` reach 0.95? If not, the missing part is in `gamma_reasons`.
 3. Does `lag_oi_edge` add anything (`pair_iv_used`)?
 4. Is `rounded_zero` ever above 0?
@@ -79,7 +94,7 @@ is not proposed here.
 | Source | Status | Reason |
 |---|---|---|
 | Alpaca (current) | in use | OI dated D-2 for SPX/NDX 0DTE (measured 2026-12-09) |
-| OCC daily volume and OI | BLOCKED | terms of use not reviewed; the host is not in this environment's network allowlist |
+| OCC market-data pages and batch files | BLOCKED | recorded as LICENSE_RESTRICTED in `docs/data-source-registry.md` (row 23): OCC's terms prohibit automated systems |
 | Cboe pages and files | BLOCKED | standing decision: automated Cboe collection stays off |
 | Nasdaq.com, Yahoo | BLOCKED | standing decision: gated by their terms |
 | TradingView | not a source | terms unverified for non-display use; TradingView data is not sent to the bot |
