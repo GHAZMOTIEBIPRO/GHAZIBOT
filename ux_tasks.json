@@ -1,0 +1,556 @@
+{
+ "data_sha": "9ca9e10e10bb266b2112bd54b74bbe41e849d57b",
+ "local_files": [
+  "nasdaq_listed.json",
+  "federal_register.json",
+  "catalyst_watchlist.json",
+  "week_agenda.json",
+  "source_log.json",
+  "liquidity_monitor.json"
+ ],
+ "run_at_utc": "2026-12-13T10:10:52.372Z",
+ "tasks": [
+  {
+   "device": "phone",
+   "name": "liquidity reading and charts (DOL claims, SOFR) with dates and notice",
+   "ok": true,
+   "ms": 136,
+   "evidence": {
+    "lines": [
+     "متوسط طلبات إعانة البطالة الأولية لأربعة أسابيع 214,158 مقابل 243,020 في الفترة نفسها قبل عام (⁦−11.9%⁩) — أقل من الفترة نفسها قبل عام.",
+     "الطلبات المستمرة 1,744,602 لأسبوع 28 نوفمبر (⁦−10.5%⁩ على أساس سنوي).",
+     "SOFR 4.15% ضمن النطاق المستهدف ⁦4.00–4.25%⁩؛ تجاوز المئين 99 سقف النطاق في 15 من آخر 60 يوم عمل.",
+     "فائدة الريبو الثلاثي لليلة 3.90% (+3 نقطة أساس عن شهر)، وحجمه 1,999 مليار دولار (⁦+9.7%⁩ عن شهر) — بيانات OFR أولية بتاريخ 9 ديسمبر."
+    ],
+    "charts": [
+     {
+      "chart": "claims",
+      "ready": "1",
+      "canvas": 7,
+      "width": 324
+     },
+     {
+      "chart": "sofr",
+      "ready": "1",
+      "canvas": 7,
+      "width": 324
+     }
+    ]
+   }
+  },
+  {
+   "device": "phone",
+   "name": "find a stock by company name (keyboard only)",
+   "ok": true,
+   "ms": 2814,
+   "evidence": {
+    "suggestions": [
+     "NVDA",
+     "NVPS"
+    ]
+   }
+  },
+  {
+   "device": "phone",
+   "name": "understand why it appears",
+   "ok": true,
+   "ms": 5,
+   "evidence": {
+    "reasons": [
+     "عضو في S&P 500 · تقنية المعلومات · Semiconductors",
+     "مدرج في ناسداك · ناسداك Global Select · Common Stock (ملف NasdaqTrader)",
+     "إفصاح 8-K (من موقع الشركة): NVIDIA Corporation - 8-K - Current report filing (9 ديسمبر)"
+    ],
+    "font": "16px"
+   }
+  },
+  {
+   "device": "phone",
+   "name": "analysis availability is stated",
+   "ok": true,
+   "ms": 14,
+   "evidence": {
+    "facts": "آخر جلسة مكتملة11 ديسمبرعائد سندات 10 سنوات4.88%الفارق مع سنتين ⁦+14⁩ نقطة · 11 ديسمبرأحداث رسمية مهمة25آخر 7 أيام · حُدّثت هذه الدقيقةرموز حُللت سعريًا35معروفة 5,940 · لها أخبار 60 · جُلبت شموعها 35 "
+   }
+  },
+  {
+   "device": "phone",
+   "name": "change the chart frame",
+   "ok": true,
+   "ms": 1231,
+   "evidence": {
+    "chart_state": "ready",
+    "frame_interval": "60",
+    "frame_symbol": "NASDAQ:NVDA"
+   }
+  },
+  {
+   "device": "phone",
+   "name": "Arabic search",
+   "ok": true,
+   "ms": 1981,
+   "evidence": {
+    "name": "NVDA",
+    "sector_hits": [
+     "LLY",
+     "PFE",
+     "UNH",
+     "MRNA"
+    ]
+   }
+  },
+  {
+   "device": "phone",
+   "name": "a valid symbol outside S&P 500 opens with verified listing",
+   "ok": true,
+   "ms": 1709,
+   "evidence": {
+    "name": "SoundHound AI, Inc."
+   }
+  },
+  {
+   "device": "phone",
+   "name": "an unknown valid symbol is marked unverified, not named",
+   "ok": true,
+   "ms": 914,
+   "evidence": {
+    "reason": "لماذا يظهررمز من بحثك غير موجود في قوائمنا (S&P 500 وملف ناسداك)؛ قد يكون مدرجًا في بورصة أخرى. لم نتحقق من اسم الشركة أو بورصتها."
+   }
+  },
+  {
+   "device": "phone",
+   "name": "open the original news",
+   "ok": true,
+   "ms": 929,
+   "evidence": {
+    "first_link": "https://www.sec.gov/Archives/edgar/data/1838163/000149315226056491/form8-k.htm",
+    "http_status": 403,
+    "distribution": "توزيع 104 خبرًا حسب المصدر: openFDA 56 · Federal Register 19 · Company IR 18 · ClinicalTrials.gov 8 · SEC EDGAR 3"
+   }
+  },
+  {
+   "device": "phone",
+   "name": "Federal Register notices not tied to a stock",
+   "ok": true,
+   "ms": 583,
+   "evidence": {
+    "rows": 80
+   }
+  },
+  {
+   "device": "phone",
+   "name": "official company news (IR feeds) with links to the company's own site",
+   "ok": true,
+   "ms": 583,
+   "evidence": {
+    "rows": 18,
+    "sample": [
+     {
+      "symbol": "NVDA",
+      "text": "NVDANVIDIA Corporation9 ديسمبرNVIDIA Corporation - 8-K - Current report filingإفصاح 8-K (من موقع الشركة)تاريخ الحدث 9 دي",
+      "link": "https://investor.nvidia.com/financial-info/sec-filings/sec-filings-details/default.aspx?FilingId=19998756"
+     },
+     {
+      "symbol": "KO",
+      "text": "KOThe Coca-Cola Company9 ديسمبرBoard of Directors of The Coca-Cola Company Elects New Officerتغيير في الإدارة أو المجلست",
+      "link": "https://investors.coca-colacompany.com/news-events/press-releases/detail/1181/board-of-directors-of-the-coca-cola-company-elects-new-officer"
+     },
+     {
+      "symbol": "KO",
+      "text": "KOThe Coca-Cola Company9 ديسمبرHoward G. Buffett to Rejoin Board of Directors of The Coca-Cola Companyتغيير في الإدارة أ",
+      "link": "https://investors.coca-colacompany.com/news-events/press-releases/detail/1180/howard-g-buffett-to-rejoin-board-of-directors-of-the-coca-cola-company"
+     }
+    ]
+   }
+  },
+  {
+   "device": "phone",
+   "name": "catalysts tab and Nasdaq listing flags",
+   "ok": true,
+   "ms": 1230,
+   "evidence": {
+    "catalyst_rows": 11,
+    "flag_rows": 337,
+    "sample": "تنبيه ناسداك: دون متطلبات الإدراج المستمر",
+    "note": "من ملف «Nasdaq Listed» في NasdaqTrader (أُنشئ 11 ديسمبر): 389 ورقة عليها رمز حالة مالية؛ المعروض 337 سهمًا: 305 «دون متطلبات الإدراج المستمر» (D)، 20 «متأخرة في تقديم التقارير الدورية» (E)، 12 «دون متطلبات الإدراج ومتأخر",
+    "code_meanings": 4
+   }
+  },
+  {
+   "device": "phone",
+   "name": "a Federal Register risk event on the stock page",
+   "ok": true,
+   "ms": 1706,
+   "evidence": {
+    "link": "https://www.federalregister.gov/documents/2026/12/10/2026-25134/airworthiness-directives-the-boeing-company-airplanes",
+    "impact_shown_as_unassessed": true
+   }
+  },
+  {
+   "device": "phone",
+   "name": "phone back button closes the stock and keeps the list position",
+   "ok": true,
+   "ms": 2443,
+   "evidence": {
+    "row": "BA",
+    "row_top_before": 357,
+    "row_top_after": 357,
+    "scroll_before": 700,
+    "scroll_after": 1455,
+    "focus": "gr-row-open"
+   }
+  },
+  {
+   "device": "phone",
+   "name": "Escape closes the stock panel",
+   "ok": true,
+   "ms": 877,
+   "evidence": {
+    "closed": true
+   }
+  },
+  {
+   "device": "phone",
+   "name": "each tab keeps its scroll position",
+   "ok": true,
+   "ms": 946,
+   "evidence": {
+    "restored": 500
+   }
+  },
+  {
+   "device": "phone",
+   "name": "app sections: radar, watchlist, more",
+   "ok": true,
+   "ms": 3650,
+   "evidence": {
+    "radar_rows": 40,
+    "first_tag": "أولوية 84/100",
+    "agenda": "أجندة الأسبوعلا مواعيد معلنة من مصادرنا للأيام السبعة القادمة.مواعيد من مصادرها فقط: تقويم بورصة نيويورك، ومواعيد أعلنتها الشركات، وتواريخ تحددها وثائق Federal Register. لا تقدير لمواعيد غير معلنة، وا",
+    "watch_before": 0,
+    "watch_after": [
+     "NVDA"
+    ],
+    "glossary_terms": 11
+   }
+  },
+  {
+   "device": "phone",
+   "name": "platform state: run health, data quality and signal performance apart",
+   "ok": true,
+   "ms": 1312,
+   "evidence": {
+    "blocks": [
+     {
+      "state": "good",
+      "title": "✓ سلامة التشغيل",
+      "mark": "✓",
+      "line": "نجح 100% من التشغيلات المكتملة خلال 24 ساعة."
+     },
+     {
+      "state": "partial",
+      "title": "◐ جودة البيانات وتغطيتها",
+      "mark": "◐",
+      "line": "تعمل 12 مصادر (1 جزئيًا)، و4 موقوفة بشرط أو مفتاح."
+     },
+     {
+      "state": "partial",
+      "title": "◐ أداء الإشارات المقاس",
+      "mark": "◐",
+      "line": "لا أفضلية مثبتة للإشارات حتى الآن، فلا تُعرض كتوصيات."
+     }
+    ],
+    "summary_fact": "حالة البيانات◐ تعمل جزئيًاتعمل 12 مصادر (1 جزئيًا)، و4 موقوفة بشرط أو مفتاح."
+   }
+  },
+  {
+   "device": "phone",
+   "name": "light theme is saved across a reload",
+   "ok": true,
+   "ms": 3067,
+   "evidence": {
+    "theme_after_reload": "light",
+    "body_bg": "rgb(244, 246, 250)"
+   }
+  },
+  {
+   "device": "phone",
+   "name": "position-size calculator from the user's own numbers",
+   "ok": true,
+   "ms": 446,
+   "evidence": {
+    "result": "شراء (الوقف تحت الدخول) · عدد الأسهم: 40 · قيمة المركز: 2,000 دولار · الخسارة عند الوقف: 100 دولار (الوقف يبعد 5%) · عند الهدف: 240 دولار، أي 2.4 ضعف المخاطرة"
+   }
+  },
+  {
+   "device": "desktop",
+   "name": "liquidity reading and charts (DOL claims, SOFR) with dates and notice",
+   "ok": true,
+   "ms": 241,
+   "evidence": {
+    "lines": [
+     "متوسط طلبات إعانة البطالة الأولية لأربعة أسابيع 214,158 مقابل 243,020 في الفترة نفسها قبل عام (⁦−11.9%⁩) — أقل من الفترة نفسها قبل عام.",
+     "الطلبات المستمرة 1,744,602 لأسبوع 28 نوفمبر (⁦−10.5%⁩ على أساس سنوي).",
+     "SOFR 4.15% ضمن النطاق المستهدف ⁦4.00–4.25%⁩؛ تجاوز المئين 99 سقف النطاق في 15 من آخر 60 يوم عمل.",
+     "فائدة الريبو الثلاثي لليلة 3.90% (+3 نقطة أساس عن شهر)، وحجمه 1,999 مليار دولار (⁦+9.7%⁩ عن شهر) — بيانات OFR أولية بتاريخ 9 ديسمبر."
+    ],
+    "charts": [
+     {
+      "chart": "claims",
+      "ready": "1",
+      "canvas": 7,
+      "width": 406
+     },
+     {
+      "chart": "sofr",
+      "ready": "1",
+      "canvas": 7,
+      "width": 406
+     }
+    ]
+   }
+  },
+  {
+   "device": "desktop",
+   "name": "find a stock by company name (keyboard only)",
+   "ok": true,
+   "ms": 2801,
+   "evidence": {
+    "suggestions": [
+     "NVDA",
+     "NVPS"
+    ]
+   }
+  },
+  {
+   "device": "desktop",
+   "name": "understand why it appears",
+   "ok": true,
+   "ms": 13,
+   "evidence": {
+    "reasons": [
+     "عضو في S&P 500 · تقنية المعلومات · Semiconductors",
+     "مدرج في ناسداك · ناسداك Global Select · Common Stock (ملف NasdaqTrader)",
+     "إفصاح 8-K (من موقع الشركة): NVIDIA Corporation - 8-K - Current report filing (9 ديسمبر)"
+    ],
+    "font": "16px"
+   }
+  },
+  {
+   "device": "desktop",
+   "name": "analysis availability is stated",
+   "ok": true,
+   "ms": 8,
+   "evidence": {
+    "facts": "آخر جلسة مكتملة11 ديسمبرعائد سندات 10 سنوات4.88%الفارق مع سنتين ⁦+14⁩ نقطة · 11 ديسمبرأحداث رسمية مهمة25آخر 7 أيام · حُدّثت قبل دقيقة واحدةرموز حُللت سعريًا35معروفة 5,940 · لها أخبار 60 · جُلبت شموعها"
+   }
+  },
+  {
+   "device": "desktop",
+   "name": "change the chart frame",
+   "ok": true,
+   "ms": 1126,
+   "evidence": {
+    "chart_state": "ready",
+    "frame_interval": "60",
+    "frame_symbol": "NASDAQ:NVDA"
+   }
+  },
+  {
+   "device": "desktop",
+   "name": "Arabic search",
+   "ok": true,
+   "ms": 2008,
+   "evidence": {
+    "name": "NVDA",
+    "sector_hits": [
+     "LLY",
+     "PFE",
+     "UNH",
+     "MRNA"
+    ]
+   }
+  },
+  {
+   "device": "desktop",
+   "name": "a valid symbol outside S&P 500 opens with verified listing",
+   "ok": true,
+   "ms": 1756,
+   "evidence": {
+    "name": "SoundHound AI, Inc."
+   }
+  },
+  {
+   "device": "desktop",
+   "name": "an unknown valid symbol is marked unverified, not named",
+   "ok": true,
+   "ms": 963,
+   "evidence": {
+    "reason": "لماذا يظهررمز من بحثك غير موجود في قوائمنا (S&P 500 وملف ناسداك)؛ قد يكون مدرجًا في بورصة أخرى. لم نتحقق من اسم الشركة أو بورصتها."
+   }
+  },
+  {
+   "device": "desktop",
+   "name": "open the original news",
+   "ok": true,
+   "ms": 906,
+   "evidence": {
+    "first_link": "https://www.sec.gov/Archives/edgar/data/1838163/000149315226056491/form8-k.htm",
+    "http_status": 403,
+    "distribution": "توزيع 104 خبرًا حسب المصدر: openFDA 56 · Federal Register 19 · Company IR 18 · ClinicalTrials.gov 8 · SEC EDGAR 3"
+   }
+  },
+  {
+   "device": "desktop",
+   "name": "Federal Register notices not tied to a stock",
+   "ok": true,
+   "ms": 646,
+   "evidence": {
+    "rows": 80
+   }
+  },
+  {
+   "device": "desktop",
+   "name": "official company news (IR feeds) with links to the company's own site",
+   "ok": true,
+   "ms": 620,
+   "evidence": {
+    "rows": 18,
+    "sample": [
+     {
+      "symbol": "NVDA",
+      "text": "NVDANVIDIA Corporation9 ديسمبرNVIDIA Corporation - 8-K - Current report filingإفصاح 8-K (من موقع الشركة)تاريخ الحدث 9 دي",
+      "link": "https://investor.nvidia.com/financial-info/sec-filings/sec-filings-details/default.aspx?FilingId=19998756"
+     },
+     {
+      "symbol": "KO",
+      "text": "KOThe Coca-Cola Company9 ديسمبرBoard of Directors of The Coca-Cola Company Elects New Officerتغيير في الإدارة أو المجلست",
+      "link": "https://investors.coca-colacompany.com/news-events/press-releases/detail/1181/board-of-directors-of-the-coca-cola-company-elects-new-officer"
+     },
+     {
+      "symbol": "KO",
+      "text": "KOThe Coca-Cola Company9 ديسمبرHoward G. Buffett to Rejoin Board of Directors of The Coca-Cola Companyتغيير في الإدارة أ",
+      "link": "https://investors.coca-colacompany.com/news-events/press-releases/detail/1180/howard-g-buffett-to-rejoin-board-of-directors-of-the-coca-cola-company"
+     }
+    ]
+   }
+  },
+  {
+   "device": "desktop",
+   "name": "catalysts tab and Nasdaq listing flags",
+   "ok": true,
+   "ms": 1235,
+   "evidence": {
+    "catalyst_rows": 11,
+    "flag_rows": 337,
+    "sample": "تنبيه ناسداك: دون متطلبات الإدراج المستمر",
+    "note": "من ملف «Nasdaq Listed» في NasdaqTrader (أُنشئ 11 ديسمبر): 389 ورقة عليها رمز حالة مالية؛ المعروض 337 سهمًا: 305 «دون متطلبات الإدراج المستمر» (D)، 20 «متأخرة في تقديم التقارير الدورية» (E)، 12 «دون متطلبات الإدراج ومتأخر",
+    "code_meanings": 4
+   }
+  },
+  {
+   "device": "desktop",
+   "name": "a Federal Register risk event on the stock page",
+   "ok": true,
+   "ms": 1631,
+   "evidence": {
+    "link": "https://www.federalregister.gov/documents/2026/12/10/2026-25134/airworthiness-directives-the-boeing-company-airplanes",
+    "impact_shown_as_unassessed": true
+   }
+  },
+  {
+   "device": "desktop",
+   "name": "app sections: radar, watchlist, more",
+   "ok": true,
+   "ms": 2889,
+   "evidence": {
+    "radar_rows": 40,
+    "first_tag": "أولوية 84/100",
+    "agenda": "أجندة الأسبوعلا مواعيد معلنة من مصادرنا للأيام السبعة القادمة.مواعيد من مصادرها فقط: تقويم بورصة نيويورك، ومواعيد أعلنتها الشركات، وتواريخ تحددها وثائق Federal Register. لا تقدير لمواعيد غير معلنة، وا",
+    "watch_before": 0,
+    "watch_after": [
+     "NVDA"
+    ],
+    "glossary_terms": 11
+   }
+  },
+  {
+   "device": "desktop",
+   "name": "platform state: run health, data quality and signal performance apart",
+   "ok": true,
+   "ms": 1344,
+   "evidence": {
+    "blocks": [
+     {
+      "state": "good",
+      "title": "✓ سلامة التشغيل",
+      "mark": "✓",
+      "line": "نجح 100% من التشغيلات المكتملة خلال 24 ساعة."
+     },
+     {
+      "state": "partial",
+      "title": "◐ جودة البيانات وتغطيتها",
+      "mark": "◐",
+      "line": "تعمل 12 مصادر (1 جزئيًا)، و4 موقوفة بشرط أو مفتاح."
+     },
+     {
+      "state": "partial",
+      "title": "◐ أداء الإشارات المقاس",
+      "mark": "◐",
+      "line": "لا أفضلية مثبتة للإشارات حتى الآن، فلا تُعرض كتوصيات."
+     }
+    ],
+    "summary_fact": "حالة البيانات◐ تعمل جزئيًاتعمل 12 مصادر (1 جزئيًا)، و4 موقوفة بشرط أو مفتاح."
+   }
+  },
+  {
+   "device": "desktop",
+   "name": "light theme is saved across a reload",
+   "ok": true,
+   "ms": 3026,
+   "evidence": {
+    "theme_after_reload": "light",
+    "body_bg": "rgb(244, 246, 250)"
+   }
+  },
+  {
+   "device": "desktop",
+   "name": "position-size calculator from the user's own numbers",
+   "ok": true,
+   "ms": 557,
+   "evidence": {
+    "result": "شراء (الوقف تحت الدخول) · عدد الأسهم: 40 · قيمة المركز: 2,000 دولار · الخسارة عند الوقف: 100 دولار (الوقف يبعد 5%) · عند الهدف: 240 دولار، أي 2.4 ضعف المخاطرة"
+   }
+  },
+  {
+   "device": "phone",
+   "name": "offline: last saved data with its time, no live prices",
+   "ok": true,
+   "ms": 1917,
+   "evidence": {
+    "banner": "غير متصل · تُعرض آخر بيانات محفوظة (حُفظت هذه الدقيقة). الأسعار لا تُخزَّن ولا تُعرض دون اتصال.",
+    "rows": 4,
+    "manifest": {
+     "name": "غازي رادار",
+     "display": "standalone",
+     "icons": 4
+    }
+   }
+  },
+  {
+   "device": "phone",
+   "name": "a new service worker version takes over and the page reloads once",
+   "ok": true,
+   "ms": 3868,
+   "evidence": {
+    "shell_before": [
+     "ghazi-shell-2026-12-13-1"
+    ],
+    "shell_after": [
+     "ghazi-shell-ux-update-test"
+    ],
+    "reloads": 1
+   }
+  }
+ ]
+}
