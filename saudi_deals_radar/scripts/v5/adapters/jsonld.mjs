@@ -257,7 +257,7 @@ export async function runJsonLd({ client, source, origin, observedAt, state, hom
   const addProducts=xs=>{for(const x of xs){const url=localUrl(x.loc);if(url)productUrls.push(url);}};
   let rootsWalked=0;
   for(const sm of roots.selected){
-    const r=await client.get(sm,{accept:"application/xml,text/xml"});
+    const r=await client.get(sm,{accept:"application/xml,text/xml",maxBytes:4_000_000});
     trace.push({url:sm,kind:r.kind,status:r.status});
     if(r.kind==="deadline")break;
     rootsWalked++;
@@ -267,7 +267,7 @@ export async function runJsonLd({ client, source, origin, observedAt, state, hom
     const children=listingWindow(parsed.sitemaps.filter(x=>/product|prod|item|p-\d|catalog/i.test(x.loc)).map(x=>localUrl(x.loc)).filter(u=>u&&!/\.gz(?:\?|$)/i.test(u)),Object.hasOwn(childCursors,sm)?childCursors[sm]:0,3);
     let childWalked=0;
     for(const url of children.selected){
-      const cr=await client.get(url,{accept:"application/xml,text/xml"});
+      const cr=await client.get(url,{accept:"application/xml,text/xml",maxBytes:4_000_000});
       trace.push({url,kind:cr.kind,status:cr.status});
       if(cr.kind==="deadline")break;
       childWalked++;
@@ -292,7 +292,8 @@ export async function runJsonLd({ client, source, origin, observedAt, state, hom
   // 3) product pages (watchlist first — see top — so the same units are re-observed and grade-A history builds up)
   let pagesOk = 0, htmlPrevFound = 0;
   for (const item of queue.slice(0, maxProductPages)) {
-    const r = await client.get(item.url);
+    // Bounded larger product HTML for schema-heavy pages; same request count and robots rules.
+    const r = await client.get(item.url,{maxBytes:3_500_000});
     trace.push({ url: item.url, kind: r.kind, status: r.status });
     if (["refused", "challenge", "rate_limited", "host_backed_off", "deadline"].includes(r.kind)) break;
     if (r.kind !== "ok") continue;

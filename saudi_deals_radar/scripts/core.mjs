@@ -234,6 +234,16 @@ export function classifyProductCategory(p={}) {
   const text=`${p.title||""} ${p.category||""} ${p.brand||""}`.toLowerCase();
   // Precise product phrases for the previously underrepresented categories.
   const specific=String(p.title||"")+" "+String(p.category||"");
+  // Evidence from production unclassified rows; generic "Accessories" stays ambiguous.
+  if (/(?:\bfootwear\b|شباشب|سنيكرز)/i.test(specific)) return "أحذية";
+  if (/(?:أقراط|خواتم|أساور|\bearrings?\b)/i.test(specific)) return "ساعات ومجوهرات";
+  if (/(?:\bloungewear\b|\binnerwear\b|\bready-to-wear\b|بيجامة|بيجامات)/i.test(specific)) return "ملابس";
+  if (/(?:شفاط طبخ|الأجهزة المدمجة|الأجهزة البلت إن|أجهزة بيلت إن)/i.test(specific)) return "أجهزة منزلية";
+  if (/(?:آيفون|أيفون|\bmacbook\b|كاميرات المراقبة|\bsmart plugs?\b)/i.test(specific)) return "جوالات وإلكترونيات";
+  if (/(?:\bmusk\b|\boud\b|\bEDP\b)/i.test(specific)) return "عطور";
+  if (/(?:\bhair oil\b|زيت الشعر|زيت للشعر)/i.test(specific)) return "عناية";
+  if (/(?:\bbaby wipes\b|\bbaby bottles?\b|\binfant formula\b|\bcar seats? for babies\b|مناديل أطفال|رضاعة أطفال|حليب الرضع|حفاضات أطفال)/i.test(specific)) return "أطفال";
+  if (/(?:\b(?:rice|pasta|olive oil|canned tuna|breakfast cereal|laundry detergent)\b|أرز بسمتي|زيت زيتون|تونة معلبة|معكرونة|مسحوق غسيل)/i.test(specific)) return "سوبرماركت";
   if (/(قرطاسية|أدوات مكتبية|مستلزمات مدرسية|دفتر ملاحظات|قلم رصاص|أقلام تلوين|\bstationery\b|\bnotebooks?\b|\bpencil case\b|\bballpoint pen\b)/i.test(specific)) return "قرطاسية ومكتبات";
   if (/(خيمة تخييم|خيام الرحلات|كرسي تخييم|مستلزمات الرحلات|فرش الرحلات|كشاف رحلات|\bcamping (?:tent|chair|mat|stove|lantern)\b|\bsleeping bag\b)/i.test(specific)) return "رحلات وتخييم";
   if (/(فحمات فرامل|فلتر زيت|فلتر هواء المحرك|رديتر|مساعدات سيارة|بواجي|قطع غيار السيارات|\bbrake pads?\b|\bspark plugs?\b|\boil filters?\b|\bshock absorbers?\b)/i.test(specific)) return "السيارات";
