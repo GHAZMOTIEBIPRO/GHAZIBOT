@@ -664,4 +664,19 @@ await t("price memory shards: round trip, one-time migration, partial set refuse
   await writeMemory(dir, mem); fs.writeFileSync(path.join(dir, shardName(3)), Buffer.from("not gzip"));
   await assert.rejects(readMemory(dir), /STATE_CORRUPT/);
 });
+await t("test products never publish; store specialisation is only a last-resort category", async () => {
+  const { isTestProduct, withSourcePrior } = await import("./v6/product-hygiene.mjs");
+  // the exact production titles (2026-12-13) and common placeholders
+  for (const s of ["int test 2 — 54", "int gift 1 — 52", "TEST", "Test product", "test 3", "Dummy item", "DO NOT BUY", "منتج تجريبي", "تجربة 2", "اختبار"]) assert.equal(isTestProduct(s), true, s);
+  // real products that merely contain the letters must survive
+  for (const s of ["Testosterone Booster 60 caps", "Pool Test Kit", "Testing Strips 50", "تجربة الأداء العالي حذاء جري", "Samples Box Perfume Discovery Set", "Contest Edition Watch"]) assert.equal(isTestProduct(s), false, s);
+  // a title-level category always wins over the store's specialisation
+  assert.equal(withSourcePrior("أحذية", "pets"), "أحذية");
+  assert.equal(withSourcePrior("منوع", "auto_parts"), "السيارات");
+  assert.equal(withSourcePrior("منوع", "coffee"), "منوع");   // ambiguous specialisation: never forced
+  assert.equal(withSourcePrior("منوع", undefined), "منوع");
+  assert.equal(classifyProductCategory({ title: "نيكاي الذكي 75 بوصة QLED 4K" }), "جوالات وإلكترونيات");
+  assert.equal(classifyProductCategory({ title: "Signature Star Charm Huggies — 37491619GLD" }), "ساعات ومجوهرات");
+  assert.notEqual(classifyProductCategory({ title: "حلقة مفاتيح جلد" }), "ساعات ومجوهرات");
+});
 console.log(`v6 self-test: ${n} groups passed`);

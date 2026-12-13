@@ -12,6 +12,7 @@ import { runJsonLd } from "./v5/adapters/jsonld.mjs";
 import { identityKey, matchKey } from "./v5/normalize.mjs";
 import { recordObservation, prune } from "./v5/price-memory.mjs";
 import { readMemory, writeMemory } from "./v6/memory-shards.mjs";
+import { isTestProduct, withSourcePrior } from "./v6/product-hygiene.mjs";
 import { evaluate, REJECTION_LABELS_AR } from "./v5/price-truth.mjs";
 import { loadRegistry, originFor, channelFor, shippingEvidenceFor, selectSources, updateSourceState, isScannable } from "./v5/registry.mjs";
 import { classifyProductCategory, seasonalInfo, isSaudiNationalDayWindow, dealScore } from "./core.mjs";
@@ -76,6 +77,7 @@ async function main() {
   const started = Date.now();
   await fs.mkdir(DATA, { recursive: true });
   const sources = await loadRegistry();
+  const sourceCategoryByKey = new Map(sources.map(s => [s.key, s.category])); // store specialisation (last-resort category)
   const {inventory:marketInventory}=await loadMarketCensus();
   const state = await readState(`${DATA}/source-state.json`, {});
   const { memory, source: memorySource } = await readMemory(DATA); // 16 shards; one-time migration from the single file
@@ -196,6 +198,8 @@ async function main() {
       if (blockedTrace && !res.observations.length) { out.primaryKind = blockedTrace.kind; out.blocked = true; out.failed = true; }
       const now = Date.now();
       for (const obs of res.observations) {
+        // test / placeholder listings (e.g. "int test 2", production 2026-12-13) never enter memory, catalog or deals
+        if (isTestProduct(obs.title)) { out.rejected.test_or_placeholder_product = (out.rejected.test_or_placeholder_product || 0) + 1; continue; }
         // a store registered as selling refurbished / renewed devices: its units are never "new"
         // (production 2026-12-04: graded "Very Good / Excellent" phones were recorded as new)
         if (source.category === "refurbished" && (!obs.condition || obs.condition === "new")) obs.condition = "refurbished";
@@ -206,7 +210,7 @@ async function main() {
         out.observations++;
         const entry = recordObservation(memory, key, obs, now);
         if (obs.availability === "in_stock" && obs.currentPrice > 0 && obs.productUrl && obs.title && catalogObs.length < 60_000)
-          catalogObs.push({ id: key, sourceKey: source.key, store: source.nameAr, title: obs.title, category: classifyProductCategory({ title: obs.title, category: obs.category, brand: obs.brand }), price: obs.currentPrice, currency: obs.currency, url: obs.productUrl, image: obs.imageUrl, matchKey: matchKey(obs), brand: obs.brand || null });
+          catalogObs.push({ id: key, sourceKey: source.key, store: source.nameAr, title: obs.title, category: withSourcePrior(classifyProductCategory({ title: obs.title, category: obs.category, brand: obs.brand }), source.category), price: obs.currentPrice, currency: obs.currency, url: obs.productUrl, image: obs.imageUrl, matchKey: matchKey(obs), brand: obs.brand || null });
         if (entry.checks > 1) out.revisited++;
         if (entry.seg.length > 1 && entry.seg.at(-1).from === now && entry.seg.at(-1).p !== entry.seg.at(-2).p) out.priceChanges++;
         if (obs.currency && obs.currency !== "SAR" && obs.currency !== "USD") await ensureFx();
@@ -218,7 +222,7 @@ async function main() {
         const deal = {
           id: key, matchKey: matchKey(obs), sourceKey: source.key, store: source.nameAr, marketChannel: channel,
           variantId: obs.variantId || null, sku: obs.sku || null,
-          category: classifyProductCategory({ title: obs.title, category: obs.category, brand: obs.brand }),
+          category: withSourcePrior(classifyProductCategory({ title: obs.title, category: obs.category, brand: obs.brand }), source.category),
           storeCategory: obs.category ? String(obs.category).slice(0, 80) : null, // the store's own product type / breadcrumb, kept for re-classification
           seasonal: season.active, seasonalCampaign: season.key, seasonalLabel: season.label,
           title: obs.title, brand: obs.brand, size: obs.size, condition: obs.condition,
@@ -341,7 +345,7 @@ async function main() {
     grouped.push(best);
   }
   // re-derive the site category for retained deals too (older runs stored a store's raw product type)
-  const recategorized = [...singles, ...grouped].map(d => ({ ...d, category: classifyProductCategory({ title: d.title, category: d.storeCategory ?? d.category, brand: d.brand }) }));
+  const recategorized = [...singles, ...grouped].filter(d => !isTestProduct(d.title)).map(d => ({ ...d, category: withSourcePrior(classifyProductCategory({ title: d.title, category: d.storeCategory ?? d.category, brand: d.brand }), sourceCategoryByKey.get(d.sourceKey)) }));
   const published = collapseTranslations(collapseSizes(recategorized)).sort((a, b) => (b.score || 0) - (a.score || 0) || b.discountPercent - a.discountPercent);
   const generatedAt = new Date(now).toISOString();
   // public facts only (what the site itself shows): lets a run be audited from its log alone
@@ -372,7 +376,7 @@ async function main() {
   });
   const offerById = new Map();
   for (const d of [...offersRetained, ...offerQualified]) { if (dealIds.has(d.id)) continue; const o = offerById.get(d.id); if (!o || o.verifiedAt <= d.verifiedAt) offerById.set(d.id, d); }
-  const offersEligible = collapseTranslations(collapseSizes([...offerById.values()].map(d => ({ ...d, category: classifyProductCategory({ title: d.title, category: d.storeCategory ?? d.category, brand: d.brand }) }))))
+  const offersEligible = collapseTranslations(collapseSizes([...offerById.values()].filter(d => !isTestProduct(d.title)).map(d => ({ ...d, category: withSourcePrior(classifyProductCategory({ title: d.title, category: d.storeCategory ?? d.category, brand: d.brand }), sourceCategoryByKey.get(d.sourceKey)) }))))
     .sort((a, b) => b.discountPercent - a.discountPercent || (b.score || 0) - (a.score || 0));
   const tierOf = p => (p >= 30 ? "30-49" : "10-29");
   const selection = selectTierOffers(offersEligible);
@@ -387,7 +391,7 @@ async function main() {
   await writeAtomic("public/data/coupons.json", { engine: "v6", generatedAt, dataAsOf: lastSuccessfulScan, policy: { source: "store_own_home_and_campaign_page_visible_text", statuses: ["official_announcement","third_party_tested"], neverGuessed: true, neverTried: true, ttlHours: 48, noteAr: "أكواد معلنة من المتاجر وأكواد أفاد سعودي توفير بنجاح اختبارها (CC-BY-4.0). لم نختبر الدفع بأنفسنا. الشروط والتواريخ والمصدر موضحة." }, counts: { total: publishedCoupons.length, fresh: freshCoupons.length, thirdPartyTested:partnerCoupons.length, expiredRemoved: couponMerge.expired }, coupons: publishedCoupons });
 
   // ---- PRICE COMPARISON base: regular-price products too (kept apart from deals) ----
-  const catalog = buildCatalog({ previous: previousCatalog.items, observations: catalogObs, memory, scannedKeys, observedIds:seenThisRun, now, verifiedKeys: new Set(perSource.filter(s => /^VERIFIED_/.test(s.verification?.status || "")).map(s => s.key)), keepVerified: new Set(Object.entries(state).filter(([, s]) => /^VERIFIED_/.test(s.verification?.status || "")).map(([k]) => k)) });
+  const catalog = buildCatalog({ previous: (previousCatalog.items || []).filter(x => !isTestProduct(x.title)), observations: catalogObs, memory, scannedKeys, observedIds:seenThisRun, now, verifiedKeys: new Set(perSource.filter(s => /^VERIFIED_/.test(s.verification?.status || "")).map(s => s.key)), keepVerified: new Set(Object.entries(state).filter(([, s]) => /^VERIFIED_/.test(s.verification?.status || "")).map(([k]) => k)) });
   const catalogPayload = { engine: "v6", generatedAt, dataAsOf: lastSuccessfulScan, policy: { noteAr: "أسعار عادية ومخفضة من متاجر متحقق منها، للمقارنة فقط — ليست قسم الخصومات", maxItems: catalog.maxItems }, counts: catalog.counts, fields: catalog.fields, items: catalog.items };
   await writeAtomic("public/data/catalog.json", catalogPayload);
   const {files: catalogShardFiles, manifest: catalogManifest} = buildCatalogShards(catalogPayload);
