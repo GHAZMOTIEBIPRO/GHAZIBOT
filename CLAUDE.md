@@ -28,7 +28,9 @@ that verify work. Progress of the current mission (GHAZI ORACLE V13, spec `docs/
   - backtesting.py: AGPL, not integrated.
   - Playwright: in use.
 - **State.** One writer per state file on `bot-state`; probes print to the log only.
-  - `liquidity-monitor.yml` is the only writer of `liquidity_monitor.json`.
+  - `liquidity-monitor.yml` is the only writer of `liquidity_monitor.json` and of
+    `state/liquidity/liquidity_alert_state.json` (one weekly brief per DOL claims week; a read timeout
+    after the POST is recorded as `ambiguous_week` and never resent automatically).
 - **Fetching.** New public-data builders use `options_radar/http_fetch.py`.
   - A refusal (401/403/451) is never retried or worked around.
   - The last good copy is kept and labelled `kept_previous_copy`.

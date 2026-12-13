@@ -53,6 +53,47 @@ def test_partial_latest_week_is_not_summed_and_year_ago_comparison_uses_same_wee
     assert c["seasonally_adjusted"] is False and c["source_last_modified"].startswith("Wed")
 
 
+def test_chart_pairs_each_week_with_the_same_week_a_year_earlier_and_band_rule():
+    end = date(2026, 10, 17)
+    weeks = _weeks(end, 110)
+    lines = [HEADER]
+    for i, w in enumerate(weeks):  # the last 40 weeks run 10% above the same weeks a year before
+        ic = 110 if i >= 70 else 100
+        lines += [f'"{st}","{w}",1,{w - timedelta(days=7)},{ic},0,0,0,0,1000' for st in ("AK", "AL")]
+    rows, _ = lm.parse_ar539("\n".join(lines) + "\n")
+    c = lm.claims(rows, today=end + timedelta(days=11), source_last_modified=None)
+    assert len(c["chart_52w"]) == 52 and c["chart_52w"][-1] == ["2026-10-17", 220, 200]
+    assert c["initial_claims_4wk_yoy_pct"] == 10.0 and c["band_4wk_vs_year_ago"] == "HIGHER"
+    assert "±5%" in c["band_rule"]
+    # each week distinct (ic = 1000 + i): every row pairs with exactly the week 52 weeks earlier
+    lines = [HEADER] + [f'"AK","{w}",1,{w - timedelta(days=7)},{1000 + i},0,0,0,0,1000' for i, w in enumerate(weeks)]
+    rows, _ = lm.parse_ar539("\n".join(lines) + "\n")
+    chart = lm.claims(rows, today=end, source_last_modified=None)["chart_52w"]
+    assert all(row[1] - row[2] == 52 for row in chart), chart[:3]
+    assert chart[0][0] == weeks[-52].isoformat() and chart[-1][0] == end.isoformat()
+    # a year-ago week missing from the file stays None in the chart
+    short, _ = lm.parse_ar539(_csv(_weeks(end, 10)))
+    assert lm.claims(short, today=end, source_last_modified=None)["chart_52w"][-1][2] is None
+
+
+def test_sofr_history_counts_days_with_the_99th_percentile_above_the_range_top():
+    sofr = lm.reference_rates({"refRates": [
+        {"effectiveDate": "2026-10-26", "percentRate": 3.93, "percentPercentile99": 4.01},
+        {"effectiveDate": "2026-10-27", "percentRate": 3.95, "percentPercentile99": 3.99}]})
+    effr = lm.reference_rates({"refRates": [
+        {"effectiveDate": d, "percentRate": 3.88, "targetRateFrom": 3.75, "targetRateTo": 4.0}
+        for d in ("2026-10-26", "2026-10-27")]})
+    f = lm.funding_rates(sofr, effr, today=date(2026, 10, 29))
+    assert f["sofr_history"][-1] == ["2026-10-27", 3.95, 3.99, 4.0]
+    assert f["window_days"] == 2 and f["days_p99_above_target_top"] == 1
+    # a SOFR day without a target range that day is not counted as "not above"
+    sofr3 = lm.reference_rates({"refRates": [*[{"effectiveDate": d, "percentRate": 3.9, "percentPercentile99": p}
+                                               for d, p in (("2026-10-26", 4.01), ("2026-10-27", 3.99))],
+                                             {"effectiveDate": "2026-10-28", "percentRate": 3.9, "percentPercentile99": 3.95}]})
+    f3 = lm.funding_rates(sofr3, effr, today=date(2026, 10, 29))
+    assert f3["window_days"] == 2 and f3["sofr_history"][-1][3] is None
+
+
 def test_duplicate_and_malformed_rows():
     end = date(2026, 10, 17)
     text = _csv(_weeks(end, 3)) + f'"AK","{end}",1,{end},100,0,0,0,0,1000\n"ZZ","not-a-date",1,,5\n'
@@ -141,6 +182,16 @@ def test_builder_end_to_end_and_last_good_copy_on_refusal(tmp_path):
     # incremental: the previous Last-Modified was sent
     dol_call = next(kw for url, kw in fetcher.calls if "ar539" in url)
     assert dol_call["if_modified_since"] == "Wed, 28 Oct 2026 19:50:59 GMT"
+
+
+def test_not_modified_clears_an_earlier_kept_copy_label(tmp_path):
+    out = tmp_path / "liquidity_monitor.json"
+    builder.main(["--output", str(out)], fetcher=_Fetcher(_all_ok()), now=NOW)
+    builder.main(["--output", str(out)], fetcher=_Fetcher(_all_ok() | {"ar539": "REFUSED"}), now=NOW + timedelta(hours=8))
+    assert json.loads(out.read_text(encoding="utf-8"))["claims"]["kept_previous_copy"] is True
+    builder.main(["--output", str(out)], fetcher=_Fetcher(_all_ok() | {"ar539": "NOT_MODIFIED"}), now=NOW + timedelta(hours=16))
+    c = json.loads(out.read_text(encoding="utf-8"))["claims"]
+    assert "kept_previous_copy" not in c and "kept_reason" not in c and c["initial_claims"] == 300
 
 
 def test_not_modified_keeps_values_without_marking_them_as_a_kept_copy(tmp_path):
