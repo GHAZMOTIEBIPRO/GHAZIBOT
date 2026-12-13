@@ -124,6 +124,8 @@ function sourceScore(s, state, now) {
   if (st.status === "producing") score += 60 + 20 * Math.min(3, st.bigDealsLast || 0);
   else if (st.status === "working") score += 30 + (st.offersLast > 0 ? 15 : 0);
   else if (st.status === "blocked" || st.status === "failed") score -= 30; // back from a cooldown: lowest of the known
+  // A modest tie-breaking boost for underserved Saudi essentials; never bypass due/cooldown.
+  if (s.marketChannel === "saudi" && /^(grocery|baby|kids|toys|beauty|skincare|health_beauty|tools|industrial|appliances|سوبرماركت|أطفال|مكياج وجمال|أدوات ومعدات|أجهزة منزلية)$/i.test(String(s.category || ""))) score += 15;
   if (!st.lastAttemptAt) score += 40;
   if (isProbe(s) && st.status !== "producing" && st.status !== "working") score -= 25;
   return score;

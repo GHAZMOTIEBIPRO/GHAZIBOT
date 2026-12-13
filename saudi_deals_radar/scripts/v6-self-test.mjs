@@ -119,6 +119,34 @@ t("site categories are a fixed Arabic set, never a store's raw product type", ()
   assert.equal(classifyProductCategory({ title: "Washing-up bowl", category: "Washing-up bowl" }), "منوع");
 });
 
+t("production classification evidence is explicit, not generic store inference", () => {
+  for (const [title, category, expected] of [
+    ["إليونور فلات", "Ladies Footwear", "أحذية"],
+    ["Terraa / أقراط", "Accessories", "ساعات ومجوهرات"],
+    ["طقم بيجامة", "Loungewear", "ملابس"],
+    ["شفاط طبخ", "الأجهزة المدمجة", "أجهزة منزلية"],
+    ["حافظة آيفون", "Accessories", "جوالات وإلكترونيات"],
+    ["Hair Oil", "", "عناية"],
+    ["Baby wipes", "", "أطفال"],
+    ["أرز بسمتي", "", "سوبرماركت"],
+    ["اسم غير معروف", "Accessories", "منوع"]
+  ]) assert.equal(classifyProductCategory({title,category}),expected);
+});
+t("offer compaction preserves non-null proof and recovers eligible rows under a fixed budget", () => {
+  const base={discountPercent:40,matchKey:null,variantId:null,sku:null,storeCategory:null,seasonalCampaign:null,seasonalLabel:null,brand:null,size:null,evidenceNote:null,clearance:null,referenceWindow:null,storeVerification:"VERIFIED_LOCAL",evidenceGrade:"B",verifiedAt:"2026-12-12T00:00:00Z",currentPrice:60,previousPrice:100,priceStats:{d7:{min:60}},availability:"in_stock"};
+  const rows=Array.from({length:20},(_,i)=>({...base,id:String(i),sku:"sku-"+i}));
+  const sample={...rows[0],tier:"30-49"};
+  const budget=Buffer.byteLength(JSON.stringify(sample))*20-100;
+  const result=selectTierOffers(rows,{maxTierBytes:budget});
+  assert.equal(result.offers.length,20);
+  assert.equal(result.droppedByBytes,0);
+  assert.ok(Buffer.byteLength(JSON.stringify(result.offers))<=budget);
+  assert.equal(result.offers[0].sku,"sku-0");
+  assert.deepEqual(result.offers[0].priceStats,base.priceStats);
+  assert.equal(result.offers[0].verifiedAt,base.verifiedAt);
+  assert.equal(result.offers[0].evidenceGrade,"B");
+  assert.equal(Object.hasOwn(result.offers[0],"matchKey"),false);
+});
 t("offer scale: independent tier limits, byte budget and ranked order", () => {
   const rows = [40, 20].flatMap(p => Array.from({ length: 5001 }, (_, i) => ({ id: p + "-" + i, discountPercent: p, title: "عرض سعودي " + i })));
   const x = selectTierOffers(rows);

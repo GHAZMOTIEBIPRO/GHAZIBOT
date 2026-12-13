@@ -11,7 +11,12 @@ export function selectTierOffers(ranked, { maxPerTier = OFFERS_MAX_PER_TIER, max
     const tier = d.discountPercent >= 30 ? "30-49" : "10-29";
     const bucket = buckets.get(tier);
     if (bucket.length >= maxPerTier) { droppedByCount++; continue; }
+    // These optional fields carry no evidence when explicitly null. Retain all non-null
+    // values, identities, price proofs, timestamps and availability. Save bytes before ranking/caps.
     const row = { ...d, tier };
+    for (const k of ["matchKey","variantId","sku","storeCategory","seasonalCampaign","seasonalLabel","brand","size","evidenceNote","clearance","referenceWindow"]) {
+      if (row[k] === null) delete row[k];
+    }
     const size = Buffer.byteLength(JSON.stringify(row)) + 1;
     if (bytes.get(tier) + size > maxTierBytes) { droppedByBytes++; continue; }
     bucket.push(row);
