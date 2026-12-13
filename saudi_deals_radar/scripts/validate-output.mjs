@@ -2,6 +2,7 @@ import { CATALOG_MAX_BYTES } from "./v6/catalog.mjs";
 import { OFFERS_MAX_BYTES, OFFERS_MAX_PER_TIER } from "./v6/offer-budget.mjs";
 import { verifyCatalogShards } from "./v6/catalog-shards.mjs";
 import { validExternalCoupon } from "./v5/tawfeer.mjs";
+import { isTestProduct } from "./v6/product-hygiene.mjs";
 // Publication gate: refuse to publish data that breaks the policy, whatever produced it.
 // Usage: node scripts/validate-output.mjs public/data
 // deals.json  = the main section: exact discount >= 50%.
@@ -12,6 +13,7 @@ const errs = [];
 const nowMs = Date.now();
 
 function checkItem(x, { minRaw, maxRawExclusive, ttlHours, label }) {
+  if (isTestProduct(x.title)) errs.push(`${label}: test/placeholder product must never be published: ${x.id} "${String(x.title).slice(0, 40)}"`);
   const raw = ((x.previousPrice - x.currentPrice) / x.previousPrice) * 100;
   const vt = Date.parse(x.verifiedAt);
   if (!Number.isFinite(vt) || vt > nowMs + 5 * 60_000 || nowMs - vt > ttlHours * 3_600_000 + 3_600_000) errs.push(`${label}: stale or invalid verifiedAt: ${x.id}`);

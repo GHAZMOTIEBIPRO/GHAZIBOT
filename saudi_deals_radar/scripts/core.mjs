@@ -236,10 +236,10 @@ export function classifyProductCategory(p={}) {
   const specific=String(p.title||"")+" "+String(p.category||"");
   // Evidence from production unclassified rows; generic "Accessories" stays ambiguous.
   if (/(?:\bfootwear\b|شباشب|سنيكرز)/i.test(specific)) return "أحذية";
-  if (/(?:أقراط|خواتم|أساور|\bearrings?\b)/i.test(specific)) return "ساعات ومجوهرات";
+  if (/(?:أقراط|خواتم|أساور|(?:^|\s)حلق(?=\s|$)|\bearrings?\b|\bhuggies\b|\bstuds?\s+earrings?\b)/i.test(specific)) return "ساعات ومجوهرات";
   if (/(?:\bloungewear\b|\binnerwear\b|\bready-to-wear\b|بيجامة|بيجامات)/i.test(specific)) return "ملابس";
   if (/(?:شفاط طبخ|الأجهزة المدمجة|الأجهزة البلت إن|أجهزة بيلت إن)/i.test(specific)) return "أجهزة منزلية";
-  if (/(?:آيفون|أيفون|\bmacbook\b|كاميرات المراقبة|\bsmart plugs?\b)/i.test(specific)) return "جوالات وإلكترونيات";
+  if (/(?:\bQLED\b|\bOLED\b|\bsmart tv\b|\b\d{2,3}\s*(?:inch|بوصة)\b.*\b(?:tv|4K|8K)\b|تلفزيون|تلفاز|شاشة ذكية|آيفون|أيفون|\bmacbook\b|كاميرات المراقبة|\bsmart plugs?\b)/i.test(specific)) return "جوالات وإلكترونيات";
   if (/(?:\bmusk\b|\boud\b|\bEDP\b)/i.test(specific)) return "عطور";
   if (/(?:\bhair oil\b|زيت الشعر|زيت للشعر)/i.test(specific)) return "عناية";
   if (/(?:\bbaby wipes\b|\bbaby bottles?\b|\binfant formula\b|\bcar seats? for babies\b|مناديل أطفال|رضاعة أطفال|حليب الرضع|حفاضات أطفال)/i.test(specific)) return "أطفال";
