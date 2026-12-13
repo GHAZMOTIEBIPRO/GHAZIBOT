@@ -214,6 +214,55 @@ S5 predicate, `paper_session.not_moved_yet`. It measures how early the flags com
 PASS only allows a separate PR that proposes the switch. Selectivity is still not effectiveness, which stays
 **NOT VERIFIED** (see §6).
 
+### 4c. Evaluation, 2026-12-10 and 2026-12-11 (written 2026-12-13)
+
+**Data.** Every in-session options-hunter run on those days, from the `activity_shadow` block of the public log
+(counts only). Each run logs `shadow_peer_band_voi`.
+- 2026-12-10: 3 runs (48578651649, 48629059822, 48641573268); the 16:30Z and 18:00Z windows did not run.
+- 2026-12-11: 5 runs (48811556359, 48826076506, 48842560770, 48859856720, 48870052362).
+
+Both sessions qualify (at least three runs).
+
+| Run (UTC) | In budget | Production active | H-C1 active | H-C2 active | H-C2 also in production | Production trigger vol_oi / volume | H-C2 trigger vol_oi / volume |
+|---|---|---|---|---|---|---|---|
+| 12-10 15:18 | 819 | 576 (70.3 %) | 453 (55.3 %) | 402 (49.1 %) | 401 | 137 / 439 | 110 / 292 |
+| 12-10 19:31 | 990 | 681 (68.8 %) | 560 (56.6 %) | 448 (45.3 %) | 448 | 282 / 399 | 180 / 268 |
+| 12-10 20:34 | 1,055 | 692 (65.6 %) | 576 (54.6 %) | 458 (43.4 %) | 457 | 289 / 403 | 183 / 275 |
+| 12-11 15:15 | 833 | 544 (65.3 %) | 413 (49.6 %) | 395 (47.4 %) | 391 | 137 / 407 | 138 / 257 |
+| 12-11 16:32 | 918 | 650 (70.8 %) | 522 (56.9 %) | 474 (51.6 %) | 473 | 176 / 474 | 164 / 310 |
+| 12-11 18:00 | 991 | 711 (71.7 %) | 572 (57.7 %) | 492 (49.6 %) | 489 | 243 / 468 | 204 / 288 |
+| 12-11 19:35 | 1,019 | 760 (74.6 %) | 609 (59.8 %) | 506 (49.7 %) | 505 | 292 / 468 | 222 / 284 |
+| 12-11 20:33 | 910 | 701 (77.0 %) | 575 (63.2 %) | 463 (50.9 %) | 462 | 306 / 395 | 218 / 245 |
+
+**H-C2, by the registered criteria:**
+
+| Session | 1. median H-C2 share ≤ 0.40 | 2. median (production − H-C2) share ≥ 0.20 | 3. every run's subset ≥ 0.95 |
+|---|---|---|---|
+| 2026-12-10 | 0.453 — **miss** | 0.222 — holds | lowest 0.998 — holds |
+| 2026-12-11 | 0.497 — **miss** | 0.221 — holds | lowest 0.990 — holds |
+
+**Verdict: H-C2 FAIL.** Criterion 1 misses on both evaluated sessions. Under the registration one miss on any
+evaluated session is a FAIL, so a third session cannot change it. H-C2 cuts the active share by about 22 points
+and stays almost entirely inside production. It still labels 43–52 % of the in-budget contracts active, against
+a registered ceiling of 40 %. **No switch.**
+
+**H-C1, third session (2026-12-10), with 2026-12-11 added:**
+- Active share 49.6–63.2 %, against 65.3–77.0 % for production; cut 11.0–15.7 points.
+- 99.0–100 % of its flags are also production flags.
+- Production's volume rule fires first in 56–76 % of the flags.
+- Criterion 1 ("materially more selective") was registered without a number. Any threshold picked now would be
+  picked after seeing three sessions, so H-C1 is **not scorable as registered**. **No switch.**
+- Descriptively, H-C1 flags at least as many contracts as H-C2 in every run, so it cannot be more selective than a
+  rule that already failed a 40 % ceiling.
+
+**What this does not say.**
+- Fewer flags are not better flags. Neither rule was tested against what the contracts did afterwards, so
+  effectiveness stays **NOT VERIFIED** (§6) for production, H-C1 and H-C2 alike.
+- `before_move` counts how many flags came before the underlying and the premium moved: H-C2 0–96 per run,
+  production 0–142. It measures timing, not whether the flags worked.
+- All three rules read Vol/OI over open interest dated two sessions back (`SPX_GAMMA_OI_DATE_2026-12-09.md`). Any
+  later rule should be registered with that known.
+
 ## 5. P0-D: decision governance (`options_radar/decision_gate.py`)
 
 A deterministic, paper-only gate, enforced in code rather than in prompt wording:
