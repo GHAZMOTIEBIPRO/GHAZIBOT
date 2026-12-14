@@ -241,10 +241,10 @@ Both sessions qualify (at least three runs).
 | 2026-12-10 | 0.453 — **miss** | 0.222 — holds | lowest 0.998 — holds |
 | 2026-12-11 | 0.497 — **miss** | 0.221 — holds | lowest 0.990 — holds |
 
-**Verdict: H-C2 FAIL.** Criterion 1 misses on both evaluated sessions. Under the registration one miss on any
-evaluated session is a FAIL, so a third session cannot change it. H-C2 cuts the active share by about 22 points
-and stays almost entirely inside production. It still labels 43–52 % of the in-budget contracts active, against
-a registered ceiling of 40 %. **No switch.**
+**Verdict: H-C2 FAIL**, issued after two of the three registered sessions. Criterion 1 misses on both evaluated
+sessions. Under the registration one miss on any evaluated session is a FAIL, so a third session cannot change it.
+H-C2 cuts the active share by about 22 points and stays almost entirely inside production. It still labels
+43–52 % of the in-budget contracts active, against a registered ceiling of 40 %. **No switch.**
 
 **H-C1, third session (2026-12-10), with 2026-12-11 added:**
 - Active share 49.6–63.2 %, against 65.3–77.0 % for production; cut 11.0–15.7 points.
