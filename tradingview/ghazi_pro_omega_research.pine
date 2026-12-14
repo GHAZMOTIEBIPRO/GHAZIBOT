@@ -1,0 +1,690 @@
+//@version=6
+// GHAZI RADAR PRO Ω — research script for the pre-registered out-of-sample test.
+// Protocol: docs/omega/PRO_OMEGA_PREREG_2026-12-09.md (rules S0–S4, splits, delays, bootstrap, verdicts).
+// Python reference of the same rules: options_radar/pro_omega_rules.py (tests/test_pro_omega_rules.py).
+//
+// Everything is computed here, on TradingView's servers. Only aggregate numbers plotted on the last bar are
+// read (trade counts, mean R, hit rates, p-values, session counts and dates). No bar, price, level or trade
+// record leaves the platform, and nothing here is sent to the bot or the site. R is the UNDERLYING's move
+// (1 R = 1 ATR of the last completed 15-minute bar), not an option P&L, and says nothing about trader intent.
+//
+// Run on a 5-minute chart of the group's first symbol (A: SP:SPX, B: NASDAQ:NVDA, C: AMEX:SPY), regular
+// session. Outputs o01..o60 depend on the report:
+//   main     — per rule r = 0..4 (S0..S4), o[12r+1..12r+12] = dev N, dev mean, val N, val mean, test N,
+//              test mean, test mean at cost 0.10, p, lo90, hi90, test T1 rate, test T3 rate
+//              (means are R per trade after cost 0.05 unless stated; N are trades).
+//   folds    — per rule r, o[10r+1..10r+10] = (N, mean) for walk-forward folds 1..5;
+//              o51..o58 = trades absorbed per symbol slot 1..8.
+//   selftest — o01..o15 = 1 (pass) / 0 (fail) per synthetic check below, o16 = checks passed. Uses no market data.
+//              o17..o26 = diagnostics (amendment A7): time-exit R and code, its entry and signal bars, bootstrap
+//              p / lo90 / hi90, MINSTD after 1 and 12000 steps, and that state mod 26.
+// Fixed outputs: sessions, first session, last session (yyyymmdd), lost trades (emitted but not counted).
+indicator("GHAZI PRO Ω research (pre-registered)", shorttitle = "PRO Ω research", overlay = false)
+
+grp    = input.string("A", "Group", options = ["A", "B", "C"])
+delay  = input.int(0, "Delay (minutes)", options = [0, 1, 5, 16, 27])
+report = input.string("main", "Report", options = ["main", "folds", "selftest"])
+
+// ---- fixed constants (prereg §4–§8) ----
+OR_BARS     = 3
+OPEN_MIN    = 570    // 09:30 New York
+FIRST_SIG   = 585    // 09:45
+LAST_SIG    = 870    // 14:30
+EXIT_MIN    = 955    // 15:55
+CLOSE_MIN   = 960    // 16:00
+RETEST_BARS = 6
+TOL_ATR     = 0.1
+INV_ATR     = 0.25
+COST        = 0.05
+COST_STRESS = 0.10
+MODF        = 2147483647.0   // MINSTD (Park-Miller) modulus: every product stays below 2^53, exact in floats
+SEED        = 20261209.0
+RESAMPLES   = 2000
+BLOCK       = 5
+TZ          = "America/New_York"
+
+nSym = grp == "A" ? 2 : grp == "B" ? 8 : 4
+runEngines = report != "selftest"
+
+offsetFor(int d) => d == 0 ? 1 : d <= 5 ? 2 : d == 16 ? 5 : 7
+OFFSET = offsetFor(delay)
+
+lcg(float state) => (state * 48271.0) % MODF
+
+controlSide(int dk, int idx) =>
+    float x = (dk * 31.0 + idx) % MODF
+    x := lcg(x == 0 ? 1.0 : x)
+    math.floor(x / 65536.0) % 2 == 1 ? 1 : -1
+
+// ---- one trade leg per rule and session ----
+type Leg
+    int   side   = 0
+    int   sigK   = -1
+    int   entryK = -1
+    float atr    = na
+    float entry  = na
+    float stop   = na
+    float target = na
+    float best   = 0.0
+    bool  isOpen = false
+    bool  done   = false
+    int   dk     = 0
+
+// ---- break -> retest -> signal setup (S3, S4), one per side ----
+type Setup
+    float level = na
+    int   side  = 0
+    int   brkK  = -1
+    bool  done  = false
+
+// ---- completed 15m / 60m values built from the 5m regular-session bars (prereg amendment A1) ----
+type Htf
+    int   id15    = -1
+    float h15     = na
+    float l15     = na
+    float c15     = na
+    float prevC15 = na
+    int   n15     = 0
+    float trSum   = 0.0
+    float atr15   = na
+    float ema15   = na
+    int   conf15  = 0
+    int   id60    = -1
+    float c60     = na
+    int   n60     = 0
+    float emaF    = na
+    float emaS    = na
+    int   trend60 = 0
+
+method finish15(Htf this) =>
+    float tr = na(this.prevC15) ? this.h15 - this.l15 : math.max(this.h15 - this.l15, math.abs(this.h15 - this.prevC15), math.abs(this.l15 - this.prevC15))
+    this.n15 := this.n15 + 1
+    if this.n15 <= 14
+        this.trSum := this.trSum + tr
+        if this.n15 == 14
+            this.atr15 := this.trSum / 14.0
+    else
+        this.atr15 := (this.atr15 * 13.0 + tr) / 14.0
+    this.ema15 := na(this.ema15) ? this.c15 : this.ema15 + 2.0 / 21.0 * (this.c15 - this.ema15)
+    this.conf15 := this.n15 >= 20 ? (this.c15 > this.ema15 ? 1 : this.c15 < this.ema15 ? -1 : 0) : 0
+    this.prevC15 := this.c15
+
+method finish60(Htf this) =>
+    this.n60 := this.n60 + 1
+    this.emaF := na(this.emaF) ? this.c60 : this.emaF + 2.0 / 21.0 * (this.c60 - this.emaF)
+    this.emaS := na(this.emaS) ? this.c60 : this.emaS + 2.0 / 51.0 * (this.c60 - this.emaS)
+    this.trend60 := this.n60 >= 50 ? (this.emaF > this.emaS ? 1 : this.emaF < this.emaS ? -1 : 0) : 0
+
+// Call once per regular-session 5m bar BEFORE any decision on it: it completes the previous bucket(s) only,
+// so a decision on this bar sees the last COMPLETED 15m and 60m bars and nothing later.
+method feed(Htf this, int dk, int mm, float h, float l, float c) =>
+    int id15 = dk * 100 + int(math.floor((mm - OPEN_MIN) / 15.0))
+    int id60 = dk * 100 + int(math.floor((mm - OPEN_MIN) / 60.0))
+    if id15 != this.id15
+        if this.id15 >= 0
+            this.finish15()
+        this.id15 := id15
+        this.h15 := h
+        this.l15 := l
+    else
+        this.h15 := math.max(this.h15, h)
+        this.l15 := math.min(this.l15, l)
+    if id60 != this.id60
+        if this.id60 >= 0
+            this.finish60()
+        this.id60 := id60
+    this.c15 := c
+    this.c60 := c
+
+// ---- the engine: rules S0–S4 for one symbol ----
+type Engine
+    int          dk      = 0
+    int          k       = -1
+    bool         orValid = false
+    float        orH     = na
+    float        orL     = na
+    float        sessH   = na
+    float        sessL   = na
+    float        pdh     = na
+    float        pdl     = na
+    float        lastC   = na
+    int          symIdx  = 0
+    int          trades  = 0
+    array<Leg>   legs
+    array<Setup> setups      // 0: S3 long, 1: S3 short, 2: S4 long, 3: S4 short
+    array<float> outR        // per rule: gross R of a trade closed on this bar, else na
+    array<float> outCode     // per rule: t1 + 2*t3 + 4*target
+    array<float> outDk       // per rule: session (yyyymmdd) of the closed trade
+
+newEngine(int symIdx) =>
+    Engine e = Engine.new(symIdx = symIdx, legs = array.new<Leg>(), setups = array.new<Setup>(), outR = array.new_float(5, na), outCode = array.new_float(5, 0), outDk = array.new_float(5, 0))
+    for i = 0 to 4
+        e.legs.push(Leg.new())
+    for i = 0 to 3
+        e.setups.push(Setup.new())
+    e
+
+method emit(Engine this, int rule, Leg leg, float r, bool target) =>
+    int code = (leg.best >= 0.5 * leg.atr ? 1 : 0) + (leg.best >= 1.5 * leg.atr ? 2 : 0) + (target ? 4 : 0)
+    this.outR.set(rule, r)
+    this.outCode.set(rule, code)
+    this.outDk.set(rule, leg.dk)
+    this.trades := this.trades + 1
+    leg.isOpen := false
+    leg.done := true
+
+method signal(Engine this, Leg leg, int side, float atr, int offset) =>
+    if leg.sigK < 0 and not leg.done
+        leg.side := side
+        leg.sigK := this.k
+        leg.entryK := this.k + offset
+        leg.atr := atr
+        leg.dk := this.dk
+        if na(atr) or atr <= 0
+            leg.done := true          // no ATR yet: the session's first signal for this rule is not traded
+
+// Exits follow options_radar/pro_omega_rules.simulate: stop first when both touch; T1/T3 from the best
+// excursion before a stop bar (including the bar of a target or time exit).
+method manage(Engine this, int rule, int mm, float o, float h, float l, float c) =>
+    Leg leg = this.legs.get(rule)
+    if not leg.done and leg.sigK >= 0 and not leg.isOpen and this.k == leg.entryK
+        if mm > EXIT_MIN
+            leg.done := true
+        else
+            leg.isOpen := true
+            leg.entry := o
+            leg.stop := o - leg.side * leg.atr
+            leg.target := o + leg.side * leg.atr
+            leg.best := 0.0
+    if leg.isOpen
+        float adverse = leg.side > 0 ? l : h
+        float favour = leg.side > 0 ? h : l
+        if (adverse - leg.stop) * leg.side <= 0
+            this.emit(rule, leg, -1.0, false)
+        else
+            leg.best := math.max(leg.best, (favour - leg.entry) * leg.side)
+            if (favour - leg.target) * leg.side >= 0
+                this.emit(rule, leg, 1.0, true)
+            else if mm == EXIT_MIN
+                this.emit(rule, leg, (c - leg.entry) * leg.side / leg.atr, false)
+
+method retest(Engine this, int setupIdx, int rule, int firstBreak, bool frames, bool inWin, float h, float l, float c, float atr, int trend60, int conf15, int offset) =>
+    Setup s = this.setups.get(setupIdx)
+    if not s.done and not na(s.level)
+        if s.brkK < 0
+            if this.k >= firstBreak and (c - s.level) * s.side > 0
+                s.brkK := this.k
+        else if this.k > s.brkK + RETEST_BARS
+            s.done := true
+        else if (s.level - c) * s.side > INV_ATR * atr
+            s.done := true            // invalidated before any entry
+        else
+            bool touched = s.side > 0 ? l <= s.level + TOL_ATR * atr : h >= s.level - TOL_ATR * atr
+            bool held = (c - s.level) * s.side > 0
+            if touched and held
+                s.done := true        // the first retest decides this side
+                if inWin and (not frames or (trend60 == s.side and conf15 == s.side))
+                    this.signal(this.legs.get(rule), s.side, atr, offset)
+    s.done                            // explicit return value (the branches above end in int or bool)
+
+method resetSession(Engine this, int dk, int mm, float h, float l) =>
+    // a trade still open from the previous session (no 15:55 bar, e.g. an early close): time exit at its last close
+    for rule = 0 to 4
+        Leg leg = this.legs.get(rule)
+        if leg.isOpen
+            this.emit(rule, leg, (this.lastC - leg.entry) * leg.side / leg.atr, false)
+    this.pdh := this.sessH
+    this.pdl := this.sessL
+    this.dk := dk
+    this.k := 0
+    this.orValid := mm == OPEN_MIN
+    this.orH := h
+    this.orL := l
+    this.sessH := h
+    this.sessL := l
+    for rule = 0 to 4
+        this.legs.set(rule, Leg.new())
+    this.setups.set(0, Setup.new(side = 1))
+    this.setups.set(1, Setup.new(side = -1))
+    this.setups.set(2, Setup.new(level = this.pdh, side = 1))
+    this.setups.set(3, Setup.new(level = this.pdl, side = -1))
+
+// One regular-session 5m bar. atr/trend60/conf15 are the values of the last COMPLETED 15m/60m bars.
+method step(Engine this, int dk, int mm, float o, float h, float l, float c, float atr, int trend60, int conf15, int offset) =>
+    for rule = 0 to 4
+        this.outR.set(rule, na)
+    if dk != this.dk
+        this.resetSession(dk, mm, h, l)
+    else
+        this.k := this.k + 1
+        this.sessH := math.max(this.sessH, h)
+        this.sessL := math.min(this.sessL, l)
+        if this.k < OR_BARS
+            this.orH := math.max(this.orH, h)
+            this.orL := math.min(this.orL, l)
+    if this.k == OR_BARS and this.orValid
+        Setup orUp = this.setups.get(0)
+        Setup orDown = this.setups.get(1)
+        orUp.level := this.orH
+        orDown.level := this.orL
+    for rule = 0 to 4
+        this.manage(rule, mm, o, h, l, c)
+    bool inWin = mm >= FIRST_SIG and mm <= LAST_SIG
+    if this.orValid and this.k >= OR_BARS and inWin
+        int side1 = c > this.orH ? 1 : c < this.orL ? -1 : 0
+        Leg s1 = this.legs.get(1)
+        if side1 != 0 and s1.sigK < 0 and not s1.done
+            this.signal(s1, side1, atr, offset)
+            this.signal(this.legs.get(0), controlSide(dk, this.symIdx), atr, offset)
+        int side2 = c > this.orH and trend60 == 1 and conf15 == 1 ? 1 : c < this.orL and trend60 == -1 and conf15 == -1 ? -1 : 0
+        if side2 != 0
+            this.signal(this.legs.get(2), side2, atr, offset)
+    if this.orValid
+        this.retest(0, 3, OR_BARS, false, inWin, h, l, c, atr, trend60, conf15, offset)
+        this.retest(1, 3, OR_BARS, false, inWin, h, l, c, atr, trend60, conf15, offset)
+    this.retest(2, 4, 0, true, inWin, h, l, c, atr, trend60, conf15, offset)
+    this.retest(3, 4, 0, true, inWin, h, l, c, atr, trend60, conf15, offset)
+    this.lastC := c
+
+// ---- per-symbol evaluation (inside request.security); unused slots and the self-test skip the work ----
+sim(int symIdx) =>
+    var Engine e = newEngine(symIdx)
+    var Htf x = Htf.new()
+    int mm = hour(time, TZ) * 60 + minute(time, TZ)
+    int dk = year(time, TZ) * 10000 + month(time, TZ) * 100 + dayofmonth(time, TZ)
+    if runEngines and symIdx < nSym and mm >= OPEN_MIN and mm < CLOSE_MIN
+        x.feed(dk, mm, high, low, close)
+        e.step(dk, mm, open, high, low, close, x.atr15, x.trend60, x.conf15, OFFSET)
+    else
+        for rule = 0 to 4
+            e.outR.set(rule, na)
+    [e.outR.get(0), e.outR.get(1), e.outR.get(2), e.outR.get(3), e.outR.get(4), e.outCode.get(0), e.outCode.get(1), e.outCode.get(2), e.outCode.get(3), e.outCode.get(4), e.outDk.get(0), e.outDk.get(1), e.outDk.get(2), e.outDk.get(3), e.outDk.get(4), float(e.trades)]
+
+// ---- symbols (identity kept: an index is never replaced by an ETF) ----
+firstSym = grp == "A" ? "SP:SPX" : grp == "B" ? "NASDAQ:NVDA" : "AMEX:SPY"
+symAt(int i) =>
+    string s = switch grp
+        "A" => i == 1 ? "NASDAQ:NDX" : "SP:SPX"
+        "B" => i == 1 ? "NASDAQ:AAPL" : i == 2 ? "NASDAQ:MSFT" : i == 3 ? "NASDAQ:AMZN" : i == 4 ? "NASDAQ:META" : i == 5 ? "NASDAQ:GOOGL" : i == 6 ? "NASDAQ:TSLA" : i == 7 ? "NASDAQ:AVGO" : "NASDAQ:NVDA"
+        => i == 1 ? "NASDAQ:QQQ" : i == 2 ? "AMEX:IWM" : i == 3 ? "AMEX:DIA" : "AMEX:SPY"
+    i < nSym ? s : firstSym
+
+// ---- joint per-session accumulation on the chart ----
+var sessKeys = array.new_int()
+var sumR = array.new_float()    // index: session * 5 + rule (gross R)
+var nTr  = array.new_float()
+var nT1  = array.new_float()
+var nT3  = array.new_float()
+var absorbed = array.new_int(8, 0)
+var lastCnt = array.new_int(8, 0)
+
+chartMin = hour(time, TZ) * 60 + minute(time, TZ)
+chartDk = year(time, TZ) * 10000 + month(time, TZ) * 100 + dayofmonth(time, TZ)
+if chartMin >= OPEN_MIN and chartMin < CLOSE_MIN and (sessKeys.size() == 0 or sessKeys.last() != chartDk)
+    sessKeys.push(chartDk)
+    for i = 0 to 4
+        sumR.push(0.0)
+        nTr.push(0.0)
+        nT1.push(0.0)
+        nT3.push(0.0)
+
+absorb(int slot, array<float> rs, array<float> codes, array<float> dks, float cnt) =>
+    if slot < nSym
+        if not na(cnt)
+            lastCnt.set(slot, int(cnt))
+        for rule = 0 to 4
+            float r = rs.get(rule)
+            if not na(r)
+                int idx = sessKeys.indexof(int(dks.get(rule)))
+                if idx >= 0                 // otherwise the trade's session is not on the chart: counted as lost
+                    int j = idx * 5 + rule
+                    int code = int(codes.get(rule))
+                    sumR.set(j, sumR.get(j) + r)
+                    nTr.set(j, nTr.get(j) + 1)
+                    nT1.set(j, nT1.get(j) + code % 2)
+                    nT3.set(j, nT3.get(j) + int(math.floor(code / 2.0)) % 2)
+                    absorbed.set(slot, absorbed.get(slot) + 1)
+
+frameOk = timeframe.period == "5"
+[a0, a1, a2, a3, a4, ac0, ac1, ac2, ac3, ac4, ad0, ad1, ad2, ad3, ad4, an] = request.security(symAt(0), "5", sim(0), gaps = barmerge.gaps_on)
+[b0, b1, b2, b3, b4, bc0, bc1, bc2, bc3, bc4, bd0, bd1, bd2, bd3, bd4, bn] = request.security(symAt(1), "5", sim(1), gaps = barmerge.gaps_on)
+[c0, c1, c2, c3, c4, cc0, cc1, cc2, cc3, cc4, cd0, cd1, cd2, cd3, cd4, cn] = request.security(symAt(2), "5", sim(2), gaps = barmerge.gaps_on)
+[d0, d1, d2, d3, d4, dc0, dc1, dc2, dc3, dc4, dd0, dd1, dd2, dd3, dd4, dn] = request.security(symAt(3), "5", sim(3), gaps = barmerge.gaps_on)
+[e0, e1, e2, e3, e4, ec0, ec1, ec2, ec3, ec4, ed0, ed1, ed2, ed3, ed4, en] = request.security(symAt(4), "5", sim(4), gaps = barmerge.gaps_on)
+[f0, f1, f2, f3, f4, fc0, fc1, fc2, fc3, fc4, fd0, fd1, fd2, fd3, fd4, fn] = request.security(symAt(5), "5", sim(5), gaps = barmerge.gaps_on)
+[g0, g1, g2, g3, g4, gc0, gc1, gc2, gc3, gc4, gd0, gd1, gd2, gd3, gd4, gn] = request.security(symAt(6), "5", sim(6), gaps = barmerge.gaps_on)
+[h0, h1, h2, h3, h4, hc0, hc1, hc2, hc3, hc4, hd0, hd1, hd2, hd3, hd4, hn] = request.security(symAt(7), "5", sim(7), gaps = barmerge.gaps_on)
+if frameOk and runEngines
+    absorb(0, array.from(a0, a1, a2, a3, a4), array.from(ac0, ac1, ac2, ac3, ac4), array.from(ad0, ad1, ad2, ad3, ad4), an)
+    absorb(1, array.from(b0, b1, b2, b3, b4), array.from(bc0, bc1, bc2, bc3, bc4), array.from(bd0, bd1, bd2, bd3, bd4), bn)
+    absorb(2, array.from(c0, c1, c2, c3, c4), array.from(cc0, cc1, cc2, cc3, cc4), array.from(cd0, cd1, cd2, cd3, cd4), cn)
+    absorb(3, array.from(d0, d1, d2, d3, d4), array.from(dc0, dc1, dc2, dc3, dc4), array.from(dd0, dd1, dd2, dd3, dd4), dn)
+    absorb(4, array.from(e0, e1, e2, e3, e4), array.from(ec0, ec1, ec2, ec3, ec4), array.from(ed0, ed1, ed2, ed3, ed4), en)
+    absorb(5, array.from(f0, f1, f2, f3, f4), array.from(fc0, fc1, fc2, fc3, fc4), array.from(fd0, fd1, fd2, fd3, fd4), fn)
+    absorb(6, array.from(g0, g1, g2, g3, g4), array.from(gc0, gc1, gc2, gc3, gc4), array.from(gd0, gd1, gd2, gd3, gd4), gn)
+    absorb(7, array.from(h0, h1, h2, h3, h4), array.from(hc0, hc1, hc2, hc3, hc4), array.from(hd0, hd1, hd2, hd3, hd4), hn)
+
+// ---- statistics (last bar only) ----
+// [trades, mean R per trade after `cost`, T1 rate, T3 rate] over sessions [a, b)
+rangeStats(int rule, int a, int b, float cost) =>
+    float r = 0.0
+    float n = 0.0
+    float t1 = 0.0
+    float t3 = 0.0
+    if b > a
+        for s = a to b - 1
+            int j = s * 5 + rule
+            r += sumR.get(j)
+            n += nTr.get(j)
+            t1 += nT1.get(j)
+            t3 += nT3.get(j)
+    [n, n > 0 ? (r - cost * n) / n : na, n > 0 ? t1 / n : na, n > 0 ? t3 / n : na]
+
+// Moving-block bootstrap of mean R per trade over sessions (options_radar/pro_omega_rules.block_bootstrap).
+bootstrap(array<float> rs, array<float> ns) =>
+    int m = rs.size()
+    float total = 0.0
+    float trades = 0.0
+    if m > 0
+        for i = 0 to m - 1
+            total += rs.get(i)
+            trades += ns.get(i)
+    float p = na
+    float lo = na
+    float hi = na
+    if m > 0 and trades > 0
+        float mean = total / trades
+        int width = math.min(BLOCK, m)
+        int starts = m - width + 1
+        int blocks = int(math.ceil(float(m) / width))
+        float state = SEED % MODF
+        stats = array.new_float()
+        for b = 1 to RESAMPLES
+            float tr = 0.0
+            float tn = 0.0
+            int taken = 0
+            for blk = 1 to blocks
+                state := lcg(state)
+                int start = int(state % starts)
+                for kk = start to start + width - 1
+                    if taken < m
+                        tr += rs.get(kk)
+                        tn += ns.get(kk)
+                        taken += 1
+            if tn > 0
+                stats.push(tr / tn)
+        stats.sort(order.ascending)
+        int sz = stats.size()
+        if sz > 0
+            int hits = 0
+            for i = 0 to sz - 1
+                if stats.get(i) - mean >= mean
+                    hits += 1
+            p := hits / float(sz)
+            lo := stats.get(int(0.05 * (sz - 1)))
+            hi := stats.get(int(0.95 * (sz - 1)))
+    [p, lo, hi]
+
+testBoot(int rule, int a, int b) =>
+    rs = array.new_float()
+    ns = array.new_float()
+    if b > a
+        for s = a to b - 1
+            int j = s * 5 + rule
+            rs.push(sumR.get(j) - COST * nTr.get(j))
+            ns.push(nTr.get(j))
+    bootstrap(rs, ns)
+
+// ---- self-test: synthetic sessions through the same engine (cases of tests/test_pro_omega_rules.py) ----
+// Flat 78-bar session (OR 99..101) with per-case overrides; returns [open, high, low, close, trend60, conf15].
+synth(int c, int i) =>
+    float o = 100.0
+    float h = 100.2
+    float l = 99.8
+    float cl = 100.0
+    int tr = 0
+    int cf = 0
+    if i == 0
+        h := 101.0
+        l := 99.0
+    bool brk = c <= 8 or c == 11
+    if brk and i == 3
+        cl := 101.5
+        h := 101.6
+        if c == 8
+            tr := 1
+            cf := -1
+    if c == 1 and i == 4
+        o := 101.5
+        h := 101.7
+        l := 101.3
+    if c == 1 and i == 5
+        o := 101.6
+        h := 102.6
+        l := 101.4
+    if c == 2 and i == 4
+        o := 101.5
+        h := 102.6
+        l := 100.4
+    if c == 4 and i == 4
+        l := 101.05
+        cl := 101.3
+        h := 101.4
+    if c == 5 and i == 4
+        l := 100.6
+        cl := 100.7
+        h := 101.2
+    if c == 5 and i == 5
+        l := 101.0
+        cl := 101.3
+        h := 101.4
+    if c == 6 and i >= 4 and i <= 10
+        o := 102.0
+        l := 101.8
+        cl := 102.0
+        h := 102.2
+    if c == 7 and i == 6
+        cl := 101.8
+        h := 101.9
+        tr := 1
+        cf := 1
+    if (c == 9 or c == 10) and i == 2
+        cl := 105.5
+        h := 105.6
+        l := 99.5
+    if (c == 9 or c == 10) and i == 3
+        l := 105.05
+        cl := 105.4
+        h := 105.5
+        tr := 1
+        cf := c == 9 ? 1 : -1
+    if c == 11 and i == 4
+        o := 101.0
+    [o, h, l, cl, tr, cf]
+
+// Case c with entry offset `offset` and ATR `atr`; with `warm`, a previous session sets PDH 105 / PDL 95.
+// Returns [S1 gross R, S1 code, signal bar of S0..S4 (-1: none), S1 entry bar].
+runCase(int c, int offset, float atr, bool warm) =>
+    Engine e = newEngine(0)
+    float r1 = na
+    float code1 = na
+    if warm
+        e.step(20261130, 570, 100.0, 105.0, 95.0, 100.0, atr, 0, 0, offset)
+        e.step(20261130, 575, 100.0, 100.5, 99.5, 100.0, atr, 0, 0, offset)
+    for i = 0 to 77
+        [o, h, l, cl, tr, cf] = synth(c, i)
+        e.step(20261201, 570 + 5 * i, o, h, l, cl, atr, tr, cf, offset)
+        if na(r1) and not na(e.outR.get(1))
+            r1 := e.outR.get(1)
+            code1 := e.outCode.get(1)
+    [r1, code1, e.legs.get(0).sigK, e.legs.get(1).sigK, e.legs.get(2).sigK, e.legs.get(3).sigK, e.legs.get(4).sigK, e.legs.get(1).entryK]
+
+ok(bool cond) => cond ? 1.0 : 0.0
+
+// ---- outputs ----
+var out = array.new_float(60, na)
+nS = sessKeys.size()
+devEnd = int(math.floor(0.6 * nS))
+valEnd = int(math.floor(0.8 * nS))
+isLast = barstate.islast
+
+if isLast and frameOk and report == "main"
+    for rule = 0 to 4
+        [devN, devM, _d1, _d3] = rangeStats(rule, 0, devEnd, COST)
+        [valN, valM, _v1, _v3] = rangeStats(rule, devEnd + 1, valEnd, COST)
+        [tstN, tstM, tstT1, tstT3] = rangeStats(rule, valEnd + 1, nS, COST)
+        [_tn2, tstM2, _x1, _x3] = rangeStats(rule, valEnd + 1, nS, COST_STRESS)
+        [pv, lo90, hi90] = testBoot(rule, valEnd + 1, nS)
+        int base = rule * 12
+        out.set(base + 0, devN)
+        out.set(base + 1, devM)
+        out.set(base + 2, valN)
+        out.set(base + 3, valM)
+        out.set(base + 4, tstN)
+        out.set(base + 5, tstM)
+        out.set(base + 6, tstM2)
+        out.set(base + 7, pv)
+        out.set(base + 8, lo90)
+        out.set(base + 9, hi90)
+        out.set(base + 10, tstT1)
+        out.set(base + 11, tstT3)
+
+if isLast and frameOk and report == "folds"
+    for rule = 0 to 4
+        for f = 0 to 4
+            int fa = int(math.floor(f * nS / 5.0))
+            int fb = int(math.floor((f + 1) * nS / 5.0))
+            [foldN, foldM, _y1, _y3] = rangeStats(rule, fa, fb, COST)
+            out.set(rule * 10 + f * 2, foldN)
+            out.set(rule * 10 + f * 2 + 1, foldM)
+    for slot = 0 to 7
+        out.set(50 + slot, slot < nSym ? absorbed.get(slot) : na)
+
+if isLast and report == "selftest"
+    [r1a, c1a, _a0, _a1, _a2, _a3, _a4, _ea] = runCase(1, 1, 1.0, true)
+    out.set(0, ok(r1a == 1.0 and c1a == 5))                       // target +1 R, T1 hit, T3 not
+    [r1b, _cb, _b0, _b1, _b2, _b3, _b4, _eb] = runCase(2, 1, 1.0, true)
+    out.set(1, ok(r1b == -1.0))                                   // stop and target in one bar: stop
+    [r1k, c1k, _k0, _k1, _k2, _k3, _k4, _ek] = runCase(11, 1, 3.0, true)
+    out.set(2, ok(math.abs(r1k - (100.0 - 101.0) / 3.0) <= 1e-9 and c1k == 0))   // time exit at 15:55
+    [_q0r, _q0c, _q00, _q01, _q02, _q03, _q04, q0] = runCase(3, offsetFor(0), 1.0, true)
+    [_q1r, _q1c, _q10, _q11, _q12, _q13, _q14, q1] = runCase(3, offsetFor(1), 1.0, true)
+    [_q5r, _q5c, _q50, _q51, _q52, _q53, _q54, q5] = runCase(3, offsetFor(5), 1.0, true)
+    [_q6r, _q6c, _q60, _q61, _q62, _q63, _q64, q16] = runCase(3, offsetFor(16), 1.0, true)
+    [_q7r, _q7c, q70, q71, _q72, _q73, _q74, q27] = runCase(3, offsetFor(27), 1.0, true)
+    out.set(3, ok(q0 == 4 and q1 == 5 and q5 == 5 and q16 == 8 and q27 == 10))   // delays 0/1/5/16/27
+    [_s7r, _s7c, _s70, s71, s72, _s73, _s74, _s7e] = runCase(7, 1, 1.0, true)
+    out.set(4, ok(s71 == 3 and s72 == 6))                         // S2 waits for both frames
+    [_s8r, _s8c, _s80, _s81, s82, _s83, _s84, _s8e] = runCase(8, 1, 1.0, true)
+    out.set(5, ok(s82 == -1))                                     // S2: frames disagree -> none
+    [_h4r, _h4c, _h40, _h41, _h42, h43, _h44, _h4e] = runCase(4, 1, 1.0, true)
+    out.set(6, ok(h43 == 4))                                      // S3 retest held on bar 4
+    [_i5r, _i5c, _i50, _i51, _i52, i53, _i54, _i5e] = runCase(5, 1, 1.0, true)
+    out.set(7, ok(i53 == -1))                                     // S3 invalidated before a retest
+    [_n6r, _n6c, _n60, _n61, _n62, n63, _n64, _n6e] = runCase(6, 1, 1.0, true)
+    out.set(8, ok(n63 == -1))                                     // S3 no touch within 6 bars
+    [_p9r, _p9c, _p90, _p91, _p92, _p93, p94, _p9e] = runCase(9, 1, 1.0, true)
+    out.set(9, ok(p94 == 3))                                      // S4 PDH break bar 2, retest bar 3
+    [_u0r, _u0c, _u00, _u01, _u02, _u03, u04, _u0e] = runCase(10, 1, 1.0, true)
+    [_w9r, _w9c, _w90, _w91, _w92, _w93, w94, _w9e] = runCase(9, 1, 1.0, false)
+    out.set(10, ok(u04 == -1 and w94 == -1))                      // S4: conf disagrees / no previous session
+    out.set(11, ok(controlSide(20261201, 0) == -1 and controlSide(20261201, 1) == 1 and controlSide(20261202, 0) == 1 and controlSide(20261202, 1) == -1 and controlSide(20261203, 0) == -1 and controlSide(20261203, 1) == 1 and controlSide(20261204, 0) == 1 and controlSide(20261204, 1) == 1))
+    out.set(12, ok(q70 == q71 and q71 == 3))                      // S0 uses S1's signal bar
+    rs = array.new_float()
+    ns = array.new_float()
+    for i = 0 to 29
+        rs.push(i % 2 == 1 ? 1.0 : -0.8)
+        ns.push(1.0)
+    [bp, blo, bhi] = bootstrap(rs, ns)                            // Python: p 0.1135, lo90 -0.02, hi90 0.22
+    out.set(13, ok(math.abs(bp - 0.1135) <= 1e-9 and math.abs(blo + 0.020000000000000025) <= 1e-9 and math.abs(bhi - 0.22000000000000006) <= 1e-9))
+    out.set(14, ok(int(math.floor(0.6 * 7)) == 4 and int(math.floor(0.8 * 7)) == 5 and int(math.floor(0.6 * 100)) == 60 and int(math.floor(0.8 * 100)) == 80))
+    float passed = 0.0
+    for i = 0 to 14
+        passed += out.get(i)
+    out.set(15, passed)
+    // diagnostics (synthetic values only): o17..o27
+    out.set(16, r1k)
+    out.set(17, c1k)
+    out.set(18, _ek)
+    out.set(19, _k1)
+    out.set(20, bp)
+    out.set(21, blo)
+    out.set(22, bhi)
+    float st = SEED % MODF
+    st := lcg(st)
+    out.set(23, st)                                               // Python: 923760254 (one step)
+    for j = 2 to 12000
+        st := lcg(st)
+    out.set(24, st)                                               // Python: 1996526964 after 12000 steps
+    out.set(25, float(int(st % 26)))                              // Python: 16
+
+showFixed = isLast and frameOk and runEngines
+float firstDk = na
+float lastDk = na
+if showFixed and nS > 0
+    firstDk := sessKeys.get(0)
+    lastDk := sessKeys.get(nS - 1)
+plot(showFixed ? nS : na, "sessions")
+plot(firstDk, "first session")
+plot(lastDk, "last session")
+plot(showFixed ? lastCnt.sum() - absorbed.sum() : na, "lost trades")
+plot(out.get(0), "o01")
+plot(out.get(1), "o02")
+plot(out.get(2), "o03")
+plot(out.get(3), "o04")
+plot(out.get(4), "o05")
+plot(out.get(5), "o06")
+plot(out.get(6), "o07")
+plot(out.get(7), "o08")
+plot(out.get(8), "o09")
+plot(out.get(9), "o10")
+plot(out.get(10), "o11")
+plot(out.get(11), "o12")
+plot(out.get(12), "o13")
+plot(out.get(13), "o14")
+plot(out.get(14), "o15")
+plot(out.get(15), "o16")
+plot(out.get(16), "o17")
+plot(out.get(17), "o18")
+plot(out.get(18), "o19")
+plot(out.get(19), "o20")
+plot(out.get(20), "o21")
+plot(out.get(21), "o22")
+plot(out.get(22), "o23")
+plot(out.get(23), "o24")
+plot(out.get(24), "o25")
+plot(out.get(25), "o26")
+plot(out.get(26), "o27")
+plot(out.get(27), "o28")
+plot(out.get(28), "o29")
+plot(out.get(29), "o30")
+plot(out.get(30), "o31")
+plot(out.get(31), "o32")
+plot(out.get(32), "o33")
+plot(out.get(33), "o34")
+plot(out.get(34), "o35")
+plot(out.get(35), "o36")
+plot(out.get(36), "o37")
+plot(out.get(37), "o38")
+plot(out.get(38), "o39")
+plot(out.get(39), "o40")
+plot(out.get(40), "o41")
+plot(out.get(41), "o42")
+plot(out.get(42), "o43")
+plot(out.get(43), "o44")
+plot(out.get(44), "o45")
+plot(out.get(45), "o46")
+plot(out.get(46), "o47")
+plot(out.get(47), "o48")
+plot(out.get(48), "o49")
+plot(out.get(49), "o50")
+plot(out.get(50), "o51")
+plot(out.get(51), "o52")
+plot(out.get(52), "o53")
+plot(out.get(53), "o54")
+plot(out.get(54), "o55")
+plot(out.get(55), "o56")
+plot(out.get(56), "o57")
+plot(out.get(57), "o58")
+plot(out.get(58), "o59")
+plot(out.get(59), "o60")
