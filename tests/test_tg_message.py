@@ -56,15 +56,38 @@ def test_pack_marks_pages_when_a_message_splits():
     assert "صفحة" not in ui.pack(blocks[:2], ui.title("🔎", "اختبار"))[0]  # one message: no page marker
 
 
-def test_digest_reads_the_decision_first_and_sample_a_fields_in_order():
+def _cards(text: str) -> list[str]:
+    """Card first lines: a type mark, the contract, and nothing after it on that line."""
+    return [x for x in (y.strip(MARKS) for y in text.split("\n")) if x[:1] in "🟢🔴" and " — " not in x and x]
+
+
+def test_digest_reads_the_decision_first_then_two_line_cards():
     text = _plain("\n".join(h.render(samples.options_result(), samples.NOW, only=h.ALERT_CLASSES, compact=True)))
     lines = [x.strip(MARKS) for x in text.split("\n") if x.strip()]
     assert lines[0].endswith(f"{ui.BRAND} | رادار العقود") and "بيانات إرشادية" in lines[1]
     assert lines[2].startswith("مراقبة فقط") and "الميزانية 200–300$" in lines[3]
-    card = lines[lines.index("SPX (SPXW) · PUT 6,800"):][:6]
-    assert card[1].startswith("ينتهي اليوم (0DTE)") and card[2].startswith("العرض 2.40")
-    assert card[3].startswith("التكلفة 250$") and "النشاط: غير اعتيادي" in card[4] and card[5].startswith("السبب")
-    assert "SPXW261130P06800000" not in text  # the raw OCC symbol stays on /options
+    assert "🔴 SPX (SPXW) · PUT 6,800" in _cards(text)
+    at = lines.index("🔴 SPX (SPXW) · PUT 6,800")
+    assert lines[at + 1] == "التكلفة 250$ • ينتهي اليوم (0DTE) • غير اعتيادي"
+    assert not lines[at + 2].startswith(("السبب", "العرض", "عمر العرض"))  # two lines, then the next item
+    assert "SPXW261130P06800000" not in text and "العرض 2.40" not in text  # details stay on /options
+    full = _plain("\n".join(h.render(samples.options_result(), samples.NOW, only=h.ALERT_CLASSES)))
+    assert "SPXW261130P06800000" in full and "2.40" in full  # /options keeps the raw symbol, bid and ask
+
+
+def test_two_line_card_fields() -> None:
+    from datetime import timedelta
+
+    base = {"root": "NVDA", "type": "CALL", "strike": 140.0, "dte": 5, "expiry": "2026-12-18", "ask": 2.5,
+            "contract_size": 100, "class": "EARLY_WATCH", "quote_time": samples.NOW.isoformat()}
+    assert h.card_lines(base, samples.NOW) == ("🟢 NVDA · CALL 140", "التكلفة 250$ • ينتهي 18 ديسمبر • مرتفع في اللقطة")
+    assert h.card_lines({**base, "dte": 1}, samples.NOW)[1].split(" • ")[1] == "ينتهي غداً"
+    unknown = h.card_lines({**base, "contract_size": None}, samples.NOW)[1]
+    assert unknown.startswith("التكلفة غير متاحة")  # a contract size is never assumed
+    old = {**base, "quote_time": (samples.NOW - timedelta(minutes=20)).isoformat()}
+    assert h.card_lines(old, samples.NOW)[1].endswith("عرض قديم (20 د) · مرتفع في اللقطة")
+    assert h.card_lines(base, samples.NOW, short=True)[1] == "250$ • 18 ديسمبر • مرتفع في اللقطة"
+    assert h.card_lines({**base, "dte": 0}, samples.NOW, short=True)[1].split(" • ")[1] == "اليوم (0DTE)"
 
 
 def test_wait_is_the_status_when_no_contract_passes():
@@ -73,10 +96,10 @@ def test_wait_is_the_status_when_no_contract_passes():
                          "later": []}}
     text = _plain(h.render(r, samples.NOW, only=h.ALERT_CLASSES, compact=True)[0])
     assert text.split("\n")[3].strip(MARKS) == h.STATUS_AR["WAIT"]
-    assert "توقف عند: بحالة نشاط" in text and "· PUT" not in text
+    assert "توقف عند: بحالة نشاط" in text and _cards(text) == []
 
 
 def test_outside_the_session_no_candidate_is_shown():
     r = {**samples.options_result(), "in_session": False}
     text = _plain(h.render(r, samples.NOW, only=h.ALERT_CLASSES, compact=True)[0])
-    assert h.STATUS_AR["HISTORICAL"] in text and "SPX (SPXW) · PUT" not in text
+    assert h.STATUS_AR["HISTORICAL"] in text and _cards(text) == []

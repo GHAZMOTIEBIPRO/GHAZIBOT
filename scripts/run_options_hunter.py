@@ -431,18 +431,47 @@ DIGEST_NOTE = ("رصد لا توصية؛ أسعار Alpaca إرشادية غير
                "اتجاه الصفقة غير معروف.")
 
 
+TYPE_MARK = {"CALL": "🟢", "PUT": "🔴"}
+STALE_QUOTE_S = 900
+
+
+def expiry_short(r: dict[str, Any]) -> str:
+    """ينتهي اليوم (0DTE) / ينتهي غداً / ينتهي 18 ديسمبر: the date, never a guessed weekday."""
+    dte = int(r["dte"])
+    if dte <= 1:
+        return ui.days_left_ar(dte)
+    d = date.fromisoformat(str(r["expiry"])[:10])
+    return f"ينتهي {d.day} {ui.MONTHS_AR[d.month - 1]}"
+
+
+def card_status(r: dict[str, Any], now: datetime | None) -> str:
+    """The activity word for this snapshot; a quote older than 15 minutes at send time is said first."""
+    from options_radar.budget_screen import quote_age_s
+
+    word = ACTIVITY_AR.get(r["class"], ac.CLASS_AR.get(r["class"], str(r["class"])))
+    age = quote_age_s(r, now) if now is not None else r.get("quote_age_s")
+    return f"عرض قديم ({age_ar(age)}) · {word}" if age is not None and age > STALE_QUOTE_S else word
+
+
+def card_lines(r: dict[str, Any], now: datetime | None, short: bool = False) -> tuple[str, str]:
+    """The two-line contract card: who (type mark, symbol, type, strike), then cost • expiry • status.
+    short drops the words "التكلفة" and "ينتهي" for the one-line overflow list under labelled cards."""
+    cost = r.get("cost_usd") if r.get("cost_usd") is not None else indicative_cost(r)
+    first = f"{TYPE_MARK.get(str(r.get('type')), '•')} {contract_name(r).replace(' — ', ' · ')}"
+    if short:
+        price = ui.usd(cost) if cost is not None else "تكلفة غير متاحة"
+        second = (price, expiry_short(r).removeprefix("ينتهي "), card_status(r, now))
+    else:
+        second = (f"التكلفة {ui.usd(cost) if cost is not None else 'غير متاحة'}", expiry_short(r), card_status(r, now))
+    return first, " • ".join(second)
+
+
 def budget_card(r: dict[str, Any], now: datetime):
-    """Sample A card: name and type first, expiry, bid | ask, cost | spread, quote age | activity, reason."""
+    """Two lines per contract; bid, ask, spread, quote age, Greeks and the reason are on /options."""
     from options_radar.tg_message import Card
 
-    cost = r.get("cost_usd") if r.get("cost_usd") is not None else indicative_cost(r)
-    return Card(
-        subject=contract_name(r).replace(" — ", " · "),
-        rows=((ui.days_left_ar(int(r["dte"])), ui.day_ar(r["expiry"])),
-              (f"العرض {r['bid']:.2f}", f"الطلب {r['ask']:.2f}"),
-              (f"التكلفة {ui.usd(cost) if cost is not None else 'غير متاحة'}", f"الفرق {r['spread_pct'] * 100:.1f}%"),
-              (f"عمر العرض {_quote_age(r, now)}", f"النشاط: {ACTIVITY_AR.get(r['class'], ac.CLASS_AR[r['class']])}")),
-        reason="؛ ".join(ui.reason_text(x) for x in r["class_reasons"][:2]))
+    first, second = card_lines(r, now)
+    return Card(subject=first, rows=((second,),))
 
 
 def digest_message(result: dict[str, Any], now: datetime, only: tuple[str, ...] | None = ALERT_CLASSES):
@@ -469,8 +498,7 @@ def digest_message(result: dict[str, Any], now: datetime, only: tuple[str, ...] 
     others = [r for r in pick(result["ranked"], only) if r["contract"] not in shown]
     sections = []
     if others:
-        lines = [f"{contract_name(r)} • {ui.days_left_ar(int(r['dte']))} • الطلب {r['ask']:.2f} • "
-                 f"{ACTIVITY_AR.get(r['class'], r['class'])}" for r in others[:MAX_CARDS]]
+        lines = [" — ".join(card_lines(r, now, short=True)) for r in others[:MAX_CARDS]]
         if len(others) > MAX_CARDS:
             lines.append(f"و{len(others) - MAX_CARDS} عقود أخرى — /options")
         sections.append(("نشاط لافت خارج فرز الميزانية", tuple(lines)))
