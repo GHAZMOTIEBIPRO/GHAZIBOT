@@ -31,7 +31,7 @@ hf = _load("ghazi_http_fetch", "options_radar/http_fetch.py")
 lm = _load("ghazi_liquidity_monitor", "options_radar/liquidity_monitor.py")
 
 AR539 = "https://oui.doleta.gov/unemploy/csv/ar539.csv"
-NYFED = "https://markets.newyorkfed.org/api/rates/{kind}/{rate}/last/30.json"
+NYFED = "https://markets.newyorkfed.org/api/rates/{kind}/{rate}/last/60.json"
 OFR = "https://data.financialresearch.gov/v1/{path}"
 
 
@@ -49,6 +49,8 @@ def claims_block(previous: dict[str, Any], today: Any, fetch: dict[str, Any], fe
     fetch["claims"] = r.status()
     if r.outcome == "NOT_MODIFIED":
         # unchanged file: recompute ages against today, keep the values
+        # the publisher confirmed this copy is current, so an earlier kept-copy label no longer applies
+        prev = {k: v for k, v in prev.items() if k not in ("kept_previous_copy", "kept_reason")}
         prev = {**prev, "age_days": None, "not_modified_since": prev.get("source_last_modified")}
         return None if not prev.get("available") else prev
     if not r.ok:
