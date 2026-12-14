@@ -2,7 +2,7 @@
 # Operational health of the Saudi Deals Radar -> one GitHub issue that the owner is notified about.
 # Opens (or refreshes) the issue when the radar cannot heal itself; comments and closes it on recovery.
 # Reads only run metadata and the public deals.json timestamp. Never fails the job on API hiccups.
-gh() { timeout 90 command gh "$@"; }  # a hung API call must never eat the job time budget
+gh() { timeout 90 gh "$@"; }  # a hung API call must never eat the job time budget
 set -uo pipefail
 WF="saudi-deals-radar.yml"
 TITLE="تنبيه تشغيلي: رادار الخصومات السعودية"
