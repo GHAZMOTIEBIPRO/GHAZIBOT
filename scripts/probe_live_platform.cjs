@@ -20,6 +20,19 @@ const { chromium } = require("playwright");
       row.liquidity_facts = await page.$$eval("#gr-facts .gr-fact", (els) => els.map((e) => e.textContent)
         .filter((t) => /إعانة البطالة|SOFR/.test(t)).map((t) => t.slice(0, 220)));
       row.nyfed_notice = await page.$$eval("#gr-facts .gr-fact-note", (els) => els.map((e) => e.textContent.slice(0, 120)));
+      // liquidity card on the indices tab: computed reading, both charts drawn, the NY Fed notice
+      await page.waitForSelector(".gr-liq", { timeout: 20000 }).catch(() => {});
+      await page.waitForFunction(() => [...document.querySelectorAll(".gr-liq-chart")].every((b) => b.dataset.ready), null,
+        { timeout: 20000 }).catch(() => {});
+      row.liquidity_card = await page.evaluate(() => {
+        const card = document.querySelector(".gr-liq");
+        if (!card) return null;
+        return { lines: [...card.querySelectorAll(".gr-liq-lines li")].map((e) => e.textContent.slice(0, 200)),
+          charts: [...card.querySelectorAll(".gr-liq-chart")].map((b) => ({ chart: b.dataset.chart, ready: b.dataset.ready || null,
+            canvas: b.querySelectorAll("canvas").length })),
+          captions: [...card.querySelectorAll(":scope > p.gr-muted")].map((e) => e.textContent.slice(0, 160)),
+          notice: !!card.querySelector(".gr-fact-note") };
+      }).catch(() => null);
       await page.click('[data-gr-section="more"]');
       await page.waitForSelector(".gr-platform .gr-state", { timeout: 15000 });
       row.blocks = await page.$$eval(".gr-platform .gr-state", (els) => els.map((e) => ({ state: e.dataset.state,
