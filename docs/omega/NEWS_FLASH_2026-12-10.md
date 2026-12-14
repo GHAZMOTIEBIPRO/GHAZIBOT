@@ -134,7 +134,8 @@ Counted from the run list and the registry on `bot-state` (counts and seconds on
 **Sends.**
 - 19 items first seen today, all `SENT`: none `UNCONFIRMED` or refused.
 - 19 distinct message ids, links and headlines: no item was sent twice.
-- At most 5 sends in any UTC hour, so the cap of 6 did not hold anything back today.
+- At most 6 sends in any rolling 60-minute window, so the cap was reached at least once. No item waited for it:
+  every delivery took 30 s or less.
 
 **Speed.**
 - `discovery_s`: median 127 s, p90 354 s (nearest rank, n = 19), max 414 s.

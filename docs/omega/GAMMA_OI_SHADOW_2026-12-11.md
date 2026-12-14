@@ -127,7 +127,7 @@ shadow's OI dates match the gate's `stale_oi` and `missing_oi`.
 1. **The lag is confirmed.** Every contract with OI carries the D-2 date, and the rest carry none:
    `prior_session` 0, `other` 0, `lag_days` 1. A Monday run expects Friday and gets Thursday, as predicted.
 2. **Delayed OI would not pass.** `coverage.lag_oi` is 0.517, 0.489, 0.468 and 0.269, against 0.95. The
-   contracts with lag OI that still fail:
+   contracts with lag OI, by gamma reason (`ok` is the valid ones):
 
    | Run (UTC) | ok | below intrinsic | no quote | wide quote |
    |---|---|---|---|---|
@@ -142,9 +142,16 @@ shadow's OI dates match the gate's `stale_oi` and `missing_oi`.
 
 `would_pass` was `false` for every variant in every run.
 
-**What this means for an alternative OI source.** Timely OI alone would not make the gate pass on this session.
+**What this means for an alternative OI source.** Timely OI alone is very unlikely to make the gate pass on this
+session.
 Take the generous case: every contract now missing OI gets timely OI and a good quote. Coverage would still be at
 most about 0.60, 0.60, 0.63 and 0.44.
+
+That bound keeps the eligible set fixed. Timely OI could remove contracts whose prior-session OI is zero, and
+those leave the denominator. Reaching 0.95 that way would need about 106, 104, 94 and 153 of the 284, 284, 282
+and 282 contracts to show zero timely OI, every one of them among the badly quoted contracts. These counts do
+not exclude that, but nothing in them suggests it. Today none of the contracts with D-2 OI was dropped for zero
+OI (`lag_oi` eligible equals `prod` eligible).
 - The binding losses are quotes: no usable quote, a spread above 25 % of the mid, or a premium below intrinsic.
 - They grow late in the session; at 20:30Z, 98 contracts had no usable quote.
 
