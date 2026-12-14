@@ -101,3 +101,52 @@ is not proposed here.
 | MCP connectors in an assistant session | not a source | not a GitHub Actions credential; terms for storage and non-display use unknown |
 
 No source that could supply prior-session OI lawfully was found today. The gate stays as it is.
+
+## 6. Runtime results, 2026-12-14 (first session after merge)
+
+Five in-session options-hunter runs (49320331471 15:20Z, 49336028841 16:32Z, 49354835758 18:00Z,
+49373876028 19:32Z, 49385687169 20:30Z), on main heads 277ce14 and 65d6c03. Counts only, from the public run
+log.
+- Every run and its `hunt` job succeeded, and no shadow logged an error.
+- NDXP had no contract inventory in any run (`NO_CONTRACT_INVENTORY`), so there is no NDX shadow.
+- At 19:32Z the gate stopped at `FORWARD_QUALITY` before gamma, so that run has neither a gate block nor a
+  shadow.
+
+**The shadow's `prod` equals the gate in every run that has both.** Eligible and valid counts match, and the
+shadow's OI dates match the gate's `stale_oi` and `missing_oi`.
+
+| Run (UTC) | Gate eligible / valid | Gate stale OI / missing OI | Shadow `prod` eligible / valid | `oi_dates` lag / missing |
+|---|---|---|---|---|
+| 15:20 | 284 / 0 | 261 / 23 | 284 / 0 | 261 / 23 |
+| 16:32 | 284 / 0 | 252 / 32 | 284 / 0 | 252 / 32 |
+| 18:00 | 282 / 0 | 235 / 47 | 282 / 0 | 235 / 47 |
+| 20:30 | 282 / 0 | 235 / 47 | 282 / 0 | 235 / 47 |
+
+**Answers to §4, SPXW.**
+
+1. **The lag is confirmed.** Every contract with OI carries the D-2 date, and the rest carry none:
+   `prior_session` 0, `other` 0, `lag_days` 1. A Monday run expects Friday and gets Thursday, as predicted.
+2. **Delayed OI would not pass.** `coverage.lag_oi` is 0.517, 0.489, 0.468 and 0.269, against 0.95. The
+   contracts with lag OI that still fail:
+
+   | Run (UTC) | ok | below intrinsic | no quote | wide quote |
+   |---|---|---|---|---|
+   | 15:20 | 147 | 42 | 32 | 40 |
+   | 16:32 | 139 | 44 | 35 | 34 |
+   | 18:00 | 132 | 31 | 19 | 53 |
+   | 20:30 | 76 | 42 | 98 | 19 |
+
+3. **`lag_oi_edge` adds 14, 11, 5 and 2 contracts** (`pair_iv_used.below_intrinsic`). Coverage becomes 0.566,
+   0.528, 0.485 and 0.276, still far below 0.95.
+4. **`rounded_zero` was 0 in every run.**
+
+`would_pass` was `false` for every variant in every run.
+
+**What this means for an alternative OI source.** Timely OI alone would not make the gate pass on this session.
+Take the generous case: every contract now missing OI gets timely OI and a good quote. Coverage would still be at
+most about 0.60, 0.60, 0.63 and 0.44.
+- The binding losses are quotes: no usable quote, a spread above 25 % of the mid, or a premium below intrinsic.
+- They grow late in the session; at 20:30Z, 98 contracts had no usable quote.
+
+Those are quote-quality limits. A new OI source does not change them, and the gate is not relaxed for them.
+This is one session; the reading is repeated as more sessions run.

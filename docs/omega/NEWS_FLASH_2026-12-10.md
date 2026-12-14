@@ -103,7 +103,7 @@ seconds only.
 - 35 distinct message ids, links and headlines: no item was sent twice.
 
 **Speed.**
-- `discovery_s` (SEC acceptance to first seen): median 132 s, p90 231 s, max 340 s.
+- `discovery_s` (SEC acceptance to first seen): median 132 s, p90 289 s (nearest rank, n = 35), max 340 s.
 - `delivery_s` (first seen to Telegram's accept):
   - 25 items within 60 s;
   - 2 within 10 minutes;
@@ -121,3 +121,25 @@ after-close burst. Two ways to change that:
 2. when the cap is reached, send the held items as one combined message.
 
 The second keeps the message count down. Neither is changed here.
+
+## Runtime results, first weekday session (2026-12-14, 00:00Z to the check in hour 21)
+
+Counted from the run list and the registry on `bot-state` (counts and seconds only).
+
+**Cadence.**
+- 227 runs, all `success`: 226 `workflow_dispatch` (the orchestrator chain) and 1 `schedule`.
+- 10–12 runs in every UTC hour from 00 to 20; the longest gap between run starts was 7 minutes.
+- Run duration: median 38 s, p90 48 s, max 69 s.
+
+**Sends.**
+- 19 items first seen today, all `SENT`: none `UNCONFIRMED` or refused.
+- 19 distinct message ids, links and headlines: no item was sent twice.
+- At most 5 sends in any UTC hour, so the cap of 6 did not hold anything back today.
+
+**Speed.**
+- `discovery_s`: median 127 s, p90 354 s (nearest rank, n = 19), max 414 s.
+- `delivery_s`: median 10 s, max 30 s; every item within 60 s.
+
+Discovery is the slower half. Runs start every 5–6 minutes, so waiting for the next pass alone averages about
+2.5–3 minutes, close to the median. That share was not measured item by item. Delivery stays within seconds when
+the cap is not reached. The cap decision above is still open.
