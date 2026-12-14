@@ -5,7 +5,7 @@
 #  - any other completion (radar or a passive heartbeat workflow) -> re-arm only if the chain is visibly
 #    dead: no radar or cadence run active and the last radar run is older than STALE_MIN.
 # It only ever dispatches saudi-deals-radar-cadence.yml, which itself never overlaps a radar run.
-gh() { timeout 90 command gh "$@"; }  # a hung API call must never eat the job time budget
+gh() { timeout 90 gh "$@"; }  # a hung API call must never eat the job time budget
 set -euo pipefail
 RADAR_WF="saudi-deals-radar.yml"
 CADENCE_WF="saudi-deals-radar-cadence.yml"
