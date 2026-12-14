@@ -1,6 +1,6 @@
 {
  "schema": "ghazi.platform_scorecards.v1",
- "generated_at": "2026-12-13T22:52:20.345181+00:00",
+ "generated_at": "2026-12-14T12:10:15.152260+00:00",
  "scorecards": {
   "SYSTEM_RELIABILITY": {
    "status": "MEASURED",
@@ -8,7 +8,8 @@
    "unit": "percent of completed runs (24 h)",
    "evidence": {
     "options-radar.yml": {
-     "success": 11
+     "success": 13,
+     "cancelled": 2
     },
     "stock-radar.yml": {},
     "options-contract-radar.yml": {
@@ -26,14 +27,14 @@
     },
     "public-macro.yml": {},
     "site-evidence-strength.yml": {
-     "success": 20
+     "success": 18
     },
     "free-gex-validation.yml": {
      "success": 29
     },
     "market-orchestrator.yml": {
-     "cancelled": 2,
-     "success": 28
+     "success": 28,
+     "cancelled": 2
     },
     "catalyst-watchlist.yml": {},
     "daily-plan.yml": {},
@@ -47,7 +48,7 @@
   },
   "DATA_COVERAGE": {
    "status": "MEASURED",
-   "value": 30.0,
+   "value": 20.0,
    "unit": "percent of capabilities",
    "evidence": {
     "index_prices": "LICENSE_BLOCKED",
@@ -59,7 +60,7 @@
     "classical_direction": "LICENSE_BLOCKED",
     "news_and_events": "AVAILABLE",
     "issuer_filings": "AVAILABLE",
-    "macro_positioning": "AVAILABLE"
+    "macro_positioning": "STALE"
    },
    "method": "a capability counts only when its published file is current, permitted and validated by timestamp",
    "note_ar": "التغطية تقيس توفر البيانات المسموح بها، لا جودتها التنبؤية."
@@ -104,9 +105,9 @@
    "value": null,
    "unit": "status",
    "evidence": {
-    "run_id": 49097921297,
+    "run_id": 49210576038,
     "conclusion": "success",
-    "at": "2026-12-13T10:23:17Z"
+    "at": "2026-12-14T04:12:03Z"
    },
    "method": "latest test workflow on main (Greeks oracle, gamma clock, guards, parsers)",
    "note_ar": "نجاح الاختبارات يثبت صحة الحسابات على حالات معروفة، لا وجود أفضلية تداول."
@@ -278,7 +279,7 @@
      "own_dom_dollar_prices": 0,
      "external_widget_frames": 0,
      "index_panel": "",
-     "spx_status": "LICENSE_BLOCKED • 2026-12-12T18:12:36.217671+00:00",
+     "spx_status": "LICENSE_BLOCKED • 2026-12-13T18:07:34.579236+00:00",
      "list_rows": 0,
      "chart_state": null,
      "chart_symbol": null,
@@ -431,7 +432,7 @@
      "own_dom_dollar_prices": 0,
      "external_widget_frames": 0,
      "index_panel": "",
-     "spx_status": "LICENSE_BLOCKED • 2026-12-12T18:12:36.217671+00:00",
+     "spx_status": "LICENSE_BLOCKED • 2026-12-13T18:07:34.579236+00:00",
      "list_rows": 0,
      "chart_state": null,
      "chart_symbol": null,
@@ -492,7 +493,7 @@
     "yahoo"
    ],
    "rows": 0,
-   "generated_at": "2026-12-13T22:29:57.120249+00:00",
+   "generated_at": "2026-12-14T12:05:39.391059+00:00",
    "last_run_at": null
   },
   "index_radar": {
@@ -525,7 +526,7 @@
    ],
    "rows": null,
    "generated_at": "2026-10-20T18:57:41.297165+00:00",
-   "last_run_at": "2026-12-13T18:06:38Z"
+   "last_run_at": "2026-12-14T12:03:14Z"
   },
   "catalysts": {
    "label_ar": "المحفزات الرسمية",
@@ -566,8 +567,8 @@
    "alerts": "NO_ALERT_PATH",
    "closed_gates": [],
    "rows": null,
-   "generated_at": "2026-12-13T20:11:57.178524+00:00",
-   "last_run_at": "2026-12-13T20:11:15Z"
+   "generated_at": "2026-12-14T12:04:15.984029+00:00",
+   "last_run_at": "2026-12-14T12:03:30Z"
   },
   "macro": {
    "label_ar": "الخزانة وCFTC",
