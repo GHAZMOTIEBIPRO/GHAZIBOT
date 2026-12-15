@@ -1,9 +1,9 @@
 {
   "schema": "free_public_intelligence_v1",
-  "generated_at": "2026-12-15T18:38:37.866771+00:00",
+  "generated_at": "2026-12-15T19:02:38.983593+00:00",
   "status": "DEGRADED",
   "source_errors": {
-    "gdelt_attention": "JSONDecodeError",
+    "gdelt_attention": "ReadTimeout",
     "bls_upcoming": "SOURCE_TERMS_BLOCKED",
     "press_wire_prnewswire": "SOURCE_TERMS_BLOCKED",
     "press_wire_globenewswire": "SOURCE_TERMS_BLOCKED",
@@ -12,14 +12,14 @@
   "source_cooldowns": {},
   "source_streaks": {
     "gdelt_attention": {
-      "consecutive_failures": 16,
+      "consecutive_failures": 17,
       "last_success_at": null,
       "first_failed_at": "2026-11-19T15:30:39.952983+00:00",
-      "last_error": "JSONDecodeError"
+      "last_error": "ReadTimeout"
     },
     "fed_monetary": {
       "consecutive_failures": 0,
-      "last_success_at": "2026-12-15T18:38:37.866771+00:00"
+      "last_success_at": "2026-12-15T19:02:38.983593+00:00"
     },
     "bls_upcoming": {
       "consecutive_failures": 0,
@@ -44,9 +44,9 @@
     "gdelt_attention": {
       "state": "FETCH_FAILED",
       "state_ar": "تعذر الجلب",
-      "error": "JSONDecodeError",
+      "error": "ReadTimeout",
       "items": 0,
-      "consecutive_failures": 16,
+      "consecutive_failures": 17,
       "last_success_at": null,
       "retry_after": null,
       "empty_means_no_news": false
@@ -57,7 +57,7 @@
       "error": null,
       "items": 2,
       "consecutive_failures": 0,
-      "last_success_at": "2026-12-15T18:38:37.866771+00:00",
+      "last_success_at": "2026-12-15T19:02:38.983593+00:00",
       "retry_after": null,
       "empty_means_no_news": false
     },
