@@ -1,6 +1,6 @@
 {
  "schema": "ghazi.platform_scorecards.v1",
- "generated_at": "2026-12-14T22:15:29.118588+00:00",
+ "generated_at": "2026-12-15T10:05:59.700708+00:00",
  "scorecards": {
   "SYSTEM_RELIABILITY": {
    "status": "MEASURED",
@@ -8,8 +8,7 @@
    "unit": "percent of completed runs (24 h)",
    "evidence": {
     "options-radar.yml": {
-     "success": 13,
-     "cancelled": 2
+     "success": 11
     },
     "stock-radar.yml": {},
     "options-contract-radar.yml": {
@@ -34,15 +33,17 @@
     },
     "market-orchestrator.yml": {
      "success": 28,
-     "cancelled": 2
+     "cancelled": 3
     },
-    "catalyst-watchlist.yml": {},
-    "daily-plan.yml": {
+    "catalyst-watchlist.yml": {
      "success": 2
+    },
+    "daily-plan.yml": {
+     "success": 3
     },
     "fda-events.yml": {},
     "official-sec-pulse.yml": {
-     "success": 3
+     "success": 4
     }
    },
    "method": "success / (success + failure + timeout) over core workflows; cancelled and skipped excluded",
@@ -107,9 +108,9 @@
    "value": null,
    "unit": "status",
    "evidence": {
-    "run_id": 49397643516,
+    "run_id": 49432454387,
     "conclusion": "success",
-    "at": "2026-12-14T21:30:17Z"
+    "at": "2026-12-15T00:48:20Z"
    },
    "method": "latest test workflow on main (Greeks oracle, gamma clock, guards, parsers)",
    "note_ar": "نجاح الاختبارات يثبت صحة الحسابات على حالات معروفة، لا وجود أفضلية تداول."
@@ -495,7 +496,7 @@
     "yahoo"
    ],
    "rows": 0,
-   "generated_at": "2026-12-14T21:43:36.304775+00:00",
+   "generated_at": "2026-12-14T22:46:07.844658+00:00",
    "last_run_at": null
   },
   "index_radar": {
@@ -533,7 +534,7 @@
   "catalysts": {
    "label_ar": "المحفزات الرسمية",
    "verdict_ar": "يعمل",
-   "run": "NO_RUN_24H",
+   "run": "OK",
    "source": "AVAILABLE",
    "data": "FRESH",
    "data_state": "DELAYED",
@@ -541,8 +542,8 @@
    "alerts": "DELIVERED 2026-12-11T05:58:00.939415+00:00",
    "closed_gates": [],
    "rows": 40,
-   "generated_at": "2026-12-12T11:22:28.207528+00:00",
-   "last_run_at": null
+   "generated_at": "2026-12-15T05:08:42.559368+00:00",
+   "last_run_at": "2026-12-15T04:59:03Z"
   },
   "fda": {
    "label_ar": "أحداث FDA",
@@ -569,8 +570,8 @@
    "alerts": "NO_ALERT_PATH",
    "closed_gates": [],
    "rows": null,
-   "generated_at": "2026-12-14T20:14:27.466283+00:00",
-   "last_run_at": "2026-12-14T20:13:47Z"
+   "generated_at": "2026-12-15T10:04:56.796966+00:00",
+   "last_run_at": "2026-12-15T10:04:29Z"
   },
   "macro": {
    "label_ar": "الخزانة وCFTC",
@@ -597,8 +598,8 @@
    "alerts": "NO_ALERT_PATH",
    "closed_gates": [],
    "rows": null,
-   "generated_at": "2026-12-14T14:04:04.904198+00:00",
-   "last_run_at": "2026-12-14T14:03:25Z"
+   "generated_at": "2026-12-15T08:57:59.069881+00:00",
+   "last_run_at": "2026-12-15T08:57:07Z"
   }
  },
  "original_evidence_score": {
