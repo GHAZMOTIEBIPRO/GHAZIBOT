@@ -1,6 +1,6 @@
 {
   "status": "degraded",
-  "generated_at": "2026-12-15T16:18:38.452357+00:00",
+  "generated_at": "2026-12-15T22:43:02.994406+00:00",
   "dataset_age_minutes": 0.0,
   "last_successful_refresh": null,
   "option_provider": "unknown",
@@ -12,13 +12,13 @@
     "production_option_quotes": null,
     "production_option_flow": null,
     "sec_fulltext": {
-      "checked_at": "2026-12-15T16:16:54.895194+00:00",
+      "checked_at": "2026-12-15T22:40:47.707026+00:00",
       "available": true,
       "source": "SEC EDGAR Full-Text Search",
       "endpoint": "https://efts.sec.gov/LATEST/search-index",
       "start_date": "2026-12-01",
       "end_date": "2026-12-15",
-      "event_count": 270,
+      "event_count": 277,
       "message": "SEC full-text endpoint responded successfully",
       "retry_policy": "429/5xx bounded backoff; 403 opens a durable cooldown and is not repeatedly probed",
       "fallbacks_active": [],
@@ -30,7 +30,7 @@
       ],
       "http_status": 200,
       "circuit_state": "closed",
-      "probe_hits": 13
+      "probe_hits": 15
     }
   },
   "coverage_diagnostics": {
@@ -65,7 +65,7 @@
   "quality_counts": {
     "stale_options": 0,
     "missing_expiry_family": 0,
-    "duplicate_events_collapsed": 22,
+    "duplicate_events_collapsed": 27,
     "errors": 2,
     "critical_errors": 2,
     "fallback_only_option_chains": 0,
@@ -73,17 +73,17 @@
   },
   "sec_incremental": {
     "feeds_requested": 14,
-    "feed_entries_seen": 235,
-    "eligible_entries": 110,
-    "cache_hits": 68,
-    "index_fetches": 42,
-    "document_fetches": 41,
-    "prefilter_skips": 3,
-    "events_emitted": 68,
+    "feed_entries_seen": 247,
+    "eligible_entries": 126,
+    "cache_hits": 65,
+    "index_fetches": 61,
+    "document_fetches": 58,
+    "prefilter_skips": 7,
+    "events_emitted": 66,
     "access_blocked": 0,
     "request_failures": 0,
-    "processed_accessions": 748,
-    "updated_at": "2026-12-15T16:18:25.836573+00:00",
+    "processed_accessions": 813,
+    "updated_at": "2026-12-15T22:42:49.664752+00:00",
     "outcome": "FILINGS_SCANNED"
   },
   "run_duration_seconds": null,
