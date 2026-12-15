@@ -1,8 +1,8 @@
 {
  "schema": "ghazi.source_log.v1",
- "generated_at": "2026-12-15T19:55:18.863570+00:00",
+ "generated_at": "2026-12-15T21:43:48.024758+00:00",
  "window_days": 14,
- "window_start": "2026-12-01T19:55:18.863570+00:00",
+ "window_start": "2026-12-01T21:43:48.024758+00:00",
  "method": "One run = one published version of the producer's file (distinct generated_at) on bot-state. NOT_ATTEMPTED (gate, key, terms) is excluded from the ratio; a run that never wrote its file is not seen here (see workflow reliability).",
  "method_ar": "كل تشغيل = نسخة منشورة من ملف المصدر على bot-state خلال النافذة. التشغيل الموقوف بسبب شرط أو مفتاح لا يُحسب فشلًا ولا نجاحًا. نجاح الجلب لا يعني صحة التحليل.",
  "sources": [
@@ -62,16 +62,16 @@
     ]
    },
    "rights_key": "tradier",
-   "runs_seen": 36,
+   "runs_seen": 37,
    "attempted": 0,
    "succeeded": 0,
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2026-12-15T15:39:25.514209+00:00",
+   "last_run_at": "2026-12-15T21:43:13.603357+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "ACCOUNT_ENTITLEMENT_NOT_ASSERTED",
-   "last_commit": "576234b340"
+   "last_commit": "1272f685dc"
   },
   {
    "key": "cboe_delayed",
@@ -100,10 +100,10 @@
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2026-12-15T19:49:59.701963+00:00",
+   "last_run_at": "2026-12-15T21:21:23.323414+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "SOURCE_TERMS_BLOCKED",
-   "last_commit": "ddf16eaf5a"
+   "last_commit": "ce21f6877d"
   },
   {
    "key": "sec_edgar",
@@ -126,10 +126,10 @@
     ]
    },
    "rights_key": "sec_edgar",
-   "runs_seen": 48,
-   "attempted": 48,
-   "succeeded": 48,
-   "fully_ok": 48,
+   "runs_seen": 47,
+   "attempted": 47,
+   "succeeded": 47,
+   "fully_ok": 47,
    "success_ratio": 1.0,
    "last_success_at": "2026-12-15T18:09:31.358693+00:00",
    "last_run_at": "2026-12-15T18:09:31.358693+00:00",
@@ -516,10 +516,10 @@
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2026-12-15T19:37:44.917685+00:00",
+   "last_run_at": "2026-12-15T21:32:21.932915+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "SOURCE_TERMS_BLOCKED",
-   "last_commit": "6d6b0644dd"
+   "last_commit": "6c99fc432e"
   }
  ],
  "research_only": true
