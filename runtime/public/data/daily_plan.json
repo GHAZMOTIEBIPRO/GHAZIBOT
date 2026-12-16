@@ -1,6 +1,6 @@
 {
  "schema": "ghazi.daily_plan_sheet.v1",
- "generated_at": "2026-12-16T21:25:51.028138+00:00",
+ "generated_at": "2026-12-16T23:26:39.736150+00:00",
  "title_ar": "موجز الجلسة والمحركات",
  "readiness": {
   "session_and_catalysts": "AVAILABLE",
@@ -29,7 +29,7 @@
    "basis": "NasdaqTrader Nasdaq Listed file and the S&P 500 directory (no prices)"
   },
   "with_official_news": {
-   "count": 61,
+   "count": 62,
    "basis": "catalyst_watchlist.json events (30 days)"
   },
   "bars_fetched": {
@@ -108,6 +108,16 @@
  },
  "catalysts": [
   {
+   "symbol": "NVS",
+   "kind": "FDA_APPROVAL",
+   "date": "2026-12-14",
+   "source": "openFDA",
+   "source_url": "https://www.accessdata.fda.gov/scripts/cder/daf/index.cfm?event=overview.process&ApplNo=761479",
+   "score": 71.0,
+   "risk_flags": [],
+   "size": "KNOWN_LARGE_ISSUER_LIST"
+  },
+  {
    "symbol": "REGN",
    "kind": "TRIAL_RESULTS_POSTED",
    "date": "2026-12-14",
@@ -140,16 +150,6 @@
    "size": "MARKET_CAP_UNVERIFIED"
   },
   {
-   "symbol": "NVS",
-   "kind": "TRIAL_STATUS_REVIEW",
-   "date": "2026-12-16",
-   "source": "ClinicalTrials.gov",
-   "source_url": "https://clinicaltrials.gov/study/NCT07331259",
-   "score": 40.0,
-   "risk_flags": [],
-   "size": "KNOWN_LARGE_ISSUER_LIST"
-  },
-  {
    "symbol": "BNTX",
    "kind": "TRIAL_STATUS_REVIEW",
    "date": "2026-12-16",
@@ -171,17 +171,17 @@
   }
  ],
  "macro": {
-  "curve_date": "2026-12-15",
+  "curve_date": "2026-12-16",
   "spreads_bp": {
-   "10Y_2Y": 17.0,
-   "10Y_3M": 45.0
+   "10Y_2Y": 19.0,
+   "10Y_3M": 51.0
   },
   "yields_pct": {
    "3M": 4.39,
-   "2Y": 4.67,
-   "5Y": 4.66,
-   "10Y": 4.84,
-   "30Y": 5.24
+   "2Y": 4.71,
+   "5Y": 4.73,
+   "10Y": 4.9,
+   "30Y": 5.3
   },
   "regime_series_with_breaks": 1,
   "regime_series": 12
