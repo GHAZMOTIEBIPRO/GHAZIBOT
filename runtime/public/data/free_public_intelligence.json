@@ -1,6 +1,6 @@
 {
   "schema": "free_public_intelligence_v1",
-  "generated_at": "2026-12-16T18:42:31.020006+00:00",
+  "generated_at": "2026-12-16T19:05:52.580914+00:00",
   "status": "DEGRADED",
   "source_errors": {
     "gdelt_attention": "COOLDOWN_ACTIVE",
@@ -24,7 +24,7 @@
     },
     "fed_monetary": {
       "consecutive_failures": 0,
-      "last_success_at": "2026-12-16T18:42:31.020006+00:00"
+      "last_success_at": "2026-12-16T19:05:52.580914+00:00"
     },
     "bls_upcoming": {
       "consecutive_failures": 0,
@@ -57,14 +57,14 @@
       "empty_means_no_news": false
     },
     "fed_monetary": {
-      "state": "OK",
-      "state_ar": "يعمل",
+      "state": "OK_EMPTY",
+      "state_ar": "يعمل، ولا عناصر جديدة في النافذة",
       "error": null,
-      "items": 2,
+      "items": 0,
       "consecutive_failures": 0,
-      "last_success_at": "2026-12-16T18:42:31.020006+00:00",
+      "last_success_at": "2026-12-16T19:05:52.580914+00:00",
       "retry_after": null,
-      "empty_means_no_news": false
+      "empty_means_no_news": true
     },
     "bls_upcoming": {
       "state": "BLOCKED_BY_TERMS",
@@ -110,35 +110,7 @@
     "no_quote_or_freshness_fabrication": true
   },
   "gdelt_attention": [],
-  "fed_monetary": [
-    {
-      "title": "Federal Reserve issues FOMC statement",
-      "published_at": "2026-12-09T19:00:00+00:00",
-      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm",
-      "source": "federal_reserve_monetary_rss",
-      "authority": "OFFICIAL_PUBLICATION",
-      "event_type": "RELEASED_NEWS",
-      "price_direction": "UNKNOWN",
-      "impact_level": "MEDIUM",
-      "impact_rules": [
-        "R2_OFFICIAL_MACRO_HIGH",
-        "R4_OLDER_THAN_72H"
-      ]
-    },
-    {
-      "title": "Federal Reserve Board and Federal Open Market Committee release economic projections from the December 8-9 FOMC meeting",
-      "published_at": "2026-12-09T19:00:00+00:00",
-      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209b.htm",
-      "source": "federal_reserve_monetary_rss",
-      "authority": "OFFICIAL_PUBLICATION",
-      "event_type": "RELEASED_NEWS",
-      "price_direction": "UNKNOWN",
-      "impact_level": "LOW",
-      "impact_rules": [
-        "R2_OFFICIAL_MACRO_LOW"
-      ]
-    }
-  ],
+  "fed_monetary": [],
   "bls_upcoming": [],
   "press_wire_attention": [],
   "google_news_attention": [],
