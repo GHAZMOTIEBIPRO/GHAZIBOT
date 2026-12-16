@@ -1,8 +1,8 @@
 {
  "schema": "ghazi.source_log.v1",
- "generated_at": "2026-12-16T14:18:00.107492+00:00",
+ "generated_at": "2026-12-16T15:45:46.200135+00:00",
  "window_days": 14,
- "window_start": "2026-12-02T14:18:00.107492+00:00",
+ "window_start": "2026-12-02T15:45:46.200135+00:00",
  "method": "One run = one published version of the producer's file (distinct generated_at) on bot-state. NOT_ATTEMPTED (gate, key, terms) is excluded from the ratio; a run that never wrote its file is not seen here (see workflow reliability).",
  "method_ar": "كل تشغيل = نسخة منشورة من ملف المصدر على bot-state خلال النافذة. التشغيل الموقوف بسبب شرط أو مفتاح لا يُحسب فشلًا ولا نجاحًا. نجاح الجلب لا يعني صحة التحليل.",
  "sources": [
@@ -28,10 +28,10 @@
     ]
    },
    "rights_key": "alpaca",
-   "runs_seen": 51,
-   "attempted": 51,
-   "succeeded": 51,
-   "fully_ok": 51,
+   "runs_seen": 50,
+   "attempted": 50,
+   "succeeded": 50,
+   "fully_ok": 50,
    "success_ratio": 1.0,
    "last_success_at": "2026-12-16T14:05:35.970049+00:00",
    "last_run_at": "2026-12-16T14:05:35.970049+00:00",
@@ -62,16 +62,16 @@
     ]
    },
    "rights_key": "tradier",
-   "runs_seen": 36,
+   "runs_seen": 37,
    "attempted": 0,
    "succeeded": 0,
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2026-12-16T09:36:37.402751+00:00",
+   "last_run_at": "2026-12-16T15:39:00.275515+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "ACCOUNT_ENTITLEMENT_NOT_ASSERTED",
-   "last_commit": "1994ae3af4"
+   "last_commit": "456be72af5"
   },
   {
    "key": "cboe_delayed",
@@ -100,10 +100,10 @@
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2026-12-16T13:59:58.441102+00:00",
+   "last_run_at": "2026-12-16T15:34:04.609583+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "SOURCE_TERMS_BLOCKED",
-   "last_commit": "c857f298e3"
+   "last_commit": "3839e4dbc6"
   },
   {
    "key": "sec_edgar",
@@ -126,10 +126,10 @@
     ]
    },
    "rights_key": "sec_edgar",
-   "runs_seen": 49,
-   "attempted": 49,
-   "succeeded": 49,
-   "fully_ok": 49,
+   "runs_seen": 48,
+   "attempted": 48,
+   "succeeded": 48,
+   "fully_ok": 48,
    "success_ratio": 1.0,
    "last_success_at": "2026-12-16T12:03:43.520404+00:00",
    "last_run_at": "2026-12-16T12:03:43.520404+00:00",
