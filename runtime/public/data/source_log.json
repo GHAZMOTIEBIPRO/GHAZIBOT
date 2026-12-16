@@ -1,8 +1,8 @@
 {
  "schema": "ghazi.source_log.v1",
- "generated_at": "2026-12-16T20:23:22.547331+00:00",
+ "generated_at": "2026-12-16T21:03:53.187790+00:00",
  "window_days": 14,
- "window_start": "2026-12-02T20:23:22.547331+00:00",
+ "window_start": "2026-12-02T21:03:53.187790+00:00",
  "method": "One run = one published version of the producer's file (distinct generated_at) on bot-state. NOT_ATTEMPTED (gate, key, terms) is excluded from the ratio; a run that never wrote its file is not seen here (see workflow reliability).",
  "method_ar": "كل تشغيل = نسخة منشورة من ملف المصدر على bot-state خلال النافذة. التشغيل الموقوف بسبب شرط أو مفتاح لا يُحسب فشلًا ولا نجاحًا. نجاح الجلب لا يعني صحة التحليل.",
  "sources": [
@@ -28,16 +28,16 @@
     ]
    },
    "rights_key": "alpaca",
-   "runs_seen": 50,
-   "attempted": 50,
-   "succeeded": 50,
-   "fully_ok": 50,
+   "runs_seen": 51,
+   "attempted": 51,
+   "succeeded": 51,
+   "fully_ok": 51,
    "success_ratio": 1.0,
-   "last_success_at": "2026-12-16T14:05:35.970049+00:00",
-   "last_run_at": "2026-12-16T14:05:35.970049+00:00",
+   "last_success_at": "2026-12-16T20:26:46.959523+00:00",
+   "last_run_at": "2026-12-16T20:26:46.959523+00:00",
    "last_outcome": "OK",
    "last_detail": "35/35 symbols with daily bars",
-   "last_commit": "6f043bf9ab"
+   "last_commit": "f45fe8c849"
   },
   {
    "key": "tradier_options",
@@ -94,16 +94,16 @@
     ]
    },
    "rights_key": "cboe_delayed",
-   "runs_seen": 343,
+   "runs_seen": 342,
    "attempted": 0,
    "succeeded": 0,
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2026-12-16T20:16:18.143461+00:00",
+   "last_run_at": "2026-12-16T20:40:45.352994+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "SOURCE_TERMS_BLOCKED",
-   "last_commit": "0cae4f3fbe"
+   "last_commit": "f28d1a5365"
   },
   {
    "key": "sec_edgar",
@@ -510,7 +510,7 @@
     "unknown": []
    },
    "rights_key": "yahoo",
-   "runs_seen": 60,
+   "runs_seen": 59,
    "attempted": 0,
    "succeeded": 0,
    "fully_ok": 0,
