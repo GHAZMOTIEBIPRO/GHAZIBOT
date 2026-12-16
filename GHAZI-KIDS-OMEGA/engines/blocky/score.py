@@ -18,6 +18,7 @@ from engines.audio import sfx as base_sfx
 from engines.common import SAMPLE_RATE as SR
 
 PENTA = [0, 2, 4, 7, 9]
+SCALES = {"penta": PENTA, "major6": [0, 2, 4, 5, 9], "mixo": [0, 2, 5, 7, 10], "minor_penta": [0, 3, 5, 7, 10]}
 PROG = [0, 5, 9, 7]  # I - IV - vi - V (in semitones from the root, bass)
 TENSION_ACTS = {"think", "worried", "peek"}
 CLIMAX_SFX = {"tada", "bell"}
@@ -38,6 +39,18 @@ def _tone(kind: str, midi: float, dur: float) -> np.ndarray:
     elif kind == "bell":  # music box
         y = (np.sin(2 * np.pi * f * t) + 0.4 * np.sin(2 * np.pi * 2.76 * f * t) * np.exp(-3 * t)) * np.exp(-2.2 * t)
         y *= np.minimum(1, t / 0.003)
+    elif kind == "pluck":  # oud-like plucked string (Karplus-Strong style, synthesised; no samples)
+        p = max(2, int(SR / f))
+        rng = np.random.default_rng(int(midi * 10))
+        buf = rng.uniform(-1, 1, p)
+        y = np.zeros(n)
+        for i in range(n):
+            y[i] = buf[i % p]
+            buf[i % p] = 0.5 * (buf[i % p] + buf[(i + 1) % p]) * 0.996
+        y *= np.minimum(1, t / 0.002)
+    elif kind == "flute":  # soft breathy sine with a gentle vibrato
+        env = np.minimum(1, t / 0.06) * np.minimum(1, (dur - t) / 0.12).clip(0)
+        y = (np.sin(2 * np.pi * f * t + 0.004 * f * np.sin(2 * np.pi * 5.2 * t) / 5.2) + 0.12 * np.sin(4 * np.pi * f * t)) * env * 0.8
     elif kind == "bass":
         y = (np.sin(2 * np.pi * f * t) + 0.25 * np.sin(4 * np.pi * f * t)) * np.exp(-1.2 * t) * np.minimum(1, t / 0.02)
     elif kind == "pad":
@@ -100,8 +113,9 @@ def compose_score(spec: dict) -> np.ndarray:
     phase = climax % bar  # a downbeat lands on the climax
     inside = lambda t, wins: any(a <= t < b for a, b in wins)  # noqa: E731
     out = np.zeros(int((dur + 2) * SR), dtype=np.float32)
-    motif = [PENTA[i] + 12 * o for i, o in zip(rng.integers(0, 5, 8), rng.integers(0, 2, 8))]
-    answer = [PENTA[i] + 12 for i in rng.integers(0, 5, 8)]
+    lead, SC = m.get("lead", "mallet"), SCALES.get(m.get("scale", "penta"), PENTA)
+    motif = [SC[i] + 12 * o for i, o in zip(rng.integers(0, 5, 8), rng.integers(0, 2, 8))]
+    answer = [SC[i] + 12 for i in rng.integers(0, 5, 8)]
     build_at = min(climax - 2 * bar, max(bar * 2, climax * 0.45))
     step = 0
     t = phase - bar if phase > 0.05 else 0.0
@@ -121,11 +135,11 @@ def compose_score(spec: dict) -> np.ndarray:
                     _add(out, t, _tone("bell", key + 12 + motif[(pos // 4 + bar_i) % 8], 1.6), 0.07)
             elif tense:
                 if pos % 4 == 0:
-                    _add(out, t, _tone("mallet", key + motif[(bar_i + pos) % 8] - 3, 0.9), 0.06)
+                    _add(out, t, _tone(lead, key + motif[(bar_i + pos) % 8] - 3, 0.9), 0.06)
             else:
                 phrase = motif if bar_i % 2 == 0 else answer
                 if pos % 2 == 0 or rng.random() < (0.55 if t >= build_at else 0.25):
-                    _add(out, t, _tone("mallet", key + phrase[(pos + bar_i * 3) % 8], 0.9), 0.10)
+                    _add(out, t, _tone(lead, key + phrase[(pos + bar_i * 3) % 8], 0.9), 0.10)
                 if t >= climax:  # sparkle arpeggio after the climax
                     _add(out, t, _tone("bell", key + 24 + (0, 4, 7, 12)[pos % 4], 0.5), 0.035)
             if t >= build_at and not sleepy:
