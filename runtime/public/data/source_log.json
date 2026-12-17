@@ -1,8 +1,8 @@
 {
  "schema": "ghazi.source_log.v1",
- "generated_at": "2026-12-17T13:27:37.216454+00:00",
+ "generated_at": "2026-12-17T14:13:37.502265+00:00",
  "window_days": 14,
- "window_start": "2026-12-03T13:27:37.216454+00:00",
+ "window_start": "2026-12-03T14:13:37.502265+00:00",
  "method": "One run = one published version of the producer's file (distinct generated_at) on bot-state. NOT_ATTEMPTED (gate, key, terms) is excluded from the ratio; a run that never wrote its file is not seen here (see workflow reliability).",
  "method_ar": "كل تشغيل = نسخة منشورة من ملف المصدر على bot-state خلال النافذة. التشغيل الموقوف بسبب شرط أو مفتاح لا يُحسب فشلًا ولا نجاحًا. نجاح الجلب لا يعني صحة التحليل.",
  "sources": [
@@ -28,16 +28,16 @@
     ]
    },
    "rights_key": "alpaca",
-   "runs_seen": 53,
-   "attempted": 53,
-   "succeeded": 53,
-   "fully_ok": 53,
+   "runs_seen": 52,
+   "attempted": 52,
+   "succeeded": 52,
+   "fully_ok": 52,
    "success_ratio": 1.0,
-   "last_success_at": "2026-12-16T23:26:39.736150+00:00",
-   "last_run_at": "2026-12-16T23:26:39.736150+00:00",
+   "last_success_at": "2026-12-17T14:01:59.333549+00:00",
+   "last_run_at": "2026-12-17T14:01:59.333549+00:00",
    "last_outcome": "OK",
    "last_detail": "35/35 symbols with daily bars",
-   "last_commit": "476478515b"
+   "last_commit": "e435db1d33"
   },
   {
    "key": "tradier_options",
@@ -100,10 +100,10 @@
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2026-12-17T13:10:39.548398+00:00",
+   "last_run_at": "2026-12-17T13:56:11.416340+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "SOURCE_TERMS_BLOCKED",
-   "last_commit": "1d987d9f78"
+   "last_commit": "ae4dac574e"
   },
   {
    "key": "sec_edgar",
@@ -516,10 +516,10 @@
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2026-12-16T21:37:34.034263+00:00",
+   "last_run_at": "2026-12-17T14:01:56.047338+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "SOURCE_TERMS_BLOCKED",
-   "last_commit": "f755a07ace"
+   "last_commit": "2d52d1ae35"
   }
  ],
  "research_only": true
