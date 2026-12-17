@@ -1,29 +1,29 @@
 {
  "schema": "ghazi.federal_register_feed.v1",
- "generated_at": "2026-12-16T21:55:34.141735+00:00",
+ "generated_at": "2026-12-17T01:51:44.062460+00:00",
  "window_days": 30,
  "source": "Federal Register API (federalregister.gov), U.S. government publication",
  "rights": "U.S. government works are not subject to copyright (17 U.S.C. 105); no API key",
  "documents_by_agency": {
   "FDA": 55,
-  "FAA": 100,
+  "FAA": 96,
   "FTC": 9,
-  "FERC": 140,
-  "NRC": 63,
-  "NHTSA": 11
+  "FERC": 134,
+  "NRC": 61,
+  "NHTSA": 9
  },
  "counts": {
-  "after_noise_filter": 282,
-  "linked": 17,
-  "company_unlinked": 129,
-  "general": 136,
+  "after_noise_filter": 273,
+  "linked": 16,
+  "company_unlinked": 124,
+  "general": 133,
   "by_kind": {
-   "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE": 29,
+   "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE": 26,
    "FR_AIRWORTHINESS_DIRECTIVE": 27,
    "FR_SPECIAL_CONDITIONS": 2,
-   "FR_ENERGY_REGULATORY_FILING": 65,
-   "FR_NUCLEAR_LICENSE_ACTION": 22,
-   "FR_APPROVAL_WITHDRAWN": 1
+   "FR_ENERGY_REGULATORY_FILING": 63,
+   "FR_APPROVAL_WITHDRAWN": 1,
+   "FR_NUCLEAR_LICENSE_ACTION": 21
   }
  },
  "link_policy": "exact normalised name in data/issuer_links.json or data/fda_sponsor_aliases.json; no similarity matching; joint ventures, partly owned and private companies excluded",
@@ -622,42 +622,6 @@
      "legal_entity": "Eastern Shore Natural Gas Company",
      "relation": "WHOLLY_OWNED_SUBSIDIARY",
      "listed_company": "Chesapeake Utilities Corporation",
-     "exposure": "DIRECT",
-     "name_basis": "LEGAL_NAME",
-     "interpretation_confidence": "HIGH",
-     "confidence_basis": "company read from the title with the document type's fixed pattern; runner-verified reviewed row"
-    }
-   ],
-   "unmatched": []
-  },
-  {
-   "document_number": "2026-23200",
-   "date": "2026-11-16",
-   "agency": "NRC",
-   "type": "Notice",
-   "title": "Virginia Electric and Power Company; Surry Power Station, Unit Nos. 1 and 2; License Amendment Application; Withdrawal by Applicant",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/16/2026-23200/virginia-electric-and-power-company-surry-power-station-unit-nos-1-and-2-license-amendment",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "LINKED",
-   "kind": "FR_NUCLEAR_LICENSE_ACTION",
-   "label_ar": "إجراء ترخيص نووي (NRC)",
-   "document_type": "FR_NUCLEAR_LICENSE_ACTION",
-   "importance": "LOW",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "status",
-   "companies": [
-    "Virginia Electric and Power Company"
-   ],
-   "links": [
-    {
-     "name": "Virginia Electric and Power Company",
-     "ticker": "D",
-     "legal_entity": "Virginia Electric and Power Company",
-     "relation": "WHOLLY_OWNED_SUBSIDIARY",
-     "listed_company": "Dominion Energy, Inc.",
      "exposure": "DIRECT",
      "name_basis": "LEGAL_NAME",
      "interpretation_confidence": "HIGH",
@@ -1883,93 +1847,6 @@
     {
      "name": "BRP-Rotax GmbH & Co KG",
      "reason": "NOT_IN_REVIEWED_TABLE"
-    }
-   ]
-  },
-  {
-   "document_number": "2026-23229",
-   "date": "2026-11-16",
-   "agency": "FAA",
-   "type": "Proposed Rule",
-   "title": "Airworthiness Directives; Dassault Aviation Airplanes",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/16/2026-23229/airworthiness-directives-dassault-aviation-airplanes",
-   "effective_on": null,
-   "comments_close_on": "2026-12-31",
-   "status": "COMPANY_UNLINKED",
-   "kind": "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE",
-   "label_ar": "مقترح توجيه صلاحية طيران (FAA)",
-   "document_type": "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE",
-   "importance": "LOW",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "status",
-   "companies": [
-    "Dassault Aviation"
-   ],
-   "links": [],
-   "unmatched": [
-    {
-     "name": "Dassault Aviation",
-     "reason": "NOT_IN_REVIEWED_TABLE"
-    }
-   ]
-  },
-  {
-   "document_number": "2026-23213",
-   "date": "2026-11-16",
-   "agency": "FAA",
-   "type": "Proposed Rule",
-   "title": "Airworthiness Directives; Airbus Helicopters Deutschland GmbH (AHD) Helicopters",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/16/2026-23213/airworthiness-directives-airbus-helicopters-deutschland-gmbh-ahd-helicopters",
-   "effective_on": null,
-   "comments_close_on": "2026-12-31",
-   "status": "COMPANY_UNLINKED",
-   "kind": "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE",
-   "label_ar": "مقترح توجيه صلاحية طيران (FAA)",
-   "document_type": "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE",
-   "importance": "LOW",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "status",
-   "companies": [
-    "Airbus Helicopters Deutschland GmbH"
-   ],
-   "links": [],
-   "unmatched": [
-    {
-     "name": "Airbus Helicopters Deutschland GmbH",
-     "reason": "LISTED_OUTSIDE_US"
-    }
-   ]
-  },
-  {
-   "document_number": "2026-23212",
-   "date": "2026-11-16",
-   "agency": "FAA",
-   "type": "Proposed Rule",
-   "title": "Airworthiness Directives; Airbus Helicopters",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/16/2026-23212/airworthiness-directives-airbus-helicopters",
-   "effective_on": null,
-   "comments_close_on": "2026-12-31",
-   "status": "COMPANY_UNLINKED",
-   "kind": "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE",
-   "label_ar": "مقترح توجيه صلاحية طيران (FAA)",
-   "document_type": "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE",
-   "importance": "LOW",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "status",
-   "companies": [
-    "Airbus"
-   ],
-   "links": [],
-   "unmatched": [
-    {
-     "name": "Airbus",
-     "reason": "LISTED_OUTSIDE_US"
     }
    ]
   },
@@ -3758,64 +3635,6 @@
    ]
   },
   {
-   "document_number": "2026-23232",
-   "date": "2026-11-16",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Delfin LNG LLC; Notice of Request for Extension of Time",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/16/2026-23232/delfin-lng-llc-notice-of-request-for-extension-of-time",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "COMPANY_UNLINKED",
-   "kind": "FR_ENERGY_REGULATORY_FILING",
-   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
-   "document_type": "FR_ENERGY_REGULATORY_FILING",
-   "importance": "LOW",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "status",
-   "companies": [
-    "Delfin LNG LLC"
-   ],
-   "links": [],
-   "unmatched": [
-    {
-     "name": "Delfin LNG LLC",
-     "reason": "NOT_IN_REVIEWED_TABLE"
-    }
-   ]
-  },
-  {
-   "document_number": "2026-23231",
-   "date": "2026-11-16",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Great River Hydro, LLC; Notice of Intent To Prepare an Environmental Assessment",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/16/2026-23231/great-river-hydro-llc-notice-of-intent-to-prepare-an-environmental-assessment",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "COMPANY_UNLINKED",
-   "kind": "FR_ENERGY_REGULATORY_FILING",
-   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
-   "document_type": "FR_ENERGY_REGULATORY_FILING",
-   "importance": "LOW",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "status",
-   "companies": [
-    "Great River Hydro, LLC"
-   ],
-   "links": [],
-   "unmatched": [
-    {
-     "name": "Great River Hydro, LLC",
-     "reason": "NOT_IN_REVIEWED_TABLE"
-    }
-   ]
-  },
-  {
    "document_number": "2026-25385",
    "date": "2026-12-14",
    "agency": "NRC",
@@ -5109,17 +4928,6 @@
    "status": "GENERAL"
   },
   {
-   "document_number": "2026-23201",
-   "date": "2026-11-16",
-   "agency": "FAA",
-   "type": "Notice",
-   "title": "Petition for Exemption; Summary of Petition Received; Blue Vigil, LLC",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/16/2026-23201/petition-for-exemption-summary-of-petition-received-blue-vigil-llc",
-   "effective_on": null,
-   "comments_close_on": "2026-12-07",
-   "status": "GENERAL"
-  },
-  {
    "document_number": "2026-23714",
    "date": "2026-11-20",
    "agency": "FTC",
@@ -5302,6 +5110,17 @@
    "type": "Notice",
    "title": "Montana-Dakota Utilities Co.; Notice of Institution of Section 206 Proceeding and Refund Effective Date",
    "source_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24647/montana-dakota-utilities-co-notice-of-institution-of-section-206-proceeding-and-refund-effective",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-24412",
+   "date": "2026-12-02",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Vector Pipeline L.P.; Notice of Application and Establishing Intervention Deadline",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/02/2026-24412/vector-pipeline-lp-notice-of-application-and-establishing-intervention-deadline",
    "effective_on": null,
    "comments_close_on": null,
    "status": "GENERAL"
