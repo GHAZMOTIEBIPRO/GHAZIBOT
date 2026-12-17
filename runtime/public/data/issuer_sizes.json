@@ -1,6 +1,6 @@
 {
  "schema": "ghazi.issuer_sizes.v2",
- "generated_at": "2026-12-17T11:42:28.268753+00:00",
+ "generated_at": "2026-12-17T15:02:05.544568+00:00",
  "source": "SEC XBRL company concepts (dei) + SEC submissions",
  "symbols": {
   "NVS": {
@@ -316,6 +316,35 @@
      "NYSE"
     ],
     "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=1135951"
+   },
+   "market_cap": {
+    "status": "UNVERIFIED",
+    "reason": "needs a current price from a permitted source; none configured"
+   },
+   "float_shares": {
+    "status": "UNAVAILABLE",
+    "reason": "no permitted source for share float"
+   }
+  },
+  "XOM": {
+   "cik": 2115436,
+   "public_float_value": null,
+   "shares_outstanding": {
+    "shares": 4079222444,
+    "as_of": "2026-09-30",
+    "form": "10-Q",
+    "filed": "2026-11-02",
+    "source_url": "https://www.sec.gov/Archives/edgar/data/2115436/000211543626000020/"
+   },
+   "sec_filer_status": {
+    "category": "Large accelerated filer",
+    "flags": [],
+    "smaller_reporting_company": false,
+    "emerging_growth_company": false,
+    "exchanges": [
+     "NYSE"
+    ],
+    "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=2115436"
    },
    "market_cap": {
     "status": "UNVERIFIED",
@@ -866,35 +895,6 @@
     "reason": "no permitted source for share float"
    }
   },
-  "XOM": {
-   "cik": 2115436,
-   "public_float_value": null,
-   "shares_outstanding": {
-    "shares": 4079222444,
-    "as_of": "2026-09-30",
-    "form": "10-Q",
-    "filed": "2026-11-02",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/2115436/000211543626000020/"
-   },
-   "sec_filer_status": {
-    "category": "Large accelerated filer",
-    "flags": [],
-    "smaller_reporting_company": false,
-    "emerging_growth_company": false,
-    "exchanges": [
-     "NYSE"
-    ],
-    "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=2115436"
-   },
-   "market_cap": {
-    "status": "UNVERIFIED",
-    "reason": "needs a current price from a permitted source; none configured"
-   },
-   "float_shares": {
-    "status": "UNAVAILABLE",
-    "reason": "no permitted source for share float"
-   }
-  },
   "GD": {
    "cik": 40533,
    "public_float_value": {
@@ -1345,10 +1345,10 @@
   "BNTX": "public_float_value:HTTP_404",
   "AZN": "public_float_value:HTTP_404;shares_outstanding:HTTP_404",
   "RDY": "public_float_value:HTTP_404",
+  "XOM": "public_float_value:HTTP_404",
   "NVO": "public_float_value:HTTP_404;shares_outstanding:HTTP_404",
   "TAK": "public_float_value:HTTP_404",
   "GSK": "public_float_value:HTTP_404",
-  "XOM": "public_float_value:HTTP_404",
   "HLN": "public_float_value:HTTP_404",
   "PYPD": "public_float_value:HTTP_404"
  },
