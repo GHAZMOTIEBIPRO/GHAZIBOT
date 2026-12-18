@@ -1,29 +1,29 @@
 {
  "schema": "ghazi.federal_register_feed.v1",
- "generated_at": "2026-12-17T18:37:15.406516+00:00",
+ "generated_at": "2026-12-18T00:51:23.029633+00:00",
  "window_days": 30,
  "source": "Federal Register API (federalregister.gov), U.S. government publication",
  "rights": "U.S. government works are not subject to copyright (17 U.S.C. 105); no API key",
  "documents_by_agency": {
-  "FDA": 61,
-  "FAA": 97,
+  "FDA": 58,
+  "FAA": 95,
   "FTC": 9,
-  "FERC": 139,
-  "NRC": 62,
+  "FERC": 135,
+  "NRC": 57,
   "NHTSA": 10
  },
  "counts": {
-  "after_noise_filter": 284,
-  "linked": 16,
-  "company_unlinked": 128,
-  "general": 140,
+  "after_noise_filter": 274,
+  "linked": 15,
+  "company_unlinked": 126,
+  "general": 133,
   "by_kind": {
    "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE": 27,
    "FR_AIRWORTHINESS_DIRECTIVE": 27,
    "FR_SPECIAL_CONDITIONS": 2,
-   "FR_ENERGY_REGULATORY_FILING": 66,
+   "FR_ENERGY_REGULATORY_FILING": 65,
    "FR_APPROVAL_WITHDRAWN": 1,
-   "FR_NUCLEAR_LICENSE_ACTION": 21
+   "FR_NUCLEAR_LICENSE_ACTION": 19
   }
  },
  "link_policy": "exact normalised name in data/issuer_links.json or data/fda_sponsor_aliases.json; no similarity matching; joint ventures, partly owned and private companies excluded",
@@ -590,42 +590,6 @@
      "name_basis": "LEGAL_NAME",
      "interpretation_confidence": "MEDIUM",
      "confidence_basis": "the named entity is linked through a documented ownership relation, not the listed company itself; its share of any effect is not assessed"
-    }
-   ],
-   "unmatched": []
-  },
-  {
-   "document_number": "2026-23361",
-   "date": "2026-11-17",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Eastern Shore Natural Gas Company; Notice of Scoping Period Requesting Comments on Environmental Issues for the Proposed Delmar Regional Enhancement Project",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/17/2026-23361/eastern-shore-natural-gas-company-notice-of-scoping-period-requesting-comments-on-environmental",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "LINKED",
-   "kind": "FR_ENERGY_REGULATORY_FILING",
-   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
-   "document_type": "FR_ENERGY_REGULATORY_FILING",
-   "importance": "LOW",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "status",
-   "companies": [
-    "Eastern Shore Natural Gas Company"
-   ],
-   "links": [
-    {
-     "name": "Eastern Shore Natural Gas Company",
-     "ticker": "CPK",
-     "legal_entity": "Eastern Shore Natural Gas Company",
-     "relation": "WHOLLY_OWNED_SUBSIDIARY",
-     "listed_company": "Chesapeake Utilities Corporation",
-     "exposure": "DIRECT",
-     "name_basis": "LEGAL_NAME",
-     "interpretation_confidence": "HIGH",
-     "confidence_basis": "company read from the title with the document type's fixed pattern; runner-verified reviewed row"
     }
    ],
    "unmatched": []
@@ -4300,64 +4264,6 @@
      "reason": "NOT_IN_REVIEWED_TABLE"
     }
    ]
-  },
-  {
-   "document_number": "2026-23395",
-   "date": "2026-11-17",
-   "agency": "NRC",
-   "type": "Notice",
-   "title": "In the Matter of TRISO-X, LLC; Confirmatory Order Modifying License",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/17/2026-23395/in-the-matter-of-triso-x-llc-confirmatory-order-modifying-license",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "COMPANY_UNLINKED",
-   "kind": "FR_NUCLEAR_LICENSE_ACTION",
-   "label_ar": "إجراء ترخيص نووي (NRC)",
-   "document_type": "FR_NUCLEAR_LICENSE_ACTION",
-   "importance": "LOW",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "status",
-   "companies": [
-    "In the Matter of TRISO-X, LLC"
-   ],
-   "links": [],
-   "unmatched": [
-    {
-     "name": "In the Matter of TRISO-X, LLC",
-     "reason": "NOT_IN_REVIEWED_TABLE"
-    }
-   ]
-  },
-  {
-   "document_number": "2026-23355",
-   "date": "2026-11-17",
-   "agency": "NRC",
-   "type": "Notice",
-   "title": "SMR, LLC; Palisades SMR, LLC; Pioneer Units 1 and 2; Receipt of Construction Permit Application",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/17/2026-23355/smr-llc-palisades-smr-llc-pioneer-units-1-and-2-receipt-of-construction-permit-application",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "COMPANY_UNLINKED",
-   "kind": "FR_NUCLEAR_LICENSE_ACTION",
-   "label_ar": "إجراء ترخيص نووي (NRC)",
-   "document_type": "FR_NUCLEAR_LICENSE_ACTION",
-   "importance": "LOW",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "status",
-   "companies": [
-    "SMR, LLC"
-   ],
-   "links": [],
-   "unmatched": [
-    {
-     "name": "SMR, LLC",
-     "reason": "PRIVATE"
-    }
-   ]
   }
  ],
  "general": [
@@ -4879,39 +4785,6 @@
    "status": "GENERAL"
   },
   {
-   "document_number": "2026-23367",
-   "date": "2026-11-17",
-   "agency": "FDA",
-   "type": "Notice",
-   "title": "Determination That M.V.I. PEDIATRIC (Multiple Vitamins for Injection) Was Not Withdrawn From Sale for Reasons of Safety or Effectiveness",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/17/2026-23367/determination-that-mvi-pediatric-multiple-vitamins-for-injection-was-not-withdrawn-from-sale-for",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-23366",
-   "date": "2026-11-17",
-   "agency": "FDA",
-   "type": "Notice",
-   "title": "Determination That M.V.I. ADULT (Multiple Vitamins for Injection) Was Not Withdrawn From Sale for Reasons of Safety or Effectiveness",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/17/2026-23366/determination-that-mvi-adult-multiple-vitamins-for-injection-was-not-withdrawn-from-sale-for-reasons",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-23351",
-   "date": "2026-11-17",
-   "agency": "FDA",
-   "type": "Proposed Rule",
-   "title": "Rulemaking To Provide That N-acetyl-L-cysteine Is Not Excluded From the Dietary Supplement Definition",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/17/2026-23351/rulemaking-to-provide-that-n-acetyl-l-cysteine-is-not-excluded-from-the-dietary-supplement",
-   "effective_on": null,
-   "comments_close_on": "2027-01-19",
-   "status": "GENERAL"
-  },
-  {
    "document_number": "2026-25561",
    "date": "2026-12-16",
    "agency": "FAA",
@@ -5088,28 +4961,6 @@
    "status": "GENERAL"
   },
   {
-   "document_number": "2026-23397",
-   "date": "2026-11-17",
-   "agency": "FAA",
-   "type": "Proposed Rule",
-   "title": "Modernizing to Electronic Payments",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/17/2026-23397/modernizing-to-electronic-payments",
-   "effective_on": null,
-   "comments_close_on": "2027-01-04",
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-23372",
-   "date": "2026-11-17",
-   "agency": "FAA",
-   "type": "Proposed Rule",
-   "title": "Airworthiness Directives; Daher Aircraft, SAS",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/17/2026-23372/airworthiness-directives-daher-aircraft-sas",
-   "effective_on": null,
-   "comments_close_on": "2027-01-04",
-   "status": "GENERAL"
-  },
-  {
    "document_number": "2026-23714",
    "date": "2026-11-20",
    "agency": "FTC",
@@ -5237,6 +5088,61 @@
    "type": "Notice",
    "title": "Notice of Effectiveness of Exempt Wholesale Generator and Foreign Utility Company Status",
    "source_url": "https://www.federalregister.gov/documents/2026/12/08/2026-24854/notice-of-effectiveness-of-exempt-wholesale-generator-and-foreign-utility-company-status",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-24850",
+   "date": "2026-12-08",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "The Office of the Ohio Consumers' Counsel, Maryland Office of People's Counsel, Pennsylvania Office of Consumer Advocate, Delaware Division of the Public Advocate, and Illinois Citizens Utility Board v. PJM Interconnection, L.L.C. Notice Establishing Comment Period",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/08/2026-24850/the-office-of-the-ohio-consumers-counsel-maryland-office-of-peoples-counsel-pennsylvania-office-of",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-24651",
+   "date": "2026-12-04",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Alaska Energy Authority; Notice Reopening Solicitation for Recommendations and Terms and Conditions for Application for Non-Capacity Amendment of License",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24651/alaska-energy-authority-notice-reopening-solicitation-for-recommendations-and-terms-and-conditions",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-24649",
+   "date": "2026-12-04",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Records Governing Off-the-Record Communications",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24649/records-governing-off-the-record-communications",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-24648",
+   "date": "2026-12-04",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Filing Process and Data Collection for the Electric Quarterly Report; Notice of Xbrl-Csv Instructional Webinar",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24648/filing-process-and-data-collection-for-the-electric-quarterly-report-notice-of-xbrl-csv",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-24647",
+   "date": "2026-12-04",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Montana-Dakota Utilities Co.; Notice of Institution of Section 206 Proceeding and Refund Effective Date",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24647/montana-dakota-utilities-co-notice-of-institution-of-section-206-proceeding-and-refund-effective",
    "effective_on": null,
    "comments_close_on": null,
    "status": "GENERAL"
