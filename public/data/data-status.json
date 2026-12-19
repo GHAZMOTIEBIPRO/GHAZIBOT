@@ -1,6 +1,6 @@
 {
   "status": "degraded",
-  "generated_at": "2026-12-18T18:52:49.358469+00:00",
+  "generated_at": "2026-12-19T12:05:41.789131+00:00",
   "dataset_age_minutes": 0.0,
   "last_successful_refresh": null,
   "option_provider": "unknown",
@@ -12,13 +12,13 @@
     "production_option_quotes": null,
     "production_option_flow": null,
     "sec_fulltext": {
-      "checked_at": "2026-12-18T18:50:54.763983+00:00",
+      "checked_at": "2026-12-19T12:05:01.431085+00:00",
       "available": true,
       "source": "SEC EDGAR Full-Text Search",
       "endpoint": "https://efts.sec.gov/LATEST/search-index",
-      "start_date": "2026-12-04",
-      "end_date": "2026-12-18",
-      "event_count": 227,
+      "start_date": "2026-12-05",
+      "end_date": "2026-12-19",
+      "event_count": 221,
       "message": "SEC full-text endpoint responded successfully",
       "retry_policy": "429/5xx bounded backoff; 403 opens a durable cooldown and is not repeatedly probed",
       "fallbacks_active": [],
@@ -30,7 +30,7 @@
       ],
       "http_status": 200,
       "circuit_state": "closed",
-      "probe_hits": 79
+      "probe_hits": 78
     }
   },
   "coverage_diagnostics": {
@@ -65,7 +65,7 @@
   "quality_counts": {
     "stale_options": 0,
     "missing_expiry_family": 0,
-    "duplicate_events_collapsed": 32,
+    "duplicate_events_collapsed": 24,
     "errors": 2,
     "critical_errors": 2,
     "fallback_only_option_chains": 0,
@@ -73,17 +73,17 @@
   },
   "sec_incremental": {
     "feeds_requested": 14,
-    "feed_entries_seen": 234,
-    "eligible_entries": 89,
-    "cache_hits": 50,
-    "index_fetches": 39,
-    "document_fetches": 37,
+    "feed_entries_seen": 227,
+    "eligible_entries": 100,
+    "cache_hits": 40,
+    "index_fetches": 60,
+    "document_fetches": 57,
     "prefilter_skips": 6,
-    "events_emitted": 49,
+    "events_emitted": 57,
     "access_blocked": 0,
     "request_failures": 0,
-    "processed_accessions": 1000,
-    "updated_at": "2026-12-18T18:52:37.864427+00:00",
+    "processed_accessions": 1058,
+    "updated_at": "2026-12-19T12:05:37.107164+00:00",
     "outcome": "FILINGS_SCANNED"
   },
   "run_duration_seconds": null,
