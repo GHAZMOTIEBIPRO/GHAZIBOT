@@ -1,0 +1,76 @@
+name: GHAZI Omega Market Bridge
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: omega-market-bridge
+  cancel-in-progress: false
+
+jobs:
+  market-intelligence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+      ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_OWNER_CHAT_ID }}
+      SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Verify configuration
+        run: |
+          python - <<'PY'
+          import os
+          required = [
+              "ALPACA_API_KEY",
+              "ALPACA_SECRET_KEY",
+              "TELEGRAM_BOT_TOKEN",
+              "TELEGRAM_CHAT_ID"
+          ]
+          missing = [
+              k for k in required
+              if not os.getenv(k)
+          ]
+          if missing:
+              raise SystemExit(
+                  "Missing: " + ",".join(missing)
+              )
+          print("CONFIGURATION READY")
+          PY
+
+      - name: Execute market intelligence
+        run: |
+          python omega_market/explosion_v1.py
+          test -s omega_market/latest.json
+
+      - name: Verify market report
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path("omega_market/latest.json")
+          r = json.loads(p.read_text())
+          assert r["analysed"] > 0
+          print("ANALYSED:",r["analysed"])
+          print("OPPORTUNITIES:",r["opportunities"])
+          print("MARKET REPORT VERIFIED")
+          PY
+
+      - name: Save report
+        uses: actions/upload-artifact@v4
+        with:
+          name: omega-market-report
+          path: omega_market/latest.json
+          retention-days: 7
