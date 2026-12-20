@@ -1,0 +1,108 @@
+name: GHAZI Alpha Cloud Intelligence
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: omega-alpha-cloud
+  cancel-in-progress: false
+
+jobs:
+  intelligence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+      ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_OWNER_CHAT_ID }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Verify credentials
+        run: |
+          python - <<'PY'
+          import os
+          keys = [
+              "ALPACA_API_KEY",
+              "ALPACA_SECRET_KEY",
+              "TELEGRAM_BOT_TOKEN",
+              "TELEGRAM_CHAT_ID"
+          ]
+          missing = [
+              k for k in keys
+              if not os.getenv(k)
+          ]
+          if missing:
+              raise SystemExit(
+                  "Missing: "+",".join(missing)
+              )
+          print("CREDENTIALS READY")
+          PY
+
+      - name: Run explosion scanner
+        run: |
+          python omega_alpha/explosion_v1.py
+          test -s omega_alpha/latest.json
+
+      - name: Run alpha genome
+        run: |
+          python omega_alpha/alpha_genome_v1.py
+          test -s omega_alpha/alpha_genome_latest.json
+
+      - name: Publish research summary
+        run: |
+          python - <<'PY'
+          import json
+          import sys
+          sys.path.insert(0,"omega_alpha")
+          from explosion_v1 import telegram
+
+          with open(
+              "omega_alpha/alpha_genome_latest.json"
+          ) as f:
+              r=json.load(f)
+
+          m=r["out_of_sample"]
+
+          msg=(
+              "GHAZI ALPHA GENOME OMEGA\n\n"
+              "تقرير الاختبار التاريخي\n"
+              "Historical Research Report\n\n"
+              f"العينات / Samples: {m['samples']}\n"
+              f"الإشارات / Alerts: {m['alerts']}\n"
+              f"الصحيحة / True: {m['true_positives']}\n"
+              f"الخاطئة / False: {m['false_positives']}\n"
+              f"Precision: {m['precision']*100:.2f}%\n"
+              f"Recall: {m['recall']*100:.2f}%\n"
+              f"Lift: {m['lift']}\n"
+              f"Status: {r['status']}\n\n"
+              "نتائج بحثية وليست توصية تداول\n"
+              "Research results, not trade advice"
+          )
+
+          status=telegram(msg)
+          print("TELEGRAM:",status)
+
+          if status!="SENT":
+              raise SystemExit("DELIVERY FAILED")
+          PY
+
+      - name: Save reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: omega-alpha-reports
+          path: |
+            omega_alpha/latest.json
+            omega_alpha/alpha_genome_latest.json
+          retention-days: 7
