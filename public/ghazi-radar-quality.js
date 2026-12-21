@@ -62,10 +62,13 @@
       };
     const sources = data.source_status || {};
     const badge = $("ghazi-quality-badge");
-    badge.className = "ghazi-quality-badge " + (current ? "ghazi-current" : "ghazi-degraded");
+    const shared = data.shared_price_blocker === "SPY_BARS_TERMS_BLOCKED";
+    const usable = current && !shared && data.status === "healthy" &&
+      data.quality_counts?.critical_errors === 0;
+    badge.className = "ghazi-quality-badge " + (usable ? "ghazi-current" : "ghazi-degraded");
     const words = veryOld ? "تقرير قديم أو ساعة غير متطابقة" :
       current ? "تقرير حديث — لا يعني تسعيرًا لحظيًا" : "تقرير متأخر";
-    badge.textContent = words;
+    badge.textContent = current && !usable ? "تقرير حديث • التغطية غير مكتملة" : words;
     // Source network may count context or old adapter attempts; qualified
     // price families and option chains are the relevant trust denominators.
     const stockFamilies = coverage.stock_primary_non_yahoo_families_reported;
@@ -76,8 +79,8 @@
       integer(optionFamilies.length) : "—");
     show("ghazi-research-chains", integer(readiness.usable_chains));
     show("ghazi-approved-contracts", integer((data.row_counts || {}).options));
-    show("ghazi-option-readiness", flag(current ? readiness.production_quote_ready : undefined));
-    show("ghazi-flow-readiness", flag(current ? readiness.production_flow_ready : undefined));
+    show("ghazi-option-readiness", flag(usable ? readiness.production_quote_ready : undefined));
+    show("ghazi-flow-readiness", flag(usable ? readiness.production_flow_ready : undefined));
     show("ghazi-chain-providers", Array.isArray(readiness.sources) && readiness.sources.length ?
       readiness.sources.join("، ") : "لا يوجد مصدر مثبت");
     show("ghazi-report-time", timeRiyadh(data.generated_at));
@@ -116,7 +119,9 @@
     const truth = data.trust_verdict || {};
     const sourceGuard = truth.status === "NOT_TRADE_READY" ||
       truth.trade_recommendations_authorized === false;
-    if (!current || sourceGuard || readiness.production_quote_ready !== true ||
+    if (shared && current) {
+      qualityNote.textContent = "تعذّر فحص الأسهم والأوبشن لأن مصدر شموع SPY مقيّد. لا توجد أسعار مؤكدة من هذا الفحص. حسابك الخاص مستقل.";
+    } else if (!usable || sourceGuard || readiness.production_quote_ready !== true ||
         readiness.production_flow_ready !== true) {
       qualityNote.textContent = "غير مؤهل لتوصيات تنفيذية: مصدر العقد أو وقت Bid/Ask أو تدفق الصفقات غير موثق. " +
         "نتائج المحاكاة على السهم ليست أرباح أوبشن؛ نجاح التحديث لا يثبت دقة التداول.";
