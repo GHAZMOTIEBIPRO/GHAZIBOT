@@ -118,6 +118,17 @@ def build_data_status(payload: dict[str, Any]) -> dict[str, Any]:
     return {
         "status": status,
         "generated_at": payload.get("generated_at"),
+        # Publish only a fixed code, never the raw exception or provider URL.
+        "shared_price_blocker": (
+            "SPY_BARS_TERMS_BLOCKED"
+            if all(
+                isinstance(errors.get(stage), str)
+                and errors[stage].startswith("stock_bars:SPY failed across all providers:")
+                and all("SOURCE_TERMS_BLOCKED" in attempt
+                        for attempt in errors[stage].split(" | "))
+                for stage in ("stocks", "options")
+            ) else None
+        ),
         "dataset_age_minutes": round(generated_age, 1) if generated_age is not None else None,
         "last_successful_refresh": payload.get("generated_at") if not critical_errors else None,
         "option_provider": payload.get("options_provider"),
