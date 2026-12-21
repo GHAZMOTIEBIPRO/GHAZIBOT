@@ -1,29 +1,29 @@
 {
  "schema": "ghazi.federal_register_feed.v1",
- "generated_at": "2026-12-19T01:20:12.167305+00:00",
+ "generated_at": "2026-12-21T13:00:49.981386+00:00",
  "window_days": 30,
  "source": "Federal Register API (federalregister.gov), U.S. government publication",
  "rights": "U.S. government works are not subject to copyright (17 U.S.C. 105); no API key",
  "documents_by_agency": {
-  "FDA": 56,
-  "FAA": 99,
-  "FTC": 10,
-  "FERC": 128,
-  "NRC": 60,
-  "NHTSA": 11
+  "FDA": 63,
+  "FAA": 87,
+  "FTC": 9,
+  "FERC": 127,
+  "NRC": 62,
+  "NHTSA": 10
  },
  "counts": {
-  "after_noise_filter": 275,
-  "linked": 15,
-  "company_unlinked": 129,
-  "general": 131,
+  "after_noise_filter": 267,
+  "linked": 13,
+  "company_unlinked": 121,
+  "general": 133,
   "by_kind": {
-   "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE": 30,
-   "FR_AIRWORTHINESS_DIRECTIVE": 27,
+   "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE": 25,
+   "FR_AIRWORTHINESS_DIRECTIVE": 21,
    "FR_SPECIAL_CONDITIONS": 2,
-   "FR_ENERGY_REGULATORY_FILING": 63,
-   "FR_APPROVAL_WITHDRAWN": 1,
-   "FR_NUCLEAR_LICENSE_ACTION": 21
+   "FR_ENERGY_REGULATORY_FILING": 62,
+   "FR_APPROVAL_WITHDRAWN": 2,
+   "FR_NUCLEAR_LICENSE_ACTION": 22
   }
  },
  "link_policy": "exact normalised name in data/issuer_links.json or data/fda_sponsor_aliases.json; no similarity matching; joint ventures, partly owned and private companies excluded",
@@ -484,78 +484,6 @@
    "unmatched": []
   },
   {
-   "document_number": "2026-23697",
-   "date": "2026-11-20",
-   "agency": "FAA",
-   "type": "Rule",
-   "title": "Airworthiness Directives; The Boeing Company Airplanes",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/20/2026-23697/airworthiness-directives-the-boeing-company-airplanes",
-   "effective_on": "2026-12-07",
-   "comments_close_on": null,
-   "status": "LINKED",
-   "kind": "FR_AIRWORTHINESS_DIRECTIVE",
-   "label_ar": "⚠ توجيه صلاحية طيران إلزامي (FAA)",
-   "document_type": "FR_AIRWORTHINESS_DIRECTIVE",
-   "importance": "MEDIUM",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "risk",
-   "companies": [
-    "The Boeing Company"
-   ],
-   "links": [
-    {
-     "name": "The Boeing Company",
-     "ticker": "BA",
-     "legal_entity": "The Boeing Company",
-     "relation": "SAME_ENTITY",
-     "listed_company": "The Boeing Company",
-     "exposure": "DIRECT",
-     "name_basis": "LEGAL_NAME",
-     "interpretation_confidence": "HIGH",
-     "confidence_basis": "company read from the title with the document type's fixed pattern; runner-verified reviewed row"
-    }
-   ],
-   "unmatched": []
-  },
-  {
-   "document_number": "2026-23688",
-   "date": "2026-11-20",
-   "agency": "FAA",
-   "type": "Rule",
-   "title": "Airworthiness Directives; The Boeing Company Airplanes",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/20/2026-23688/airworthiness-directives-the-boeing-company-airplanes",
-   "effective_on": "2026-12-28",
-   "comments_close_on": null,
-   "status": "LINKED",
-   "kind": "FR_AIRWORTHINESS_DIRECTIVE",
-   "label_ar": "⚠ توجيه صلاحية طيران إلزامي (FAA)",
-   "document_type": "FR_AIRWORTHINESS_DIRECTIVE",
-   "importance": "MEDIUM",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "risk",
-   "companies": [
-    "The Boeing Company"
-   ],
-   "links": [
-    {
-     "name": "The Boeing Company",
-     "ticker": "BA",
-     "legal_entity": "The Boeing Company",
-     "relation": "SAME_ENTITY",
-     "listed_company": "The Boeing Company",
-     "exposure": "DIRECT",
-     "name_basis": "LEGAL_NAME",
-     "interpretation_confidence": "HIGH",
-     "confidence_basis": "company read from the title with the document type's fixed pattern; runner-verified reviewed row"
-    }
-   ],
-   "unmatched": []
-  },
-  {
    "document_number": "2026-25083",
    "date": "2026-12-10",
    "agency": "FERC",
@@ -596,6 +524,35 @@
   }
  ],
  "company_unlinked": [
+  {
+   "document_number": "2026-25932",
+   "date": "2026-12-21",
+   "agency": "FDA",
+   "type": "Notice",
+   "title": "Rhodes Pharmaceuticals LLC, et al.; Withdrawal of Approval of 23 Abbreviated New Drug Applications",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/21/2026-25932/rhodes-pharmaceuticals-llc-et-al-withdrawal-of-approval-of-23-abbreviated-new-drug-applications",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_APPROVAL_WITHDRAWN",
+   "label_ar": "سحب موافقة تطبيق دوائي (FDA)",
+   "document_type": "FR_APPROVAL_WITHDRAWN",
+   "importance": "LOW",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "status",
+   "companies": [
+    "Rhodes Pharmaceuticals LLC"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Rhodes Pharmaceuticals LLC",
+     "reason": "NOT_IN_REVIEWED_TABLE"
+    }
+   ]
+  },
   {
    "document_number": "2026-24166",
    "date": "2026-11-30",
@@ -1670,263 +1627,89 @@
    ]
   },
   {
-   "document_number": "2026-23691",
-   "date": "2026-11-20",
-   "agency": "FAA",
-   "type": "Rule",
-   "title": "Airworthiness Directives; Airbus SAS Airplanes",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/20/2026-23691/airworthiness-directives-airbus-sas-airplanes",
-   "effective_on": "2026-12-28",
+   "document_number": "2026-25941",
+   "date": "2026-12-21",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Saranac Hydro, LLC; Notice of Preliminary Permit Application Accepted for Filing and Soliciting Comments, Motions To Intervene, and Competing Applications",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/21/2026-25941/saranac-hydro-llc-notice-of-preliminary-permit-application-accepted-for-filing-and-soliciting",
+   "effective_on": null,
    "comments_close_on": null,
    "status": "COMPANY_UNLINKED",
-   "kind": "FR_AIRWORTHINESS_DIRECTIVE",
-   "label_ar": "⚠ توجيه صلاحية طيران إلزامي (FAA)",
-   "document_type": "FR_AIRWORTHINESS_DIRECTIVE",
-   "importance": "MEDIUM",
+   "kind": "FR_ENERGY_REGULATORY_FILING",
+   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
+   "document_type": "FR_ENERGY_REGULATORY_FILING",
+   "importance": "LOW",
    "importance_basis": "DOCUMENT_TYPE",
    "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
    "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "risk",
+   "group": "status",
    "companies": [
-    "Airbus SAS"
+    "Saranac Hydro, LLC"
    ],
    "links": [],
    "unmatched": [
     {
-     "name": "Airbus SAS",
-     "reason": "LISTED_OUTSIDE_US"
-    }
-   ]
-  },
-  {
-   "document_number": "2026-23684",
-   "date": "2026-11-20",
-   "agency": "FAA",
-   "type": "Rule",
-   "title": "Airworthiness Directives; Airbus Helicopters",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/20/2026-23684/airworthiness-directives-airbus-helicopters",
-   "effective_on": "2026-12-28",
-   "comments_close_on": null,
-   "status": "COMPANY_UNLINKED",
-   "kind": "FR_AIRWORTHINESS_DIRECTIVE",
-   "label_ar": "⚠ توجيه صلاحية طيران إلزامي (FAA)",
-   "document_type": "FR_AIRWORTHINESS_DIRECTIVE",
-   "importance": "MEDIUM",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "risk",
-   "companies": [
-    "Airbus"
-   ],
-   "links": [],
-   "unmatched": [
-    {
-     "name": "Airbus",
-     "reason": "LISTED_OUTSIDE_US"
-    }
-   ]
-  },
-  {
-   "document_number": "2026-23679",
-   "date": "2026-11-20",
-   "agency": "FAA",
-   "type": "Rule",
-   "title": "Airworthiness Directives; Airbus Helicopters Deutschland GmbH (AHD) Helicopters",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/20/2026-23679/airworthiness-directives-airbus-helicopters-deutschland-gmbh-ahd-helicopters",
-   "effective_on": "2026-12-28",
-   "comments_close_on": null,
-   "status": "COMPANY_UNLINKED",
-   "kind": "FR_AIRWORTHINESS_DIRECTIVE",
-   "label_ar": "⚠ توجيه صلاحية طيران إلزامي (FAA)",
-   "document_type": "FR_AIRWORTHINESS_DIRECTIVE",
-   "importance": "MEDIUM",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "risk",
-   "companies": [
-    "Airbus Helicopters Deutschland GmbH"
-   ],
-   "links": [],
-   "unmatched": [
-    {
-     "name": "Airbus Helicopters Deutschland GmbH",
-     "reason": "LISTED_OUTSIDE_US"
-    }
-   ]
-  },
-  {
-   "document_number": "2026-23633",
-   "date": "2026-11-19",
-   "agency": "FAA",
-   "type": "Rule",
-   "title": "Airworthiness Directives; General Atomics AeroTec Systems GmbH (Type Certificate Previously Held by RUAG Aerospace Services GmbH) Airplanes",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/19/2026-23633/airworthiness-directives-general-atomics-aerotec-systems-gmbh-type-certificate-previously-held-by",
-   "effective_on": "2026-12-24",
-   "comments_close_on": null,
-   "status": "COMPANY_UNLINKED",
-   "kind": "FR_AIRWORTHINESS_DIRECTIVE",
-   "label_ar": "⚠ توجيه صلاحية طيران إلزامي (FAA)",
-   "document_type": "FR_AIRWORTHINESS_DIRECTIVE",
-   "importance": "MEDIUM",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "risk",
-   "companies": [
-    "General Atomics AeroTec Systems GmbH"
-   ],
-   "links": [],
-   "unmatched": [
-    {
-     "name": "General Atomics AeroTec Systems GmbH",
+     "name": "Saranac Hydro, LLC",
      "reason": "NOT_IN_REVIEWED_TABLE"
     }
    ]
   },
   {
-   "document_number": "2026-23584",
-   "date": "2026-11-19",
-   "agency": "FAA",
-   "type": "Proposed Rule",
-   "title": "Airworthiness Directives; Dassault Aviation Airplanes",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/19/2026-23584/airworthiness-directives-dassault-aviation-airplanes",
+   "document_number": "2026-25940",
+   "date": "2026-12-21",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Cook Inlet LNG, LLC; Notice of Scoping Period Requesting Comments on Environmental Issues for the Planned Cook Inlet LNG Project",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/21/2026-25940/cook-inlet-lng-llc-notice-of-scoping-period-requesting-comments-on-environmental-issues-for-the",
    "effective_on": null,
-   "comments_close_on": "2027-01-04",
+   "comments_close_on": null,
    "status": "COMPANY_UNLINKED",
-   "kind": "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE",
-   "label_ar": "مقترح توجيه صلاحية طيران (FAA)",
-   "document_type": "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE",
+   "kind": "FR_ENERGY_REGULATORY_FILING",
+   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
+   "document_type": "FR_ENERGY_REGULATORY_FILING",
    "importance": "LOW",
    "importance_basis": "DOCUMENT_TYPE",
    "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
    "potential_impact_ar": "يحتاج تقييم الأثر",
    "group": "status",
    "companies": [
-    "Dassault Aviation"
+    "Cook Inlet LNG, LLC"
    ],
    "links": [],
    "unmatched": [
     {
-     "name": "Dassault Aviation",
+     "name": "Cook Inlet LNG, LLC",
      "reason": "NOT_IN_REVIEWED_TABLE"
     }
    ]
   },
   {
-   "document_number": "2026-23581",
-   "date": "2026-11-19",
-   "agency": "FAA",
-   "type": "Proposed Rule",
-   "title": "Airworthiness Directives; ATR-GIE Avions de Transport Régional Airplanes",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/19/2026-23581/airworthiness-directives-atr-gie-avions-de-transport-rgional-airplanes",
+   "document_number": "2026-25843",
+   "date": "2026-12-21",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Columbia Gas Transmission, LLC;",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/21/2026-25843/columbia-gas-transmission-llc",
    "effective_on": null,
-   "comments_close_on": "2027-01-04",
+   "comments_close_on": null,
    "status": "COMPANY_UNLINKED",
-   "kind": "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE",
-   "label_ar": "مقترح توجيه صلاحية طيران (FAA)",
-   "document_type": "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE",
+   "kind": "FR_ENERGY_REGULATORY_FILING",
+   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
+   "document_type": "FR_ENERGY_REGULATORY_FILING",
    "importance": "LOW",
    "importance_basis": "DOCUMENT_TYPE",
    "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
    "potential_impact_ar": "يحتاج تقييم الأثر",
    "group": "status",
    "companies": [
-    "ATR-GIE Avions de Transport Régional"
+    "Columbia Gas Transmission, LLC"
    ],
    "links": [],
    "unmatched": [
     {
-     "name": "ATR-GIE Avions de Transport Régional",
-     "reason": "NOT_IN_REVIEWED_TABLE"
-    }
-   ]
-  },
-  {
-   "document_number": "2026-23579",
-   "date": "2026-11-19",
-   "agency": "FAA",
-   "type": "Proposed Rule",
-   "title": "Airworthiness Directives; Dassault Aviation Airplanes",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/19/2026-23579/airworthiness-directives-dassault-aviation-airplanes",
-   "effective_on": null,
-   "comments_close_on": "2027-01-04",
-   "status": "COMPANY_UNLINKED",
-   "kind": "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE",
-   "label_ar": "مقترح توجيه صلاحية طيران (FAA)",
-   "document_type": "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE",
-   "importance": "LOW",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "status",
-   "companies": [
-    "Dassault Aviation"
-   ],
-   "links": [],
-   "unmatched": [
-    {
-     "name": "Dassault Aviation",
-     "reason": "NOT_IN_REVIEWED_TABLE"
-    }
-   ]
-  },
-  {
-   "document_number": "2026-23576",
-   "date": "2026-11-19",
-   "agency": "FAA",
-   "type": "Proposed Rule",
-   "title": "Airworthiness Directives; Airbus Helicopters Deutschland GmbH (AHD) Helicopters",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/19/2026-23576/airworthiness-directives-airbus-helicopters-deutschland-gmbh-ahd-helicopters",
-   "effective_on": null,
-   "comments_close_on": "2027-01-04",
-   "status": "COMPANY_UNLINKED",
-   "kind": "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE",
-   "label_ar": "مقترح توجيه صلاحية طيران (FAA)",
-   "document_type": "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE",
-   "importance": "LOW",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "status",
-   "companies": [
-    "Airbus Helicopters Deutschland GmbH"
-   ],
-   "links": [],
-   "unmatched": [
-    {
-     "name": "Airbus Helicopters Deutschland GmbH",
-     "reason": "LISTED_OUTSIDE_US"
-    }
-   ]
-  },
-  {
-   "document_number": "2026-23569",
-   "date": "2026-11-19",
-   "agency": "FAA",
-   "type": "Proposed Rule",
-   "title": "Airworthiness Directives; Airbus Helicopters",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/19/2026-23569/airworthiness-directives-airbus-helicopters",
-   "effective_on": null,
-   "comments_close_on": "2027-01-04",
-   "status": "COMPANY_UNLINKED",
-   "kind": "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE",
-   "label_ar": "مقترح توجيه صلاحية طيران (FAA)",
-   "document_type": "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE",
-   "importance": "LOW",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "status",
-   "companies": [
-    "Airbus"
-   ],
-   "links": [],
-   "unmatched": [
-    {
-     "name": "Airbus",
-     "reason": "LISTED_OUTSIDE_US"
+     "name": "Columbia Gas Transmission, LLC",
+     "reason": "EVIDENCE_PENDING"
     }
    ]
   },
@@ -3613,132 +3396,59 @@
    ]
   },
   {
-   "document_number": "2026-23671",
-   "date": "2026-11-20",
-   "agency": "FERC",
+   "document_number": "2026-25952",
+   "date": "2026-12-21",
+   "agency": "NRC",
    "type": "Notice",
-   "title": "NorthWestern Corporation; Notice of Effectiveness of Withdrawal of Historic Properties Management Plan",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/20/2026-23671/northwestern-corporation-notice-of-effectiveness-of-withdrawal-of-historic-properties-management",
+   "title": "Duke Energy Progress, LLC.; Brunswick Steam Electric Plant, Units 1 and 2; Subsequent License Renewal Application",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/21/2026-25952/duke-energy-progress-llc-brunswick-steam-electric-plant-units-1-and-2-subsequent-license-renewal",
    "effective_on": null,
    "comments_close_on": null,
    "status": "COMPANY_UNLINKED",
-   "kind": "FR_ENERGY_REGULATORY_FILING",
-   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
-   "document_type": "FR_ENERGY_REGULATORY_FILING",
+   "kind": "FR_NUCLEAR_LICENSE_ACTION",
+   "label_ar": "إجراء ترخيص نووي (NRC)",
+   "document_type": "FR_NUCLEAR_LICENSE_ACTION",
    "importance": "LOW",
    "importance_basis": "DOCUMENT_TYPE",
    "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
    "potential_impact_ar": "يحتاج تقييم الأثر",
    "group": "status",
    "companies": [
-    "NorthWestern Corporation"
+    "Duke Energy Progress, LLC."
    ],
    "links": [],
    "unmatched": [
     {
-     "name": "NorthWestern Corporation",
+     "name": "Duke Energy Progress, LLC.",
      "reason": "NOT_IN_REVIEWED_TABLE"
     }
    ]
   },
   {
-   "document_number": "2026-23670",
-   "date": "2026-11-20",
-   "agency": "FERC",
+   "document_number": "2026-25885",
+   "date": "2026-12-21",
+   "agency": "NRC",
    "type": "Notice",
-   "title": "Empire Pipeline, Inc.; Notice Of Filing",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/20/2026-23670/empire-pipeline-inc-notice-of-filing",
+   "title": "Energy Northwest New Nuclear, LLC; Cascade Advanced Energy Generating Station; Exemption",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/21/2026-25885/energy-northwest-new-nuclear-llc-cascade-advanced-energy-generating-station-exemption",
    "effective_on": null,
    "comments_close_on": null,
    "status": "COMPANY_UNLINKED",
-   "kind": "FR_ENERGY_REGULATORY_FILING",
-   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
-   "document_type": "FR_ENERGY_REGULATORY_FILING",
+   "kind": "FR_NUCLEAR_LICENSE_ACTION",
+   "label_ar": "إجراء ترخيص نووي (NRC)",
+   "document_type": "FR_NUCLEAR_LICENSE_ACTION",
    "importance": "LOW",
    "importance_basis": "DOCUMENT_TYPE",
    "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
    "potential_impact_ar": "يحتاج تقييم الأثر",
    "group": "status",
    "companies": [
-    "Empire Pipeline, Inc."
+    "Energy Northwest New Nuclear, LLC"
    ],
    "links": [],
    "unmatched": [
     {
-     "name": "Empire Pipeline, Inc.",
-     "reason": "NOT_IN_REVIEWED_TABLE"
-    }
-   ]
-  },
-  {
-   "document_number": "2026-23611",
-   "date": "2026-11-19",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Exelon Corporation v. PJM Interconnection, L.L.C.; Notice Establishing Comment Period",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/19/2026-23611/exelon-corporation-v-pjm-interconnection-llc-notice-establishing-comment-period",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "COMPANY_UNLINKED",
-   "kind": "FR_ENERGY_REGULATORY_FILING",
-   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
-   "document_type": "FR_ENERGY_REGULATORY_FILING",
-   "importance": "LOW",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "status",
-   "companies": [
-    "Exelon Corporation v. PJM Interconnection, L.L.C."
-   ],
-   "links": [],
-   "unmatched": [
-    {
-     "name": "Exelon Corporation v. PJM Interconnection, L.L.C.",
-     "reason": "NOT_IN_REVIEWED_TABLE"
-    }
-   ]
-  },
-  {
-   "document_number": "2026-23609",
-   "date": "2026-11-19",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Freeport LNG Development, L.P., FLNG Liquefaction, LLC, FLNG Liquefaction 2, LLC, FLNG Liquefaction 3, LLC, FLNG Liquefaction 4, LLC; Notice of Application and Establishing Intervention Deadline",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/19/2026-23609/freeport-lng-development-lp-flng-liquefaction-llc-flng-liquefaction-2-llc-flng-liquefaction-3-llc",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "COMPANY_UNLINKED",
-   "kind": "FR_ENERGY_REGULATORY_FILING",
-   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
-   "document_type": "FR_ENERGY_REGULATORY_FILING",
-   "importance": "LOW",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "status",
-   "companies": [
-    "FLNG Liquefaction, LLC",
-    "FLNG Liquefaction 2, LLC",
-    "FLNG Liquefaction 3, LLC",
-    "FLNG Liquefaction 4, LLC"
-   ],
-   "links": [],
-   "unmatched": [
-    {
-     "name": "FLNG Liquefaction, LLC",
-     "reason": "NOT_IN_REVIEWED_TABLE"
-    },
-    {
-     "name": "FLNG Liquefaction 2, LLC",
-     "reason": "NOT_IN_REVIEWED_TABLE"
-    },
-    {
-     "name": "FLNG Liquefaction 3, LLC",
-     "reason": "NOT_IN_REVIEWED_TABLE"
-    },
-    {
-     "name": "FLNG Liquefaction 4, LLC",
+     "name": "Energy Northwest New Nuclear, LLC",
      "reason": "NOT_IN_REVIEWED_TABLE"
     }
    ]
@@ -4347,38 +4057,75 @@
      "reason": "NOT_IN_REVIEWED_TABLE"
     }
    ]
-  },
-  {
-   "document_number": "2026-23630",
-   "date": "2026-11-20",
-   "agency": "NRC",
-   "type": "Notice",
-   "title": "NuFuels, Inc.; Crownpoint Uranium Recovery Project; Draft Environmental Assessment and Draft Programmatic Agreement",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/20/2026-23630/nufuels-inc-crownpoint-uranium-recovery-project-draft-environmental-assessment-and-draft",
-   "effective_on": null,
-   "comments_close_on": "2026-12-21",
-   "status": "COMPANY_UNLINKED",
-   "kind": "FR_NUCLEAR_LICENSE_ACTION",
-   "label_ar": "إجراء ترخيص نووي (NRC)",
-   "document_type": "FR_NUCLEAR_LICENSE_ACTION",
-   "importance": "LOW",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "status",
-   "companies": [
-    "NuFuels, Inc."
-   ],
-   "links": [],
-   "unmatched": [
-    {
-     "name": "NuFuels, Inc.",
-     "reason": "NOT_IN_REVIEWED_TABLE"
-    }
-   ]
   }
  ],
  "general": [
+  {
+   "document_number": "2026-25972",
+   "date": "2026-12-21",
+   "agency": "FDA",
+   "type": "Proposed Rule",
+   "title": "Responsibilities of Sponsors and Investigators for Clinical Investigations of Drugs and Biological Products",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/21/2026-25972/responsibilities-of-sponsors-and-investigators-for-clinical-investigations-of-drugs-and-biological",
+   "effective_on": null,
+   "comments_close_on": "2027-03-22",
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-25943",
+   "date": "2026-12-21",
+   "agency": "FDA",
+   "type": "Rule",
+   "title": "Medical Devices; Hematology and Pathology Devices; Classification of the ADAMTS13 (A Disintegrin and Metalloprotease With Thrombospondin Type 1 Motif, Member 13) Activity Test System",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/21/2026-25943/medical-devices-hematology-and-pathology-devices-classification-of-the-adamts13-a-disintegrin-and",
+   "effective_on": "2026-12-21",
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-25936",
+   "date": "2026-12-21",
+   "agency": "FDA",
+   "type": "Notice",
+   "title": "Recommendations To Reduce the Risk of Transmission of Mycobacterium tuberculosis (Mtb) by Human Cells, Tissues, and Cellular and Tissue-Based Products (HCT/Ps); Guidance for Industry; Availability",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/21/2026-25936/recommendations-to-reduce-the-risk-of-transmission-of-mycobacterium-tuberculosis-mtb-by-human-cells",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-25935",
+   "date": "2026-12-21",
+   "agency": "FDA",
+   "type": "Notice",
+   "title": "Recommendations To Reduce the Risk of Transmission of Disease Agents Associated With Sepsis by Human Cells, Tissues, and Cellular and Tissue-Based Products (HCT/Ps); Guidance for Industry; Availability",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/21/2026-25935/recommendations-to-reduce-the-risk-of-transmission-of-disease-agents-associated-with-sepsis-by-human",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-25923",
+   "date": "2026-12-21",
+   "agency": "FDA",
+   "type": "Notice",
+   "title": "Determination That ADLARITY (Donepezil Hydrochloride) Transdermal System, 5 Milligrams/Day and 10 Milligrams/Day, Were Not Withdrawn From Sale for Reasons of Safety or Effectiveness",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/21/2026-25923/determination-that-adlarity-donepezil-hydrochloride-transdermal-system-5-milligramsday-and-10",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-25879",
+   "date": "2026-12-21",
+   "agency": "FDA",
+   "type": "Proposed Rule",
+   "title": "Filing of Food Additive Petition From Clean Works, Inc.; Hydroxyl Radicals as an Antimicrobial Agent",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/21/2026-25879/filing-of-food-additive-petition-from-clean-works-inc-hydroxyl-radicals-as-an-antimicrobial-agent",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
   {
    "document_number": "2026-25725",
    "date": "2026-12-17",
@@ -4853,25 +4600,14 @@
    "status": "GENERAL"
   },
   {
-   "document_number": "2026-23692",
-   "date": "2026-11-20",
-   "agency": "FDA",
-   "type": "Notice",
-   "title": "Product-Specific Guidances; Draft and Revised Draft Guidances for Industry; Availability",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/20/2026-23692/product-specific-guidances-draft-and-revised-draft-guidances-for-industry-availability",
+   "document_number": "2026-25955",
+   "date": "2026-12-21",
+   "agency": "FAA",
+   "type": "Proposed Rule",
+   "title": "Establishment and Amendment of United States Area Navigation Routes T-356, T-358, T-398, and T-582; Eastern United States",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/21/2026-25955/establishment-and-amendment-of-united-states-area-navigation-routes-t-356-t-358-t-398-and-t-582",
    "effective_on": null,
-   "comments_close_on": "2027-01-19",
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-23668",
-   "date": "2026-11-20",
-   "agency": "FDA",
-   "type": "Notice",
-   "title": "Transfer of a Premarket Notification (510(k)) Clearance-Questions and Answers; Guidance for Industry and Food and Drug Administration Staff; Availability",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/20/2026-23668/transfer-of-a-premarket-notification-510k-clearance-questions-and-answers-guidance-for-industry-and",
-   "effective_on": null,
-   "comments_close_on": null,
+   "comments_close_on": "2027-02-04",
    "status": "GENERAL"
   },
   {
@@ -5040,23 +4776,23 @@
    "status": "GENERAL"
   },
   {
-   "document_number": "2026-23526",
-   "date": "2026-11-19",
-   "agency": "FAA",
+   "document_number": "2026-25942",
+   "date": "2026-12-21",
+   "agency": "FERC",
    "type": "Notice",
-   "title": "Notice of Intent of Waiver With Respect to Land; Marquette Sawyer Regional Airport, Gwinn, Michigan",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/19/2026-23526/notice-of-intent-of-waiver-with-respect-to-land-marquette-sawyer-regional-airport-gwinn-michigan",
+   "title": "Calaveras County Water District; Notice of Intent To File License Application, Filing of Pre-Application Document, Approving Use of the Traditional Licensing Process",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/21/2026-25942/calaveras-county-water-district-notice-of-intent-to-file-license-application-filing-of",
    "effective_on": null,
-   "comments_close_on": "2026-12-21",
+   "comments_close_on": null,
    "status": "GENERAL"
   },
   {
-   "document_number": "2026-23714",
-   "date": "2026-11-20",
-   "agency": "FTC",
+   "document_number": "2026-25851",
+   "date": "2026-12-21",
+   "agency": "FERC",
    "type": "Notice",
-   "title": "Granting of Requests for Early Termination of the Waiting Period Under the Premerger Notification Rules",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/20/2026-23714/granting-of-requests-for-early-termination-of-the-waiting-period-under-the-premerger-notification",
+   "title": "Records Governing Off-the-Record Communications; Public Notice",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/21/2026-25851/records-governing-off-the-record-communications-public-notice",
    "effective_on": null,
    "comments_close_on": null,
    "status": "GENERAL"
@@ -5200,61 +4936,6 @@
    "type": "Notice",
    "title": "Alaska Energy Authority; Notice Reopening Solicitation for Recommendations and Terms and Conditions for Application for Non-Capacity Amendment of License",
    "source_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24651/alaska-energy-authority-notice-reopening-solicitation-for-recommendations-and-terms-and-conditions",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-24649",
-   "date": "2026-12-04",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Records Governing Off-the-Record Communications",
-   "source_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24649/records-governing-off-the-record-communications",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-24648",
-   "date": "2026-12-04",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Filing Process and Data Collection for the Electric Quarterly Report; Notice of Xbrl-Csv Instructional Webinar",
-   "source_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24648/filing-process-and-data-collection-for-the-electric-quarterly-report-notice-of-xbrl-csv",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-24647",
-   "date": "2026-12-04",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Montana-Dakota Utilities Co.; Notice of Institution of Section 206 Proceeding and Refund Effective Date",
-   "source_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24647/montana-dakota-utilities-co-notice-of-institution-of-section-206-proceeding-and-refund-effective",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-24412",
-   "date": "2026-12-02",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Vector Pipeline L.P.; Notice of Application and Establishing Intervention Deadline",
-   "source_url": "https://www.federalregister.gov/documents/2026/12/02/2026-24412/vector-pipeline-lp-notice-of-application-and-establishing-intervention-deadline",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-24226",
-   "date": "2026-11-30",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Greenwood County, South Carolina; Notice of Intent To Prepare an Environmental Assessment",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/30/2026-24226/greenwood-county-south-carolina-notice-of-intent-to-prepare-an-environmental-assessment",
    "effective_on": null,
    "comments_close_on": null,
    "status": "GENERAL"
