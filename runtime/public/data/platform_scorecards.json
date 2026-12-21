@@ -1,6 +1,6 @@
 {
  "schema": "ghazi.platform_scorecards.v1",
- "generated_at": "2026-12-20T22:25:27.082017+00:00",
+ "generated_at": "2026-12-21T07:17:21.675723+00:00",
  "scorecards": {
   "SYSTEM_RELIABILITY": {
    "status": "MEASURED",
@@ -8,7 +8,7 @@
    "unit": "percent of completed runs (24 h)",
    "evidence": {
     "options-radar.yml": {
-     "success": 11
+     "success": 13
     },
     "stock-radar.yml": {},
     "options-contract-radar.yml": {
@@ -29,12 +29,12 @@
      "success": 20
     },
     "free-gex-validation.yml": {
-     "success": 27,
+     "success": 28,
      "cancelled": 1
     },
     "market-orchestrator.yml": {
      "cancelled": 6,
-     "success": 27
+     "success": 28
     },
     "catalyst-watchlist.yml": {},
     "daily-plan.yml": {},
@@ -101,12 +101,16 @@
    "note_ar": "الثقة هنا تعني صحة البنية ووضوح حق الاستخدام، لا دقة السعر."
   },
   "ANALYTICAL_VALIDITY": {
-   "status": "UNMEASURED",
+   "status": "PASSING",
    "value": null,
    "unit": "status",
-   "evidence": {},
-   "method": "no completed CI run on main read",
-   "note_ar": "تعذر قراءة نتيجة اختبارات الحساب."
+   "evidence": {
+    "run_id": 50710429170,
+    "conclusion": "success",
+    "at": "2026-12-21T01:53:19Z"
+   },
+   "method": "latest test workflow on main (Greeks oracle, gamma clock, guards, parsers)",
+   "note_ar": "نجاح الاختبارات يثبت صحة الحسابات على حالات معروفة، لا وجود أفضلية تداول."
   },
   "SIGNAL_PERFORMANCE": {
    "status": "NO_PROVEN_EDGE",
@@ -275,7 +279,7 @@
      "own_dom_dollar_prices": 0,
      "external_widget_frames": 0,
      "index_panel": "",
-     "spx_status": "LICENSE_BLOCKED • 2026-12-20T12:05:45.740097+00:00",
+     "spx_status": "LICENSE_BLOCKED • 2026-12-20T18:08:57.532354+00:00",
      "list_rows": 0,
      "chart_state": null,
      "chart_symbol": null,
@@ -428,7 +432,7 @@
      "own_dom_dollar_prices": 0,
      "external_widget_frames": 0,
      "index_panel": "",
-     "spx_status": "LICENSE_BLOCKED • 2026-12-20T12:05:45.740097+00:00",
+     "spx_status": "LICENSE_BLOCKED • 2026-12-20T18:08:57.532354+00:00",
      "list_rows": 0,
      "chart_state": null,
      "chart_symbol": null,
@@ -489,7 +493,7 @@
     "yahoo"
    ],
    "rows": 0,
-   "generated_at": "2026-12-20T21:37:06.492919+00:00",
+   "generated_at": "2026-12-21T01:54:45.593306+00:00",
    "last_run_at": null
   },
   "index_radar": {
