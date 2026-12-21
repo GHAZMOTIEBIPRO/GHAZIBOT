@@ -81,7 +81,12 @@ def summarize(
         except (TypeError, ValueError, OverflowError):
             return None
     index_blocked = not index_ok or index.get("status") == "SOURCE_TERMS_BLOCKED"
+    shared_block = data_ok and data_status.get("shared_price_blocker") == "SPY_BARS_TERMS_BLOCKED"
     production_quotes = (
+        not shared_block and checks.get("critical_pipeline_ok") is True
+        and health.get("generated_at") == data_status.get("generated_at")
+        and health.get("status") == "healthy" and data_status.get("status") == "healthy"
+        and
         health_ok and data_ok
         and checks.get("option_quotes_production_ready") is True
         and diagnostics.get("options_execution_quote_ready") is True
@@ -89,6 +94,7 @@ def summarize(
     return {
         "schema": "ghazi.focus_bot_operational.v1",
         "as_of": now.astimezone(timezone.utc).isoformat(),
+        "shared_spy_block": shared_block,
         "health_fresh": health_ok,
         "stock_data_fresh": data_ok,
         "index_report_fresh": index_ok,
@@ -143,6 +149,8 @@ def message(summary: dict[str, Any], *, now: datetime) -> str:
         f"عقود المتابعة الفعالة: {count(summary['active_guardian_contracts'])}",
         "صحة محرك البيانات: " + state,
     ]
+    if summary.get("shared_spy_block"):
+        lines.append("تعذّر فحص الأسهم والأوبشن لأن مصدر شموع SPY مقيّد. حالة الحساب الخاص مستقلة.")
     if blockers:
         lines.append("عوامل الحجب: " + blockers)
     lines.extend([
