@@ -1,24 +1,17 @@
 {
  "schema": "ghazi.daily_plan_sheet.v1",
- "generated_at": "2026-12-18T21:08:35.413355+00:00",
+ "generated_at": "2026-12-21T13:34:03.627808+00:00",
  "title_ar": "موجز الجلسة والمحركات",
  "readiness": {
   "session_and_catalysts": "AVAILABLE",
   "multi_timeframe": {
    "public": "UNAVAILABLE",
-   "private_owner": "FULL",
-   "frames_private": [
-    "15m",
-    "1h",
-    "4h",
-    "5m",
-    "daily",
-    "weekly"
-   ]
+   "private_owner": "UNAVAILABLE",
+   "frames_private": []
   },
   "price_levels": {
    "public": "NOT_COMPUTED",
-   "private_owner": "COMPUTED"
+   "private_owner": "NOT_COMPUTED"
   }
  },
  "analysis_funnel": {
@@ -29,18 +22,18 @@
    "basis": "NasdaqTrader Nasdaq Listed file and the S&P 500 directory (no prices)"
   },
   "with_official_news": {
-   "count": 56,
+   "count": 57,
    "basis": "catalyst_watchlist.json events (30 days)"
   },
   "bars_fetched": {
-   "count": 35,
+   "count": 0,
    "attempted": 35,
    "status": "OWNER_AUTHORIZED_INTERNAL_USE",
    "skipped_for_time": 0,
    "basis": "completed daily bars from the owner-private Alpaca path"
   },
   "analysed": {
-   "count": 35,
+   "count": 0,
    "basis": "frames, levels and conditional scenarios computed"
   },
   "qualified": {
@@ -52,7 +45,7 @@
  "session": {
   "today_is_session": true,
   "today": {
-   "date": "2026-12-18",
+   "date": "2026-12-21",
    "open_new_york": "09:30",
    "close_new_york": "16:00",
    "open_riyadh": "17:30",
@@ -77,33 +70,33 @@
  "frames": {
   "weekly": {
    "public": "UNAVAILABLE",
-   "private_owner": "AVAILABLE",
-   "reason": "Alpaca SIP bars: owner's internal use only, not redistributed"
+   "private_owner": "UNAVAILABLE",
+   "reason": "not enough completed bars for this frame"
   },
   "daily": {
    "public": "UNAVAILABLE",
-   "private_owner": "AVAILABLE",
-   "reason": "Alpaca SIP bars: owner's internal use only, not redistributed"
+   "private_owner": "UNAVAILABLE",
+   "reason": "not enough completed bars for this frame"
   },
   "4h": {
    "public": "UNAVAILABLE",
-   "private_owner": "AVAILABLE",
-   "reason": "Alpaca SIP bars: owner's internal use only, not redistributed"
+   "private_owner": "UNAVAILABLE",
+   "reason": "not enough completed bars for this frame"
   },
   "1h": {
    "public": "UNAVAILABLE",
-   "private_owner": "AVAILABLE",
-   "reason": "Alpaca SIP bars: owner's internal use only, not redistributed"
+   "private_owner": "UNAVAILABLE",
+   "reason": "not enough completed bars for this frame"
   },
   "15m": {
    "public": "UNAVAILABLE",
-   "private_owner": "AVAILABLE",
-   "reason": "Alpaca SIP bars: owner's internal use only, not redistributed"
+   "private_owner": "UNAVAILABLE",
+   "reason": "not enough completed bars for this frame"
   },
   "5m": {
    "public": "UNAVAILABLE",
-   "private_owner": "AVAILABLE",
-   "reason": "Alpaca SIP bars: owner's internal use only, not redistributed"
+   "private_owner": "UNAVAILABLE",
+   "reason": "not enough completed bars for this frame"
   }
  },
  "catalysts": [
@@ -113,19 +106,9 @@
    "date": "2026-12-18",
    "source": "ClinicalTrials.gov",
    "source_url": "https://clinicaltrials.gov/study/NCT06813911",
-   "score": 76.1,
+   "score": 71.3,
    "risk_flags": [],
    "size": "KNOWN_LARGE_ISSUER_LIST"
-  },
-  {
-   "symbol": "RKLB",
-   "kind": "MERGER_OR_ACQUISITION",
-   "date": "2026-12-17",
-   "source": "SEC EDGAR",
-   "source_url": "https://www.sec.gov/Archives/edgar/data/1819994/000175392626002444/g086077_8k.htm",
-   "score": 55.9,
-   "risk_flags": [],
-   "size": "MARKET_CAP_UNVERIFIED"
   },
   {
    "symbol": "JNJ",
@@ -133,7 +116,17 @@
    "date": "2026-12-18",
    "source": "ClinicalTrials.gov",
    "source_url": "https://clinicaltrials.gov/study/NCT05379634",
-   "score": 46.8,
+   "score": 44.0,
+   "risk_flags": [],
+   "size": "KNOWN_LARGE_ISSUER_LIST"
+  },
+  {
+   "symbol": "MRK",
+   "kind": "TRIAL_RESULTS_POSTED",
+   "date": "2026-12-18",
+   "source": "ClinicalTrials.gov",
+   "source_url": "https://clinicaltrials.gov/study/NCT04210115",
+   "score": 32.1,
    "risk_flags": [],
    "size": "KNOWN_LARGE_ISSUER_LIST"
   },
@@ -143,47 +136,25 @@
    "date": "2026-12-18",
    "source": "ClinicalTrials.gov",
    "source_url": "https://clinicaltrials.gov/study/NCT06421636",
-   "score": 43.2,
-   "risk_flags": [],
-   "size": "KNOWN_LARGE_ISSUER_LIST"
-  },
-  {
-   "symbol": "BA",
-   "kind": "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE",
-   "date": "2026-12-15",
-   "source": "Federal Register",
-   "source_url": "https://www.federalregister.gov/documents/2026/12/15/2026-25505/airworthiness-directives-the-boeing-company-airplanes",
-   "score": 41.2,
-   "risk_flags": [
-    "توجيه صلاحية طيران إلزامي (FAA)"
-   ],
-   "size": "MARKET_CAP_UNVERIFIED"
-  },
-  {
-   "symbol": "MRK",
-   "kind": "TRIAL_RESULTS_POSTED",
-   "date": "2026-12-18",
-   "source": "ClinicalTrials.gov",
-   "source_url": "https://clinicaltrials.gov/study/NCT04210115",
-   "score": 34.2,
+   "score": 32.0,
    "risk_flags": [],
    "size": "KNOWN_LARGE_ISSUER_LIST"
   }
  ],
  "macro": {
-  "curve_date": "2026-12-17",
+  "curve_date": "2026-12-18",
   "spreads_bp": {
-   "10Y_2Y": 18.0,
-   "10Y_3M": 59.0
+   "10Y_2Y": 17.0,
+   "10Y_3M": 56.0
   },
   "yields_pct": {
-   "3M": 4.4,
+   "3M": 4.42,
    "2Y": 4.81,
    "5Y": 4.82,
-   "10Y": 4.99,
-   "30Y": 5.38
+   "10Y": 4.98,
+   "30Y": 5.37
   },
-  "regime_series_with_breaks": 1,
+  "regime_series_with_breaks": 0,
   "regime_series": 12
  },
  "private_mode": {
@@ -227,7 +198,13 @@
    "XOM"
   ],
   "published": false,
-  "delivery": "NOT_ATTEMPTED"
+  "delivery": "NO_PRIVATE_DATA",
+  "report": {
+   "slot": "EARLY",
+   "status": "NO_PRIVATE_DATA",
+   "late": false,
+   "late_minutes": 4
+  }
  },
  "public_price_plans": {},
  "notes_ar": [
