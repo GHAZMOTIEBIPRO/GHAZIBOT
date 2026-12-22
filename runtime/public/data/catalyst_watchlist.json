@@ -1,6 +1,6 @@
 {
  "schema": "ghazi.catalyst_watchlist.v1",
- "generated_at": "2026-12-22T03:27:18.889021+00:00",
+ "generated_at": "2026-12-22T12:51:35.051462+00:00",
  "status": "AVAILABLE",
  "window_days": 30,
  "sources": {
@@ -222,6 +222,80 @@
     ],
     "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=1114448"
    },
+   "candidate_status": "PRICE_VERIFICATION_NEEDED"
+  },
+  {
+   "symbol": "IONQ",
+   "highest_importance": "HIGH",
+   "latest_date": "2026-12-22",
+   "catalyst_count": 2,
+   "dilution_risk": true,
+   "charter_or_reverse_split_review": false,
+   "catalysts": [
+    {
+     "symbol": "IONQ",
+     "kind": "DILUTION_RISK",
+     "date": "2026-12-22",
+     "importance": "HIGH",
+     "label": "8-K: بيع أسهم غير مسجلة: خطر تخفيف",
+     "reason": "UNREGISTERED_EQUITY_SALE_REVIEW",
+     "source": "SEC EDGAR",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1824920/000119312526506080/ionq-20261222.htm",
+     "match_method": "issuer_cik",
+     "impact": "RISK",
+     "first_seen_at": "2026-12-22T12:51:35.051462+00:00",
+     "first_seen_basis": "THIS_RUN",
+     "event_at": "2026-12-22",
+     "source_published_at": null,
+     "first_observed_at": null,
+     "first_observed_basis": "UNKNOWN",
+     "first_published_at": "2026-12-22T12:51:35.051462+00:00",
+     "first_published_basis": "THIS_LIST_RUN",
+     "timestamp_basis": "observed:UNKNOWN;published:THIS_LIST_RUN"
+    },
+    {
+     "symbol": "IONQ",
+     "kind": "DILUTION_RISK",
+     "date": "2026-12-22",
+     "importance": "HIGH",
+     "label": "424B7: إفصاح طرح أو تسجيل أسهم: خطر تخفيف",
+     "reason": "OFFERING_OR_REGISTRATION_TERMS_REVIEW",
+     "source": "SEC EDGAR",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1824920/000119312526506084/ionq-20261222.htm",
+     "match_method": "issuer_cik",
+     "impact": "RISK",
+     "first_seen_at": "2026-12-22T12:51:35.051462+00:00",
+     "first_seen_basis": "THIS_RUN",
+     "event_at": "2026-12-22",
+     "source_published_at": null,
+     "first_observed_at": null,
+     "first_observed_basis": "UNKNOWN",
+     "first_published_at": "2026-12-22T12:51:35.051462+00:00",
+     "first_published_basis": "THIS_LIST_RUN",
+     "timestamp_basis": "observed:UNKNOWN;published:THIS_LIST_RUN"
+    }
+   ],
+   "catalyst_score": 70.0,
+   "days_since_latest": 0,
+   "risk_flags": [
+    "خطر تخفيف"
+   ],
+   "risk_level": "HIGH",
+   "price_band": "UNVERIFIED",
+   "sub10_confirmed": false,
+   "reason": "NO_PERMITTED_CURRENT_QUOTE",
+   "price_confirmed_signal": false,
+   "universe": "MARKET_CAP_UNVERIFIED",
+   "market_cap": {
+    "status": "UNVERIFIED",
+    "reason": "no permitted current price"
+   },
+   "float_shares": {
+    "status": "UNAVAILABLE"
+   },
+   "public_float_value": null,
+   "shares_outstanding": null,
+   "sec_filer_status": null,
    "candidate_status": "PRICE_VERIFICATION_NEEDED"
   },
   {
@@ -5580,51 +5654,53 @@
    "candidate_status": "PRICE_VERIFICATION_NEEDED"
   },
   {
-   "symbol": "VRTX",
+   "symbol": "CPK",
    "highest_importance": "LOW",
-   "latest_date": "2026-12-21",
+   "latest_date": "2026-12-22",
    "catalyst_count": 1,
    "dilution_risk": false,
    "charter_or_reverse_split_review": false,
    "catalysts": [
     {
-     "symbol": "VRTX",
-     "kind": "TRIAL_REGISTRY_UPDATE",
+     "symbol": "CPK",
+     "kind": "FR_ENERGY_REGULATORY_FILING",
+     "date": "2026-12-22",
      "importance": "LOW",
-     "date": "2026-12-21",
-     "registry_updated_date": "2026-12-21",
-     "label": "تحديث سجل دراسة؛ لا يثبت نتيجة إيجابية أو سلبية",
-     "reason": "Evaluation of Efficacy and Safety of Suzetrigine (SUZ) for Pain Associated With Diabetic Peripheral Neuropathy",
-     "source": "ClinicalTrials.gov",
-     "source_url": "https://clinicaltrials.gov/study/NCT07231419",
-     "match_method": "reviewed_sponsor_alias",
-     "lead_sponsor": "Vertex Pharmaceuticals Incorporated",
-     "registry_status": "ACTIVE_NOT_RECRUITING",
-     "outcome_direction": "NOT_INFERRED",
-     "official_registry_only": true,
-     "source_updated": "2026-12-21",
-     "issuer": "Vertex Pharmaceuticals Incorporated",
-     "impact": "ADMINISTRATIVE",
-     "first_seen_at": "2026-12-21T21:14:23.404902+00:00",
-     "first_seen_basis": "CARRIED",
-     "event_at": "2026-12-21",
-     "source_published_at": "2026-12-21",
+     "label": "FERC: Eastern Shore Natural Gas Company",
+     "reason": "Eastern Shore Natural Gas Company; Notice of Schedule for the Preparation of an Environmental Assessment for the Delmar Regional Enhancement Project",
+     "source": "Federal Register",
+     "source_url": "https://www.federalregister.gov/documents/2026/12/22/2026-26049/eastern-shore-natural-gas-company-notice-of-schedule-for-the-preparation-of-an-environmental",
+     "source_updated": "2026-12-22",
+     "issuer": "Eastern Shore Natural Gas Company",
+     "match_method": "reviewed_issuer_link",
+     "link_relation": "WHOLLY_OWNED_SUBSIDIARY",
+     "listed_company": "Chesapeake Utilities Corporation",
+     "exposure": "DIRECT",
+     "ownership_share": null,
+     "relation_as_of": null,
+     "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+     "interpretation_confidence": "HIGH",
+     "impact": "STATUS_CHANGE",
+     "first_seen_at": "2026-12-22T12:51:35.051462+00:00",
+     "first_seen_basis": "THIS_RUN",
+     "event_at": "2026-12-22",
+     "source_published_at": "2026-12-22",
      "first_observed_at": null,
      "first_observed_basis": "UNKNOWN",
-     "first_published_at": "2026-12-21T21:14:23.404902+00:00",
+     "first_published_at": "2026-12-22T12:51:35.051462+00:00",
      "first_published_basis": "THIS_LIST_RUN",
      "timestamp_basis": "observed:UNKNOWN;published:THIS_LIST_RUN"
     }
    ],
-   "catalyst_score": 7.1,
-   "days_since_latest": 1,
+   "catalyst_score": 7.2,
+   "days_since_latest": 0,
    "risk_flags": [],
    "risk_level": "NORMAL",
    "price_band": "UNVERIFIED",
    "sub10_confirmed": false,
    "reason": "NO_PERMITTED_CURRENT_QUOTE",
    "price_confirmed_signal": false,
-   "universe": "KNOWN_LARGE_ISSUER_LIST",
+   "universe": "MARKET_CAP_UNVERIFIED",
    "market_cap": {
     "status": "UNVERIFIED",
     "reason": "no permitted current price"
@@ -5632,103 +5708,85 @@
    "float_shares": {
     "status": "UNAVAILABLE"
    },
-   "public_float_value": {
-    "usd": 113400000000.0,
-    "as_of": "2025-06-30",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/875320/000087532026000056/",
-    "stale": true
-   },
-   "shares_outstanding": {
-    "shares": 253537674,
-    "as_of": "2026-10-31",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/875320/000087532026000291/"
-   },
-   "sec_filer_status": {
-    "category": "Large accelerated filer",
-    "smaller_reporting_company": false,
-    "exchanges": [
-     "Nasdaq"
-    ],
-    "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=875320"
-   },
-   "candidate_status": "PRICE_VERIFICATION_NEEDED"
-  },
-  {
-   "symbol": "EXEL",
-   "highest_importance": "LOW",
-   "latest_date": "2026-12-21",
-   "catalyst_count": 1,
-   "dilution_risk": false,
-   "charter_or_reverse_split_review": false,
-   "catalysts": [
-    {
-     "symbol": "EXEL",
-     "kind": "TRIAL_REGISTRY_UPDATE",
-     "importance": "LOW",
-     "date": "2026-12-21",
-     "registry_updated_date": "2026-12-21",
-     "label": "تحديث سجل دراسة؛ لا يثبت نتيجة إيجابية أو سلبية",
-     "reason": "Study of Zanzalintinib in Combination With Immuno-Oncology or Other Agents in Participants With Solid Tumors",
-     "source": "ClinicalTrials.gov",
-     "source_url": "https://clinicaltrials.gov/study/NCT05176483",
-     "match_method": "reviewed_sponsor_alias",
-     "lead_sponsor": "Exelixis",
-     "registry_status": "RECRUITING",
-     "outcome_direction": "NOT_INFERRED",
-     "official_registry_only": true,
-     "source_updated": "2026-12-21",
-     "issuer": "Exelixis",
-     "impact": "ADMINISTRATIVE",
-     "first_seen_at": "2026-12-21T21:14:23.404902+00:00",
-     "first_seen_basis": "CARRIED",
-     "event_at": "2026-12-21",
-     "source_published_at": "2026-12-21",
-     "first_observed_at": null,
-     "first_observed_basis": "UNKNOWN",
-     "first_published_at": "2026-12-21T21:14:23.404902+00:00",
-     "first_published_basis": "THIS_LIST_RUN",
-     "timestamp_basis": "observed:UNKNOWN;published:THIS_LIST_RUN"
-    }
-   ],
-   "catalyst_score": 7.1,
-   "days_since_latest": 1,
-   "risk_flags": [],
-   "risk_level": "NORMAL",
-   "price_band": "UNVERIFIED",
-   "sub10_confirmed": false,
-   "reason": "NO_PERMITTED_CURRENT_QUOTE",
-   "price_confirmed_signal": false,
-   "universe": "KNOWN_LARGE_ISSUER_LIST",
-   "market_cap": {
-    "status": "UNVERIFIED",
-    "reason": "no permitted current price"
-   },
-   "float_shares": {
-    "status": "UNAVAILABLE"
-   },
-   "public_float_value": {
-    "usd": 9400000000.0,
-    "as_of": "2025-07-04",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/939767/000093976726000021/",
-    "stale": true
-   },
-   "shares_outstanding": {
-    "shares": 244010895,
-    "as_of": "2026-10-19",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/939767/000093976726000116/"
-   },
-   "sec_filer_status": {
-    "category": "Large accelerated filer",
-    "smaller_reporting_company": false,
-    "exchanges": [
-     "Nasdaq"
-    ],
-    "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=939767"
-   },
+   "public_float_value": null,
+   "shares_outstanding": null,
+   "sec_filer_status": null,
    "candidate_status": "PRICE_VERIFICATION_NEEDED"
   }
  ],
  "events": [
+  {
+   "symbol": "IONQ",
+   "kind": "DILUTION_RISK",
+   "date": "2026-12-22",
+   "importance": "HIGH",
+   "label": "8-K: بيع أسهم غير مسجلة: خطر تخفيف",
+   "reason": "UNREGISTERED_EQUITY_SALE_REVIEW",
+   "source": "SEC EDGAR",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1824920/000119312526506080/ionq-20261222.htm",
+   "match_method": "issuer_cik",
+   "impact": "RISK",
+   "first_seen_at": "2026-12-22T12:51:35.051462+00:00",
+   "first_seen_basis": "THIS_RUN",
+   "event_at": "2026-12-22",
+   "source_published_at": null,
+   "first_observed_at": null,
+   "first_observed_basis": "UNKNOWN",
+   "first_published_at": "2026-12-22T12:51:35.051462+00:00",
+   "first_published_basis": "THIS_LIST_RUN",
+   "timestamp_basis": "observed:UNKNOWN;published:THIS_LIST_RUN"
+  },
+  {
+   "symbol": "IONQ",
+   "kind": "DILUTION_RISK",
+   "date": "2026-12-22",
+   "importance": "HIGH",
+   "label": "424B7: إفصاح طرح أو تسجيل أسهم: خطر تخفيف",
+   "reason": "OFFERING_OR_REGISTRATION_TERMS_REVIEW",
+   "source": "SEC EDGAR",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1824920/000119312526506084/ionq-20261222.htm",
+   "match_method": "issuer_cik",
+   "impact": "RISK",
+   "first_seen_at": "2026-12-22T12:51:35.051462+00:00",
+   "first_seen_basis": "THIS_RUN",
+   "event_at": "2026-12-22",
+   "source_published_at": null,
+   "first_observed_at": null,
+   "first_observed_basis": "UNKNOWN",
+   "first_published_at": "2026-12-22T12:51:35.051462+00:00",
+   "first_published_basis": "THIS_LIST_RUN",
+   "timestamp_basis": "observed:UNKNOWN;published:THIS_LIST_RUN"
+  },
+  {
+   "symbol": "CPK",
+   "kind": "FR_ENERGY_REGULATORY_FILING",
+   "date": "2026-12-22",
+   "importance": "LOW",
+   "label": "FERC: Eastern Shore Natural Gas Company",
+   "reason": "Eastern Shore Natural Gas Company; Notice of Schedule for the Preparation of an Environmental Assessment for the Delmar Regional Enhancement Project",
+   "source": "Federal Register",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/22/2026-26049/eastern-shore-natural-gas-company-notice-of-schedule-for-the-preparation-of-an-environmental",
+   "source_updated": "2026-12-22",
+   "issuer": "Eastern Shore Natural Gas Company",
+   "match_method": "reviewed_issuer_link",
+   "link_relation": "WHOLLY_OWNED_SUBSIDIARY",
+   "listed_company": "Chesapeake Utilities Corporation",
+   "exposure": "DIRECT",
+   "ownership_share": null,
+   "relation_as_of": null,
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "interpretation_confidence": "HIGH",
+   "impact": "STATUS_CHANGE",
+   "first_seen_at": "2026-12-22T12:51:35.051462+00:00",
+   "first_seen_basis": "THIS_RUN",
+   "event_at": "2026-12-22",
+   "source_published_at": "2026-12-22",
+   "first_observed_at": null,
+   "first_observed_basis": "UNKNOWN",
+   "first_published_at": "2026-12-22T12:51:35.051462+00:00",
+   "first_published_basis": "THIS_LIST_RUN",
+   "timestamp_basis": "observed:UNKNOWN;published:THIS_LIST_RUN"
+  },
   {
    "symbol": "SRPT",
    "kind": "TRIAL_RESULTS_POSTED",
@@ -16158,11 +16216,11 @@
   "events_dated": 57,
   "observed_basis": {
    "SOURCE_FEED_FETCH": 57,
-   "UNKNOWN": 314
+   "UNKNOWN": 317
   },
   "published_basis": {
    "SOURCE_FEED_COMMIT": 57,
-   "THIS_LIST_RUN": 314
+   "THIS_LIST_RUN": 317
   }
  },
  "event_time_fields": {
@@ -16179,6 +16237,7 @@
   "timestamp_basis": "observed:<basis>;published:<basis>; set once, carried unchanged"
  },
  "market_cap_unverified_candidates": [
+  "IONQ",
   "BNAI",
   "RKLB",
   "BA",
@@ -16190,7 +16249,8 @@
   "COGT",
   "NFLX",
   "PYPD",
-  "SMMT"
+  "SMMT",
+  "CPK"
  ],
  "public_float_ranked": [
   {
