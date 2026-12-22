@@ -1,8 +1,8 @@
 {
  "schema": "ghazi.source_log.v1",
- "generated_at": "2026-12-21T22:11:22.775469+00:00",
+ "generated_at": "2026-12-22T01:02:21.245224+00:00",
  "window_days": 14,
- "window_start": "2026-12-07T22:11:22.775469+00:00",
+ "window_start": "2026-12-08T01:02:21.245224+00:00",
  "method": "One run = one published version of the producer's file (distinct generated_at) on bot-state. NOT_ATTEMPTED (gate, key, terms) is excluded from the ratio; a run that never wrote its file is not seen here (see workflow reliability).",
  "method_ar": "كل تشغيل = نسخة منشورة من ملف المصدر على bot-state خلال النافذة. التشغيل الموقوف بسبب شرط أو مفتاح لا يُحسب فشلًا ولا نجاحًا. نجاح الجلب لا يعني صحة التحليل.",
  "sources": [
@@ -30,14 +30,14 @@
    "rights_key": "alpaca",
    "runs_seen": 54,
    "attempted": 54,
-   "succeeded": 50,
-   "fully_ok": 50,
-   "success_ratio": 0.926,
+   "succeeded": 49,
+   "fully_ok": 49,
+   "success_ratio": 0.907,
    "last_success_at": "2026-12-18T21:08:35.413355+00:00",
-   "last_run_at": "2026-12-21T21:20:03.225820+00:00",
+   "last_run_at": "2026-12-21T23:34:22.755446+00:00",
    "last_outcome": "FAILED",
    "last_detail": "0/35 symbols with daily bars",
-   "last_commit": "c0632044e0"
+   "last_commit": "3f7ae1c94c"
   },
   {
    "key": "tradier_options",
@@ -100,10 +100,10 @@
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2026-12-21T22:05:33.968051+00:00",
+   "last_run_at": "2026-12-21T22:52:09.861531+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "SOURCE_TERMS_BLOCKED",
-   "last_commit": "ad1b552ad4"
+   "last_commit": "01a02fd7fb"
   },
   {
    "key": "sec_edgar",
@@ -254,16 +254,16 @@
     "unknown": []
    },
    "rights_key": "dol_eta539",
-   "runs_seen": 21,
-   "attempted": 21,
-   "succeeded": 20,
-   "fully_ok": 20,
-   "success_ratio": 0.952,
-   "last_success_at": "2026-12-19T02:31:53+00:00",
-   "last_run_at": "2026-12-19T02:31:53+00:00",
+   "runs_seen": 22,
+   "attempted": 22,
+   "succeeded": 21,
+   "fully_ok": 21,
+   "success_ratio": 0.955,
+   "last_success_at": "2026-12-21T22:38:34+00:00",
+   "last_run_at": "2026-12-21T22:38:34+00:00",
    "last_outcome": "OK",
    "last_detail": "as of 2026-12-12",
-   "last_commit": "4df4ddfd4a"
+   "last_commit": "d2ceb674ab"
   },
   {
    "key": "nyfed_rates",
@@ -286,16 +286,16 @@
     "unknown": []
    },
    "rights_key": "nyfed_reference_rates",
-   "runs_seen": 21,
-   "attempted": 21,
-   "succeeded": 21,
-   "fully_ok": 21,
+   "runs_seen": 22,
+   "attempted": 22,
+   "succeeded": 22,
+   "fully_ok": 22,
    "success_ratio": 1.0,
-   "last_success_at": "2026-12-19T02:31:53+00:00",
-   "last_run_at": "2026-12-19T02:31:53+00:00",
+   "last_success_at": "2026-12-21T22:38:34+00:00",
+   "last_run_at": "2026-12-21T22:38:34+00:00",
    "last_outcome": "OK",
-   "last_detail": "as of 2026-12-17",
-   "last_commit": "4df4ddfd4a"
+   "last_detail": "as of 2026-12-18",
+   "last_commit": "d2ceb674ab"
   },
   {
    "key": "ofr_repo",
@@ -318,16 +318,16 @@
     "unknown": []
    },
    "rights_key": "ofr_stfm",
-   "runs_seen": 21,
-   "attempted": 21,
-   "succeeded": 21,
-   "fully_ok": 21,
+   "runs_seen": 22,
+   "attempted": 22,
+   "succeeded": 22,
+   "fully_ok": 22,
    "success_ratio": 1.0,
-   "last_success_at": "2026-12-19T02:31:53+00:00",
-   "last_run_at": "2026-12-19T02:31:53+00:00",
+   "last_success_at": "2026-12-21T22:38:34+00:00",
+   "last_run_at": "2026-12-21T22:38:34+00:00",
    "last_outcome": "OK",
-   "last_detail": "as of 2026-12-16",
-   "last_commit": "4df4ddfd4a"
+   "last_detail": "as of 2026-12-17",
+   "last_commit": "d2ceb674ab"
   },
   {
    "key": "usaspending",
