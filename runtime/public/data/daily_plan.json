@@ -1,6 +1,6 @@
 {
  "schema": "ghazi.daily_plan_sheet.v1",
- "generated_at": "2026-12-21T23:34:22.755446+00:00",
+ "generated_at": "2026-12-22T13:34:45.844572+00:00",
  "title_ar": "موجز الجلسة والمحركات",
  "readiness": {
   "session_and_catalysts": "AVAILABLE",
@@ -22,7 +22,7 @@
    "basis": "NasdaqTrader Nasdaq Listed file and the S&P 500 directory (no prices)"
   },
   "with_official_news": {
-   "count": 59,
+   "count": 60,
    "basis": "catalyst_watchlist.json events (30 days)"
   },
   "bars_fetched": {
@@ -45,7 +45,7 @@
  "session": {
   "today_is_session": true,
   "today": {
-   "date": "2026-12-21",
+   "date": "2026-12-22",
    "open_new_york": "09:30",
    "close_new_york": "16:00",
    "open_riyadh": "17:30",
@@ -106,9 +106,21 @@
    "date": "2026-12-21",
    "source": "ClinicalTrials.gov",
    "source_url": "https://clinicaltrials.gov/study/NCT08006219",
-   "score": 73.2,
+   "score": 71.6,
    "risk_flags": [],
    "size": "KNOWN_LARGE_ISSUER_LIST"
+  },
+  {
+   "symbol": "IONQ",
+   "kind": "DILUTION_RISK",
+   "date": "2026-12-22",
+   "source": "SEC EDGAR",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1824920/000119312526506080/ionq-20261222.htm",
+   "score": 70.0,
+   "risk_flags": [
+    "خطر تخفيف"
+   ],
+   "size": "MARKET_CAP_UNVERIFIED"
   },
   {
    "symbol": "GSK",
@@ -116,27 +128,7 @@
    "date": "2026-12-21",
    "source": "ClinicalTrials.gov",
    "source_url": "https://clinicaltrials.gov/study/NCT07406347",
-   "score": 46.8,
-   "risk_flags": [],
-   "size": "KNOWN_LARGE_ISSUER_LIST"
-  },
-  {
-   "symbol": "JNJ",
-   "kind": "TRIAL_STATUS_REVIEW",
-   "date": "2026-12-18",
-   "source": "ClinicalTrials.gov",
-   "source_url": "https://clinicaltrials.gov/study/NCT04899336",
-   "score": 44.4,
-   "risk_flags": [],
-   "size": "KNOWN_LARGE_ISSUER_LIST"
-  },
-  {
-   "symbol": "NVO",
-   "kind": "FDA_APPROVAL",
-   "date": "2026-12-18",
-   "source": "openFDA",
-   "source_url": "https://www.accessdata.fda.gov/scripts/cder/daf/index.cfm?event=overview.process&ApplNo=220573",
-   "score": 34.6,
+   "score": 45.9,
    "risk_flags": [],
    "size": "KNOWN_LARGE_ISSUER_LIST"
   },
@@ -146,19 +138,29 @@
    "date": "2026-12-21",
    "source": "ClinicalTrials.gov",
    "source_url": "https://clinicaltrials.gov/study/NCT05111626",
-   "score": 33.8,
+   "score": 33.1,
    "risk_flags": [],
    "size": "KNOWN_LARGE_ISSUER_LIST"
   },
   {
-   "symbol": "MRK",
+   "symbol": "SRPT",
    "kind": "TRIAL_RESULTS_POSTED",
-   "date": "2026-12-18",
+   "date": "2026-12-21",
    "source": "ClinicalTrials.gov",
-   "source_url": "https://clinicaltrials.gov/study/NCT04210115",
-   "score": 33.0,
+   "source_url": "https://clinicaltrials.gov/study/NCT04004065",
+   "score": 19.4,
    "risk_flags": [],
    "size": "KNOWN_LARGE_ISSUER_LIST"
+  },
+  {
+   "symbol": "CPK",
+   "kind": "FR_ENERGY_REGULATORY_FILING",
+   "date": "2026-12-22",
+   "source": "Federal Register",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/22/2026-26049/eastern-shore-natural-gas-company-notice-of-schedule-for-the-preparation-of-an-environmental",
+   "score": 7.2,
+   "risk_flags": [],
+   "size": "MARKET_CAP_UNVERIFIED"
   }
  ],
  "macro": {
@@ -218,7 +220,13 @@
    "XOM"
   ],
   "published": false,
-  "delivery": "NOT_ATTEMPTED"
+  "delivery": "NO_PRIVATE_DATA",
+  "report": {
+   "slot": "EARLY",
+   "status": "NO_PRIVATE_DATA",
+   "late": false,
+   "late_minutes": 4
+  }
  },
  "public_price_plans": {},
  "notes_ar": [
