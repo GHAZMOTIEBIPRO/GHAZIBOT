@@ -408,17 +408,123 @@ $("#compareCategory").addEventListener("change",()=>{
   if(selection)loadCompareSelection(selection);
   else {++compareEpoch;catalog=null;$("#compareResults").innerHTML="";$("#compareNote").textContent="اختر فئة لتحميل بياناتها فقط، أو جميع الفئات للبحث الشامل.";}
 });
+
+// GHAZI_OMEGA_FINAL_V18
+function omegaCompareGroups(rows, now = Date.now()) {
+  const groups = new Map();
+
+  for (const x of rows) {
+    const price = Number(x.price);
+    const seen = Number(x.seenAt) * 60000;
+
+    if (!Number.isFinite(price) || price <= 0)
+      continue;
+
+    if (!Number.isFinite(seen) ||
+        seen > now + 300000 ||
+        now - seen > 86400000)
+      continue;
+
+    if (x.currency !== "SAR") continue;
+
+    const key = x.matchKey
+      ? JSON.stringify([x.currency,x.matchKey])
+      : JSON.stringify(["single",x.id,x.store]);
+
+    if (!groups.has(key))
+      groups.set(key,new Map());
+
+    const stores = groups.get(key);
+    const store = String(x.sourceKey || x.store || "");
+
+    if (!store) continue;
+
+    const previous = stores.get(store);
+
+    if (!previous ||
+        Number(x.seenAt) > Number(previous.seenAt) ||
+        (Number(x.seenAt) === Number(previous.seenAt)
+         && price < Number(previous.price))) {
+      stores.set(store,x);
+    }
+  }
+
+  return [...groups.values()]
+    .map(g => [...g.values()]
+      .sort((a,b)=>Number(a.price)-Number(b.price)))
+    .sort((a,b)=>b.length-a.length ||
+      Number(a[0].price)-Number(b[0].price));
+}
+
 function renderCompare() {
   const q = normTitle($("#compareSearch").value);
   if (!catalog) return;
-  if (q.length < 2) { $("#compareResults").innerHTML = ""; return; }
-  const words = q.split(" ");
-  const hits = catalog.filter(x => { if (Date.now() / 60000 - Number(x.seenAt) > 7 * 1440) return false; return matchesSearch(x,words); });
-  const groups = new Map();
-  for (const x of hits) { const k = x.matchKey ? `${x.currency}:${x.matchKey}` : `single:${x.id}:${x.store}`; (groups.get(k) || groups.set(k, []).get(k)).push(x); }
-  const list = [...groups.values()].map(g => g.sort((a, b) => a.price - b.price)).sort((a, b) => b.length - a.length || a[0].currency.localeCompare(b[0].currency) || a[0].price - b[0].price).slice(0, 40);
-  $("#compareResults").innerHTML = list.length ? list.map(g => `<div class="cmp-group"><b>${esc(g[0].title)}</b>${g.map((x, i) => `<div class="cmp-row"><a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener noreferrer">${esc(x.store)}</a><span>${i === 0 && new Set(g.map(y => y.store)).size > 1 ? `<span class="cheapest">الأرخص</span> ` : ""}${money(x.price, x.currency)}${x.low30 != null && x.high30 != null && x.high30 > x.low30 ? ` • 30 يومًا: ${money(x.low30, x.currency)}–${money(x.high30, x.currency)}` : ""} • رُصد: ${when(Number(x.seenAt) * 60000)}</span></div>`).join("")}</div>`).join("") + (hits.length > 0 ? `<p class="note">${hits.length} نتيجة. الشحن والرسوم غير محسوبة.</p>` : "") : `<p class="empty">لا نتائج في المتاجر المتحقق منها حاليًا.</p>`;
+
+  if (q.length < 2) {
+    $("#compareResults").innerHTML = "";
+    return;
+  }
+
+  const words = q.split(/\s+/).filter(Boolean);
+
+  const hits = catalog.filter(
+    x => matchesSearch(x,words)
+  );
+
+  const groups = omegaCompareGroups(hits);
+  const list = groups.slice(0,40);
+
+  $("#compareResults").innerHTML = list.length
+    ? list.map(g => {
+      const best = Number(g[0].price);
+      const high = Number(g[g.length-1].price);
+      const saving = high-best;
+
+      const savings = g.length > 1 && saving > 0
+        ? `<p class="omega-saving">
+           فرق السعر المرصود:
+           ${money(saving,"SAR")}
+           (${(saving/high*100).toFixed(1)}%)
+           </p>`
+        : "";
+
+      return `<div class="cmp-group omega-compare">
+        <b>${esc(g[0].title)}</b>
+        <p class="omega-meta">
+          ${g.length} متجر أو مصدر بيع
+        </p>
+        ${savings}
+        ${g.map((x,i)=>`
+          <div class="cmp-row">
+            <a href="${esc(safeUrl(x.url))}"
+               target="_blank"
+               rel="noopener noreferrer">
+               ${esc(x.store)}
+            </a>
+            <span>
+              ${i===0 && g.length>1
+                ? '<span class="cheapest">أقل سعر مرصود</span>'
+                : ""}
+              ${money(x.price,x.currency)}
+              <small class="omega-seen">
+                رُصد: ${when(Number(x.seenAt)*60000)}
+              </small>
+            </span>
+          </div>
+        `).join("")}
+      </div>`;
+    }).join("") +
+    `<p class="note">
+      ${groups.length} مجموعة نتائج.
+      الأسعار المرصودة خلال آخر 24 ساعة.
+      الشحن والرسوم غير محسوبة.
+      تحقق من السعر النهائي لدى المتجر.
+    </p>`
+    : `<p class="empty">
+      لا توجد أسعار سعودية حديثة مطابقة للبحث.
+    </p>`;
 }
+
 let cmpTimer; $("#compareSearch").addEventListener("input", () => { clearTimeout(cmpTimer); cmpTimer = setTimeout(renderCompare, 200); });
 document.querySelector(".section-tabs").onclick = async e => { const b = e.target.closest("[data-section]"); if (!b) return; section = b.dataset.section; store = "الكل"; category = "الكل"; seasonalOnly = false; $("#band").hidden = section !== "main"; document.querySelectorAll(".tier").forEach(x => x.classList.toggle("active", x.dataset.section === section)); showPanels(); if (section === "coupons") return openCoupons(); if (section === "compare") { await openCompare(); return renderCompare(); } chips(); render(); };
 $("#showSeasonal").onclick = () => { seasonalOnly = true; chips(); render(); window.scrollTo({ top: document.querySelector(".controls").offsetTop - 20, behavior: "smooth" }); };
