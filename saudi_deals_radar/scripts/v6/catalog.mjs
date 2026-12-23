@@ -1,3 +1,7 @@
+import {
+  comparisonPairs
+} from "../omega200/comparisons.mjs";
+
 // PRICE COMPARISON base (catalog.json): every in-stock product observed at verified stores, at its CURRENT
 // price — regular or discounted — kept apart from deals.json / offers.json. It never claims a discount:
 // it answers "where is this sold, at what price now, what was its 30-day low/high, is it in stock".
@@ -79,20 +83,20 @@ export function buildCatalog({ previous = [], observations = [], memory = {}, sc
      ranked.reduce((n,r)=>n+rowBytes(r),0)>budget)
     && reserve >= 2
   ) {
-    const first = new Map();
-    for (const row of ranked) {
-      if (!row[I.matchKey]) continue;
-      const key = JSON.stringify([row[I.currency], row[I.matchKey]]);
-      const prior = first.get(key);
-      if (!prior) { first.set(key, row); continue; }
-      if (prior[I.sourceKey] === row[I.sourceKey]) continue;
-      if (selected.size + 2 > reserve) break;
-      const aBytes=rowBytes(prior), bBytes=rowBytes(row);
-      if(usedBytes+aBytes+bBytes>budget){first.delete(key);continue;}
-      add(prior,aBytes);add(row,bBytes);
-      first.delete(key);
+    for(const [a,b] of comparisonPairs(ranked,I)) {
+      if(selected.size+2>reserve) break;
+
+      const aBytes=rowBytes(a);
+      const bBytes=rowBytes(b);
+
+      if(usedBytes+aBytes+bBytes>budget)
+        continue;
+
+      add(a,aBytes);
+      add(b,bBytes);
     }
   }
+
   // Preserve a diversified sample before filling
   // remaining capacity by observation recency.
   const diversityBudget=Math.floor(maxItems*0.10);
