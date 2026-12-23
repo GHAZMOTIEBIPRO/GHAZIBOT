@@ -1,8 +1,8 @@
 {
  "schema": "ghazi.source_log.v1",
- "generated_at": "2026-12-23T18:07:30.511236+00:00",
+ "generated_at": "2026-12-23T18:19:11.282241+00:00",
  "window_days": 14,
- "window_start": "2026-12-09T18:07:30.511236+00:00",
+ "window_start": "2026-12-09T18:19:11.282241+00:00",
  "method": "One run = one published version of the producer's file (distinct generated_at) on bot-state. NOT_ATTEMPTED (gate, key, terms) is excluded from the ratio; a run that never wrote its file is not seen here (see workflow reliability).",
  "method_ar": "كل تشغيل = نسخة منشورة من ملف المصدر على bot-state خلال النافذة. التشغيل الموقوف بسبب شرط أو مفتاح لا يُحسب فشلًا ولا نجاحًا. نجاح الجلب لا يعني صحة التحليل.",
  "sources": [
@@ -28,16 +28,16 @@
     ]
    },
    "rights_key": "alpaca",
-   "runs_seen": 51,
-   "attempted": 51,
+   "runs_seen": 52,
+   "attempted": 52,
    "succeeded": 39,
    "fully_ok": 39,
-   "success_ratio": 0.765,
+   "success_ratio": 0.75,
    "last_success_at": "2026-12-18T21:08:35.413355+00:00",
-   "last_run_at": "2026-12-23T14:06:00.112965+00:00",
+   "last_run_at": "2026-12-23T18:15:14.369352+00:00",
    "last_outcome": "FAILED",
    "last_detail": "0/35 symbols with daily bars",
-   "last_commit": "85d15a3220"
+   "last_commit": "bd41114d45"
   },
   {
    "key": "tradier_options",
@@ -68,10 +68,10 @@
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2026-12-23T12:06:31.801142+00:00",
+   "last_run_at": "2026-12-23T18:12:38.587962+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "ACCOUNT_ENTITLEMENT_NOT_ASSERTED",
-   "last_commit": "1401bd52d2"
+   "last_commit": "61777ffbaa"
   },
   {
    "key": "cboe_delayed",
@@ -94,7 +94,7 @@
     ]
    },
    "rights_key": "cboe_delayed",
-   "runs_seen": 397,
+   "runs_seen": 396,
    "attempted": 0,
    "succeeded": 0,
    "fully_ok": 0,
