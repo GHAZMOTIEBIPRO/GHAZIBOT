@@ -1,0 +1,51 @@
+name: Deals Omega100 Production Quality
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'saudi_deals_radar/scripts/omega100/**'
+      - 'saudi_deals_radar/scripts/omega100-test.mjs'
+      - 'saudi_deals_radar/scripts/v6/catalog.mjs'
+      - '.github/workflows/deals-omega100.yml'
+  schedule:
+    - cron: '50 */6 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verify production engine
+        working-directory: saudi_deals_radar
+        run: |
+          node scripts/omega100-test.mjs
+          node scripts/v6-self-test.mjs
+          node scripts/v6-adversarial-test.mjs
+
+      - name: Audit real catalog
+        run: |
+          git fetch origin deals-radar-data
+          FILE=$(git ls-tree -r --name-only FETCH_HEAD | grep -E '(^|/)catalog\.json$' | head -n 1)
+          test -n "$FILE"
+          git show "FETCH_HEAD:$FILE" > /tmp/catalog.json
+          node --max-old-space-size=4096 \
+            saudi_deals_radar/scripts/omega100/report.mjs \
+            /tmp/catalog.json > omega100-report.json
+          cat omega100-report.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: omega100-production-quality
+          path: omega100-report.json
+          retention-days: 30

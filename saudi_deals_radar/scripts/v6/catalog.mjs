@@ -2,6 +2,11 @@
 // price — regular or discounted — kept apart from deals.json / offers.json. It never claims a discount:
 // it answers "where is this sold, at what price now, what was its 30-day low/high, is it in stock".
 // Compact rows (one array per product) keep the public file small; the site loads it only on demand.
+import {
+  balancedRows,
+  safeProductUrl
+} from "../omega100/quality.mjs";
+
 const DAY = 86_400_000;
 export const CATALOG_FIELDS = ["id", "sourceKey", "store", "title", "category", "price", "currency", "url", "image", "seenAt", "low30", "high30", "matchKey", "brand"];
 export const CATALOG_MAX_ITEMS = 150_000;
@@ -33,6 +38,8 @@ export function buildCatalog({ previous = [], observations = [], memory = {}, sc
   for (const r of previous || []) {
     if(!Array.isArray(r) ||
       !r[I.id] ||
+      !r[I.title] ||
+      !safeProductUrl(r[I.url]) ||
       !Number.isFinite(r[I.price]) ||
       r[I.price] <= 0 ||
       !/^[A-Z]{3}$/.test(r[I.currency] || "") ||
@@ -42,7 +49,9 @@ export function buildCatalog({ previous = [], observations = [], memory = {}, sc
   }
   // fresh rows: in stock, priced, linked, from stores verified this run
   for (const o of observations) {
-    if (!o.id || !verifiedKeys.has(o.sourceKey) || !Number.isFinite(o.price) || !(o.price > 0) || !/^[A-Z]{3}$/.test(o.currency || "") || !/^https?:\/\//.test(o.url || "")) continue;
+    if (!o.id || !o.title ||
+      !safeProductUrl(o.url) ||
+      !verifiedKeys.has(o.sourceKey) || !Number.isFinite(o.price) || !(o.price > 0) || !/^[A-Z]{3}$/.test(o.currency || "") || !/^https?:\/\//.test(o.url || "")) continue;
     byId.set(o.id, catalogRow(o, memory, now));freshIds.add(o.id);
   }
   const ranked = [...byId.values()].sort((a, b) => b[I.seenAt] - a[I.seenAt]);
@@ -59,7 +68,11 @@ export function buildCatalog({ previous = [], observations = [], memory = {}, sc
     selected.set(r[I.id],r);
     usedBytes+=bytes;
   };
-  if (ranked.length > maxItems && reserve >= 2) {
+  if (
+    (ranked.length > maxItems ||
+     ranked.reduce((n,r)=>n+rowBytes(r),0)>budget)
+    && reserve >= 2
+  ) {
     const first = new Map();
     for (const row of ranked) {
       if (!row[I.matchKey]) continue;
@@ -74,6 +87,30 @@ export function buildCatalog({ previous = [], observations = [], memory = {}, sc
       first.delete(key);
     }
   }
+  // Preserve a diversified sample before filling
+  // remaining capacity by observation recency.
+  const diversityBudget=Math.floor(maxItems*0.10);
+
+  const diverse=balancedRows(
+    ranked,I.sourceKey,100
+  );
+
+  let diverseAdded=0;
+
+  for(const row of diverse) {
+    if(diverseAdded>=diversityBudget ||
+       selected.size>=maxItems) break;
+
+    if(selected.has(row[I.id])) continue;
+
+    const bytes=rowBytes(row);
+
+    if(usedBytes+bytes>budget) continue;
+
+    add(row,bytes);
+    diverseAdded++;
+  }
+
   for (const row of ranked) {
     if (selected.size >= maxItems) break;
     if(selected.has(row[I.id]))continue;
