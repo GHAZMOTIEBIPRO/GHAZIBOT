@@ -425,11 +425,11 @@ function omegaCompareGroups(rows, now = Date.now()) {
         now - seen > 86400000)
       continue;
 
-    if (x.currency !== "SAR") continue;
+    if (!/^[A-Z]{3}$/.test(String(x.currency || ""))) continue;
 
     const key = x.matchKey
       ? JSON.stringify([x.currency,x.matchKey])
-      : JSON.stringify(["single",x.id,x.store]);
+      : JSON.stringify(["single",x.currency,x.id,x.store]);
 
     if (!groups.has(key))
       groups.set(key,new Map());
@@ -453,7 +453,7 @@ function omegaCompareGroups(rows, now = Date.now()) {
     .map(g => [...g.values()]
       .sort((a,b)=>Number(a.price)-Number(b.price)))
     .sort((a,b)=>b.length-a.length ||
-      Number(a[0].price)-Number(b[0].price));
+      String(a[0].currency).localeCompare(String(b[0].currency)) || Number(a[0].price)-Number(b[0].price));
 }
 
 function renderCompare() {
@@ -483,7 +483,7 @@ function renderCompare() {
       const savings = g.length > 1 && saving > 0
         ? `<p class="omega-saving">
            فرق السعر المرصود:
-           ${money(saving,"SAR")}
+           ${money(saving,g[0].currency)}
            (${(saving/high*100).toFixed(1)}%)
            </p>`
         : "";
@@ -521,7 +521,7 @@ function renderCompare() {
       تحقق من السعر النهائي لدى المتجر.
     </p>`
     : `<p class="empty">
-      لا توجد أسعار سعودية حديثة مطابقة للبحث.
+      لا توجد أسعار حديثة مطابقة للبحث.
     </p>`;
 }
 

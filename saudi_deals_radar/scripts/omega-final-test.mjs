@@ -47,7 +47,10 @@ const result = ctx.omegaCompareGroups([
   {...row,store:"E",sourceKey:"e",price:-1}
 ],now);
 
-assert.equal(result.length,1);
+assert.equal(result.length,2);
+assert.equal(result[0][0].currency,"SAR");
+assert.equal(result[1][0].currency,"USD");
+assert.equal(result[1].length,1);
 assert.equal(result[0].length,2);
 assert.equal(result[0][0].price,100);
 assert.equal(result[0][1].price,150);
