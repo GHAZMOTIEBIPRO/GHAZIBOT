@@ -5,4 +5,9 @@ for (const f of ["deals.json", "source-health.json", "ops-status.json"]) {
   try { await fs.copyFile(`public/data/${f}`, `../public/deals/data/${f}`); } catch (e) { if (f !== "ops-status.json") throw e; }
 }
 for (const f of ["index.html", "app.js", "styles.css"]) await fs.copyFile(`public/${f}`, `../public/deals/${f}`);
+await fs.cp(
+  "public/vendor",
+  "../public/deals/vendor",
+  { recursive: true }
+);
 console.log("VERCEL_DEALS_SYNC_OK");

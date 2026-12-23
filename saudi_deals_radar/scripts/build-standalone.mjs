@@ -9,8 +9,17 @@ const out = process.argv[2] || "dist/saudi-deals-radar-live.html";
 const [html, css, js] = await Promise.all(["index.html", "styles.css", "app.js"].map(f => fs.readFile(`public/${f}`, "utf8")));
 const script = js.replace(/<\/script/gi, "<\\/script");
 const hash = s => `'sha256-${crypto.createHash("sha256").update(s, "utf8").digest("base64")}'`;
-const csp = `default-src 'none'; script-src ${hash(script)}; style-src ${hash(css)} https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https: data:; connect-src https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'`;
+const vendor = (
+  await fs.readFile(
+    "public/vendor/minisearch.js","utf8"
+  )
+).replace(/<\/script/gi,"<\\/script");
+const csp = `default-src 'none'; script-src ${hash(script)} ${hash(vendor)}; style-src ${hash(css)} https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https: data:; connect-src https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'`;
 let page = html
+  .replace(
+    '<script src="./vendor/minisearch.js"></script>',
+    () => `<script>${vendor}</script>`
+  )
   .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, `<meta http-equiv="Content-Security-Policy" content="${csp}" />`)
   .replace('<link rel="stylesheet" href="./styles.css" />', () => `<style>${css}</style>`)
   .replace('<script type="module" src="./app.js"></script>', () => `<script type="module">${script}</script>`);
