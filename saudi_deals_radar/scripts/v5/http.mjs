@@ -86,7 +86,12 @@ export class PoliteClient {
           body += decoder.decode(value, { stream: true });
         }
         body += decoder.decode();
-      } else if (typeof res.text === "function") { body = await res.text(); total = body.length; }
+      } else if (typeof res.text === "function") { body = await res.text();
+        total = Buffer.byteLength(body);
+        if (total > maxBytes) {
+          truncated = true;
+          body = "";
+        } }
       return { status: res.status, url, body, bytes: total, contentType, location, truncated };
     } catch (e) {
       return { status: 0, url, body: "", bytes: 0, error: String(e?.name === "AbortError" ? "timeout" : e?.message || e) };
@@ -132,7 +137,11 @@ export class PoliteClient {
       // robots.txt redirect (commonly http->https or apex->www): follow one hop on the same site
       try {
         const loc = new URL(r.location, `${origin}/robots.txt`);
-        if (loc.hostname.replace(/^www\./, "") === new URL(origin).hostname.replace(/^www\./, "")) {
+        if (["http:", "https:"].includes(loc.protocol) &&
+            !loc.username && !loc.password &&
+            loc.hostname.replace(/^www\./, "") ===
+              new URL(origin).hostname.replace(/^www\./, "") &&
+            await this.isSafeHost(loc.hostname)) {
           const r2 = await this.rawFetch(loc.toString(), { accept: "text/plain,*/*;q=0.5", maxBytes: 500_000 });
           this.stats.requests++;
           if (r2.status >= 200 && r2.status < 300 && !isChallengePage(r2.body)) return parseRobots(r2.body);
@@ -172,7 +181,8 @@ export class PoliteClient {
     for (let hop = 0; hop <= this.maxRedirects; hop++) {
       let u;
       try { u = new URL(current); } catch { return { kind: "bad_url", status: 0, url: current, body: "" }; }
-      if (!["http:", "https:"].includes(u.protocol)) return { kind: "bad_url", status: 0, url: current, body: "" };
+      if (!["http:", "https:"].includes(u.protocol) ||
+          u.username || u.password) return { kind: "bad_url", status: 0, url: current, body: "" };
       const host = u.host;
       if (this.hostBlocked.has(host)) return { kind: "host_backed_off", status: 0, url: current, body: "", reason: this.hostBlocked.get(host) };
       if (!(await this.isSafeHost(u.hostname))) { this.stats.byKind.blocked_private_address = (this.stats.byKind.blocked_private_address || 0) + 1; return { kind: "blocked_private_address", status: 0, url: current, body: "" }; }
