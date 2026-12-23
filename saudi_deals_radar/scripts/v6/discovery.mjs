@@ -41,8 +41,11 @@ export function storesFromCdx(ndjson, kind) {
     const host = u.hostname.toLowerCase().replace(/^www\./, "");
     if (NON_STORE_HOST_RX.test(host)) continue;
     if (kind === "first_path") {
-      const slug = u.pathname.split("/").filter(Boolean)[0];
-      if (slug && /^[\w؀-ۿ-]{2,60}$/.test(decodeURIComponent(slug)) && !/^(ar|en|api|assets|static|login|cart|blog|about|help|support|ecommerce|pricing)$/i.test(slug)) out.add(`https://${u.hostname}/${slug}`);
+      const rawSlug = u.pathname.split("/").filter(Boolean)[0];
+      let slug;
+      try { slug = decodeURIComponent(rawSlug || ""); }
+      catch { continue; }
+      if (slug && /^[\w؀-ۿ-]{2,60}$/.test(slug) && !/^(ar|en|api|assets|static|login|cart|blog|about|help|support|ecommerce|pricing)$/i.test(slug)) out.add(`https://${u.hostname}/${slug}`);
     } else {
       const reg = host.split(".");
       const base = kind === "subdomain" ? host : reg.slice(-(/\.(com|net|org)\.sa$/.test(host) ? 3 : 2)).join(".");
@@ -94,7 +97,14 @@ export function addCandidates(pool, origins, via, now) {
   let size = Object.keys(pool).length; // counted once, not per candidate
   if (size >= MAX_POOL) { evictPool(pool, now); size = Object.keys(pool).length; }
   for (const origin of origins) {
-    const id = hostOf(origin) + (new URL(origin).pathname.replace(/\/$/, "") || "");
+    let parsed;
+    try { parsed = new URL(origin); }
+    catch { continue; }
+    if (!["https:", "http:"].includes(parsed.protocol) ||
+        parsed.username || parsed.password ||
+        !hostOf(origin)) continue;
+    const id = hostOf(origin) +
+      (parsed.pathname.replace(/\/$/, "") || "");
     if (!id || pool[id]) continue;
     if (size >= MAX_POOL) break;
     size++;
