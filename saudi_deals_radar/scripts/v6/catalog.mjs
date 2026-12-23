@@ -7,6 +7,10 @@ import {
   safeProductUrl
 } from "../omega100/quality.mjs";
 
+import {
+  inferCategory
+} from "../omega110/intelligence.mjs";
+
 const DAY = 86_400_000;
 export const CATALOG_FIELDS = ["id", "sourceKey", "store", "title", "category", "price", "currency", "url", "image", "seenAt", "low30", "high30", "matchKey", "brand"];
 export const CATALOG_MAX_ITEMS = 150_000;
@@ -23,7 +27,9 @@ function window30(entry, now) {
 
 export function catalogRow(o, memory, now) {
   const [low, high] = window30(memory?.[o.id], now);
-  return [o.id, o.sourceKey, o.store, String(o.title || "").slice(0, 140), o.category || "منوع", o.price, o.currency, o.url, o.image || null, Math.floor(now / 60000), low, high, o.matchKey || null, o.brand || null];
+  return [o.id, o.sourceKey, o.store, String(o.title || "").slice(0, 140), (o.category && o.category !== "منوع"
+      ? o.category
+      : inferCategory(o.title) || "منوع"), o.price, o.currency, o.url, o.image || null, Math.floor(now / 60000), low, high, o.matchKey || null, o.brand || null];
 }
 
 export function buildCatalog({ previous = [], observations = [], memory = {}, scannedKeys = new Set(), observedIds = new Set(), verifiedKeys = new Set(), keepVerified = new Set(), now = Date.now(), maxItems = CATALOG_MAX_ITEMS, maxBytes = CATALOG_MAX_BYTES }) {
