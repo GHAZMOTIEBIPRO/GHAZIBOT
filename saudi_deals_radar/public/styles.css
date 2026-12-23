@@ -74,3 +74,150 @@
 .ghazi-theme #bankOffers a,.ghazi-theme #officialStoreOffers a{color:#e3c88f}
 @media(max-width:900px){.ghazi-theme .section-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:680px){.ghazi-theme .mode-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.ghazi-theme .section-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+
+/* GHAZI OMEGA V10 */
+.card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.card .title {
+  line-height: 1.65;
+  font-weight: 700;
+}
+
+.card .price {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.card .now {
+  font-variant-numeric: tabular-nums;
+}
+
+.card .buy {
+  min-height: 44px;
+}
+
+.card .proof {
+  line-height: 1.8;
+}
+
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 2px solid #0d9488;
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .chip {
+    min-height: 40px;
+  }
+
+  .card .title {
+    font-size: 0.95rem;
+  }
+
+  .card .meta {
+    flex-wrap: wrap;
+  }
+
+  .card .proof {
+    font-size: 0.85rem;
+  }
+
+  input, select {
+    max-width: 100%;
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card, .chip, .buy {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+
+/* GHAZI OMEGA FINAL V18 */
+
+.omega-compare {
+  padding: 16px;
+  border-radius: 14px;
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+
+.omega-meta {
+  font-size: .85rem;
+  opacity: .85;
+  line-height: 1.7;
+}
+
+.omega-saving {
+  color: #15803d;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  padding: 9px 12px;
+  border-radius: 9px;
+  font-weight: 700;
+}
+
+.omega-seen {
+  display: block;
+  font-size: .75rem;
+  opacity: .85;
+  margin-top: 4px;
+}
+
+#compareSearch {
+  min-height: 44px;
+  font-size: 16px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#compareCategory {
+  min-height: 44px;
+  max-width: 100%;
+}
+
+.cmp-row {
+  gap: 12px;
+  line-height: 1.65;
+}
+
+.cmp-row a {
+  overflow-wrap: anywhere;
+}
+
+@media(max-width:600px) {
+  .omega-compare {
+    padding: 12px;
+  }
+
+  .cmp-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    padding-block: 10px;
+  }
+
+  .cmp-row > span {
+    flex: 1 1 150px;
+  }
+
+  .section-tabs {
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .section-tabs button {
+    flex-shrink: 0;
+    min-height: 44px;
+  }
+}

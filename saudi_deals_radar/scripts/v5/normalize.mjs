@@ -8,6 +8,8 @@ export function toNumber(v) {
   if (typeof v === "number") return Number.isFinite(v) && v > 0 ? v : null;
   let s = String(v).trim()
     .replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+    .replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+    .replace(/٬/g, ",")
     .replace(/[^\d.,٫-]/g, "")
     .replace(/٫/g, ".");
   if (/,\d{3}(?:\D|$)/.test(s) && /\./.test(s)) s = s.replace(/,/g, "");      // 1,299.50
