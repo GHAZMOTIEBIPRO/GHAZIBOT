@@ -8,6 +8,11 @@
 //    to the code; nothing is inferred;
 //  - a code disappears when the store no longer shows it (next scan) or after the TTL.
 import { visibleText } from "./verify-store.mjs";
+import {
+  normalizeArabic,
+  isExpiredCoupon,
+  uniqueCoupons
+} from "../omega110/intelligence.mjs";
 
 const CUE = String.raw`(?:كود(?:\s+ال)?(?:خصم|كوبون)?|كوبون(?:\s+الخصم)?|الكود|استخدم(?:ي)?\s+(?:ال)?كود|استخدم(?:ي)?\s+كوبون|بكود|promo\s*code|discount\s*code|coupon(?:\s*code)?|voucher(?:\s*code)?|use\s+(?:the\s+)?code|with\s+(?:the\s+)?code)`;
 // the code itself: 3–20 chars, letters/digits/-/_, at least one letter, written as a token
@@ -28,7 +33,9 @@ function outsideNationalDayWindow(pageUrl, evidence, now) {
 }
 
 export function extractCoupons(html, { sourceKey, store, pageUrl, now = Date.now() } = {}) {
-  const text = visibleText(html);
+  const text = visibleText(html)
+    .replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c))
+    .replace(/[۰-۹]/g,c=>"۰۱۲۳۴۵۶۷۸۹".indexOf(c));
   const out = new Map();
   for (const m of text.matchAll(CODE_RX)) {
     const code = m[1];
@@ -73,7 +80,14 @@ export function extractCoupons(html, { sourceKey, store, pageUrl, now = Date.now
 // Merge this run's codes with the previous file: a store re-scanned this run is authoritative (codes it no
 // longer shows are removed); codes from stores not scanned are kept until ttlHours after lastVerified.
 export function mergeCoupons(previous, fresh, { scannedKeys, now = Date.now(), ttlHours = 48 }) {
-  const allowed = c => c.status !== "official_announcement" || !outsideNationalDayWindow(c.sourceUrl, c.evidenceText, now);
+  const allowed = c =>
+    !isExpiredCoupon(c,now) &&
+    (
+      c.status !== "official_announcement" ||
+      !outsideNationalDayWindow(
+        c.sourceUrl,c.evidenceText,now
+      )
+    );
   const accepted = fresh.filter(allowed);
   const freshIds = new Set(accepted.map(c => c.id));
   let expired = fresh.length - accepted.length;
@@ -87,5 +101,9 @@ export function mergeCoupons(previous, fresh, { scannedKeys, now = Date.now(), t
   });
   const prevById = new Map((previous || []).map(c => [c.id, c]));
   const merged = [...accepted.map(c => ({ ...c, firstSeen: prevById.get(c.id)?.firstSeen || c.firstSeen })), ...kept];
-  return { coupons: merged, expired };
+  const deduplicated=uniqueCoupons(merged);
+  return {
+    coupons:deduplicated,
+    expired
+  };
 }
