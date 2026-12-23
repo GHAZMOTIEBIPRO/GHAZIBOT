@@ -451,3 +451,27 @@ if summary:
         f.write("\n```\n")
 
 print("AUTONOMOUS REPORT COMPLETE")
+
+
+# STRONG_LEAP_V40
+try:
+    import sys
+    leap = Path(__file__).with_name("strong_leap.py")
+    subprocess.run(
+        [sys.executable, str(leap)],
+        check=True,
+        timeout=1200
+    )
+    leap_report = json.loads(
+        Path("strong-leap-report.json").read_text()
+    )
+    report["strong_leap"] = leap_report
+except Exception as exc:
+    report["alerts"].append(
+        "STRONG_LEAP_ERROR:" + str(exc)
+    )
+finally:
+    out.write_text(
+        json.dumps(report,ensure_ascii=False,indent=2),
+        encoding="utf-8"
+    )
