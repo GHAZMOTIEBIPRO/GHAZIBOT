@@ -1,27 +1,27 @@
 {
  "schema": "ghazi.federal_register_feed.v1",
- "generated_at": "2026-12-23T15:45:57.652102+00:00",
+ "generated_at": "2026-12-23T19:01:34.971805+00:00",
  "window_days": 30,
  "source": "Federal Register API (federalregister.gov), U.S. government publication",
  "rights": "U.S. government works are not subject to copyright (17 U.S.C. 105); no API key",
  "documents_by_agency": {
-  "FDA": 71,
-  "FAA": 91,
+  "FDA": 73,
+  "FAA": 93,
   "FTC": 9,
-  "FERC": 133,
+  "FERC": 139,
   "NRC": 64,
   "NHTSA": 11
  },
  "counts": {
-  "after_noise_filter": 285,
-  "linked": 14,
-  "company_unlinked": 124,
-  "general": 147,
+  "after_noise_filter": 294,
+  "linked": 15,
+  "company_unlinked": 127,
+  "general": 152,
   "by_kind": {
    "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE": 25,
-   "FR_AIRWORTHINESS_DIRECTIVE": 21,
+   "FR_AIRWORTHINESS_DIRECTIVE": 23,
    "FR_SPECIAL_CONDITIONS": 2,
-   "FR_ENERGY_REGULATORY_FILING": 65,
+   "FR_ENERGY_REGULATORY_FILING": 67,
    "FR_APPROVAL_WITHDRAWN": 2,
    "FR_NUCLEAR_LICENSE_ACTION": 23
   }
@@ -484,6 +484,42 @@
    "unmatched": []
   },
   {
+   "document_number": "2026-26213",
+   "date": "2026-12-23",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Tennessee Gas Pipeline Company, L.L.C.; Notice of Availability of the Environmental Assessment for the Proposed South Texas Enhancement Project",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/23/2026-26213/tennessee-gas-pipeline-company-llc-notice-of-availability-of-the-environmental-assessment-for-the",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "LINKED",
+   "kind": "FR_ENERGY_REGULATORY_FILING",
+   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
+   "document_type": "FR_ENERGY_REGULATORY_FILING",
+   "importance": "LOW",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "status",
+   "companies": [
+    "Tennessee Gas Pipeline Company, L.L.C."
+   ],
+   "links": [
+    {
+     "name": "Tennessee Gas Pipeline Company, L.L.C.",
+     "ticker": "KMI",
+     "legal_entity": "Tennessee Gas Pipeline Company, L.L.C.",
+     "relation": "WHOLLY_OWNED_SUBSIDIARY",
+     "listed_company": "Kinder Morgan, Inc.",
+     "exposure": "DIRECT",
+     "name_basis": "LEGAL_NAME",
+     "interpretation_confidence": "HIGH",
+     "confidence_basis": "company read from the title with the document type's fixed pattern; runner-verified reviewed row"
+    }
+   ],
+   "unmatched": []
+  },
+  {
    "document_number": "2026-26049",
    "date": "2026-12-22",
    "agency": "FERC",
@@ -615,6 +651,64 @@
     {
      "name": "Global Blood Therapeutics",
      "reason": "NOT_IN_REVIEWED_TABLE"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-26231",
+   "date": "2026-12-23",
+   "agency": "FAA",
+   "type": "Rule",
+   "title": "Airworthiness Directives; ATR-GIE Avions de Transport Régional Airplanes",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/23/2026-26231/airworthiness-directives-atr-gie-avions-de-transport-rgional-airplanes",
+   "effective_on": "2027-01-27",
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_AIRWORTHINESS_DIRECTIVE",
+   "label_ar": "⚠ توجيه صلاحية طيران إلزامي (FAA)",
+   "document_type": "FR_AIRWORTHINESS_DIRECTIVE",
+   "importance": "MEDIUM",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "risk",
+   "companies": [
+    "ATR-GIE Avions de Transport Régional"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "ATR-GIE Avions de Transport Régional",
+     "reason": "NOT_IN_REVIEWED_TABLE"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-26230",
+   "date": "2026-12-23",
+   "agency": "FAA",
+   "type": "Rule",
+   "title": "Airworthiness Directives; Bombardier, Inc. Airplanes",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/23/2026-26230/airworthiness-directives-bombardier-inc-airplanes",
+   "effective_on": "2027-01-27",
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_AIRWORTHINESS_DIRECTIVE",
+   "label_ar": "⚠ توجيه صلاحية طيران إلزامي (FAA)",
+   "document_type": "FR_AIRWORTHINESS_DIRECTIVE",
+   "importance": "MEDIUM",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "risk",
+   "companies": [
+    "Bombardier, Inc."
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Bombardier, Inc.",
+     "reason": "LISTED_OUTSIDE_US"
     }
    ]
   },
@@ -1658,6 +1752,35 @@
    "unmatched": [
     {
      "name": "ATR-GIE Avions de Transport Régional",
+     "reason": "NOT_IN_REVIEWED_TABLE"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-26210",
+   "date": "2026-12-23",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Viking Gas Transmission Company; Notice of Request Under Blanket Authorization and Establishing Intervention and Protest Deadline",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/23/2026-26210/viking-gas-transmission-company-notice-of-request-under-blanket-authorization-and-establishing",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_ENERGY_REGULATORY_FILING",
+   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
+   "document_type": "FR_ENERGY_REGULATORY_FILING",
+   "importance": "LOW",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "status",
+   "companies": [
+    "Viking Gas Transmission Company"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Viking Gas Transmission Company",
      "reason": "NOT_IN_REVIEWED_TABLE"
     }
    ]
@@ -4184,6 +4307,28 @@
  ],
  "general": [
   {
+   "document_number": "2026-26226",
+   "date": "2026-12-23",
+   "agency": "FDA",
+   "type": "Rule",
+   "title": "Medical Devices; General and Plastic Surgery Devices; Classification of the Anal Fistula Closure Device",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/23/2026-26226/medical-devices-general-and-plastic-surgery-devices-classification-of-the-anal-fistula-closure",
+   "effective_on": "2026-12-23",
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-26195",
+   "date": "2026-12-23",
+   "agency": "FDA",
+   "type": "Notice",
+   "title": "Determination That VELTASSA (Patiromer) Powder for Oral Suspension, Equivalent to 25.2 Grams, Was Not Withdrawn From Sale for Reasons of Safety or Effectiveness",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/23/2026-26195/determination-that-veltassa-patiromer-powder-for-oral-suspension-equivalent-to-252-grams-was-not",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
    "document_number": "2026-26055",
    "date": "2026-12-22",
    "agency": "FDA",
@@ -5020,46 +5165,24 @@
    "status": "GENERAL"
   },
   {
-   "document_number": "2026-26067",
-   "date": "2026-12-22",
+   "document_number": "2026-26212",
+   "date": "2026-12-23",
    "agency": "FERC",
    "type": "Notice",
-   "title": "Market Barriers to Hydropower; Notice of Technical Conference",
-   "source_url": "https://www.federalregister.gov/documents/2026/12/22/2026-26067/market-barriers-to-hydropower-notice-of-technical-conference",
+   "title": "Freeport LNG Development, L.P.; FLNG Liquefaction, LLC; FLNG Liquefaction 2, LLC; FLNG Liquefaction 3, LLC; FLNG Liquefaction 4, LLC; Notice of Scoping Period Requesting Comments on Environmental Issues for the Proposed PTF Flaring Reduction Project",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/23/2026-26212/freeport-lng-development-lp-flng-liquefaction-llc-flng-liquefaction-2-llc-flng-liquefaction-3-llc",
    "effective_on": null,
    "comments_close_on": null,
    "status": "GENERAL"
   },
   {
-   "document_number": "2026-25942",
-   "date": "2026-12-21",
+   "document_number": "2026-26211",
+   "date": "2026-12-23",
    "agency": "FERC",
    "type": "Notice",
-   "title": "Calaveras County Water District; Notice of Intent To File License Application, Filing of Pre-Application Document, Approving Use of the Traditional Licensing Process",
-   "source_url": "https://www.federalregister.gov/documents/2026/12/21/2026-25942/calaveras-county-water-district-notice-of-intent-to-file-license-application-filing-of",
+   "title": "WBI Energy Transmission, Inc.",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/23/2026-26211/wbi-energy-transmission-inc",
    "effective_on": null,
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-25851",
-   "date": "2026-12-21",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Records Governing Off-the-Record Communications; Public Notice",
-   "source_url": "https://www.federalregister.gov/documents/2026/12/21/2026-25851/records-governing-off-the-record-communications-public-notice",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-25535",
-   "date": "2026-12-15",
-   "agency": "FERC",
-   "type": "Rule",
-   "title": "Implementation of the Executive Order Entitled “Zero-Based Regulatory Budgeting to Unleash American Energy”",
-   "source_url": "https://www.federalregister.gov/documents/2026/12/15/2026-25535/implementation-of-the-executive-order-entitled-zero-based-regulatory-budgeting-to-unleash-american",
-   "effective_on": "2027-01-29",
    "comments_close_on": null,
    "status": "GENERAL"
   }
