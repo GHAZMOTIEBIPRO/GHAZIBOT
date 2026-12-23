@@ -89,6 +89,52 @@ $("#grid").addEventListener("click",e=>{
 });
 const PAGE_SIZE = 60;
 let visibleRows = [], renderedCount = 0;
+
+// GHAZI_OMEGA_V1
+function omegaUnique(rows) {
+  const seen = new Set();
+  return rows.filter(x => {
+    if (!x.productUrl) return true;
+    const key = JSON.stringify([
+      x.store, x.productUrl,
+      x.currentPrice, x.currency,
+      x.size, x.condition
+    ]);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function omegaDiversify(rows) {
+  const queues = new Map();
+  for (const x of rows) {
+    const key = String(x.store || "").trim();
+    if (!queues.has(key)) queues.set(key, []);
+    queues.get(key).push(x);
+  }
+
+  const result = [];
+  const groups = [...queues.values()];
+  let remaining = rows.length;
+  let round = 0;
+
+  while (remaining > 0) {
+    for (const group of groups) {
+      for (let j = round * 2;
+           j < round * 2 + 2; j++) {
+        if (j < group.length) {
+          result.push(group[j]);
+          remaining--;
+        }
+      }
+    }
+    round++;
+  }
+
+  return result;
+}
+
 function filteredRows() {
   const words = searchWords($("#search").value);
   const rows = modeRows().filter(x => (store === "الكل" || x.store === store) && (category === "الكل" || (x.category || "منوع") === category) && inBand(x) && inView(x) && (!seasonalOnly || x.seasonal) && matchesSearch(x, words));
@@ -97,7 +143,11 @@ function filteredRows() {
   if (sort === "discount") rows.sort((a, b) => (b.discountPercent || 0) - (a.discountPercent || 0));
   if (sort === "priceAsc") rows.sort((a, b) => (a.sar?.current ?? a.currentPrice) - (b.sar?.current ?? b.currentPrice));
   if (sort === "fresh") rows.sort((a, b) => new Date(b.verifiedAt) - new Date(a.verifiedAt));
-  return rows;
+  const unique = omegaUnique(rows);
+  if (sort === "score" && store === "الكل") {
+    return omegaDiversify(unique);
+  }
+  return unique;
 }
 
 function imageMarkup(x) {
