@@ -503,7 +503,7 @@ function renderCompare() {
             </a>
             <span>
               ${i===0 && g.length>1
-                ? '<span class="cheapest">أقل سعر مرصود</span>'
+                ? '<span class="cheapest">الأرخص بين الأسعار المرصودة</span>'
                 : ""}
               ${money(x.price,x.currency)}
               <small class="omega-seen">
