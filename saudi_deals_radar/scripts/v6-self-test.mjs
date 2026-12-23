@@ -519,18 +519,18 @@ t("catalog: bounded reserve preserves exact cross-store pairs under cap, not mix
  assert.equal(new Set(x.items.map(r=>r[0])).size,20);
 });
 
-t("catalog scale: 100k fresh distinct realistic rows, bounded file, overflow accounting",()=>{
+t("catalog scale: configured capacity realistic rows, bounded file, overflow accounting",()=>{
  const now=Date.UTC(2026,11,11), source="s";
- const obs=Array.from({length:100001},(_,i)=>({id:"product-"+i,sourceKey:source,store:"متجر سعودي",title:"منتج منزلي متعدد الاستخدامات "+i,category:"منزل وأثاث",price:100+i%100,currency:"SAR",url:"https://example.test/products/"+i,image:"https://example.test/images/"+i+".jpg"}));
+ const obs=Array.from({length:CATALOG_MAX_ITEMS+1},(_,i)=>({id:"product-"+i,sourceKey:source,store:"متجر سعودي",title:"منتج منزلي متعدد الاستخدامات "+i,category:"منزل وأثاث",price:100+i%100,currency:"SAR",url:"https://example.test/products/"+i,image:"https://example.test/images/"+i+".jpg"}));
  const catalog=buildCatalog({observations:obs,verifiedKeys:new Set([source]),now});
- assert.equal(CATALOG_MAX_ITEMS,100000);
- assert.equal(catalog.counts.items,100000);
+ assert.equal(CATALOG_MAX_ITEMS,150000);
+ assert.equal(catalog.counts.items,CATALOG_MAX_ITEMS);
  assert.equal(catalog.counts.droppedByCap,1);
  assert.equal(catalog.counts.droppedByByteBudget,0);
  const payload={engine:"v6",generatedAt:new Date(now).toISOString(),dataAsOf:new Date(now).toISOString(),fields:catalog.fields,items:catalog.items};
  assert.ok(Buffer.byteLength(JSON.stringify(payload))<CATALOG_MAX_BYTES);
  const {manifest,files}=buildCatalogShards(payload);
- assert.equal(verifyCatalogShards(payload,manifest,n=>files.get(n)).rows,100000);
+ assert.equal(verifyCatalogShards(payload,manifest,n=>files.get(n)).rows,CATALOG_MAX_ITEMS);
  const limited=buildCatalog({observations:obs.slice(0,200),verifiedKeys:new Set([source]),now,maxBytes:70*1024});
  assert.ok(limited.items.length>0 && limited.items.length<200);
  assert.ok(limited.counts.droppedByByteBudget>0);

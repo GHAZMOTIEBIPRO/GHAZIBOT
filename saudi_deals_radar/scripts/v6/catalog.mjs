@@ -4,7 +4,7 @@
 // Compact rows (one array per product) keep the public file small; the site loads it only on demand.
 const DAY = 86_400_000;
 export const CATALOG_FIELDS = ["id", "sourceKey", "store", "title", "category", "price", "currency", "url", "image", "seenAt", "low30", "high30", "matchKey", "brand"];
-export const CATALOG_MAX_ITEMS = 100_000;
+export const CATALOG_MAX_ITEMS = 150_000;
 // Retain a bounded compatibility file well below the publisher's 90 MiB guard.
 export const CATALOG_MAX_BYTES = 64 * 1024 * 1024;
 const CATALOG_METADATA_RESERVE = 64 * 1024;
@@ -23,16 +23,26 @@ export function catalogRow(o, memory, now) {
 
 export function buildCatalog({ previous = [], observations = [], memory = {}, scannedKeys = new Set(), observedIds = new Set(), verifiedKeys = new Set(), keepVerified = new Set(), now = Date.now(), maxItems = CATALOG_MAX_ITEMS, maxBytes = CATALOG_MAX_BYTES }) {
   const I = Object.fromEntries(CATALOG_FIELDS.map((f, i) => [f, i]));
+  if (!Number.isSafeInteger(maxItems) || maxItems < 1)
+    throw Error("invalid catalog item budget");
+  if (!Number.isSafeInteger(maxBytes) || maxBytes <= CATALOG_METADATA_RESERVE)
+    throw Error("invalid catalog byte budget");
+
   const byId = new Map(), freshIds=new Set();
   // Partial scans are not evidence that unvisited units disappeared; preserve original observation timestamps.
   for (const r of previous || []) {
-    if(!Array.isArray(r)||observedIds.has(r[I.id])||!keepVerified.has(r[I.sourceKey])||(scannedKeys.has(r[I.sourceKey])&&!verifiedKeys.has(r[I.sourceKey])))continue;
+    if(!Array.isArray(r) ||
+      !r[I.id] ||
+      !Number.isFinite(r[I.price]) ||
+      r[I.price] <= 0 ||
+      !/^[A-Z]{3}$/.test(r[I.currency] || "") ||
+      observedIds.has(r[I.id])||!keepVerified.has(r[I.sourceKey])||(scannedKeys.has(r[I.sourceKey])&&!verifiedKeys.has(r[I.sourceKey])))continue;
     const ts=Number(r[I.seenAt])*60000;if(!Number.isFinite(ts)||ts>now+300000||now-ts>KEEP_DAYS*DAY)continue;
     byId.set(r[I.id], r);
   }
   // fresh rows: in stock, priced, linked, from stores verified this run
   for (const o of observations) {
-    if (!verifiedKeys.has(o.sourceKey) || !Number.isFinite(o.price) || !(o.price > 0) || !/^[A-Z]{3}$/.test(o.currency || "") || !/^https?:\/\//.test(o.url || "")) continue;
+    if (!o.id || !verifiedKeys.has(o.sourceKey) || !Number.isFinite(o.price) || !(o.price > 0) || !/^[A-Z]{3}$/.test(o.currency || "") || !/^https?:\/\//.test(o.url || "")) continue;
     byId.set(o.id, catalogRow(o, memory, now));freshIds.add(o.id);
   }
   const ranked = [...byId.values()].sort((a, b) => b[I.seenAt] - a[I.seenAt]);
@@ -44,7 +54,11 @@ export function buildCatalog({ previous = [], observations = [], memory = {}, sc
   let usedBytes = 2, skippedForBytes = 0;
   const rowBytes = r => Buffer.byteLength(JSON.stringify(r)) + 1;
   const budget = maxBytes - CATALOG_METADATA_RESERVE;
-  const add = (r,bytes=rowBytes(r)) => { selected.set(r[I.id],r); usedBytes+=bytes; };
+  const add = (r,bytes=rowBytes(r)) => {
+    if (selected.has(r[I.id])) return;
+    selected.set(r[I.id],r);
+    usedBytes+=bytes;
+  };
   if (ranked.length > maxItems && reserve >= 2) {
     const first = new Map();
     for (const row of ranked) {
@@ -72,5 +86,9 @@ export function buildCatalog({ previous = [], observations = [], memory = {}, sc
   const groups = new Map();
   for (const r of items) if (r[I.matchKey]) groups.set(r[I.currency]+":"+r[I.matchKey], (groups.get(r[I.currency]+":"+r[I.matchKey]) || new Set()).add(r[I.sourceKey]));
   const multiStore = [...groups.values()].filter(s => s.size > 1).length;
-  return { items, fields: CATALOG_FIELDS, maxItems, counts: { items: items.length, stores: stores.size, fresh: items.filter(r=>freshIds.has(r[I.id])).length, retained:items.filter(r=>!freshIds.has(r[I.id])).length, eligibleBeforeCap:byId.size, droppedByCap:Math.max(0,byId.size-items.length), droppedByByteBudget:skippedForBytes, comparableAcrossStores: multiStore } };
+  return { items, fields: CATALOG_FIELDS, maxItems, counts: { items: items.length, stores: stores.size, fresh: items.filter(r=>freshIds.has(r[I.id])).length, retained:items.filter(r=>!freshIds.has(r[I.id])).length, eligibleBeforeCap:byId.size, droppedByCap:Math.max(0,byId.size-items.length), droppedByByteBudget:skippedForBytes, comparableAcrossStores: multiStore,
+    estimatedItemBytes: usedBytes,
+    byteBudget: budget,
+    utilizationPercent: Math.round(items.length/maxItems*100),
+    byteUtilizationPercent: Math.round(usedBytes/budget*100) } };
 }
