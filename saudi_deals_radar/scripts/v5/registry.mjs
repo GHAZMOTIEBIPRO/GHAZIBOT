@@ -96,6 +96,64 @@ export function nextIntervalMs(st = {}, { seasonBoost = 1 } = {}) {
  */
 export const DUE_SLACK_MS = 20 * 60_000; // absorbs GitHub's cron start delay (often 0-20 min)
 
+
+// GHAZI_OMEGA_V13
+export function coverageGroup(source) {
+  const c = String(source.category || "")
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\u064b-\u065f\u0640]/g, "")
+    .replace(/[أإآ]/g, "ا");
+
+  if (/grocery|supermarket|سوبرماركت|غذائ|تموين/.test(c))
+    return "grocery";
+
+  if (/baby|kids|toys|اطفال|العاب/.test(c))
+    return "children";
+
+  if (/beauty|skincare|cosmetic|جمال|مكياج|بشره|بشرة/.test(c))
+    return "beauty";
+
+  if (/tools|industrial|معدات|ادوات/.test(c))
+    return "tools";
+
+  if (/appliances|اجهزة منزلية/.test(c))
+    return "appliances";
+
+  return "other";
+}
+
+export function diversifyExploration(ranked, slots) {
+  const groups = new Set();
+  const picked = [];
+  const selected = new Set();
+
+  for (const source of ranked) {
+    if (picked.length >= slots) break;
+
+    if (source.marketChannel !== "saudi") continue;
+
+    const group = coverageGroup(source);
+
+    if (group === "other" || groups.has(group))
+      continue;
+
+    picked.push(source);
+    selected.add(source.key);
+    groups.add(group);
+  }
+
+  for (const source of ranked) {
+    if (picked.length >= slots) break;
+    if (selected.has(source.key)) continue;
+
+    picked.push(source);
+    selected.add(source.key);
+  }
+
+  return picked;
+}
+
 export function selectSources(sources, state, { now, max, explorationShare = 0.25 }) {
   const due = s => {
     const st = state[s.key] || {};
@@ -107,7 +165,9 @@ export function selectSources(sources, state, { now, max, explorationShare = 0.2
   const known = ready.filter(s => state[s.key]?.lastAttemptAt);
   const exploreSlots = Math.min(fresh.length, Math.max(fresh.length && max > 1 ? 1 : 0, Math.floor(max * explorationShare)));
   const rank = list => list.sort((a, b) => scoreOf(b) - scoreOf(a));
-  const pickedFresh = rank(fresh).slice(0, exploreSlots);
+  const pickedFresh = diversifyExploration(
+    rank(fresh), exploreSlots
+  );
   const pickedKnown = rank(known).slice(0, max - pickedFresh.length);
   const rest = rank(fresh.slice()).filter(s => !pickedFresh.includes(s)).slice(0, max - pickedFresh.length - pickedKnown.length);
   // fresh sources go FIRST in the queue, so a run cut short by its budget still explores
