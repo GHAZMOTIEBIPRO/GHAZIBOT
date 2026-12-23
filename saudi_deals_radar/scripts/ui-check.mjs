@@ -13,6 +13,11 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const outDir = process.argv[2] || os.tmpdir();
 const root = await fs.mkdtemp(path.join(os.tmpdir(), "radar-ui-"));
 for (const f of ["index.html", "app.js", "styles.css"]) await fs.copyFile(path.join(here, "../public", f), path.join(root, f));
+await fs.cp(
+  path.join(here, "../public/vendor"),
+  path.join(root, "vendor"),
+  { recursive: true }
+);
 await fs.mkdir(path.join(root, "data"));
 const now = Date.now();
 const img = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="#ddd"/></svg>');

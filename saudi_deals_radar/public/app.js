@@ -171,15 +171,63 @@ function omegaCategory(title, current) {
   return current || "منوع";
 }
 
+
+// OMEGA811: exact-first Arabic search.
+let omegaIndex=null, omegaRows=null;
+
+function omegaSearch(rows,words) {
+  if (!words.length) return rows;
+
+  const exact=rows.filter(x=>matchesSearch(x,words));
+
+  if (exact.length) return exact;
+
+  if (typeof globalThis.MiniSearch!=="function")
+    return exact;
+
+  try {
+    if (!omegaRows ||
+        omegaRows.length!==rows.length ||
+        !rows.every((x,i)=>x===omegaRows[i])) {
+
+      const index=new globalThis.MiniSearch({
+        fields:["text"]
+      });
+
+      index.addAll(rows.map((x,id)=>({
+        id,text:searchText(x)
+      })));
+
+      omegaIndex=index;
+      omegaRows=rows.slice();
+    }
+
+    const ids=new Set(
+      omegaIndex.search(words.join(" "),{
+        fuzzy:0.2,
+        prefix:true,
+        combineWith:"AND"
+      }).map(x=>x.id)
+    );
+
+    return rows.filter((_,i)=>ids.has(i));
+
+  } catch(error) {
+    omegaIndex=null;
+    omegaRows=null;
+    return exact;
+  }
+}
+
 function filteredRows() {
   const words = searchWords($("#search").value);
-  const rows = modeRows().filter(x => (store === "الكل" || x.store === store) && (category === "الكل" || omegaCategory(x.title, x.category) === category) && inBand(x) && inView(x) && (!seasonalOnly || x.seasonal) && matchesSearch(x, words));
+  const rows = modeRows().filter(x => (store === "الكل" || x.store === store) && (category === "الكل" || omegaCategory(x.title, x.category) === category) && inBand(x) && inView(x) && (!seasonalOnly || x.seasonal));
   const sort = $("#sort").value;
   if (sort === "score") rows.sort((a, b) => (b.score || 0) - (a.score || 0));
   if (sort === "discount") rows.sort((a, b) => (b.discountPercent || 0) - (a.discountPercent || 0));
   if (sort === "priceAsc") rows.sort((a, b) => (a.sar?.current ?? a.currentPrice) - (b.sar?.current ?? b.currentPrice));
   if (sort === "fresh") rows.sort((a, b) => new Date(b.verifiedAt) - new Date(a.verifiedAt));
-  const unique = omegaUnique(rows);
+  const unique = omegaUnique(omegaSearch(rows,words));
   if (sort === "score" && store === "الكل") {
     return omegaDiversify(unique);
   }
