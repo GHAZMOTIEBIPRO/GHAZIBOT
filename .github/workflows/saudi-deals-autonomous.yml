@@ -1,0 +1,58 @@
+name: GHAZI Radar Autonomous Committee
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'saudi_deals_radar/scripts/autonomous/**'
+      - '.github/workflows/saudi-deals-autonomous.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ghazi-deals-autonomous-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  committee:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+
+      - name: Fetch production data
+        run: |
+          git fetch origin +refs/heads/deals-radar-data:refs/remotes/origin/deals-radar-data
+
+      - name: Run regression tests
+        working-directory: saudi_deals_radar
+        run: |
+          set -e
+          for f in scripts/*test.mjs; do
+            echo "TEST: $f"
+            timeout 180 node "$f"
+          done
+
+      - name: Run autonomous committees
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 saudi_deals_radar/scripts/autonomous/committee.py
+
+      - name: Upload committee report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ghazi-autonomous-report
+          path: omega-autonomous-report.json
+          retention-days: 14
+          if-no-files-found: warn
