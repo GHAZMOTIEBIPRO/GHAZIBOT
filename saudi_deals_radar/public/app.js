@@ -30,7 +30,7 @@ function modeRows() {
   if (mode === "saudi") return src.filter(x => channel(x) === "saudi");
   if (mode === "global") return src.filter(x => channel(x) === "global");
   const rows = [...src].sort((a, b) => (b.score || 0) - (a.score || 0)); const sN = new Map(), cN = new Map(), out = [];
-  for (const x of rows) { const s = sN.get(x.store) || 0, c = cN.get(x.category || "منوع") || 0; if (s >= 4 || c >= 10) continue; out.push(x); sN.set(x.store, s + 1); cN.set(x.category || "منوع", c + 1); }
+  for (const x of rows) { const s = sN.get(x.store) || 0, c = cN.getomegaCategory(x.title, x.category) || 0; if (s >= 4 || c >= 10) continue; out.push(x); sN.set(x.store, s + 1); cN.set(x.category || "منوع", c + 1); }
   return out;
 }
 
@@ -98,7 +98,9 @@ function omegaUnique(rows) {
     const key = JSON.stringify([
       x.store, x.productUrl,
       x.currentPrice, x.currency,
-      x.size, x.condition
+      x.size, x.condition,
+      x.variantId, x.sku, x.seller,
+      x.productId, x.sourceKey
     ]);
     if (seen.has(key)) return false;
     seen.add(key);
@@ -108,36 +110,70 @@ function omegaUnique(rows) {
 
 function omegaDiversify(rows) {
   const queues = new Map();
+
   for (const x of rows) {
     const key = String(x.store || "").trim();
     if (!queues.has(key)) queues.set(key, []);
     queues.get(key).push(x);
   }
 
-  const result = [];
-  const groups = [...queues.values()];
-  let remaining = rows.length;
-  let round = 0;
+  let active = [...queues.values()].map(
+    rows => ({rows, index: 0})
+  );
 
-  while (remaining > 0) {
-    for (const group of groups) {
-      for (let j = round * 2;
-           j < round * 2 + 2; j++) {
-        if (j < group.length) {
-          result.push(group[j]);
-          remaining--;
-        }
+  const result = [];
+
+  while (active.length) {
+    const next = [];
+
+    for (const q of active) {
+      for (let i = 0; i < 2 && q.index < q.rows.length; i++) {
+        result.push(q.rows[q.index++]);
       }
+
+      if (q.index < q.rows.length) next.push(q);
     }
-    round++;
+
+    active = next;
   }
 
   return result;
 }
 
+
+// GHAZI_OMEGA_V10
+function omegaCategory(title, current) {
+  const t = String(title || "")
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\u064b-\u065f\u0640]/g, "")
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ة/g, "ه");
+
+  const rules = [
+    ["ملابس", /^(?:فستان|فساتين|بنطلون|بنطال|قميص|عبايه|تنوره|تي شيرت|dress|trousers|shirt|skirt)(?:\s|$)/i],
+    ["أحذية", /^(?:حذاء|احذيه|صندل|sneakers|shoes|sandals)(?:\s|$)/i],
+    ["عطور", /^(?:عطر|عطور|perfume|eau de parfum)(?:\s|$)/i],
+    ["أطفال", /^(?:حفاضات|عربه اطفال|سرير اطفال|baby stroller|diapers)(?:\s|$)/i],
+    ["أجهزة منزلية", /^(?:غساله|ثلاجه|مكنسه كهربائيه|قلايه هوائيه|washing machine|refrigerator|air fryer)(?:\s|$)/i],
+    ["سوبرماركت", /^(?:ارز|تمر|حليب|زيت زيتون|طحين|rice|olive oil)(?:\s|$)/i],
+    ["أدوات ومعدات", /^(?:مثقاب|مفك براغي|ماكينه لحام|power drill|screwdriver)(?:\s|$)/i]
+  ];
+
+  // Avoid overriding clear accessory titles.
+  if (/حامل|غطاء|جراب|قطع غيار|لعبه|للاطفال|case for|cover for|spare part/i.test(t)) {
+    return current || "منوع";
+  }
+
+  for (const [category, pattern] of rules) {
+    if (pattern.test(t)) return category;
+  }
+  return current || "منوع";
+}
+
 function filteredRows() {
   const words = searchWords($("#search").value);
-  const rows = modeRows().filter(x => (store === "الكل" || x.store === store) && (category === "الكل" || (x.category || "منوع") === category) && inBand(x) && inView(x) && (!seasonalOnly || x.seasonal) && matchesSearch(x, words));
+  const rows = modeRows().filter(x => (store === "الكل" || x.store === store) && (category === "الكل" || omegaCategory(x.title, x.category) === category) && inBand(x) && inView(x) && (!seasonalOnly || x.seasonal) && matchesSearch(x, words));
   const sort = $("#sort").value;
   if (sort === "score") rows.sort((a, b) => (b.score || 0) - (a.score || 0));
   if (sort === "discount") rows.sort((a, b) => (b.discountPercent || 0) - (a.discountPercent || 0));
@@ -174,7 +210,7 @@ function render() {
 }
 function appendResults() {
   const rows = visibleRows.slice(renderedCount,renderedCount+PAGE_SIZE);
-  $("#grid").insertAdjacentHTML("beforeend", rows.map(x => `<article class="card"><div class="img">${imageMarkup(x)}</div><div class="body"><div class="topline"><span class="store">${esc(x.store)}</span>${x.seasonal ? `<span class="season-tag">${esc(x.seasonalLabel || "عرض موسمي")}</span>` : ""}</div><div class="title">${esc(x.title)}</div><div class="category">${esc(x.category || "منوع")}${x.brand ? ` • ${esc(x.brand)}` : ""}</div><div class="price"><span class="now">${money(x.currentPrice, x.currency)}</span><span class="old">${money(x.previousPrice, x.currency)}</span><span class="discount">−${Number(x.discountPercent)}%</span></div><div class="meta"><span class="badge">توفير ${money(x.savings, x.currency)}</span>${unitBadge(x)}${x.lowestSinceMonitoring ? `<span class="badge good">أقل سعر مرصود</span>` : ""}${x.condition && x.condition !== "new" ? `<span class="badge">${esc(CONDITION_AR[x.condition] || x.condition)}</span>` : ""}<span class="badge">✓ متوفر</span><span class="badge">${ago(x.verifiedAt)}</span>${evidence(x)}</div>${watchButton(x)}<a class="buy" href="${esc(safeUrl(x.productUrl))}" target="_blank" rel="noopener noreferrer">فتح العرض في المتجر</a></div></article>`).join(""));
+  $("#grid").insertAdjacentHTML("beforeend", rows.map(x => `<article class="card"><div class="img">${imageMarkup(x)}</div><div class="body"><div class="topline"><span class="store">${esc(x.store)}</span>${x.seasonal ? `<span class="season-tag">${esc(x.seasonalLabel || "عرض موسمي")}</span>` : ""}</div><div class="title">${esc(x.title)}</div><div class="category">${escomegaCategory(x.title, x.category)}${x.brand ? ` • ${esc(x.brand)}` : ""}</div><div class="price"><span class="now">${money(x.currentPrice, x.currency)}</span><span class="old">${money(x.previousPrice, x.currency)}</span><span class="discount">−${Number(x.discountPercent)}%</span></div><div class="meta"><span class="badge">توفير ${money(x.savings, x.currency)}</span>${unitBadge(x)}${x.lowestSinceMonitoring ? `<span class="badge good">أقل سعر مرصود</span>` : ""}${x.condition && x.condition !== "new" ? `<span class="badge">${esc(CONDITION_AR[x.condition] || x.condition)}</span>` : ""}<span class="badge">✓ متوفر</span><span class="badge">${ago(x.verifiedAt)}</span>${evidence(x)}</div>${watchButton(x)}<a class="buy" href="${esc(safeUrl(x.productUrl))}" target="_blank" rel="noopener noreferrer">فتح العرض في المتجر</a></div></article>`).join(""));
   renderedCount += rows.length;
   $("#resultsCount").textContent = "عرض "+renderedCount.toLocaleString("ar-SA")+" من "+visibleRows.length.toLocaleString("ar-SA")+" نتيجة";
   $("#moreDeals").hidden = renderedCount >= visibleRows.length;
@@ -184,7 +220,7 @@ $("#moreDeals").addEventListener("click",appendResults);
 function chips() {
   const base = modeRows(); const cats = ["الكل", ...[...new Set(base.map(x => x.category || "منوع"))].sort((a, b) => a.localeCompare(b, "ar"))];
   $("#categoryChips").innerHTML = cats.map(s => `<button class="chip ${s === category ? "active" : ""}" data-category="${esc(s)}">${esc(s)}</button>`).join("");
-  const stores = ["الكل", ...[...new Set(base.filter(x => category === "الكل" || (x.category || "منوع") === category).map(x => x.store))].sort((a, b) => a.localeCompare(b, "ar"))];
+  const stores = ["الكل", ...[...new Set(base.filter(x => category === "الكل" || omegaCategory(x.title, x.category) === category).map(x => x.store))].sort((a, b) => a.localeCompare(b, "ar"))];
   $("#storeChips").innerHTML = stores.map(s => `<button class="chip ${s === store ? "active" : ""}" data-store="${esc(s)}">${esc(s)}</button>`).join("");
 }
 
