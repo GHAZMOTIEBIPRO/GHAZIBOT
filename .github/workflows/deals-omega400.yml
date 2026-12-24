@@ -52,3 +52,48 @@ jobs:
           name: omega400-intelligence-report
           path: /tmp/omega400-report.json
           retention-days: 14
+
+  publish-ai:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: intelligence
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: omega400-intelligence-report
+          path: /tmp/omega410
+      - name: Publish public intelligence report
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PYCODE'
+          import json
+          from pathlib import Path
+          p=Path("/tmp/omega410/omega400-report.json")
+          d=json.loads(p.read_text())
+          assert d["engine"]=="OMEGA400"
+          assert isinstance(d["catalogRows"],int)
+          assert d.get("generatedAt")
+          p.write_text(json.dumps(d,ensure_ascii=False,allow_nan=False))
+          PYCODE
+          mkdir -p /tmp/omega410-publish
+          cd /tmp/omega410-publish
+          git init
+          git config user.name "GHAZI RADAR AI"
+          git config user.email "actions@users.noreply.github.com"
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git config http.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          if git ls-remote --exit-code --heads origin deals-ai-data >/dev/null 2>&1; then
+            git fetch --depth=1 origin deals-ai-data
+            git checkout -b deals-ai-data FETCH_HEAD
+          else
+            git checkout --orphan deals-ai-data
+          fi
+          cp /tmp/omega410/omega400-report.json intelligence.json
+          git add intelligence.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update Omega410 intelligence report"
+            git push origin HEAD:deals-ai-data
+          fi
