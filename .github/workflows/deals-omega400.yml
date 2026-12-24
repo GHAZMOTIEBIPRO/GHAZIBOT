@@ -1,0 +1,54 @@
+name: GHAZI RADAR Omega400 Intelligence
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '15 */6 * * *'
+  pull_request:
+    paths:
+      - 'saudi_deals_radar/scripts/omega400/**'
+      - '.github/workflows/deals-omega400.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: omega400-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  intelligence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+
+      - name: Install intelligence dependencies
+        run: |
+          python -m pip install pip-audit
+          pip-audit -r saudi_deals_radar/scripts/omega400/requirements.txt
+          python -m pip install -r saudi_deals_radar/scripts/omega400/requirements.txt
+
+      - name: Test intelligence
+        run: |
+          python saudi_deals_radar/scripts/omega400/test.py
+
+      - name: Analyze production catalog
+        run: |
+          git fetch origin deals-radar-data
+          DATA=$(git ls-tree -r --name-only FETCH_HEAD | grep -E '(^|/)catalog\.json$' | head -n 1)
+          test -n "$DATA"
+          git show "FETCH_HEAD:$DATA" > /tmp/catalog.json
+          python saudi_deals_radar/scripts/omega400/intelligence.py /tmp/catalog.json /tmp/omega400-report.json
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: omega400-intelligence-report
+          path: /tmp/omega400-report.json
+          retention-days: 14
