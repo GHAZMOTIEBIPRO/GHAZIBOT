@@ -42,7 +42,7 @@ jobs:
       - name: Analyze production catalog
         run: |
           git fetch origin deals-radar-data
-          DATA=$(git ls-tree -r --name-only FETCH_HEAD | grep -E '(^|/)catalog\\.json$' | head -n 1)
+          DATA=$(git ls-tree -r --name-only FETCH_HEAD | grep -E '(^|/)catalog\.json$' | head -n 1)
           test -n "$DATA"
           git show "FETCH_HEAD:$DATA" > /tmp/catalog.json
           python saudi_deals_radar/scripts/omega400/intelligence.py /tmp/catalog.json /tmp/omega400-report.json
