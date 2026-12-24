@@ -90,6 +90,25 @@ class CoreTests(unittest.TestCase):
         result=evaluate({},[])
         self.assertEqual(result["status"],"BLOCKED")
 
+    def test_history_provenance(self):
+        q = self.quote()
+        end = datetime.fromisoformat(q["timestamp"])
+        bars = [
+            {"symbol": "SPY",
+             "timestamp": (end - timedelta(minutes=60-i)).isoformat(),
+             "close": 100+i, "high": 101+i, "low": 99+i,
+             "volume": 1000}
+            for i in range(60)
+        ]
+        self.assertEqual(evaluate(q, bars)["status"], "RESEARCH_ONLY")
+        self.assertEqual(evaluate(q, list(reversed(bars)))["status"], "BLOCKED")
+        self.assertEqual(evaluate(q, bars[:1])["status"], "BLOCKED")
+        bars[-1]["timestamp"] = (end + timedelta(minutes=1)).isoformat()
+        self.assertEqual(evaluate(q, bars)["status"], "BLOCKED")
+        bars[-1]["timestamp"] = end.isoformat()
+        bars[-1]["symbol"] = "QQQ"
+        self.assertEqual(evaluate(q, bars)["status"], "BLOCKED")
+
     def test_learning(self):
         with tempfile.TemporaryDirectory() as d:
             db=LearningStore(Path(d)/"test.db")
