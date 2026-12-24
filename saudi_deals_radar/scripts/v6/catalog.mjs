@@ -55,7 +55,18 @@ export function buildCatalog({ previous = [], observations = [], memory = {}, sc
       !/^[A-Z]{3}$/.test(r[I.currency] || "") ||
       observedIds.has(r[I.id])||!keepVerified.has(r[I.sourceKey])||(scannedKeys.has(r[I.sourceKey])&&!verifiedKeys.has(r[I.sourceKey])))continue;
     const ts=Number(r[I.seenAt])*60000;if(!Number.isFinite(ts)||ts>now+300000||now-ts>KEEP_DAYS*DAY)continue;
-    byId.set(r[I.id], r);
+    let retained=r;
+
+    if(!r[I.category] || r[I.category]==="منوع") {
+      const inferred=inferCategory(r[I.title]);
+
+      if(inferred) {
+        retained=[...r];
+        retained[I.category]=inferred;
+      }
+    }
+
+    byId.set(retained[I.id],retained);
   }
   // fresh rows: in stock, priced, linked, from stores verified this run
   for (const o of observations) {
