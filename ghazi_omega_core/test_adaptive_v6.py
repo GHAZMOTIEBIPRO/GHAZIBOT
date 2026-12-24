@@ -31,7 +31,10 @@ class AdaptiveTests(unittest.TestCase):
         self.assertEqual(walk_forward(pd.DataFrame())["status"],"INSUFFICIENT_DATA")
     def test_overlap(self):
         f,x=self.fixture()
+        f["high"]=100.1
+        f["low"]=99.9
         d=triple_barrier(f,x,5,15)
+        self.assertTrue((d.outcome=="TIME").all())
         self.assertGreater(simulate(d,np.ones(len(d)),.5)["diagnostics"]["overlap"],0)
     def test_walk_forward(self):
         n=1800
