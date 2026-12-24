@@ -6,6 +6,14 @@ export const SHARD_MAX_ROWS = 2000;
 const digest = text => createHash("sha256").update(text,"utf8").digest("hex");
 export function buildCatalogShards(catalog, {maxBytes=SHARD_MAX_BYTES,maxRows=SHARD_MAX_ROWS}={}) {
   if (!Array.isArray(catalog.items) || !Array.isArray(catalog.fields) || !catalog.fields.includes("category") || !Number.isInteger(maxRows) || maxRows<1 || !Number.isInteger(maxBytes) || maxBytes<128) throw Error("invalid catalog shard input");
+  if (new Set(catalog.fields).size !== catalog.fields.length)
+    throw Error("duplicate catalog fields");
+
+  if (!catalog.items.every(row =>
+    Array.isArray(row) &&
+    row.length === catalog.fields.length
+  )) throw Error("invalid catalog row shape");
+
   const byCategory=new Map(), files=new Map(), shards=[];
   const catIndex=catalog.fields.indexOf("category");
   for (const [index,row] of catalog.items.entries()) {

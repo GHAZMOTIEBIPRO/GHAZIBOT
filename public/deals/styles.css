@@ -325,3 +325,58 @@ input:focus-visible {
     transition: none !important;
   }
 }
+
+
+/* OMEGA200 OBSERVED PRICE RANGE */
+
+.omega-price-range {
+  margin: 14px 0 6px;
+  padding: 12px;
+  border: 1px solid #94a3b855;
+  border-radius: 12px;
+  min-width: 150px;
+  text-align: start;
+}
+
+.omega-price-range small {
+  display: block;
+  line-height: 1.7;
+  font-size: 11px;
+}
+
+.omega-range-values {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  margin-top: 10px;
+}
+
+.omega-range-track {
+  position: relative;
+  height: 8px;
+  margin: 14px 6px;
+  border-radius: 10px;
+  background: linear-gradient(
+    90deg,#16a34a,#eab308,#dc2626
+  );
+}
+
+.omega-range-marker {
+  position: absolute;
+  top: -4px;
+  width: 4px;
+  height: 16px;
+  background: #fff;
+  border: 1px solid #334155;
+  border-radius: 3px;
+  transform: translateX(50%);
+}
+
+@media(max-width:600px) {
+  .omega-price-range {
+    min-width: 0;
+    padding: 9px;
+  }
+}

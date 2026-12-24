@@ -114,7 +114,9 @@ export function evaluate(obs, ctx) {
   const reject = (reason, extra = {}) => ({ publish: false, reason, ...extra });
   if (!obs.title) return reject("no_title");
   if (!obs.productUrl) return reject("no_product_url");
-  if (!(obs.currentPrice > 0)) return reject("no_price");
+  if (!Number.isFinite(obs.currentPrice) ||
+      !(obs.currentPrice > 0))
+    return reject("no_price");
   if (!obs.currency || !/^[A-Z]{3}$/.test(obs.currency)) return reject("unknown_currency");
   if (obs.availability === "out_of_stock") return reject("out_of_stock");
   if (obs.availability !== "in_stock") return reject("availability_unknown");
@@ -131,7 +133,9 @@ export function evaluate(obs, ctx) {
     if (!j.allow) return reject("stale_reduction", { grade: "D", reference: a.reference, clearanceSignals: signals });
     clearance = { ageDays: Math.floor(a.ageDays), signals };
   }
-  const declaredOk = obs.declaredPrevious > obs.currentPrice && ["compare_at", "regular_price", "strikethrough"].includes(obs.declaredPreviousKind);
+  const declaredOk =
+    Number.isFinite(obs.declaredPrevious) &&
+    obs.declaredPrevious > obs.currentPrice && ["compare_at", "regular_price", "strikethrough"].includes(obs.declaredPreviousKind);
   let grade = "D", reference = null, note = null;
   if (a?.valid) { grade = "A"; reference = a.reference; }
   if (declaredOk) {
@@ -178,7 +182,10 @@ export function evaluate(obs, ctx) {
   let sarRate = null, fxSource = null;
   if (obs.currency === "SAR") sarRate = 1;
   else if (obs.currency === "USD") { sarRate = SAR_PER_USD; fxSource = "SAMA USD/SAR peg 3.75"; }
-  else if (fx?.rates?.[obs.currency]) { sarRate = fx.rates[obs.currency]; fxSource = `${fx.source} ${fx.date}`; }
+  else if (
+    Number.isFinite(fx?.rates?.[obs.currency]) &&
+    fx.rates[obs.currency] > 0
+  ) { sarRate = fx.rates[obs.currency]; fxSource = `${fx.source} ${fx.date}`; }
   else return reject("fx_unavailable", { grade, rawPercent: raw });
 
   if (!obs.imageUrl) return reject("no_image", { grade, rawPercent: raw });
