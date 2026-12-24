@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 from .integration import run_market,run_options
 from .ml_engine import fit
+from .model_compare import compare
 from .output_adapter import save_private,public_status
 
 def main():
@@ -31,6 +32,7 @@ def main():
             Path(args.training).read_text()
         )
         result["learning"]=fit(rows)
+        result["model_comparison"]=compare(rows)
 
     save_private(result,args.output)
     print("PRIVATE OUTPUT SAVED")
