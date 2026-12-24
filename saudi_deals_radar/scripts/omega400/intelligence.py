@@ -1,4 +1,5 @@
 import json
+from datetime import datetime,timezone
 import math
 import re
 import sys
@@ -287,6 +288,7 @@ def analyze(data):
 
     return {
         "engine":"OMEGA400",
+        "generatedAt":datetime.now(timezone.utc).isoformat(),
         "matchingEngine":MATCH_ENGINE,
         "analyticsEngine":"DuckDB" if duckdb else "Python",
         "catalogRows":len(items),
