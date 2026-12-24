@@ -221,3 +221,107 @@ input:focus-visible {
     min-height: 44px;
   }
 }
+
+
+/* OMEGA200 EXPERIENCE */
+.omega-home {
+  margin: 16px 0;
+  padding: clamp(18px,4vw,32px);
+  border-radius: 20px;
+  background: linear-gradient(135deg,#102f29,#145e4b);
+  color: #fff;
+  overflow: hidden;
+}
+
+.omega-home-brand {
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: #a7f3d0;
+  font-weight: 700;
+}
+
+.omega-home h2 {
+  font-size: clamp(21px,4vw,32px);
+  line-height: 1.5;
+  margin: 10px 0;
+  color: #fff;
+}
+
+.omega-home p {
+  color: #e2f4ec;
+  line-height: 1.8;
+}
+
+.omega-home-actions {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.omega-home-actions button {
+  background: #fff;
+  color: #123b30;
+  border: 0;
+  border-radius: 12px;
+  min-height: 48px;
+  font: inherit;
+  font-weight: 700;
+  padding: 10px;
+  cursor: pointer;
+}
+
+.omega-home-actions button:hover {
+  background: #d1fae5;
+}
+
+.omega-home-actions button:focus-visible,
+.omega-watch-tools button:focus-visible {
+  outline: 3px solid #fbbf24;
+  outline-offset: 3px;
+}
+
+.omega-watch-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.omega-watch-tools input {
+  max-width: 100%;
+  display: block;
+  margin-top: 8px;
+}
+
+#grid > * {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
+}
+
+@media(max-width:600px) {
+  .omega-home-actions {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+
+  .omega-home {
+    padding: 18px;
+    border-radius: 16px;
+  }
+
+  .omega-home-actions button {
+    font-size: 14px;
+  }
+
+  .omega-watch-tools {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+@media(prefers-reduced-motion:reduce) {
+  .omega-home * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

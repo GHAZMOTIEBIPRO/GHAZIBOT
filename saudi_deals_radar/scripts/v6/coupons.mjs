@@ -50,18 +50,21 @@ export function extractCoupons(html, { sourceKey, store, pageUrl, now = Date.now
     const ctx = text.slice(Math.max(0, m.index - 160, left + 1),
       Math.min(text.length, m.index + 160, right < 0 ? text.length : right));
     if (outsideNationalDayWindow(pageUrl, ctx, now)) continue;
-    const pct = ctx.match(/(\d{1,2})\s*(?:%|٪|في\s*المئة|percent)/i);
+    const pct = ctx.match(/(?<![\d.])(\d{1,3}(?:\.\d{1,2})?)\s*(?:%|٪|في\s*المئة|percent)/i);
     const amt = ctx.match(/(?:خصم|discount|off|وفر)\D{0,12}(\d{1,4}(?:,\d{3})*)\s*(?:ريال|ر\.?س|SAR|SR)/i) || ctx.match(/(\d{1,4}(?:,\d{3})*)\s*(?:ريال|ر\.?س|SAR|SR)\s*(?:خصم|off|discount)/i);
     const minOrder = ctx.match(/(?:للطلبات|عند\s+الشراء|على\s+الطلبات|طلبات)\s*(?:فوق|أكثر\s+من|بقيمة|من)\s*(\d{2,5}(?:,\d{3})*)/i) || ctx.match(/(?:orders?|purchases?|spend)\s*(?:over|above|of|from)\s*(?:SAR|SR)?\s*(\d{2,5}(?:,\d{3})*)/i);
     const freeShip = /شحن\s+مجاني|توصيل\s+مجاني|free\s+(?:shipping|delivery)/i.test(ctx);
     const newCustomers = /أول\s+طلب|العملاء\s+الجدد|first\s+order|new\s+customers?/i.test(ctx);
-    const expiry = ctx.match(/(?:ينتهي|حتى|لغاية|ساري\s+حتى|valid\s+(?:until|till|through)|ends?|expires?)\s*:?\s*(\d{1,2}[\/.-]\d{1,2}(?:[\/.-]\d{2,4})?|\d{4}-\d{2}-\d{2})/i);
+    const expiry = ctx.match(/(?:ينتهي|حتى|لغاية|ساري\s+حتى|valid\s+(?:until|till|through)|ends?|expires?)\s*:?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}[\/.-]\d{1,2}(?:[\/.-]\d{2,4})?)/i);
     const payment = ctx.match(/(تابي|تمارا|مدى|أبل\s?باي|Tabby|Tamara|mada|Apple\s?Pay|STC\s?Pay|Visa|Mastercard)/i);
     const discountType = pct ? "percent" : amt ? "amount" : freeShip ? "free_shipping" : "unspecified";
     const value = pct ? num(pct[1]) : amt ? num(amt[1]) : null;
     if (discountType === "percent" && !(value > 0 && value <= 90)) continue;
     const id = `${sourceKey}:${up}`;
     if (out.has(id)) continue;
+    if (isExpiredCoupon({
+      expiryText: expiry ? expiry[1] : null
+    }, now)) continue;
     out.set(id, {
       id, code: up, sourceKey, store, sourceUrl: pageUrl,
       status: "official_announcement", statusAr: "معلن من المتجر على موقعه — لم يُجرَّب",

@@ -15,7 +15,7 @@ const ago = iso => { const t = new Date(iso).getTime(); if (!Number.isFinite(t))
 const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const channel = x => x.marketChannel || "saudi";
 // only http(s) links/images ever reach href/src (blocks javascript:, data: etc. from store data)
-const safeUrl = u => { try { const p = new URL(String(u || "")); return /^https?:$/.test(p.protocol) ? p.toString() : null; } catch { return null; } };
+const safeUrl = u => { try { const p = new URL(String(u || "")); return /^https?:$/.test(p.protocol) && !p.username && !p.password ? p.toString() : null; } catch { return null; } };
 const CONDITION_AR = { refurbished: "مجدَّد", used: "مستعمل", open_box: "مفتوح العلبة", damaged: "تالف التغليف" };
 const isOutlet = x => /outlet|clearance|أوتلت|اوتلت|تصفية/i.test(`${x.store} ${x.sourceKey} ${x.title}`);
 const qualified = x => Number(x.discountPercent) >= 50 && (x.evidenceGrade === "A" || x.evidenceGrade === "B") && !!safeUrl(x.productUrl);
@@ -49,6 +49,7 @@ function inView(x) {
 const searchNorm = value => String(value ?? "").normalize("NFKC").toLowerCase()
   .replace(/[\u064b-\u065f\u0670\u0640]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه")
   .replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-0x660)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-0x6f0))
+  .replace(/[٫]/g,".")
   .replace(/[^\p{L}\p{N}]+/gu," ").trim();
 const searchCache = new WeakMap();
 function searchText(x) {
@@ -631,3 +632,129 @@ try { renderOps((await loadData("ops-status.json")).json); } catch { $("#opsBody
 
 // Install support only on the official /deals/ path, not standalone builds or test fixtures.
 if(location.pathname==="/deals/" && "serviceWorker" in navigator && document.querySelector('link[rel="manifest"]')) navigator.serviceWorker.register("/deals/sw.js",{scope:"/deals/"}).catch(()=>{});
+
+
+// OMEGA200 WATCHLIST BACKUP
+function omegaExportWatchlist(){
+  const data=JSON.stringify(
+    [...saved.values()],null,2
+  );
+
+  const blob=new Blob(
+    [data],
+    {type:"application/json"}
+  );
+
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+
+  a.href=url;
+  a.download="ghazi-watchlist.json";
+
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  setTimeout(
+    ()=>URL.revokeObjectURL(url),
+    1000
+  );
+}
+
+document.getElementById("omegaExportWatch")
+  ?.addEventListener("click",omegaExportWatchlist);
+
+document.getElementById("omegaImportWatch")
+  ?.addEventListener("change",async e=>{
+    const file=e.target.files?.[0];
+
+    if(!file)return;
+
+    try{
+      if(file.size>2000000)
+        throw Error("file too large");
+
+      const rows=JSON.parse(await file.text());
+
+      if(!Array.isArray(rows))
+        throw Error("invalid format");
+
+      let imported=0;
+
+      for(const x of rows.slice(0,500)){
+        if(saved.size>=500)break;
+
+        if(!x ||
+           typeof x.key!=="string" ||
+           x.key.length>1000 ||
+           typeof x.title!=="string" ||
+           !Number.isFinite(x.price) ||
+           x.price<=0 ||
+           !safeUrl(x.url) ||
+           !/^[A-Z]{3}$/.test(x.currency||""))
+          continue;
+
+        let parts;
+
+        try{parts=JSON.parse(x.key);}
+        catch{continue;}
+
+        if(!Array.isArray(parts) ||
+           parts.length!==3 ||
+           parts.some(v=>typeof v!=="string") ||
+           parts[2]!==x.currency)
+          continue;
+
+        if(saved.has(x.key))continue;
+
+        saved.set(x.key,{
+          key:x.key,
+          title:x.title.slice(0,500),
+          store:String(x.store||"").slice(0,200),
+          url:safeUrl(x.url),
+          price:x.price,
+          currency:x.currency
+        });
+
+        imported++;
+      }
+
+      const ok=persistSaved();
+
+      $("#watchNotice").textContent=
+        ok
+          ? "تم استيراد "+imported+" منتج"
+          : "تعذر الحفظ الدائم على الجهاز";
+
+      chips();
+      render();
+
+    }catch{
+      $("#watchNotice").textContent=
+        "تعذر استيراد الملف";
+    }
+
+    e.target.value="";
+  });
+
+// OMEGA200 QUICK NAVIGATION
+document.querySelectorAll("[data-omega-nav]")
+  .forEach(button=>{
+    button.addEventListener("click",()=>{
+      const target=button.dataset.omegaNav;
+
+      const tab=[...document.querySelectorAll(
+        ".tier[data-section]"
+      )].find(x=>x.dataset.section===target);
+
+      if(tab)tab.click();
+
+      document.querySelector(".section-tabs")
+        ?.scrollIntoView({
+          behavior:matchMedia(
+            "(prefers-reduced-motion: reduce)"
+          ).matches?"instant":"smooth",
+          block:"start"
+        });
+    });
+  });
