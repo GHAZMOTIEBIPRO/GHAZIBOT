@@ -38,6 +38,33 @@ class IntegrationTests(unittest.TestCase):
         self.assertGreater(result["accuracy"],0.9)
         self.assertFalse(result["trade_ready"])
 
+    def test_ml_duplicate_instant(self):
+        start = datetime(2025, 1, 1, tzinfo=timezone.utc)
+        rows = [
+            {"time": (start+timedelta(days=i)).isoformat(),
+             "label_end": (start+timedelta(days=i,hours=1)).isoformat(),
+             "features": [i%2], "label": i%2}
+            for i in range(200)
+        ]
+        rows[1]["time"] = start.astimezone(
+            timezone(timedelta(hours=3))).isoformat()
+        with self.assertRaisesRegex(ValueError, "Duplicate timestamps"):
+            fit(rows)
+
+    def test_ml_purges_overlapping_labels(self):
+        start = datetime(2025, 1, 1, tzinfo=timezone.utc)
+        rows = [
+            {"time": (start+timedelta(days=i)).isoformat(),
+             "label_end": (start+timedelta(days=i+5)).isoformat(),
+             "features": [i%2], "label": i%2}
+            for i in range(250)
+        ]
+        result = fit(rows, epochs=2)
+        self.assertEqual(result["train_samples"], 195)
+        self.assertEqual(result["test_samples"], 50)
+        self.assertIn("accuracy_lift", result)
+        self.assertIn("baseline_brier_score", result)
+
     def test_option_math(self):
         result=calculate(100,100,1,0.05,0.2)
         self.assertAlmostEqual(
