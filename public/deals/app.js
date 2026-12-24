@@ -397,7 +397,7 @@ async function fetchCompareShard(base,s,m) {
 }
 function compareRows(k,filter="") {
   const F=Object.fromEntries((k.fields||[]).map((f,i)=>[f,i])), nowMin=Date.now()/60000;
-  return (Array.isArray(k.items)?k.items:[]).filter(r=>Array.isArray(r)&&(!filter||r[F.category]===filter)&&safeUrl(r[F.url])&&Number.isFinite(Number(r[F.price]))&&Number(r[F.price])>0&&/^[A-Z]{3}$/.test(r[F.currency]||"")&&Number.isFinite(Number(r[F.seenAt]))&&Number(r[F.seenAt])<=nowMin+5&&nowMin-Number(r[F.seenAt])<=7*1440).map(r=>({id:r[F.id],store:r[F.store],title:r[F.title],category:r[F.category],price:Number(r[F.price]),currency:r[F.currency],url:r[F.url],low30:r[F.low30],high30:r[F.high30],matchKey:r[F.matchKey],brand:r[F.brand],seenAt:r[F.seenAt]}));
+  return (Array.isArray(k.items)?k.items:[]).filter(r=>Array.isArray(r)&&(!filter||r[F.category]===filter)&&safeUrl(r[F.url])&&Number.isFinite(Number(r[F.price]))&&Number(r[F.price])>0&&/^[A-Z]{3}$/.test(r[F.currency]||"")&&Number.isFinite(Number(r[F.seenAt]))&&Number(r[F.seenAt])<=nowMin+5&&nowMin-Number(r[F.seenAt])<=7*1440).map(r=>({id:r[F.id],sourceKey:r[F.sourceKey],store:r[F.store],title:r[F.title],category:r[F.category],price:Number(r[F.price]),currency:r[F.currency],url:r[F.url],low30:r[F.low30],high30:r[F.high30],matchKey:r[F.matchKey],brand:r[F.brand],seenAt:r[F.seenAt]}));
 }
 async function loadCompareSelection(selection) {
   const epoch=++compareEpoch;
@@ -505,6 +505,100 @@ function omegaCompareGroups(rows, now = Date.now()) {
       String(a[0].currency).localeCompare(String(b[0].currency)) || Number(a[0].price)-Number(b[0].price));
 }
 
+
+
+// OMEGA200: catalog search acceleration.
+// Search is retrieval only, never product identity.
+let omegaCatalogRef=null;
+let omegaCatalogIndex=null;
+
+function omegaComparisonSearch(rows,words){
+  const exact=rows.filter(
+    x=>matchesSearch(x,words)
+  );
+
+  if(exact.length || !globalThis.MiniSearch)
+    return exact;
+
+  // Keep mobile memory usage bounded.
+  if(rows.length>40000)
+    return exact;
+
+  try{
+    if(omegaCatalogRef!==rows){
+      const index=new globalThis.MiniSearch({
+        fields:["text"],
+        idField:"index",
+        searchOptions:{
+          prefix:true,
+          fuzzy:0.15,
+          combineWith:"AND"
+        }
+      });
+
+      index.addAll(rows.map((x,i)=>({
+        index:i,
+        text:searchText(x)
+      })));
+
+      omegaCatalogIndex=index;
+      omegaCatalogRef=rows;
+    }
+
+    return omegaCatalogIndex
+      .search(words.join(" "))
+      .slice(0,1000)
+      .map(hit=>rows[hit.id])
+      .filter(Boolean);
+
+  }catch{
+    return exact;
+  }
+}
+
+
+
+// Historical observed range, not an invented time series.
+function omegaPriceRange(x){
+  if(x.low30==null || x.high30==null)
+    return "";
+
+  const low=Number(x.low30);
+  const high=Number(x.high30);
+  const current=Number(x.price);
+
+  if(![low,high,current].every(Number.isFinite) ||
+     low<=0 || high<low || current<=0)
+    return "";
+
+  const min=Math.min(low,current);
+  const max=Math.max(high,current);
+
+  const position=max===min
+    ? 50
+    : Math.round(
+        (current-min)/(max-min)*100
+      );
+
+  return `<div class="omega-price-range">
+    <small>النطاق السعري المرصود خلال آخر 30 يومًا</small>
+    <div class="omega-range-values">
+      <span>الأدنى: ${money(low,x.currency)}</span>
+      <span>الأعلى: ${money(high,x.currency)}</span>
+    </div>
+    <div class="omega-range-track"
+      role="img"
+      aria-label="موضع السعر الحالي ضمن النطاق المرصود">
+      <span class="omega-range-marker"
+        style="inset-inline-start:${position}%"></span>
+    </div>
+    <small>
+      الحالي: ${money(current,x.currency)}
+      — لا يعني اكتمال مراقبة 30 يومًا
+    </small>
+  </div>`;
+}
+
 function renderCompare() {
   const q = normTitle($("#compareSearch").value);
   if (!catalog) return;
@@ -516,9 +610,8 @@ function renderCompare() {
 
   const words = q.split(/\s+/).filter(Boolean);
 
-  const hits = catalog.filter(
-    x => matchesSearch(x,words)
-  );
+  const hits =
+    omegaComparisonSearch(catalog,words);
 
   const groups = omegaCompareGroups(hits);
   const list = groups.slice(0,40);
@@ -558,6 +651,7 @@ function renderCompare() {
               <small class="omega-seen">
                 رُصد: ${when(Number(x.seenAt)*60000)}
               </small>
+              ${omegaPriceRange(x)}
             </span>
           </div>
         `).join("")}
