@@ -1,4 +1,5 @@
 import argparse
+from .research_suite import run_suite
 import json
 from pathlib import Path
 from .integration import run_market,run_options
@@ -10,6 +11,7 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("--input")
     p.add_argument("--training")
+    p.add_argument("--research")
     p.add_argument("--output",required=True)
     args=p.parse_args()
 
@@ -33,6 +35,14 @@ def main():
         )
         result["learning"]=fit(rows)
         result["model_comparison"]=compare(rows)
+
+    if args.research:
+        research_data = json.loads(
+            Path(args.research).read_text()
+        )
+        result["research_suite"] = run_suite(
+            research_data
+        )
 
     save_private(result,args.output)
     print("PRIVATE OUTPUT SAVED")
