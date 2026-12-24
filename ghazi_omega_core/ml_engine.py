@@ -1,4 +1,5 @@
 import math
+from datetime import datetime, timezone
 from statistics import mean
 
 def sigmoid(x):
@@ -11,7 +12,22 @@ def fit(rows, epochs=200, rate=0.03):
             "required":200
         }
 
-    ordered=sorted(rows,key=lambda r:r["time"])
+    # Normalize offsets before splitting and purging overlapping labels.
+    def utc(value):
+        t = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if t.tzinfo is None:
+            raise ValueError("Timezone required")
+        return t.astimezone(timezone.utc)
+
+    if not isinstance(epochs, int) or not 1 <= epochs <= 10000:
+        raise ValueError("Invalid epochs")
+    if not math.isfinite(rate) or not 0 < rate <= 1:
+        raise ValueError("Invalid learning rate")
+    ordered=sorted(
+        (dict(r, time=utc(r["time"]), label_end=utc(r["label_end"]))
+         for r in rows), key=lambda r:r["time"])
+    if any(r["label_end"] <= r["time"] for r in ordered):
+        raise ValueError("Invalid label chronology")
     if len({r["time"] for r in ordered})!=len(ordered):
         raise ValueError("Duplicate timestamps")
 
@@ -130,6 +146,8 @@ def fit(rows, epochs=200, rate=0.03):
         "test_samples":len(test),
         "accuracy":accuracy,
         "baseline_accuracy":baseline,
+        "accuracy_lift":accuracy-baseline,
+        "baseline_brier_score":mean((mean(r["label"] for r in train)-y)**2 for y in labels),
         "brier_score":brier,
         "weights":weights,
         "bias":bias,
