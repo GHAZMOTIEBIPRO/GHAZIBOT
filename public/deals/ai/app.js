@@ -44,6 +44,17 @@ function render(d){
   $("metrics").replaceChildren();
 
   metric("المنتجات المرصودة",d.catalogRows);
+  if(Number.isFinite(d.reclassifiedRows)){
+    metric("تصنيف ذكي جديد",d.reclassifiedRows);
+  }
+
+  if(Number.isFinite(d.savingGroups)){
+    metric("مقارنات تحقق توفيراً",d.savingGroups);
+  }
+
+  metric("منتجات تحتاج تحديثاً",d.staleRows);
+  metric("غير مصنف بدقة",d.unknownCategory);
+
   metric("المنتجات الحديثة",d.freshValidRows);
   metric("المتاجر",d.stores);
   metric("مجموعات المقارنة",d.exactComparisonGroups);

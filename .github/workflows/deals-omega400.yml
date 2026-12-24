@@ -39,6 +39,7 @@ jobs:
         run: |
           python saudi_deals_radar/scripts/omega400/test.py
 
+          python saudi_deals_radar/scripts/omega400/test_omega420.py
       - name: Analyze production catalog
         run: |
           git fetch origin deals-radar-data
