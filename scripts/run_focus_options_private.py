@@ -19,6 +19,7 @@ import requests
 
 from options_radar.core_options_strategy import OCC, evaluate, number, ohlcv
 from options_radar.focus_universe import FOCUS_STOCKS
+from ghazi_omega_core.quant_engine import analyse as omega_analyse
 from options_radar.structure_liquidity_shadow import analyze as market_structure_shadow
 
 NY = ZoneInfo("America/New_York")
@@ -240,9 +241,14 @@ def run(*, now: datetime | None = None, session: Any = requests) -> dict[str, An
         # Reuse authorized IEX bars without a new provider call or public quote.
         structure = market_structure_shadow(
             intraday, now=now - timedelta(minutes=15))
+        # Completed delayed IEX bars are research only, never realtime quotes.
+        omega = omega_analyse(session_bars)
         technical = plan["technical"]
         entry = {"technical_status": technical["status"],
                  "technical_decision": technical["decision"],
+                 "omega_quant_status": omega["status"],
+                 "omega_quant_research_only": True,
+                 "omega_quant_feed": "IEX_DELAYED_PARTIAL",
                  "contracts_observed": len(chain),
                  "gamma_coverage": plan["gamma"].get("joint_coverage", 0),
                  "gamma_status": plan["gamma"]["status"],
