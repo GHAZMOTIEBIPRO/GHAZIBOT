@@ -12,6 +12,42 @@ from .intraday_research import fetch_intraday, feature_engine, FEATURES, build_m
 from .historical_research import credentials, SYMBOLS
 
 HORIZONS=(15,30,60)
+
+def drift_audit(y,p):
+    from river.drift import ADWIN
+    detector=ADWIN(delta=.002)
+    changes=0
+    for actual,prob in zip(y,p):
+        detector.update(float((actual-prob)**2))
+        changes+=int(detector.drift_detected)
+    return changes
+
+def select_threshold(val,p):
+    import optuna
+    optuna.logging.set_verbosity(optuna.logging.WARNING)
+    grid=[.35,.4,.45,.5,.55,.6,.65,.7,.75]
+    study=optuna.create_study(direction="maximize",sampler=optuna.samplers.GridSampler({"threshold":grid},seed=42))
+    def objective(trial):
+        th=trial.suggest_categorical("threshold",grid)
+        m=simulate(val,p,th)["metrics"]
+        if m["trades"]<10 or m["return"]<=m["max_drawdown"]:
+            return -1.
+        return m["return"]-m["max_drawdown"]
+    study.optimize(objective,n_trials=len(grid))
+    return float(study.best_params["threshold"]) if study.best_value>0 else None
+
+def liquidity_features(frame,features):
+    # IEX volume proxy, not consolidated liquidity or options order flow.
+    v=frame.volume
+    c=frame.close
+    slot=frame.index.hour*60+frame.index.minute
+    prior=v.groupby(slot).transform(lambda x:x.shift().rolling(20,min_periods=5).median())
+    features=features.copy()
+    features["slot_rvol"]=(v/prior).replace([np.inf,-np.inf],np.nan)
+    features["dollar_volume_log"]=np.log1p(v*c)
+    features["range_ratio"]=(frame.high-frame.low)/c
+    return features.dropna(subset=["slot_rvol","dollar_volume_log","range_ratio"])
+
 COST=.001
 
 def triple_barrier(frame, features, minutes, horizon=30, side="CALL", cost=COST):
@@ -50,7 +86,7 @@ def triple_barrier(frame, features, minutes, horizon=30, side="CALL", cost=COST)
                 continue
             break
         net=(direction*(exit_price-entry)-cost*(entry+exit_price))/entry
-        rows.append(dict({k:float(row[k]) for k in FEATURES},signal_time=stamp+pd.Timedelta(minutes=minutes),entry_time=w.index[0],label_end=t+pd.Timedelta(minutes=minutes),label=int(outcome=="TARGET" and net>0),outcome=outcome,net_return=net))
+        rows.append(dict({k:float(row[k]) for k in FEATURES+ [k for k in ("slot_rvol","dollar_volume_log","range_ratio") if k in features]},signal_time=stamp+pd.Timedelta(minutes=minutes),entry_time=w.index[0],label_end=t+pd.Timedelta(minutes=minutes),label=int(outcome=="TARGET" and net>0),outcome=outcome,net_return=net))
     return pd.DataFrame(rows)
 
 def purge(a,b):
@@ -84,6 +120,7 @@ def simulate(d,p,threshold):
     return dict(metrics=risk_metrics(returns),diagnostics=reasons)
 
 def walk_forward(data,folds=5):
+    columns=FEATURES+[k for k in ("slot_rvol","dollar_volume_log","range_ratio") if k in data.columns]
     if len(data)<800: return dict(status="INSUFFICIENT_DATA",samples=len(data))
     data=data.sort_values("signal_time").reset_index(drop=True)
     reports=[]; skipped=[]
@@ -97,16 +134,16 @@ def walk_forward(data,folds=5):
         if cal.empty: skipped.append("EMPTY_CALIBRATION"); continue
         train=purge(hist.iloc[:a],cal)
         if len(train)<200 or not all(valid_classes(d,n) for d,n in [(train,20),(cal,5),(val,5)]):
-            skipped.append("INSUFFICIENT_CLASSES"); continue
+            skipped.append({"reason":"INSUFFICIENT_CLASSES","train":{str(k):int(v) for k,v in train.label.value_counts().items()},"calibration":{str(k):int(v) for k,v in cal.label.value_counts().items()},"validation":{str(k):int(v) for k,v in val.label.value_counts().items()}}); continue
         prior=float(train.label.mean())
         weights={}; vp={}; tp={}; scores={}
         for name,model in build_models().items():
             sw=compute_sample_weight("balanced",train.label)
             kw={"logisticregression__sample_weight":sw} if hasattr(model,"named_steps") else {"sample_weight":sw}
-            model.fit(train[FEATURES],train.label,**kw)
-            calibrator=LogisticRegression(max_iter=1000).fit(logits(model.predict_proba(cal[FEATURES])[:,1]),cal.label)
+            model.fit(train[columns],train.label,**kw)
+            calibrator=LogisticRegression(max_iter=1000).fit(logits(model.predict_proba(cal[columns])[:,1]),cal.label)
             def predict(d):
-                return calibrator.predict_proba(logits(model.predict_proba(d[FEATURES])[:,1]))[:,1]
+                return calibrator.predict_proba(logits(model.predict_proba(d[columns])[:,1]))[:,1]
             vp[name]=predict(val); tp[name]=predict(test)
             m=metrics(val.label,vp[name],prior)
             weights[name]=max(0.,m["baseline_brier"]-m["brier"])
@@ -116,21 +153,18 @@ def walk_forward(data,folds=5):
         if total>0:
             v=sum(vp[k]*weights[k] for k in weights)/total
             pred=sum(tp[k]*weights[k] for k in weights)/total
-            candidates=[]
-            for th in (.35,.4,.45,.5,.55,.6,.65,.7,.75):
-                m=simulate(val,v,th)["metrics"]
-                if m["trades"]>=10 and m["return"]>m["max_drawdown"]:
-                    candidates.append((m["return"]-m["max_drawdown"],th))
-            if candidates: threshold=max(candidates)[1]
+            threshold=select_threshold(val,v)
         strategy=simulate(test,pred,threshold) if threshold is not None else dict(metrics=risk_metrics([]),diagnostics={"no_valid_strategy":len(test)})
-        reports.append(dict(models=scores,weights=weights,threshold=threshold,ensemble=metrics(test.label,pred,prior),strategy=strategy))
+        reports.append(dict(test_samples=len(test),drift_events=drift_audit(test.label,pred),models=scores,weights=weights,threshold=threshold,ensemble=metrics(test.label,pred,prior),strategy=strategy))
     return dict(status="WALK_FORWARD_COMPLETE" if len(reports)==folds else "PARTIAL_FOLDS" if reports else "NO_VALID_FOLDS",completed_folds=len(reports),skipped=skipped,folds=reports,total_simulated_trades=sum(r["strategy"]["metrics"]["trades"] for r in reports),trade_ready=False)
 
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--output",required=True)
+    parser.add_argument("--days",type=int,default=365)
     parser.add_argument("--symbols",default=",".join(SYMBOLS))
     args=parser.parse_args()
+    if not 90<=args.days<=365: raise ValueError("days must be 90..365")
     if os.environ.get("ALPACA_INTERNAL_DATA_USE_AUTHORIZED")!="true" or "alpaca" not in os.environ.get("DATA_TERMS_CONFIRMED","").split(","):
         raise PermissionError("Authorization required")
     out=Path(args.output).resolve()
@@ -139,14 +173,14 @@ def main():
     symbols=list(dict.fromkeys(s.strip().upper() for s in args.symbols.split(",")))
     if not symbols or any(s not in SYMBOLS for s in symbols): raise ValueError("Invalid symbols")
     key,secret=credentials()
-    report=dict(project="GHAZI OMEGA V6",source="ALPACA_IEX",dataset="REAL_HISTORICAL_UNDERLYING",requested=len(symbols)*12,results={},trade_ready=False,actual_options_tested=False,auto_trade=False,public_distribution=False)
+    report=dict(project="GHAZI OMEGA V6.2",history_days=args.days,source="ALPACA_IEX",dataset="REAL_HISTORICAL_UNDERLYING",requested=len(symbols)*12,results={},trade_ready=False,actual_options_tested=False,auto_trade=False,public_distribution=False)
     for symbol in symbols:
         for minutes in (5,15):
             name=f"{symbol}_{minutes}M"; print("PROCESSING",name,flush=True)
             r=dict(status="RESEARCH_EVALUATED",strategies={})
             try:
-                frame=fetch_intraday(symbol,key,secret,f"{minutes}Min")
-                features=feature_engine(frame,minutes)
+                frame=fetch_intraday(symbol,key,secret,f"{minutes}Min",days=args.days)
+                features=liquidity_features(frame,feature_engine(frame,minutes))
                 r["bars"]=len(frame)
                 for side in ("CALL","PUT"):
                     for horizon in HORIZONS:
@@ -160,7 +194,7 @@ def main():
             all_s=[s for x in report["results"].values() for s in x["strategies"].values()]
             report.update(evaluated=len(all_s),completed=sum(s["status"]=="WALK_FORWARD_COMPLETE" for s in all_s),simulated_trades=sum(s.get("total_simulated_trades",0) for s in all_s))
             report["status"]="COMPLETE" if report["completed"]==report["requested"] else "PARTIAL_OR_BLOCKED"
-            tmp=out/"master_v6.tmp"; tmp.write_text(json.dumps(report,allow_nan=False,indent=2)); tmp.chmod(0o600); tmp.replace(out/"master_v6.json")
+            tmp=out/"master_v62.tmp"; tmp.write_text(json.dumps(report,allow_nan=False,indent=2)); tmp.chmod(0o600); tmp.replace(out/"master_v62.json")
             if r.get("error_type")=="PermissionError": return 2
     print("COMPLETED",report["completed"],"/",report["requested"])
     return 0 if report["status"]=="COMPLETE" else 2
