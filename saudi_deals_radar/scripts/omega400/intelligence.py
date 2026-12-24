@@ -8,6 +8,7 @@ import statistics
 import unicodedata
 
 from collections import Counter,defaultdict
+from omega420 import infer_category,diverse_pairs,saving
 
 try:
     from rapidfuzz.fuzz import token_sort_ratio
@@ -80,6 +81,7 @@ def analyze(data):
     candidates=defaultdict(list)
     prices=[]
     anomalies=[]
+    reclassified=0
     invalid=0
     stale=0
     now=time.time()/60
@@ -113,7 +115,13 @@ def analyze(data):
 
         store=str(x.get("sourceKey") or "")
         title=str(x.get("title") or "")
-        category=x.get("category") or "منوع"
+        original=x.get("category") or "منوع"
+        category=infer_category(title,original)
+
+        if category!=original:
+            reclassified+=1
+
+        x["category"]=category
 
         if not store or not title:
             invalid+=1
@@ -142,8 +150,15 @@ def analyze(data):
                     currency,brand,category,token
                 )
 
-                if len(candidates[group])<40:
-                    candidates[group].append(x)
+                bucket=candidates[group]
+
+                if len(bucket)<80:
+                    same_store=sum(
+                        r["sourceKey"]==store for r in bucket
+                    )
+
+                    if same_store<12:
+                        bucket.append(x)
 
         low=number(x.get("low30"))
         high=number(x.get("high30"))
@@ -194,48 +209,51 @@ def analyze(data):
     attempts=0
     limit=100000
 
-    for group,rows in candidates.items():
+    ordered_groups=sorted(
+        candidates.items(),
+        key=lambda item:(
+            -len({r["sourceKey"] for r in item[1]}),
+            len(item[1])
+        )
+    )
+
+    for group,rows in ordered_groups:
         if attempts>=limit:
             break
 
-        for i,a in enumerate(rows):
+        for a,b in diverse_pairs(rows):
             if attempts>=limit:
                 break
 
-            for b in rows[i+1:]:
-                if attempts>=limit:
-                    break
+            pair=tuple(sorted([
+                str(a["sourceKey"])+":"+str(a["id"]),
+                str(b["sourceKey"])+":"+str(b["id"])
+            ]))
 
-                attempts+=1
+            if pair in reviewed:
+                continue
 
-                if a["sourceKey"]==b["sourceKey"]:
-                    continue
+            reviewed.add(pair)
 
-                if model_tokens(a["title"])!=model_tokens(b["title"]):
-                    continue
+            if model_tokens(a["title"])!=model_tokens(b["title"]):
+                continue
 
-                pair=tuple(sorted([
-                    str(a["sourceKey"])+":"+str(a["id"]),
-                    str(b["sourceKey"])+":"+str(b["id"])
-                ]))
+            attempts+=1
 
-                if pair in reviewed:
-                    continue
+            score=token_sort_ratio(
+                normalize(a["title"]),
+                normalize(b["title"])
+            )
 
-                reviewed.add(pair)
+            if score>=92:
+                reviews.append({
+                    "a":pair[0],
+                    "b":pair[1],
+                    "score":round(score,2),
+                    "status":"candidate_only"
+                })
 
-                score=token_sort_ratio(
-                    normalize(a["title"]),
-                    normalize(b["title"])
-                )
-
-                if score>=92:
-                    reviews.append({
-                        "a":pair[0],
-                        "b":pair[1],
-                        "score":round(score,2),
-                        "status":"candidate_only"
-                    })
+    comparisons.sort(key=saving,reverse=True)
 
     analytics=[]
 
@@ -292,6 +310,11 @@ def analyze(data):
         "matchingEngine":MATCH_ENGINE,
         "analyticsEngine":"DuckDB" if duckdb else "Python",
         "catalogRows":len(items),
+        "intelligenceVersion":"OMEGA420",
+        "reclassifiedRows":reclassified,
+        "savingGroups":sum(
+            saving(x)>0 for x in comparisons
+        ),
         "freshValidRows":len(prices),
         "invalidRows":invalid,
         "staleRows":stale,
