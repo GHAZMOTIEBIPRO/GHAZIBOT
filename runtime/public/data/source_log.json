@@ -1,8 +1,8 @@
 {
  "schema": "ghazi.source_log.v1",
- "generated_at": "2026-12-24T13:31:39.511358+00:00",
+ "generated_at": "2026-12-24T14:19:10.338485+00:00",
  "window_days": 14,
- "window_start": "2026-12-10T13:31:39.511358+00:00",
+ "window_start": "2026-12-10T14:19:10.338485+00:00",
  "method": "One run = one published version of the producer's file (distinct generated_at) on bot-state. NOT_ATTEMPTED (gate, key, terms) is excluded from the ratio; a run that never wrote its file is not seen here (see workflow reliability).",
  "method_ar": "كل تشغيل = نسخة منشورة من ملف المصدر على bot-state خلال النافذة. التشغيل الموقوف بسبب شرط أو مفتاح لا يُحسب فشلًا ولا نجاحًا. نجاح الجلب لا يعني صحة التحليل.",
  "sources": [
@@ -30,14 +30,14 @@
    "rights_key": "alpaca",
    "runs_seen": 50,
    "attempted": 50,
-   "succeeded": 35,
-   "fully_ok": 35,
-   "success_ratio": 0.7,
+   "succeeded": 33,
+   "fully_ok": 33,
+   "success_ratio": 0.66,
    "last_success_at": "2026-12-18T21:08:35.413355+00:00",
-   "last_run_at": "2026-12-23T21:56:17.403595+00:00",
+   "last_run_at": "2026-12-24T14:01:18.469480+00:00",
    "last_outcome": "FAILED",
    "last_detail": "0/35 symbols with daily bars",
-   "last_commit": "9ec5c39c6c"
+   "last_commit": "3663cb3e61"
   },
   {
    "key": "tradier_options",
@@ -100,10 +100,10 @@
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2026-12-24T13:14:36.116002+00:00",
+   "last_run_at": "2026-12-24T14:01:30.812503+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "SOURCE_TERMS_BLOCKED",
-   "last_commit": "8844ab6b67"
+   "last_commit": "b94378a7e4"
   },
   {
    "key": "sec_edgar",
@@ -516,10 +516,10 @@
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2026-12-23T21:40:54.682868+00:00",
+   "last_run_at": "2026-12-24T14:07:08.023338+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "SOURCE_TERMS_BLOCKED",
-   "last_commit": "b91f0a2aa2"
+   "last_commit": "e760faf374"
   }
  ],
  "research_only": true
