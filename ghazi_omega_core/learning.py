@@ -1,3 +1,4 @@
+from contextlib import closing
 import sqlite3
 from pathlib import Path
 
@@ -8,7 +9,7 @@ class LearningStore:
         self.path.parent.mkdir(
             parents=True, exist_ok=True
         )
-        with self.connect() as db:
+        with closing(self.connect()) as db, db:
             db.execute("""
                 CREATE TABLE IF NOT EXISTS outcomes(
                     signal_id TEXT PRIMARY KEY,
@@ -42,7 +43,7 @@ class LearningStore:
         if not isfinite(float(row["net_return"])):
             raise ValueError("Invalid return")
 
-        with self.connect() as db:
+        with closing(self.connect()) as db, db:
             db.execute("""
                 INSERT INTO outcomes VALUES(
                     ?,?,?,?,?,?,?,?,?
@@ -60,7 +61,7 @@ class LearningStore:
             ))
 
     def metrics(self):
-        with self.connect() as db:
+        with closing(self.connect()) as db, db:
             rows = db.execute("""
                 SELECT strategy,instrument,
                 COUNT(*),
