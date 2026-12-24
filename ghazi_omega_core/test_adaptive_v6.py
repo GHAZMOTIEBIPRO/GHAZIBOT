@@ -49,3 +49,23 @@ class AdaptiveTests(unittest.TestCase):
         r=walk_forward(d,3)
         self.assertEqual(r["status"],"WALK_FORWARD_COMPLETE")
         self.assertFalse(r["trade_ready"])
+
+    def test_v62_drift(self):
+        from .adaptive_v6 import drift_audit
+        self.assertEqual(drift_audit(np.zeros(100),np.zeros(100)),0)
+
+    def test_v62_no_forced_trade(self):
+        from .adaptive_v6 import select_threshold
+        f,x=self.fixture()
+        d=triple_barrier(f,x,5,15)
+        self.assertIsNone(select_threshold(d,np.ones(len(d))))
+
+    def test_v62_liquidity_causal(self):
+        from .adaptive_v6 import liquidity_features
+        idx=pd.date_range("2025-01-01 09:30",periods=30,freq="D")
+        f=pd.DataFrame(dict(volume=np.arange(30)+100.,close=100.,high=101.,low=99.),index=idx)
+        x=pd.DataFrame(index=idx)
+        a=liquidity_features(f,x)
+        f.loc[idx[-1],"volume"]=999999.
+        b=liquidity_features(f,x)
+        pd.testing.assert_frame_equal(a.iloc[:-1],b.iloc[:-1])
