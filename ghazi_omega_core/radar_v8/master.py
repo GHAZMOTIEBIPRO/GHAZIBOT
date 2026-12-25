@@ -236,7 +236,9 @@ def options(client,clock=None):
             token=None
             pages=0
 
-            while pages<10:
+            seen_tokens=set()
+            pagination_reason="PAGE_LIMIT"
+            while pages<30:
                 params={
                     "feed":"indicative",
                     "limit":1000
@@ -259,7 +261,12 @@ def options(client,clock=None):
                 token=data.get("next_page_token")
 
                 if not token:
+                    pagination_reason="COMPLETE"
                     break
+                if token in seen_tokens:
+                    pagination_reason="REPEATED_TOKEN"
+                    break
+                seen_tokens.add(token)
 
             rows=[]
             baseline[symbol]={}
@@ -306,7 +313,9 @@ def options(client,clock=None):
                 "feed":"INDICATIVE",
                 "contracts":len(snapshots),
                 "valid_quotes":len(rows),
-                "pagination_complete":not bool(token),
+                "pagination_complete":pagination_reason=="COMPLETE",
+                "pagination_reason":pagination_reason,
+                "pages_scanned":pages,
                 "quotes":rows[:30],
                 "indicative_quote_alerts":sum(r["quote_alert"] for r in rows),
                 "quote_comparisons":sum(r["quote_movement"] is not None for r in rows),
