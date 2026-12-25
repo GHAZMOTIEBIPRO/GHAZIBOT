@@ -9,7 +9,7 @@ import unittest
 
 from pathlib import Path
 from datetime import datetime, timezone
-from urllib.request import Request, urlopen
+from urllib.request import Request, build_opener, HTTPRedirectHandler
 from urllib.parse import urlencode
 
 from .market import analyze
@@ -54,6 +54,10 @@ def chunks(items,n):
     for i in range(0,len(items),n):
         yield items[i:i+n]
 
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
 class Client:
 
     def __init__(self,key,secret):
@@ -75,11 +79,11 @@ class Client:
 
         for attempt in range(3):
             try:
-                with urlopen(req,timeout=30) as response:
+                with build_opener(NoRedirect()).open(req,timeout=30) as response:
                     return json.load(response)
             except Exception as e:
                 code=getattr(e,"code",None)
-                if code in (400,401,403,404):
+                if code in (301,302,303,307,308,400,401,403,404):
                     raise
                 if attempt==2:
                     raise
@@ -311,6 +315,7 @@ def cheap_stocks(client,clock):
 
     rows=[]
     scanned=0
+    missing=0
     failed=0
     failures=[]
 
@@ -321,7 +326,9 @@ def cheap_stocks(client,clock):
                 {"symbols":",".join(batch),"feed":"iex"}
             )
 
+            snapshots={k:v for k,v in snapshots.items() if k in batch}
             scanned+=len(snapshots)
+            missing+=len(batch)-len(snapshots)
 
             for symbol,s in snapshots.items():
                 daily=s.get("dailyBar") or {}
@@ -381,6 +388,8 @@ def cheap_stocks(client,clock):
         "universe":len(symbols),
         "scanned":scanned,
         "failed_symbols":failed,
+        "missing_symbols":missing,
+        "coverage_pct":round(100*scanned/len(symbols),2) if symbols else None,
         "failures":failures,
         "under_20":len(rows),
         "candidates":rows[:100],
@@ -428,7 +437,7 @@ def cycle(client):
         "model_retraining":"NOT_PERFORMED"
     }
 
-    save("master_latest.json",report)
+    save("master_in_progress.json",report)
 
     tasks=[
         ("markets",lambda:markets(
@@ -446,10 +455,12 @@ def cycle(client):
         except Exception as e:
             report[name]=error(e)
 
-        save("master_latest.json",report)
+        save("master_in_progress.json",report)
 
     stamp=now().strftime("%Y%m%d_%H%M%S_%f")
+    report["cycle_finished_at"]=now().isoformat()
     save("master_"+stamp+".json",report)
+    save("master_latest.json",report)
 
     print("\n=== MASTER REPORT ===")
     print("SESSION:",report["session"])
@@ -476,6 +487,9 @@ def cycle(client):
 # =====================================
 
 class Tests(unittest.TestCase):
+
+    def test_redirect_blocked(self):
+        self.assertIsNone(NoRedirect().redirect_request(None,None,302,None,None,"https://example.org"))
 
     def test_number(self):
         self.assertIsNone(number("nan"))
