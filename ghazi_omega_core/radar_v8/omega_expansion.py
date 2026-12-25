@@ -288,6 +288,47 @@ def stock_intelligence(stock):
         "trade_ready": False
     }
 
+def project_inventory():
+    """Report repository evidence; this never asserts installation on a device."""
+    names=list(dict.fromkeys(PROJECTS+["QuantLib"]))
+    verified=set()
+    candidates={}
+    try:
+        record=json.loads((Path(__file__).resolve().parents[1]/"model_registry.json").read_text())
+        evidence=record.get("research_ci_evidence",{})
+        if evidence.get("scope")=="PRIVATE_RESEARCH_CI_ONLY_NOT_PRODUCTION":
+            verified={str(k).casefold() for k in evidence.get("engines",[])
+                      if record.get("models",{}).get(k)=="implemented"}
+        review=record.get("source_review",{})
+        for row in review.get("candidates",[]):
+            if not isinstance(row,dict) or row.get("status")!="SOURCE_SAMPLE_REVIEWED_NOT_INSTALLED":
+                continue
+            name=row.get("name")
+            if not isinstance(name,str) or not name:
+                continue
+            candidates[name.casefold()]=row
+            if name.casefold() not in {n.casefold() for n in names}:
+                names.append(name)
+    except (OSError,ValueError,TypeError,AttributeError):
+        # Missing/malformed metadata cannot upgrade an unverified project.
+        names=list(dict.fromkeys(PROJECTS+["QuantLib"]))
+        verified=set()
+        candidates={}
+    result=[]
+    for name in names:
+        key=name.casefold()
+        if key in verified:
+            result.append({"name":name,"status":"PRIVATE_RESEARCH_CI_VERIFIED",
+                           "production_verified":False,"device_install_verified":False})
+        elif key in candidates:
+            row=candidates[key]
+            result.append({"name":name,"status":"SOURCE_SAMPLE_REVIEWED_NOT_INSTALLED",
+                           "license":row.get("license"),"repository":row.get("repository"),
+                           "priority":row.get("priority"),"production_verified":False})
+        else:
+            result.append({"name":name,"status":"LICENSE_AND_COMPATIBILITY_REVIEW"})
+    return result
+
 def roadmap():
     return {
         "project": "GHAZI MASTER OMEGA",
@@ -300,10 +341,7 @@ def roadmap():
             ]
             for group,names in MODULES.items()
         },
-        "projects": [
-            {"name": p, "status": "LICENSE_AND_COMPATIBILITY_REVIEW"}
-            for p in PROJECTS
-        ],
+        "projects": project_inventory(),
         "sources": [
             {"name": s, "status": "ACCESS_AND_TERMS_REVIEW"}
             for s in SOURCES

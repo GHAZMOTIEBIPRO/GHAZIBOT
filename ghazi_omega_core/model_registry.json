@@ -1,20 +1,21 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "mode": "research_only",
   "automatic_trading": false,
   "models": {
     "quantitative_rules": "implemented",
     "data_quality": "implemented",
     "outcome_database": "implemented",
-    "lightgbm": "planned",
-    "xgboost": "planned",
-    "river": "planned",
-    "optuna": "planned",
-    "quantlib": "planned",
-    "vectorbt": "planned",
+    "lightgbm": "implemented",
+    "xgboost": "implemented",
+    "river": "implemented",
+    "optuna": "implemented",
+    "quantlib": "implemented",
+    "vectorbt": "implemented",
     "openbb": "planned",
     "fingpt": "planned",
-    "shap": "planned"
+    "shap": "implemented",
+    "duckdb": "implemented"
   },
   "requirements": {
     "verified_data": true,
@@ -22,5 +23,297 @@
     "transaction_costs": true,
     "option_contract_quotes": true,
     "probability_calibration": true
+  },
+  "research_ci_evidence": {
+    "scope": "PRIVATE_RESEARCH_CI_ONLY_NOT_PRODUCTION",
+    "verified_commit": "594c02efb078feda1e060cbf9d2e6d1cee68821f",
+    "workflow_run": 51864222809,
+    "tests_passed": 93,
+    "engines": [
+      "lightgbm",
+      "xgboost",
+      "river",
+      "optuna",
+      "quantlib",
+      "vectorbt",
+      "shap",
+      "duckdb"
+    ],
+    "production_delivery_verified": false,
+    "profitability_verified": false
+  },
+  "source_review": {
+    "scope": "LICENSE_AND_SELECTED_FILES_FETCHED_NOT_FULL_REPOSITORY_INSTALL_OR_DEPENDENCY_AUDIT",
+    "reviewed_on": "2026-12-26",
+    "candidates": [
+      {
+        "name": "Pandera",
+        "repository": "unionai-oss/pandera",
+        "ref": "main",
+        "license": "MIT",
+        "priority": "A",
+        "target": "Batch OHLCV schema, timestamp/identity, missing-field and duplicate quarantine",
+        "status": "SOURCE_SAMPLE_REVIEWED_NOT_INSTALLED",
+        "files": [
+          {
+            "path": "LICENSE.txt",
+            "blob_sha": "77d3743720e5d45f8867207178e8155dd562e71d",
+            "partial": false
+          },
+          {
+            "path": "README.md",
+            "blob_sha": "0d51ef9f121bc419cc263895aa4471197d9063e1",
+            "partial": false
+          },
+          {
+            "path": "pyproject.toml",
+            "blob_sha": "4807caac9fd77dccf5d3009f9e9433bb458efff2",
+            "partial": false
+          },
+          {
+            "path": "pandera/api/pandas/container.py",
+            "blob_sha": "ff81a558427ee81745520c1b0e852c37daaa0910",
+            "partial": false
+          }
+        ]
+      },
+      {
+        "name": "PyOD",
+        "repository": "yzhao062/pyod",
+        "ref": "master",
+        "license": "BSD-2-Clause",
+        "priority": "B",
+        "target": "ECOD/Isolation Forest challenger against existing causal anomaly score",
+        "status": "SOURCE_SAMPLE_REVIEWED_NOT_INSTALLED",
+        "files": [
+          {
+            "path": "LICENSE",
+            "blob_sha": "96752b2d8d126e754a23df2de084557b538ab8f1",
+            "partial": false
+          },
+          {
+            "path": "README.rst",
+            "blob_sha": "fbcf6fe308a64aedc1511756964099da831ed8e6",
+            "partial": false
+          },
+          {
+            "path": "pyod/models/ecod.py",
+            "blob_sha": "557eee784c31da81b0394b0d00f1c63793a34686",
+            "partial": false
+          },
+          {
+            "path": "pyod/models/iforest.py",
+            "blob_sha": "53cd8ae9722afb673c9169bc6146429a55fe2ce2",
+            "partial": false
+          }
+        ]
+      },
+      {
+        "name": "ruptures",
+        "repository": "deepcharles/ruptures",
+        "ref": "master",
+        "license": "BSD-2-Clause",
+        "priority": "B",
+        "target": "Retrospective regime discovery; online use only on past prefix, never hindsight segmentation",
+        "status": "SOURCE_SAMPLE_REVIEWED_NOT_INSTALLED",
+        "files": [
+          {
+            "path": "LICENSE",
+            "blob_sha": "4ec697417a14a873a6d82436ebe4a61d5f51f345",
+            "partial": false
+          },
+          {
+            "path": "README.md",
+            "blob_sha": "29cb7efbc3bb61ef89e9bf4af36e157a4ac076c8",
+            "partial": false
+          },
+          {
+            "path": "pyproject.toml",
+            "blob_sha": "4112078dd5956939704991a69e52e317d8767be3",
+            "partial": false
+          },
+          {
+            "path": "src/ruptures/detection/pelt.py",
+            "blob_sha": "f2a5b7facf626b38e58ef0a81c0f02baf395b401",
+            "partial": false
+          }
+        ]
+      },
+      {
+        "name": "arch",
+        "repository": "bashtage/arch",
+        "ref": "main",
+        "license": "BSD-3-Clause",
+        "priority": "A",
+        "target": "Session-block bootstrap and multiple-comparison tests against predeclared baselines",
+        "status": "SOURCE_SAMPLE_REVIEWED_NOT_INSTALLED",
+        "files": [
+          {
+            "path": "LICENSE.md",
+            "blob_sha": "055e717a770ec788cd75d5ebdaeec7a2424733d9",
+            "partial": false
+          },
+          {
+            "path": "README.md",
+            "blob_sha": "69e83d5442d4ec1387a8cc02f9e189db4d669479",
+            "partial": false
+          },
+          {
+            "path": "arch/bootstrap/multiple_comparison.py",
+            "blob_sha": "a716817519bf2eaf26d9d77a09adba4db3f68f1a",
+            "partial": false
+          }
+        ]
+      },
+      {
+        "name": "MAPIE",
+        "repository": "scikit-learn-contrib/MAPIE",
+        "ref": "master",
+        "license": "BSD-3-Clause",
+        "priority": "B",
+        "target": "Chronological uncertainty and abstention, validate coverage; no guaranteed exchangeability",
+        "status": "SOURCE_SAMPLE_REVIEWED_NOT_INSTALLED",
+        "files": [
+          {
+            "path": "LICENSE",
+            "blob_sha": "b21fc64411494ec1f50371e8b530fd792a84a1d2",
+            "partial": false
+          },
+          {
+            "path": "pyproject.toml",
+            "blob_sha": "202f70d41f95d63fcc1809698c836b7b7be40974",
+            "partial": false
+          },
+          {
+            "path": "mapie/classification.py",
+            "blob_sha": "1461d1b90923becb9c13b20b34ddde356be1b2ad",
+            "partial": false
+          }
+        ]
+      },
+      {
+        "name": "tsfresh",
+        "repository": "blue-yonder/tsfresh",
+        "ref": "main",
+        "license": "MIT",
+        "priority": "C",
+        "target": "Small predeclared set of causal features, incremental value only",
+        "status": "SOURCE_SAMPLE_REVIEWED_NOT_INSTALLED",
+        "files": [
+          {
+            "path": "LICENSE.txt",
+            "blob_sha": "8bfb04f23477f39c877dfa93054f1c50ec0198b3",
+            "partial": false
+          },
+          {
+            "path": "README.md",
+            "blob_sha": "4fd6c3779e4667177913c3573ebcb64317a5be09",
+            "partial": false
+          },
+          {
+            "path": "tsfresh/utilities/dataframe_functions.py",
+            "blob_sha": "949239e5b6ce9230b440e979819e143ef0734802",
+            "partial": false
+          }
+        ]
+      },
+      {
+        "name": "Databento Python",
+        "repository": "databento/databento-python",
+        "ref": "main",
+        "license": "Apache-2.0",
+        "priority": "C",
+        "target": "Official SDK candidate; API/exchange use/display/redistribution entitlement required before enabling",
+        "status": "SOURCE_SAMPLE_REVIEWED_NOT_INSTALLED",
+        "files": [
+          {
+            "path": "LICENSE",
+            "blob_sha": "91e18a62b67551a4d427e2eaee0d33dcab94e141",
+            "partial": false
+          },
+          {
+            "path": "README.md",
+            "blob_sha": "0191530a267d34d478344b1e95395b34d6d49401",
+            "partial": false
+          },
+          {
+            "path": "databento/live/client.py",
+            "blob_sha": "3a54e968b13256518392937ff5939758696a02c2",
+            "partial": false
+          }
+        ]
+      },
+      {
+        "name": "StatsForecast",
+        "repository": "Nixtla/statsforecast",
+        "ref": "main",
+        "license": "Apache-2.0",
+        "priority": "B",
+        "target": "Session/minute volume forecast challenger against same-clock historical median",
+        "status": "SOURCE_SAMPLE_REVIEWED_NOT_INSTALLED",
+        "files": [
+          {
+            "path": "LICENSE",
+            "blob_sha": "c9ab762f4eeb5b3161f467d31e9854911ec3bc4a",
+            "partial": false
+          },
+          {
+            "path": "README.md",
+            "blob_sha": "ff442b83c2495bc383e151d4cc1e7009e0db93b4",
+            "partial": false
+          },
+          {
+            "path": "python/statsforecast/models.py",
+            "blob_sha": "17139a0f2b46aa98d3f23b1afdb9893e1b5e52b7",
+            "partial": true
+          }
+        ]
+      },
+      {
+        "name": "RapidFuzz",
+        "repository": "rapidfuzz/RapidFuzz",
+        "ref": "main",
+        "license": "MIT",
+        "priority": "C",
+        "target": "Optional entity reconciliation after exact symbol and SEC CIK; never verify event by fuzziness alone",
+        "status": "SOURCE_SAMPLE_REVIEWED_NOT_INSTALLED",
+        "files": [
+          {
+            "path": "LICENSE",
+            "blob_sha": "42c23b2103346d5439dd72582ed6d4a0d8d7b27b",
+            "partial": false
+          },
+          {
+            "path": "README.md",
+            "blob_sha": "ac1810b05adc074eac7245bba4a54e9163da0127",
+            "partial": false
+          },
+          {
+            "path": "pyproject.toml",
+            "blob_sha": "b4ae4fc1d4338a83d56cac1f0cc1ad077b43d07b",
+            "partial": false
+          }
+        ]
+      }
+    ],
+    "existing_do_not_duplicate": [
+      {
+        "name": "Exchange Calendars",
+        "status": "EXISTING_REPOSITORY_DEPENDENCY",
+        "target": "Independent session-calendar cross-check in existing research path"
+      },
+      {
+        "name": "EdgarTools",
+        "status": "EXISTING_MAIN_ADAPTER_OPTIONAL",
+        "target": "Connect existing SEC/filings adapter to low-price candidate evidence"
+      },
+      {
+        "name": "TradingView Widgets",
+        "status": "EXISTING_DISPLAY_ONLY",
+        "target": "No data extraction or derived analytics without separate rights"
+      }
+    ],
+    "data_entitlements_verified": false,
+    "external_code_executed": false
   }
 }

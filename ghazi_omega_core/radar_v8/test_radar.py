@@ -15,6 +15,23 @@ from .engine import run
 
 class RadarTests(unittest.TestCase):
 
+    def test_project_inventory_uses_repository_evidence(self):
+        from .omega_expansion import project_inventory
+        rows=project_inventory()
+        by_name={row["name"].casefold():row for row in rows}
+        self.assertEqual(len(by_name),len(rows))
+        for name in ("river","optuna","lightgbm","xgboost","vectorbt","duckdb","shap","quantlib"):
+            self.assertEqual(by_name[name]["status"],"PRIVATE_RESEARCH_CI_VERIFIED")
+            self.assertFalse(by_name[name]["production_verified"])
+            self.assertFalse(by_name[name]["device_install_verified"])
+        for name in ("pandera","arch","mapie","pyod","ruptures","tsfresh","statsforecast","databento python","rapidfuzz"):
+            self.assertEqual(by_name[name]["status"],"SOURCE_SAMPLE_REVIEWED_NOT_INSTALLED")
+            self.assertFalse(by_name[name]["production_verified"])
+        self.assertEqual(by_name["microsoft qlib"]["status"],"LICENSE_AND_COMPATIBILITY_REVIEW")
+        with patch("pathlib.Path.read_text",side_effect=OSError("not present")):
+            self.assertTrue(all(row["status"]=="LICENSE_AND_COMPATIBILITY_REVIEW"
+                                for row in project_inventory()))
+
     def test_market_missing(self):
         self.assertEqual(
             analyze([])["status"],
