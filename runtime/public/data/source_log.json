@@ -1,8 +1,8 @@
 {
  "schema": "ghazi.source_log.v1",
- "generated_at": "2026-12-25T18:06:50.740905+00:00",
+ "generated_at": "2026-12-25T18:18:46.512514+00:00",
  "window_days": 14,
- "window_start": "2026-12-11T18:06:50.740905+00:00",
+ "window_start": "2026-12-11T18:18:46.512514+00:00",
  "method": "One run = one published version of the producer's file (distinct generated_at) on bot-state. NOT_ATTEMPTED (gate, key, terms) is excluded from the ratio; a run that never wrote its file is not seen here (see workflow reliability).",
  "method_ar": "كل تشغيل = نسخة منشورة من ملف المصدر على bot-state خلال النافذة. التشغيل الموقوف بسبب شرط أو مفتاح لا يُحسب فشلًا ولا نجاحًا. نجاح الجلب لا يعني صحة التحليل.",
  "sources": [
@@ -62,16 +62,16 @@
     ]
    },
    "rights_key": "tradier",
-   "runs_seen": 36,
+   "runs_seen": 37,
    "attempted": 0,
    "succeeded": 0,
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2026-12-25T12:06:13.575433+00:00",
+   "last_run_at": "2026-12-25T18:11:59.702439+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "ACCOUNT_ENTITLEMENT_NOT_ASSERTED",
-   "last_commit": "77223afb57"
+   "last_commit": "b3f2d6c255"
   },
   {
    "key": "cboe_delayed",
@@ -94,7 +94,7 @@
     ]
    },
    "rights_key": "cboe_delayed",
-   "runs_seen": 405,
+   "runs_seen": 404,
    "attempted": 0,
    "succeeded": 0,
    "fully_ok": 0,
