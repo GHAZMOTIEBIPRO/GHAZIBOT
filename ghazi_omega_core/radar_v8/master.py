@@ -555,6 +555,11 @@ def cycle(client):
     }
 
     save("master_in_progress.json",report)
+    if report["session"].get("http_status")==401:
+        report["status"]="AUTHENTICATION_FAILED"
+        report["cycle_finished_at"]=now().isoformat()
+        save("master_failed_auth.json",report)
+        raise PermissionError("Alpaca authentication failed; check paper credentials")
 
     tasks=[
         ("markets",lambda:markets(
