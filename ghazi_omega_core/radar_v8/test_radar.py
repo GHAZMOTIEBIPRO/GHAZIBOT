@@ -167,6 +167,48 @@ class MasterRuntimeRegressionTests(unittest.TestCase):
         self.assertEqual(len(bars),1)
         self.assertEqual(bars[0]["timestamp"],self.opening+timedelta(minutes=10))
 
+    def test_dated_oi_and_standard_contract_identity(self):
+        symbol="SPY261228C00600000"
+        metadata={"symbol":symbol,"underlying_symbol":"SPY","root_symbol":"SPY",
+                  "expiration_date":"2026-12-28","strike_price":"600","type":"call",
+                  "status":"active","tradable":True,"size":"100","multiplier":"100",
+                  "deliverables":[{"type":"equity","symbol":"SPY","amount":"100","allocation_percentage":"100"}],
+                  "open_interest":"50","open_interest_date":"2026-12-22"}
+        class Provider:
+            def get(inner,host,path):
+                self.assertEqual(host,master.BROKER)
+                self.assertEqual(path,"/v2/options/contracts/"+symbol)
+                return metadata
+        context=master.dated_option_context(Provider(),"SPY",symbol,self.calendar,self.ref)
+        self.assertTrue(context["contract_identity_verified"])
+        self.assertTrue(context["open_interest_verified"])
+        self.assertEqual(context["open_interest"],50)
+        self.assertFalse(context["open_interest_is_realtime"])
+        metadata["open_interest_date"]="2026-12-23"
+        context=master.dated_option_context(Provider(),"SPY",symbol,self.calendar,self.ref)
+        self.assertTrue(context["contract_identity_verified"])
+        self.assertFalse(context["open_interest_verified"])
+        metadata["deliverables"][0]["amount"]="150"
+        self.assertFalse(master.dated_option_context(Provider(),"SPY",symbol,self.calendar,self.ref)["contract_identity_verified"])
+
+    def test_delayed_volume_ratio_and_oi_are_separate_research_evidence(self):
+        symbol="SPY261228C00600000"
+        volume={"ratio":4,"observed_volume":200,"baseline_median":50}
+        oi={"contract_identity_verified":True,"open_interest_verified":True,"open_interest":100}
+        with patch.object(master,"completed_bars",return_value=[]), \
+                patch.object(master,"same_clock_volume",return_value=volume), \
+                patch.object(master,"dated_option_context",return_value=oi):
+            result=master.delayed_option_activity(object(),"SPY",symbol,self.calendar,self.ref)
+            self.assertTrue(result["activity_candidate"])
+            self.assertEqual(result["delayed_volume_to_dated_oi"],2)
+            self.assertFalse(result["execution_eligible"])
+        with patch.object(master,"completed_bars",return_value=[]), \
+                patch.object(master,"same_clock_volume",return_value=volume), \
+                patch.object(master,"dated_option_context",return_value={"contract_identity_verified":False,"open_interest_verified":False}):
+            result=master.delayed_option_activity(object(),"SPY",symbol,self.calendar,self.ref)
+            self.assertFalse(result["activity_candidate"])
+            self.assertIsNone(result["delayed_volume_to_dated_oi"])
+
     def test_same_clock_volume_requires_complete_matching_slots(self):
         bars=[]
         today=self.ref.astimezone(master.NY).date()

@@ -118,7 +118,11 @@ class AdaptiveTests(unittest.TestCase):
         from .adaptive_v6 import select_threshold
         f,x=self.fixture()
         d=triple_barrier(f,x,5,15)
-        self.assertIsNone(select_threshold(d,np.ones(len(d))))
+        diagnostics={}
+        self.assertIsNone(select_threshold(d,np.ones(len(d)),diagnostics=diagnostics))
+        self.assertEqual(diagnostics["status"],"NO_VALIDATION_THRESHOLD")
+        self.assertEqual(sum(diagnostics["trial_counts"].values()),9)
+        self.assertEqual(diagnostics["trial_counts"]["too_few_trades"],9)
 
     def test_v62_liquidity_causal(self):
         from .adaptive_v6 import liquidity_features

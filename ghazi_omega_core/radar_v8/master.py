@@ -320,13 +320,58 @@ def same_clock_volume(bars,calendar,reference, *, delay_minutes=0, minimum_sessi
             "delay_minutes":delay_minutes,"research_only":True}
 
 
-def delayed_option_activity(client,contract,calendar,reference):
+def dated_option_context(client,underlying,contract,calendar,reference):
+    """Validate standard OCC identity and dated OI; never call it live flow."""
+    blocked={"contract_identity_verified":False,"open_interest_verified":False,
+             "open_interest_is_realtime":False,"status":"CONTRACT_METADATA_UNVERIFIED"}
+    if not isinstance(contract,str) or not OPTION_ID.fullmatch(contract) or contract[:-15]!=underlying:
+        return blocked
+    try:
+        meta=client.get(BROKER,"/v2/options/contracts/"+contract)
+        expiry=datetime.strptime(contract[-15:-9],"%y%m%d").date()
+        day=reference.astimezone(NY).date()
+        deliverables=meta.get("deliverables")
+        if (meta.get("symbol")!=contract or meta.get("underlying_symbol")!=underlying
+                or meta.get("root_symbol")!=underlying or expiry<day
+                or meta.get("expiration_date")!=expiry.isoformat()
+                or meta.get("type")!=("call" if contract[-9]=="C" else "put")
+                or number(meta.get("strike_price"))!=int(contract[-8:])/1000
+                or meta.get("status")!="active" or meta.get("tradable") is not True
+                or number(meta.get("multiplier"))!=100 or number(meta.get("size"))!=100
+                or not isinstance(deliverables,list) or len(deliverables)!=1):
+            return blocked
+        d=deliverables[0]
+        if (d.get("type")!="equity" or d.get("symbol")!=underlying
+                or number(d.get("amount"))!=100 or number(d.get("allocation_percentage"))!=100):
+            return blocked
+        context=dict(blocked,contract_identity_verified=True,status="OI_MISSING_OR_STALE")
+        oi=number(meta.get("open_interest"))
+        stamp=meta.get("open_interest_date")
+        # Only prior, provider-confirmed trading dates. Do not infer today's OI.
+        prior_sessions=sorted(d for d in calendar if d<day)[-3:]
+        if (oi is None or oi<0 or not oi.is_integer() or not isinstance(stamp,str)
+                or stamp not in [d.isoformat() for d in prior_sessions]):
+            return context
+        return dict(context,status="DATED_OPEN_INTEREST_AVAILABLE",open_interest_verified=True,
+                    open_interest=int(oi),open_interest_date=stamp,
+                    source="ALPACA_CONTRACT_METADATA")
+    except Exception:
+        return blocked
+
+
+def delayed_option_activity(client,underlying,contract,calendar,reference):
     bars=completed_bars(client,contract,5,calendar,reference,option=True)
     profile=same_clock_volume(bars,calendar,reference,delay_minutes=15,minimum_sessions=3)
+    context=dated_option_context(client,underlying,contract,calendar,reference)
+    oi=context.get("open_interest")
+    volume=profile.get("observed_volume")
+    ratio=volume/oi if oi is not None and oi>0 and volume is not None else None
     return dict(profile,source="ALPACA_HISTORICAL_OPTION_BARS",
-                contract=contract,bar_count=len(bars),open_interest_verified=False,
-                execution_eligible=False,activity_candidate=(
-                    profile["ratio"] is not None and profile["ratio"]>=3))
+                contract=contract,bar_count=len(bars),open_interest_context=context,
+                open_interest_verified=context["open_interest_verified"],
+                delayed_volume_to_dated_oi=ratio,execution_eligible=False,
+                activity_candidate=(context["contract_identity_verified"]
+                    and profile["ratio"] is not None and profile["ratio"]>=3))
 
 # =====================================
 # 04 - OPTIONS ACTIVITY MONITOR
@@ -471,11 +516,11 @@ def options(client,clock=None):
                 "indicative_quote_alerts":sum(r["quote_alert"] for r in rows),
                 "quote_comparisons":sum(r["quote_movement"] is not None for r in rows),
                 "activity_status":
-                    "VOLUME_BASELINE_AND_OI_REQUIRED"
+                    "INDICATIVE_QUOTES_ONLY_SEPARATE_DELAYED_ACTIVITY_PROBE"
             }
 
             # Bounded historical volume probe; separate from indicative quotes
-            # and independent of the underlying direction. No sweep/OI claim.
+            # and independent of the underlying direction. Dated OI is context only.
             candidate=next((r for r in rows if OPTION_ID.fullmatch(r["contract"])
                             and r["spread_pct"]<=15
                             and (age:=age_minutes(r["quote_time"])) is not None
@@ -483,7 +528,7 @@ def options(client,clock=None):
             if calendar is not None and clock_open(clock) and candidate:
                 try:
                     results[symbol]["delayed_volume_research"]=delayed_option_activity(
-                        client,candidate["contract"],calendar,now())
+                        client,symbol,candidate["contract"],calendar,now())
                 except Exception as e:
                     results[symbol]["delayed_volume_research"]=error(e)
             else:
@@ -720,7 +765,9 @@ def central_audit(report):
                 and elapsed is not None and 15<=elapsed<=25):
             delayed.append({"symbol":symbol,"contract":volume["contract"],
                             "kind":"DELAYED_COMPARABLE_VOLUME","ratio":volume["ratio"],
-                            "completed_through":volume["completed_through"]})
+                            "completed_through":volume["completed_through"],
+                            "dated_oi_verified":volume.get("open_interest_verified") is True,
+                            "delayed_volume_to_dated_oi":volume.get("delayed_volume_to_dated_oi")})
     if opened:
         for row in stocks.get("candidates",[]):
             age=age_minutes(row.get("trade_time"),reference)
@@ -994,7 +1041,7 @@ def cycle(client):
             report["central_audit"]["learning_status"]="PRIVATE_MOVEMENT_OUTCOMES_AVAILABLE_NOT_TRAINED"
     except Exception as e:
         report["observation_journal"]=error(e)
-    report["expansion_integration"]={"market":"CONNECTED","stocks":"CONNECTED_PARTIAL","options":"BOUNDED_DELAYED_VOLUME_PROBE_OI_REQUIRED","roadmap":roadmap(),"live_validation":False}
+    report["expansion_integration"]={"market":"CONNECTED","stocks":"CONNECTED_PARTIAL","options":"BOUNDED_DELAYED_VOLUME_AND_DATED_OI_CONTEXT","roadmap":roadmap(),"live_validation":False}
     report["cycle_finished_at"]=now().isoformat()
     usable=(any(report.get("markets",{}).get(s,{}).get(str(m),{}).get("status")=="RESEARCH"
                 for s in SYMBOLS for m in (5,15))

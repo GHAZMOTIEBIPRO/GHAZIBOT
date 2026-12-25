@@ -23,19 +23,32 @@ def drift_audit(y,p):
         changes+=int(detector.drift_detected)
     return changes
 
-def select_threshold(val,p):
+def select_threshold(val,p,*,diagnostics=None):
     import optuna
     optuna.logging.set_verbosity(optuna.logging.WARNING)
     grid=[.35,.4,.45,.5,.55,.6,.65,.7,.75]
     study=optuna.create_study(direction="maximize",sampler=optuna.samplers.GridSampler({"threshold":grid},seed=42))
+    rejected={"too_few_trades":0,"nonpositive_return":0,"return_not_above_drawdown":0,"eligible":0}
     def objective(trial):
         th=trial.suggest_categorical("threshold",grid)
         m=simulate(val,p,th)["metrics"]
-        if m["trades"]<10 or m["return"]<=m["max_drawdown"]:
+        if m["trades"]<10:
+            rejected["too_few_trades"]+=1
             return -1.
+        if m["return"]<=0:
+            rejected["nonpositive_return"]+=1
+            return -1.
+        if m["return"]<=m["max_drawdown"]:
+            rejected["return_not_above_drawdown"]+=1
+            return -1.
+        rejected["eligible"]+=1
         return m["return"]-m["max_drawdown"]
     study.optimize(objective,n_trials=len(grid))
-    return float(study.best_params["threshold"]) if study.best_value>0 else None
+    best=float(study.best_params["threshold"]) if study.best_value>0 else None
+    if diagnostics is not None:
+        diagnostics.update(status="VALIDATION_THRESHOLD_FOUND" if best is not None else "NO_VALIDATION_THRESHOLD",
+                           trial_counts=rejected,threshold=best)
+    return best
 
 def liquidity_features(frame,features):
     # IEX volume proxy, not consolidated liquidity or options order flow.
@@ -172,13 +185,14 @@ def walk_forward(data,folds=5):
             weights[name]=max(0.,m["baseline_brier"]-m["brier"])
             scores[name]=metrics(test.label,tp[name],prior)
         total=sum(weights.values()); threshold=None
+        threshold_diagnostics={"status":"NO_MODEL_BEAT_VALIDATION_BRIER"}
         pred=np.full(len(test),prior)
         if total>0:
             v=sum(vp[k]*weights[k] for k in weights)/total
             pred=sum(tp[k]*weights[k] for k in weights)/total
-            threshold=select_threshold(val,v)
+            threshold=select_threshold(val,v,diagnostics=threshold_diagnostics)
         strategy=simulate(test,pred,threshold,risk_state=risk_state) if threshold is not None else dict(metrics=risk_metrics([]),diagnostics={"no_valid_strategy":len(test)},trade_log=[],carried_risk_halt=risk_state.get("halted",False))
-        reports.append(dict(test_samples=len(test),drift_events=drift_audit(test.label,pred),models=scores,weights=weights,threshold=threshold,ensemble=metrics(test.label,pred,prior),strategy=strategy))
+        reports.append(dict(test_samples=len(test),drift_events=drift_audit(test.label,pred),models=scores,weights=weights,threshold=threshold,validation_threshold_search=threshold_diagnostics,ensemble=metrics(test.label,pred,prior),strategy=strategy))
     all_returns=[trade["portfolio_return"] for fold in reports
                  for trade in fold["strategy"]["trade_log"]]
     return dict(status="WALK_FORWARD_COMPLETE" if len(reports)==folds else "PARTIAL_FOLDS" if reports else "NO_VALID_FOLDS",completed_folds=len(reports),skipped=skipped,folds=reports,total_simulated_trades=len(all_returns),aggregate_simulation_metrics=risk_metrics(all_returns),risk_halted_across_folds=risk_state.get("halted",False),risk_policy="CARRY_ACROSS_OUT_OF_SAMPLE_FOLDS",trade_ready=False)
