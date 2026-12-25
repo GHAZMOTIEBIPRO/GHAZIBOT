@@ -550,6 +550,18 @@ def record_observations(report):
     return {"added":added,"retained":min(len(journal),10000),"outcomes_verified":0,
             "retention_limit":10000,"training_enabled":False}
 
+def news_research(client):
+    # Authorized provider headlines; not verified catalysts.
+    data=client.get(DATA,"/v1beta1/news",{"symbols":",".join(SYMBOLS),"limit":50})
+    rows=[]
+    for item in data.get("news",[]):
+        rows.append({"id":item.get("id"),"symbols":item.get("symbols",[]),
+                     "headline":item.get("headline"),"created_at":item.get("created_at"),
+                     "source":item.get("source"),"verified_catalyst":False})
+    return {"status":"HEADLINES_AVAILABLE","count":len(rows),"items":rows,
+            "pagination_complete":not bool(data.get("next_page_token")),
+            "publication":"DISABLED"}
+
 def cycle(client):
     report={
         "version":"MASTER_OMEGA",
@@ -571,6 +583,7 @@ def cycle(client):
         raise PermissionError("Alpaca authentication failed; check paper credentials")
 
     tasks=[
+        ("news",lambda:news_research(client)),
         ("markets",lambda:markets(
             client,report["session"]
         )),
