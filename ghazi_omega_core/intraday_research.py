@@ -38,16 +38,19 @@ SEED = 42
 
 
 def fetch_intraday(symbol, key, secret,
-                   timeframe, days=90):
+                   timeframe, days=90, *, end=None):
 
     if timeframe not in ("5Min", "15Min"):
         raise ValueError("Invalid timeframe")
 
-    end = datetime.now(timezone.utc).replace(
-        hour=0, minute=0, second=0,
-        microsecond=0
-    ) - timedelta(days=1)
-
+    reference=datetime.now(timezone.utc)
+    if end is None:
+        end=reference.replace(hour=0,minute=0,second=0,microsecond=0)-timedelta(days=1)
+    elif not isinstance(end,datetime) or end.tzinfo is None or end>reference:
+        raise ValueError("Invalid historical window end")
+    end=end.astimezone(timezone.utc)
+    if not isinstance(days,int) or days<=0:
+        raise ValueError("Invalid history days")
     start = end - timedelta(days=days)
 
     params = {

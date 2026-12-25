@@ -1,4 +1,9 @@
 import unittest
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+from . import adaptive_v6
 import numpy as np
 import pandas as pd
 from .adaptive_v6 import triple_barrier, metrics, purge, walk_forward, simulate, FEATURES
@@ -15,6 +20,7 @@ class AdaptiveTests(unittest.TestCase):
             d=triple_barrier(f,x,5,15,side)
             self.assertEqual(len(d),5)
             self.assertTrue((d.outcome=="STOP").all())
+            self.assertTrue(d.intrabar_order_ambiguous.all())
     def test_targets(self):
         for side in ("CALL","PUT"):
             f,x=self.fixture()
@@ -49,6 +55,60 @@ class AdaptiveTests(unittest.TestCase):
         r=walk_forward(d,3)
         self.assertEqual(r["status"],"WALK_FORWARD_COMPLETE")
         self.assertFalse(r["trade_ready"])
+        self.assertEqual(r["aggregate_simulation_metrics"]["trades"],r["total_simulated_trades"])
+        self.assertEqual(r["risk_policy"],"CARRY_ACROSS_OUT_OF_SAMPLE_FOLDS")
+
+    def test_risk_halt_and_overlap_survive_fold_boundary(self):
+        t=pd.Timestamp("2025-01-02 15:00",tz="UTC")
+        state={}
+        loss=pd.DataFrame({"entry_time":[t],"label_end":[t+pd.Timedelta(minutes=30)],"net_return":[-.6]})
+        first=simulate(loss,[1.0],.5,risk_state=state)
+        self.assertTrue(first["carried_risk_halt"])
+        later=pd.DataFrame({"entry_time":[t+pd.Timedelta(hours=1)],"label_end":[t+pd.Timedelta(hours=2)],"net_return":[.2]})
+        second=simulate(later,[1.0],.5,risk_state=state)
+        self.assertEqual(second["metrics"]["trades"],0)
+        self.assertEqual(second["diagnostics"]["risk_halted"],1)
+        independent={}
+        win=loss.assign(net_return=.1)
+        simulate(win,[1.0],.5,risk_state=independent)
+        overlapping=later.assign(entry_time=t+pd.Timedelta(minutes=5))
+        self.assertEqual(simulate(overlapping,[1.0],.5,risk_state=independent)["diagnostics"]["overlap"],1)
+        with self.assertRaises(ValueError):
+            simulate(later,[float("nan")],.5)
+
+    def test_checkpoint_reuses_frozen_window_without_replacing_completed_path(self):
+        anchor="2025-01-03T00:00:00+00:00"
+        old_path={"status":"WALK_FORWARD_COMPLETE","total_simulated_trades":1,"sentinel":"retained"}
+        for anchored in (True,False):
+            with self.subTest(anchored=anchored), TemporaryDirectory() as tmp:
+                dest=Path(tmp)/"master_v62.json"
+                old={"project":"GHAZI OMEGA V6.3","history_days":90,"source":"ALPACA_IEX",
+                     "dataset":"REAL_HISTORICAL_UNDERLYING","requested":12,
+                     "results":{"SPY_5M":{"strategies":{"CALL_15M":dict(old_path)}}}}
+                if anchored:
+                    old["history_end"]=anchor
+                dest.write_text(json.dumps(old))
+                def research(*args):
+                    return {"status":"WALK_FORWARD_COMPLETE","total_simulated_trades":0}
+                with patch("sys.argv",["adaptive_v6","--output",tmp,"--resume","--days","90","--symbols","SPY"]), \
+                        patch.dict("os.environ",{"ALPACA_INTERNAL_DATA_USE_AUTHORIZED":"true","DATA_TERMS_CONFIRMED":"alpaca"}), \
+                        patch.object(adaptive_v6,"credentials",return_value=("fake","fake")), \
+                        patch.object(adaptive_v6,"fetch_intraday",return_value=self.fixture()[0]) as fetch, \
+                        patch.object(adaptive_v6,"liquidity_features",return_value=self.fixture()[1]), \
+                        patch.object(adaptive_v6,"feature_engine",return_value=self.fixture()[1]), \
+                        patch.object(adaptive_v6,"triple_barrier",return_value=self.fixture()[1]), \
+                        patch.object(adaptive_v6,"walk_forward",side_effect=research):
+                    self.assertEqual(adaptive_v6.main(),0)
+                final=json.loads(dest.read_text())
+                self.assertEqual(final["completed"],12)
+                self.assertEqual(final["results"]["SPY_5M"]["strategies"]["CALL_15M"],old_path)
+                self.assertEqual(final["mixed_fetch_dates_possible"],not anchored)
+                if anchored:
+                    self.assertEqual(final["history_end"],anchor)
+                self.assertTrue(all(call.kwargs["end"].isoformat()==final["history_end"]
+                                    for call in fetch.call_args_list))
+                self.assertEqual(final["results"]["SPY_15M"]["strategies"]["PUT_60M"]["history_end"],
+                                 final["history_end"])
 
     def test_v62_drift(self):
         from .adaptive_v6 import drift_audit

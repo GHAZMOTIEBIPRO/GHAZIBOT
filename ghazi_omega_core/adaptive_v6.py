@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+from datetime import datetime, timedelta, timezone
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
@@ -71,6 +72,7 @@ def triple_barrier(frame, features, minutes, horizon=30, side="CALL", cost=COST)
         target=entry*(1+direction*max(1.5*atr,2.5*cost))
         stop=entry*(1-direction*max(atr,1.5*cost))
         outcome="TIME"
+        ambiguous=False
         exit_price=float(w.iloc[-1].close)
         t=w.index[-1]
         for t,bar in w.iterrows():
@@ -79,6 +81,7 @@ def triple_barrier(frame, features, minutes, horizon=30, side="CALL", cost=COST)
             elif direction*(bar.open-target)>=0:
                 outcome,exit_price="TARGET",target
             elif (bar.low<=stop if direction==1 else bar.high>=stop):
+                ambiguous=(bar.high>=target if direction==1 else bar.low<=target)
                 outcome,exit_price="STOP",stop
             elif (bar.high>=target if direction==1 else bar.low<=target):
                 outcome,exit_price="TARGET",target
@@ -86,7 +89,7 @@ def triple_barrier(frame, features, minutes, horizon=30, side="CALL", cost=COST)
                 continue
             break
         net=(direction*(exit_price-entry)-cost*(entry+exit_price))/entry
-        rows.append(dict({k:float(row[k]) for k in FEATURES+ [k for k in ("slot_rvol","dollar_volume_log","range_ratio") if k in features]},signal_time=stamp+pd.Timedelta(minutes=minutes),entry_time=w.index[0],label_end=t+pd.Timedelta(minutes=minutes),label=int(outcome=="TARGET" and net>0),outcome=outcome,net_return=net))
+        rows.append(dict({k:float(row[k]) for k in FEATURES+ [k for k in ("slot_rvol","dollar_volume_log","range_ratio") if k in features]},signal_time=stamp+pd.Timedelta(minutes=minutes),entry_time=w.index[0],label_end=t+pd.Timedelta(minutes=minutes),label=int(outcome=="TARGET" and net>0),outcome=outcome,net_return=net,intrabar_order_ambiguous=bool(ambiguous)))
     return pd.DataFrame(rows)
 
 def purge(a,b):
@@ -105,26 +108,45 @@ def metrics(y,p,prior):
     both=len(np.unique(y))==2
     return dict(accuracy=float(np.mean(pred==y)),balanced_accuracy=float(balanced_accuracy_score(y,pred)) if both else None,mcc=float(matthews_corrcoef(y,pred)) if both else None,pr_auc=float(average_precision_score(y,p)) if both else None,positive_rate=float(y.mean()),brier=float(np.mean((p-y)**2)),baseline_brier=float(np.mean((prior-y)**2)))
 
-def simulate(d,p,threshold):
-    returns=[]; trades=[]; last=None; equity=peak=1.; halted=False
+def simulate(d,p,threshold,*,risk_state=None):
+    # Validation searches start fresh; chronological out-of-sample folds share
+    # the same portfolio drawdown/overlap limits. No actual orders.
+    p=np.asarray(p,dtype=float)
+    if p.ndim!=1 or len(p)!=len(d) or not np.isfinite(p).all() or np.any((p<0)|(p>1)):
+        raise ValueError("Invalid probability series")
+    if not np.isfinite(threshold) or not 0<=threshold<=1:
+        raise ValueError("Invalid threshold")
+    state=risk_state if risk_state is not None else {}
+    returns=[]; trades=[]
+    last=state.get("last_exit")
+    equity=state.get("equity",1.)
+    peak=state.get("peak",1.)
+    halted=state.get("halted",False)
     reasons=dict(probability=0,overlap=0,risk_halted=0,accepted=0)
     for (_,r),prob in zip(d.iterrows(),p):
         if halted: reasons["risk_halted"]+=1; continue
         if prob<threshold: reasons["probability"]+=1; continue
         if last is not None and r.entry_time<last: reasons["overlap"]+=1; continue
         value=float(r.net_return)*.1
+        if not np.isfinite(value) or value<=-1:
+            raise ValueError("Invalid portfolio simulation return")
         returns.append(value); last=r.label_end
         trades.append(dict(signal_time=str(r.signal_time) if "signal_time" in r else None, entry_time=str(r.entry_time), exit_time=str(r.label_end), outcome=str(r.outcome) if "outcome" in r else None, probability=float(prob), underlying_net_return=float(r.net_return), portfolio_return=value))
         equity*=1+value; peak=max(peak,equity)
         halted=1-equity/peak>=.05
         reasons["accepted"]+=1
-    return dict(metrics=risk_metrics(returns),diagnostics=reasons,trade_log=trades)
+    state.update(last_exit=last,equity=equity,peak=peak,halted=halted)
+    return dict(metrics=risk_metrics(returns),diagnostics=reasons,trade_log=trades,
+                carried_risk_halt=halted)
 
 def walk_forward(data,folds=5):
     columns=FEATURES+[k for k in ("slot_rvol","dollar_volume_log","range_ratio") if k in data.columns]
     if len(data)<800: return dict(status="INSUFFICIENT_DATA",samples=len(data))
     data=data.sort_values("signal_time").reset_index(drop=True)
     reports=[]; skipped=[]
+    if not isinstance(folds,int) or not 1<=folds<=20:
+        raise ValueError("Invalid fold count")
+    risk_state={}
     for block in np.array_split(np.arange(len(data)//2,len(data)),folds):
         test=data.iloc[block]
         hist=purge(data.iloc[:block[0]],test)
@@ -155,9 +177,11 @@ def walk_forward(data,folds=5):
             v=sum(vp[k]*weights[k] for k in weights)/total
             pred=sum(tp[k]*weights[k] for k in weights)/total
             threshold=select_threshold(val,v)
-        strategy=simulate(test,pred,threshold) if threshold is not None else dict(metrics=risk_metrics([]),diagnostics={"no_valid_strategy":len(test)})
+        strategy=simulate(test,pred,threshold,risk_state=risk_state) if threshold is not None else dict(metrics=risk_metrics([]),diagnostics={"no_valid_strategy":len(test)},trade_log=[],carried_risk_halt=risk_state.get("halted",False))
         reports.append(dict(test_samples=len(test),drift_events=drift_audit(test.label,pred),models=scores,weights=weights,threshold=threshold,ensemble=metrics(test.label,pred,prior),strategy=strategy))
-    return dict(status="WALK_FORWARD_COMPLETE" if len(reports)==folds else "PARTIAL_FOLDS" if reports else "NO_VALID_FOLDS",completed_folds=len(reports),skipped=skipped,folds=reports,total_simulated_trades=sum(r["strategy"]["metrics"]["trades"] for r in reports),trade_ready=False)
+    all_returns=[trade["portfolio_return"] for fold in reports
+                 for trade in fold["strategy"]["trade_log"]]
+    return dict(status="WALK_FORWARD_COMPLETE" if len(reports)==folds else "PARTIAL_FOLDS" if reports else "NO_VALID_FOLDS",completed_folds=len(reports),skipped=skipped,folds=reports,total_simulated_trades=len(all_returns),aggregate_simulation_metrics=risk_metrics(all_returns),risk_halted_across_folds=risk_state.get("halted",False),risk_policy="CARRY_ACROSS_OUT_OF_SAMPLE_FOLDS",trade_ready=False)
 
 def main():
     parser=argparse.ArgumentParser()
@@ -177,7 +201,8 @@ def main():
     import fcntl
     lock=os.open(out/"run.lock",os.O_CREAT|os.O_RDWR,0o600)
     fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-    report=dict(project="GHAZI OMEGA V6.3",history_days=args.days,source="ALPACA_IEX",dataset="REAL_HISTORICAL_UNDERLYING",requested=len(symbols)*12,results={},trade_ready=False,actual_options_tested=False,auto_trade=False,public_distribution=False)
+    history_end=datetime.now(timezone.utc).replace(hour=0,minute=0,second=0,microsecond=0)-timedelta(days=1)
+    report=dict(project="GHAZI OMEGA V6.3",history_end=history_end.isoformat(),mixed_fetch_dates_possible=False,history_days=args.days,source="ALPACA_IEX",dataset="REAL_HISTORICAL_UNDERLYING",requested=len(symbols)*12,results={},trade_ready=False,actual_options_tested=False,auto_trade=False,public_distribution=False)
     dest=out/"master_v62.json"
     allowed={f"{symbol}_{minutes}M" for symbol in symbols for minutes in (5,15)}
     labels={f"{side}_{horizon}M" for side in ("CALL","PUT") for horizon in HORIZONS}
@@ -191,7 +216,16 @@ def main():
         for r in old["results"].values():
             if not set(r["strategies"])<=labels: raise ValueError("Strategy mismatch")
         report["results"]=old["results"]
-        report["mixed_fetch_dates_possible"]=True
+        saved_end=old.get("history_end")
+        if saved_end:
+            anchor=datetime.fromisoformat(saved_end.replace("Z","+00:00"))
+            if anchor.tzinfo is None or anchor>history_end:
+                raise ValueError("Invalid checkpoint history end")
+            history_end=anchor.astimezone(timezone.utc)
+            report["history_end"]=history_end.isoformat()
+        # Do not invent timestamps for strategies completed before this change.
+        report["mixed_fetch_dates_possible"]=(
+            not saved_end or old.get("mixed_fetch_dates_possible") is True)
     def save():
         all_s=[s for x in report["results"].values() for s in x["strategies"].values()]
         report.update(evaluated=len(all_s),completed=sum(s["status"]=="WALK_FORWARD_COMPLETE" for s in all_s),simulated_trades=sum(s.get("total_simulated_trades",0) for s in all_s))
@@ -214,7 +248,7 @@ def main():
                 continue
             print("PROCESSING",name,flush=True)
             try:
-                frame=fetch_intraday(symbol,key,secret,f"{minutes}Min",days=args.days)
+                frame=fetch_intraday(symbol,key,secret,f"{minutes}Min",days=args.days,end=history_end)
                 features=liquidity_features(frame,feature_engine(frame,minutes))
                 r["bars"]=len(frame)
                 r.pop("error_type",None)
@@ -224,6 +258,7 @@ def main():
                         label=f"{side}_{horizon}M"
                         if r["strategies"].get(label,{}).get("status")=="WALK_FORWARD_COMPLETE": continue
                         result=walk_forward(triple_barrier(frame,features,minutes,horizon,side))
+                        result["history_end"]=history_end.isoformat()
                         r["strategies"][label]=result
                         save()
                         print(label,result["status"],flush=True)

@@ -738,15 +738,171 @@ def central_audit(report):
             "validated_signals":0,"profit_probability":None,"trade_ready":False,
             "learning_status":"OUTCOME_LABELS_REQUIRED"}
 
+OUTCOME_HORIZONS=(5,15,30,60)
+OUTCOME_GROUPS=("underlying_observations","preliminary_stock_observations")
+OUTCOME_STATUS="OBSERVED_UNDERLYING_MOVE"
+OUTCOME_SYMBOL=re.compile(r"^[A-Z0-9][A-Z0-9.\-]{0,14}$")
+
+
+def load_observation_journal():
+    try:
+        journal=json.loads((ROOT/"observation_journal.json").read_text())
+    except FileNotFoundError:
+        return []
+    if (not isinstance(journal,list) or any(
+        not isinstance(row,dict) or not isinstance(row.get("id"),str)
+        or not isinstance(row.get("observation"),dict)
+        or not isinstance(row.get("outcomes"),dict) for row in journal
+    ) or len({row["id"] for row in journal})!=len(journal)):
+        raise ValueError("Invalid observation journal; previous file preserved")
+    return journal
+
+
+def pending_outcome_windows(row,calendar,reference):
+    """First strictly subsequent full 5m slot; never reuse the signal candle."""
+    if row.get("group") not in OUTCOME_GROUPS:
+        return {},{}
+    seen=timestamp(row.get("observed_at"))
+    if seen is None or seen>reference:
+        return {},{}
+    session_day=seen.astimezone(NY).date()
+    bounds=calendar.get(session_day)
+    remaining=[m for m in OUTCOME_HORIZONS if row["outcomes"].get(str(m)) is None]
+    if session_day<reference.astimezone(NY).date()-timedelta(days=14):
+        return {},{m:"HISTORY_WINDOW_EXPIRED" for m in remaining}
+    if not bounds:
+        # Missing calendar evidence inside the retrieval window stays unknown.
+        return {},{}
+    opening,closing=bounds
+    if not opening<=seen<closing:
+        return {},{m:"OUTSIDE_REGULAR_SESSION" for m in remaining}
+    step=timedelta(minutes=5)
+    start=opening+((seen-opening)//step+1)*step
+    ready={}
+    terminal={}
+    for horizon in remaining:
+        end=start+timedelta(minutes=horizon)
+        if end>closing:
+            terminal[horizon]="SESSION_END_BEFORE_HORIZON"
+        elif end<=reference:
+            ready[horizon]=(start,end)
+    return ready,terminal
+
+
+def evaluate_observation_window(row,bars,start,end):
+    """Gross underlying price movement only; neither fill nor option P&L."""
+    step=timedelta(minutes=5)
+    n=(end-start)//step
+    if n not in (1,3,6,12):
+        raise ValueError("Invalid observation horizon")
+    slots=[bars.get(start+i*step) for i in range(n)]
+    if any(slot is None for slot in slots):
+        return None
+    entry=number(slots[0].get("open"))
+    exit_price=number(slots[-1].get("close"))
+    if entry is None or exit_price is None or min(entry,exit_price)<=0:
+        return None
+    if row["group"]=="underlying_observations":
+        direction=row["observation"].get("direction")
+        if direction not in ("CALL_WATCH","PUT_WATCH"):
+            return None
+        sign=1 if direction=="CALL_WATCH" else -1
+    elif row["group"]=="preliminary_stock_observations":
+        sign=1
+    else:
+        return None
+    move=100*(exit_price/entry-1)
+    if not math.isfinite(move):
+        return None
+    return {"status":OUTCOME_STATUS,"start":start.isoformat(),"end":end.isoformat(),
+            "entry_bar_open":entry,"exit_bar_close":exit_price,
+            "underlying_move_pct":move,"directional_move_pct":sign*move,
+            "source":"ALPACA_IEX_PARTIAL_EXCHANGE","completed_bars":n,
+            "execution_eligible":False,"is_trade_return":False}
+
+
+def verified_outcome_count(journal):
+    return sum(isinstance(value,dict) and value.get("status")==OUTCOME_STATUS
+               for row in journal for value in row["outcomes"].values())
+
+
+def backfill_observations(client):
+    """Bounded private outcome collection. Option observations stay unlabelled."""
+    journal=load_observation_journal()
+    reference=now()
+    pending=[]
+    for row in journal:
+        if row.get("group") not in OUTCOME_GROUPS:
+            continue
+        if not any(row["outcomes"].get(str(m)) is None for m in OUTCOME_HORIZONS):
+            continue
+        seen=timestamp(row.get("observed_at"))
+        symbol=row["observation"].get("symbol")
+        if not seen or seen+timedelta(minutes=5)>reference:
+            continue
+        if not isinstance(symbol,str) or not OUTCOME_SYMBOL.fullmatch(symbol):
+            continue
+        if row["group"]=="underlying_observations" and row["observation"].get("direction") not in ("CALL_WATCH","PUT_WATCH"):
+            continue
+        last=timestamp(row.get("outcome_last_attempt"))
+        if last and reference-last<timedelta(minutes=15):
+            continue
+        pending.append((last or datetime.min.replace(tzinfo=timezone.utc),seen,symbol,row))
+    result={"status":"NO_MATURE_PENDING_OBSERVATIONS","newly_verified":0,
+            "outcomes_verified":verified_outcome_count(journal),"symbols_probed":0,
+            "provider_failures":0,"unavailable_windows":0,"missing_windows":0,
+            "options_outcome_policy":"NO_CONTRACT_RETURN_INFERRED",
+            "training_enabled":False,"trade_ready":False}
+    if not pending:
+        return result
+    calendar=trading_calendar(client,reference)
+    pending.sort(key=lambda x:(x[0],x[1],x[2]))
+    by_symbol={}
+    changed=False
+    for _,_,symbol,row in pending:
+        ready,terminal=pending_outcome_windows(row,calendar,reference)
+        for m,reason in terminal.items():
+            row["outcomes"][str(m)]={"status":reason,"execution_eligible":False}
+            result["unavailable_windows"]+=1
+            changed=True
+        if not ready:
+            if terminal and all(row["outcomes"].get(str(m)) is not None for m in OUTCOME_HORIZONS):
+                row["status"]="OUTCOME_REVIEW_COMPLETE"
+            continue
+        if symbol not in by_symbol and len(by_symbol)>=8:
+            continue
+        queue=by_symbol.setdefault(symbol,[])
+        if len(queue)<100:
+            queue.append((row,ready))
+    for symbol,queue in by_symbol.items():
+        result["symbols_probed"]+=1
+        try:
+            bars={b["timestamp"]:b for b in completed_bars(client,symbol,5,calendar,reference)}
+        except Exception:
+            bars={}
+            result["provider_failures"]+=1
+        for row,ready in queue:
+            row["outcome_last_attempt"]=reference.isoformat()
+            changed=True
+            for m,(start,end) in ready.items():
+                value=evaluate_observation_window(row,bars,start,end)
+                if value is None:
+                    result["missing_windows"]+=1
+                    continue
+                row["outcomes"][str(m)]=value
+                result["newly_verified"]+=1
+            if all(row["outcomes"].get(str(m)) is not None for m in OUTCOME_HORIZONS):
+                row["status"]="OUTCOME_REVIEW_COMPLETE"
+    if changed:
+        save("observation_journal.json",journal)
+    result["outcomes_verified"]=verified_outcome_count(journal)
+    result["status"]="PRIVATE_OBSERVATION_AUDIT" if changed else "NO_MATURE_PENDING_OBSERVATIONS"
+    return result
+
+
 def record_observations(report):
     # Private bounded research journal. Outcomes are not inferred.
-    path=ROOT/"observation_journal.json"
-    try:
-        journal=json.loads(path.read_text())
-        if not isinstance(journal,list):
-            raise ValueError("Invalid journal")
-    except FileNotFoundError:
-        journal=[]
+    journal=load_observation_journal()
     audit=report["central_audit"]
     seen={r["id"] for r in journal}
     added=0
@@ -761,12 +917,16 @@ def record_observations(report):
                 continue
             journal.append({"id":ident,"group":group,"observed_at":report["timestamp"],
                             "observation":row,"reference_price":market.get("price") if group=="underlying_observations" else row.get("price"),
-                            "outcomes":{str(m):None for m in (5,15,30,60)},
-                            "status":"AWAITING_VERIFIED_OUTCOMES"})
+                            "outcomes":{str(m):None for m in OUTCOME_HORIZONS},
+                            "outcome_policy":("UNDERLYING_NEXT_FULL_BAR" if group in OUTCOME_GROUPS
+                                              else "NO_CONTRACT_RETURN_INFERRED"),
+                            "status":("AWAITING_VERIFIED_OUTCOMES" if group in OUTCOME_GROUPS
+                                      else "CONTRACT_OUTCOME_UNVERIFIED")})
             seen.add(ident)
             added+=1
-    save("observation_journal.json",journal[-10000:])
-    return {"added":added,"retained":min(len(journal),10000),"outcomes_verified":0,
+    retained=journal[-10000:]
+    save("observation_journal.json",retained)
+    return {"added":added,"retained":len(retained),"outcomes_verified":verified_outcome_count(retained),
             "retention_limit":10000,"training_enabled":False}
 
 def news_research(client):
@@ -805,6 +965,8 @@ def cycle(client):
         ("news",lambda:news_research(client)),
         ("options",lambda:options(client,session(client))),
         ("stocks_under_20",lambda:cheap_stocks(client,session(client))),
+        # Backfill only previously observed rows before the time-sensitive engine.
+        ("outcome_audit",lambda:backfill_observations(client)),
         # Run the time-sensitive direction engine last.
         ("markets",lambda:markets(client,session(client)))
     ]
@@ -828,6 +990,8 @@ def cycle(client):
     report["central_audit"]=central_audit(report)
     try:
         report["observation_journal"]=record_observations(report)
+        if report["observation_journal"]["outcomes_verified"]>0:
+            report["central_audit"]["learning_status"]="PRIVATE_MOVEMENT_OUTCOMES_AVAILABLE_NOT_TRAINED"
     except Exception as e:
         report["observation_journal"]=error(e)
     report["expansion_integration"]={"market":"CONNECTED","stocks":"CONNECTED_PARTIAL","options":"BOUNDED_DELAYED_VOLUME_PROBE_OI_REQUIRED","roadmap":roadmap(),"live_validation":False}

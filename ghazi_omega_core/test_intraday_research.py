@@ -1,9 +1,12 @@
 import unittest
+from datetime import datetime,timezone
+from unittest.mock import patch
 import numpy as np
 import pandas as pd
 
 from .intraday_research import (
     FEATURES,
+    fetch_intraday,
     feature_engine,
     risk_metrics,
     score,
@@ -44,6 +47,17 @@ def sample():
 
 
 class IntradayTests(unittest.TestCase):
+
+    def test_frozen_history_end(self):
+        anchor=datetime(2025,1,3,tzinfo=timezone.utc)
+        def page(symbol,params,key,secret):
+            self.assertEqual(params["end"],anchor.isoformat())
+            return {"symbol":symbol,"bars":[{"t":"2025-01-02T15:00:00Z",
+                "o":100,"h":102,"l":99,"c":101,"v":1000}]}
+        with patch("ghazi_omega_core.intraday_research.request_page",side_effect=page):
+            self.assertEqual(len(fetch_intraday("SPY","fake","fake","5Min",end=anchor)),1)
+        with self.assertRaises(ValueError):
+            fetch_intraday("SPY","fake","fake","5Min",end=datetime(2025,1,3))
 
     def test_features(self):
 

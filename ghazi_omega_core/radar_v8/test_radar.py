@@ -215,6 +215,88 @@ class MasterRuntimeRegressionTests(unittest.TestCase):
         self.assertNotIn("VOLUME_SURGE",result["candidates"][0]["reasons"])
         self.assertFalse(result["candidates"][0]["watch"])
 
+    def observation(self, *, group="underlying_observations",direction="CALL_WATCH",
+                    when=None, ident="obs1"):
+        return {"id":ident,"group":group,"observed_at":(when or self.ref).isoformat(),
+                "observation":{"symbol":"SPY","direction":direction},
+                "outcomes":{str(m):None for m in master.OUTCOME_HORIZONS}}
+
+    def test_outcomes_start_after_observation_and_require_complete_horizon(self):
+        row=self.observation()
+        reference=self.ref+timedelta(minutes=25)
+        ready,terminal=master.pending_outcome_windows(row,self.calendar,reference)
+        self.assertEqual(list(ready),[5,15])
+        self.assertFalse(terminal)
+        start,end=ready[15]
+        self.assertGreater(start,self.ref)
+        self.assertEqual(start.minute%5,0)
+        bars={start+i*timedelta(minutes=5):{"open":100+i,"close":101+i}
+              for i in range(3)}
+        value=master.evaluate_observation_window(row,bars,start,end)
+        self.assertEqual(value["status"],master.OUTCOME_STATUS)
+        self.assertAlmostEqual(value["directional_move_pct"],3)
+        self.assertFalse(value["is_trade_return"])
+        self.assertFalse(value["execution_eligible"])
+        row["observation"]["direction"]="PUT_WATCH"
+        self.assertAlmostEqual(master.evaluate_observation_window(row,bars,start,end)["directional_move_pct"],-3)
+        del bars[start+timedelta(minutes=5)]
+        self.assertIsNone(master.evaluate_observation_window(row,bars,start,end))
+
+    def test_early_close_and_expired_history_do_not_create_returns(self):
+        day=self.ref.astimezone(master.NY).date()
+        opening,closing=self.calendar[day]
+        short={day:(opening,opening+timedelta(minutes=40))}
+        seen=opening+timedelta(minutes=32)
+        row=self.observation(when=seen)
+        ready,terminal=master.pending_outcome_windows(row,short,opening+timedelta(minutes=45))
+        self.assertEqual(list(ready),[5])
+        self.assertEqual(terminal[15],"SESSION_END_BEFORE_HORIZON")
+        old=self.observation(when=seen-timedelta(days=15))
+        ready,terminal=master.pending_outcome_windows(old,short,opening+timedelta(minutes=45))
+        self.assertFalse(ready)
+        self.assertEqual(set(terminal.values()),{"HISTORY_WINDOW_EXPIRED"})
+
+    def test_backfill_private_dedup_and_never_infers_option_profit(self):
+        base=self.observation()
+        option=self.observation(group="indicative_option_observations",ident="option")
+        stock=self.observation(group="preliminary_stock_observations",ident="stock")
+        reference=self.ref+timedelta(minutes=70)
+        start=master.pending_outcome_windows(base,self.calendar,reference)[0][5][0]
+        bars=[{"timestamp":start+i*timedelta(minutes=5),"open":100,"close":101}
+              for i in range(12)]
+        with TemporaryDirectory() as tmp,patch.object(master,"ROOT",Path(tmp)), \
+                patch.object(master,"now",return_value=reference), \
+                patch.object(master,"trading_calendar",return_value=self.calendar), \
+                patch.object(master,"completed_bars",return_value=bars) as fetch:
+            master.save("observation_journal.json",[base,option,stock])
+            summary=master.backfill_observations(object())
+            self.assertEqual(summary["newly_verified"],8)
+            self.assertEqual(summary["symbols_probed"],1)
+            self.assertEqual(fetch.call_count,1)
+            saved=master.load_observation_journal()
+            self.assertEqual(saved[0]["status"],"OUTCOME_REVIEW_COMPLETE")
+            self.assertEqual(saved[1]["outcomes"],option["outcomes"])
+            self.assertEqual(master.backfill_observations(object())["newly_verified"],0)
+            self.assertEqual(fetch.call_count,1)
+            summary=master.record_observations({"central_audit":{},"timestamp":reference.isoformat()})
+            self.assertEqual(summary["outcomes_verified"],8)
+
+    def test_missing_provider_never_turns_missing_window_into_loss(self):
+        row=self.observation()
+        reference=self.ref+timedelta(minutes=70)
+        with TemporaryDirectory() as tmp,patch.object(master,"ROOT",Path(tmp)), \
+                patch.object(master,"now",return_value=reference), \
+                patch.object(master,"trading_calendar",return_value=self.calendar), \
+                patch.object(master,"completed_bars",side_effect=OSError("offline")) as fetch:
+            master.save("observation_journal.json",[row])
+            summary=master.backfill_observations(object())
+            self.assertEqual(summary["newly_verified"],0)
+            self.assertEqual(summary["provider_failures"],1)
+            self.assertEqual(summary["missing_windows"],4)
+            self.assertEqual(master.load_observation_journal()[0]["outcomes"],row["outcomes"])
+            master.backfill_observations(object())
+            self.assertEqual(fetch.call_count,1)
+
     def test_all_failed_cycle_keeps_last_report(self):
         class Provider:
             def get(inner,*args):
