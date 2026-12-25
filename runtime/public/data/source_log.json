@@ -1,8 +1,8 @@
 {
  "schema": "ghazi.source_log.v1",
- "generated_at": "2026-12-25T19:19:59.440378+00:00",
+ "generated_at": "2026-12-25T19:51:06.972883+00:00",
  "window_days": 14,
- "window_start": "2026-12-11T19:19:59.440378+00:00",
+ "window_start": "2026-12-11T19:51:06.972883+00:00",
  "method": "One run = one published version of the producer's file (distinct generated_at) on bot-state. NOT_ATTEMPTED (gate, key, terms) is excluded from the ratio; a run that never wrote its file is not seen here (see workflow reliability).",
  "method_ar": "كل تشغيل = نسخة منشورة من ملف المصدر على bot-state خلال النافذة. التشغيل الموقوف بسبب شرط أو مفتاح لا يُحسب فشلًا ولا نجاحًا. نجاح الجلب لا يعني صحة التحليل.",
  "sources": [
@@ -94,16 +94,16 @@
     ]
    },
    "rights_key": "cboe_delayed",
-   "runs_seen": 405,
+   "runs_seen": 404,
    "attempted": 0,
    "succeeded": 0,
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2026-12-25T19:05:06.863106+00:00",
+   "last_run_at": "2026-12-25T19:27:43.581385+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "SOURCE_TERMS_BLOCKED",
-   "last_commit": "6558bf2fd0"
+   "last_commit": "e489f1ee8d"
   },
   {
    "key": "sec_edgar",
@@ -158,16 +158,16 @@
     ]
    },
    "rights_key": "company_ir_feeds",
-   "runs_seen": 60,
-   "attempted": 60,
-   "succeeded": 60,
-   "fully_ok": 60,
+   "runs_seen": 61,
+   "attempted": 61,
+   "succeeded": 61,
+   "fully_ok": 61,
    "success_ratio": 1.0,
-   "last_success_at": "2026-12-25T18:45:14.259798+00:00",
-   "last_run_at": "2026-12-25T18:45:14.259798+00:00",
+   "last_success_at": "2026-12-25T19:27:16.006741+00:00",
+   "last_run_at": "2026-12-25T19:27:16.006741+00:00",
    "last_outcome": "OK",
    "last_detail": "10/10",
-   "last_commit": "4a808cad0d"
+   "last_commit": "6dc3f69bc9"
   },
   {
    "key": "treasury",
@@ -350,16 +350,16 @@
     "unknown": []
    },
    "rights_key": "usaspending",
-   "runs_seen": 47,
-   "attempted": 47,
-   "succeeded": 47,
-   "fully_ok": 47,
+   "runs_seen": 48,
+   "attempted": 48,
+   "succeeded": 48,
+   "fully_ok": 48,
    "success_ratio": 1.0,
-   "last_success_at": "2026-12-25T18:45:26.963476+00:00",
-   "last_run_at": "2026-12-25T18:45:26.963476+00:00",
+   "last_success_at": "2026-12-25T19:27:28.688313+00:00",
+   "last_run_at": "2026-12-25T19:27:28.688313+00:00",
    "last_outcome": "OK",
    "last_detail": "10/10",
-   "last_commit": "4a808cad0d"
+   "last_commit": "6dc3f69bc9"
   },
   {
    "key": "openfda",
@@ -382,16 +382,16 @@
     "unknown": []
    },
    "rights_key": "openfda",
-   "runs_seen": 20,
-   "attempted": 20,
-   "succeeded": 20,
-   "fully_ok": 20,
+   "runs_seen": 21,
+   "attempted": 21,
+   "succeeded": 21,
+   "fully_ok": 21,
    "success_ratio": 1.0,
-   "last_success_at": "2026-12-25T01:29:14.946577+00:00",
-   "last_run_at": "2026-12-25T01:29:14.946577+00:00",
+   "last_success_at": "2026-12-25T19:25:29.512892+00:00",
+   "last_run_at": "2026-12-25T19:25:29.512892+00:00",
    "last_outcome": "OK",
    "last_detail": "no errors",
-   "last_commit": "b329c59ba2"
+   "last_commit": "4818f77342"
   },
   {
    "key": "clinicaltrials",
@@ -414,16 +414,16 @@
     ]
    },
    "rights_key": null,
-   "runs_seen": 60,
-   "attempted": 60,
+   "runs_seen": 61,
+   "attempted": 61,
    "succeeded": 34,
    "fully_ok": 0,
-   "success_ratio": 0.567,
+   "success_ratio": 0.557,
    "last_success_at": "2026-12-22T12:43:22.087113+00:00",
-   "last_run_at": "2026-12-25T18:44:37.725984+00:00",
+   "last_run_at": "2026-12-25T19:26:37.230185+00:00",
    "last_outcome": "FAILED",
    "last_detail": "UNAVAILABLE",
-   "last_commit": "4a808cad0d"
+   "last_commit": "6dc3f69bc9"
   },
   {
    "key": "federal_register",
@@ -446,16 +446,16 @@
     "unknown": []
    },
    "rights_key": "federal_register",
-   "runs_seen": 60,
-   "attempted": 60,
-   "succeeded": 60,
-   "fully_ok": 60,
+   "runs_seen": 61,
+   "attempted": 61,
+   "succeeded": 61,
+   "fully_ok": 61,
    "success_ratio": 1.0,
-   "last_success_at": "2026-12-25T18:45:10.047472+00:00",
-   "last_run_at": "2026-12-25T18:45:10.047472+00:00",
+   "last_success_at": "2026-12-25T19:27:11.542196+00:00",
+   "last_run_at": "2026-12-25T19:27:11.542196+00:00",
    "last_outcome": "OK",
    "last_detail": "269 documents",
-   "last_commit": "4a808cad0d"
+   "last_commit": "6dc3f69bc9"
   },
   {
    "key": "fred",
@@ -510,7 +510,7 @@
     "unknown": []
    },
    "rights_key": "yahoo",
-   "runs_seen": 70,
+   "runs_seen": 69,
    "attempted": 0,
    "succeeded": 0,
    "fully_ok": 0,
