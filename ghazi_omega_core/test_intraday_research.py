@@ -7,6 +7,7 @@ import pandas as pd
 from .intraday_research import (
     FEATURES,
     fetch_intraday,
+    regular_session_frame,
     feature_engine,
     risk_metrics,
     score,
@@ -54,10 +55,28 @@ class IntradayTests(unittest.TestCase):
             self.assertEqual(params["end"],anchor.isoformat())
             return {"symbol":symbol,"bars":[{"t":"2025-01-02T15:00:00Z",
                 "o":100,"h":102,"l":99,"c":101,"v":1000}]}
-        with patch("ghazi_omega_core.intraday_research.request_page",side_effect=page):
+        op=pd.Timestamp("2025-01-02 09:30",tz="America/New_York")
+        cl=pd.Timestamp("2025-01-02 16:00",tz="America/New_York")
+        with patch("ghazi_omega_core.intraday_research.request_page",side_effect=page), \
+             patch("ghazi_omega_core.intraday_research.trading_calendar",return_value={op.date():(op,cl)}):
             self.assertEqual(len(fetch_intraday("SPY","fake","fake","5Min",end=anchor)),1)
         with self.assertRaises(ValueError):
             fetch_intraday("SPY","fake","fake","5Min",end=datetime(2025,1,3))
+
+    def test_short_session_and_missing_slots(self):
+        op=pd.Timestamp("2025-11-28 09:30",tz="America/New_York")
+        cl=pd.Timestamp("2025-11-28 13:00",tz="America/New_York")
+        idx=pd.DatetimeIndex([op,op+pd.Timedelta(minutes=10),cl-pd.Timedelta(minutes=5),cl,cl+pd.Timedelta(minutes=5)])
+        frame=pd.DataFrame({"close":100.},index=idx)
+        result=regular_session_frame(frame,5,{op.date():(op,cl)},op,cl+pd.Timedelta(hours=3))
+        self.assertEqual(list(result.index),list(idx[:3]))
+        self.assertEqual(result.attrs["session_coverage"],{
+            "policy":"PROVIDER_REGULAR_SESSION_V1","expected":42,"observed":3,"missing":39,"excluded":2})
+        with self.assertRaises(ValueError):
+            regular_session_frame(frame,5,{},op,cl)
+        bad=frame.iloc[:1].set_axis(pd.DatetimeIndex([op+pd.Timedelta(minutes=1)]))
+        with self.assertRaises(ValueError):
+            regular_session_frame(bad,5,{op.date():(op,cl)},op,cl)
 
     def test_features(self):
 

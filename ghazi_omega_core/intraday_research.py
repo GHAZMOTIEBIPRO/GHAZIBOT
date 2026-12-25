@@ -18,6 +18,7 @@ from .historical_research import (
 )
 
 from .research_suite import utc
+from .radar_v8.master import Client, trading_calendar
 
 FEATURES = [
     "momentum_1",
@@ -35,6 +36,36 @@ FEATURES = [
 
 COST = 0.002
 SEED = 42
+
+
+def regular_session_frame(frame, minutes, calendar, start, end):
+    """Validate completed bars against actual exchange sessions, not 16:00 every day."""
+    step=timedelta(minutes=minutes)
+    if frame.index.tz is None or frame.index.has_duplicates or not frame.index.is_monotonic_increasing:
+        raise ValueError("Invalid historical timestamp index")
+    valid=[]
+    expected=0
+    for opening,closing in calendar.values():
+        slot=opening
+        while slot+step<=closing:
+            if start<=slot and slot+step<=end:
+                expected+=1
+            slot+=step
+    for stamp in frame.index:
+        bounds=calendar.get(stamp.date())
+        if not bounds or not start<=stamp or stamp+step>min(bounds[1],end) or stamp<bounds[0]:
+            valid.append(False)
+            continue
+        if (stamp-bounds[0]).total_seconds()%(minutes*60):
+            raise ValueError("Misaligned regular-session bar")
+        valid.append(True)
+    result=frame.loc[valid].copy()
+    if result.empty or not expected or len(result)>expected:
+        raise ValueError("No valid historical regular-session coverage")
+    result.attrs["session_coverage"]={"policy":"PROVIDER_REGULAR_SESSION_V1",
+        "expected":expected,"observed":len(result),
+        "missing":expected-len(result),"excluded":len(frame)-len(result)}
+    return result
 
 
 def fetch_intraday(symbol, key, secret,
@@ -147,9 +178,8 @@ def fetch_intraday(symbol, key, secret,
         "America/New_York"
     )
 
-    return frame.between_time(
-        "09:30", "15:59"
-    )
+    calendar=trading_calendar(Client(key,secret),end,days=days+2)
+    return regular_session_frame(frame,int(timeframe[:-3]),calendar,start,end)
 
 
 def feature_engine(frame, minutes):
@@ -690,6 +720,7 @@ def main():
                 result = walk_forward(data)
 
                 result["bars"] = len(frame)
+                result["session_coverage"] = frame.attrs.get("session_coverage")
 
             except PermissionError:
 

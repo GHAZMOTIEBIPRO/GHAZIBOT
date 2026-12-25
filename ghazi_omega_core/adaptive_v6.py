@@ -13,6 +13,8 @@ from .intraday_research import fetch_intraday, feature_engine, FEATURES, build_m
 from .historical_research import credentials, SYMBOLS
 
 HORIZONS=(15,30,60)
+LEGACY_POLICY="FIXED_GRID_V1"
+THRESHOLD_POLICY="VALIDATION_ADAPTIVE_V2"
 
 def drift_audit(y,p):
     from river.drift import ADWIN
@@ -23,17 +25,32 @@ def drift_audit(y,p):
         changes+=int(detector.drift_detected)
     return changes
 
-def select_threshold(val,p,*,diagnostics=None):
+def select_threshold(val,p,*,diagnostics=None,policy=THRESHOLD_POLICY):
     import optuna
     optuna.logging.set_verbosity(optuna.logging.WARNING)
+    p=np.asarray(p,dtype=float)
+    if p.ndim!=1 or len(p)!=len(val) or not np.isfinite(p).all() or np.any((p<0)|(p>1)):
+        raise ValueError("Invalid validation probability series")
+    if policy not in (LEGACY_POLICY,THRESHOLD_POLICY):
+        raise ValueError("Unknown threshold policy")
     grid=[.35,.4,.45,.5,.55,.6,.65,.7,.75]
+    # For rare targets, calibrated probabilities can all sit below 0.35.
+    # Add only predeclared quantiles of the *validation* predictions.
+    # No test predictions, returns or labels enter the proposal.
+    # A constant model supplies no ranking evidence.
+    if policy==THRESHOLD_POLICY and len(p)>0 and np.ptp(p)>1e-8:
+        grid=sorted(set(grid+[float(x) for x in np.quantile(p,[.5,.65,.8,.9,.95]) if 0<x<1]))
     study=optuna.create_study(direction="maximize",sampler=optuna.samplers.GridSampler({"threshold":grid},seed=42))
-    rejected={"too_few_trades":0,"nonpositive_return":0,"return_not_above_drawdown":0,"eligible":0}
+    rejected={"too_few_trades":0,"too_few_sessions":0,"nonpositive_return":0,"return_not_above_drawdown":0,"eligible":0}
     def objective(trial):
         th=trial.suggest_categorical("threshold",grid)
-        m=simulate(val,p,th)["metrics"]
+        simulation=simulate(val,p,th)
+        m=simulation["metrics"]
         if m["trades"]<10:
             rejected["too_few_trades"]+=1
+            return -1.
+        if policy==THRESHOLD_POLICY and len({t["entry_time"][:10] for t in simulation["trade_log"]})<3:
+            rejected["too_few_sessions"]+=1
             return -1.
         if m["return"]<=0:
             rejected["nonpositive_return"]+=1
@@ -47,7 +64,8 @@ def select_threshold(val,p,*,diagnostics=None):
     best=float(study.best_params["threshold"]) if study.best_value>0 else None
     if diagnostics is not None:
         diagnostics.update(status="VALIDATION_THRESHOLD_FOUND" if best is not None else "NO_VALIDATION_THRESHOLD",
-                           trial_counts=rejected,threshold=best)
+                           trial_counts=rejected,threshold=best,policy=policy,
+                           candidate_count=len(grid),validation_probability_range=([float(p.min()),float(p.max())] if len(p) else None))
     return best
 
 def liquidity_features(frame,features):
@@ -152,9 +170,11 @@ def simulate(d,p,threshold,*,risk_state=None):
     return dict(metrics=risk_metrics(returns),diagnostics=reasons,trade_log=trades,
                 carried_risk_halt=halted)
 
-def walk_forward(data,folds=5):
+def walk_forward(data,folds=5,*,threshold_policy=THRESHOLD_POLICY):
+    if threshold_policy not in (LEGACY_POLICY,THRESHOLD_POLICY):
+        raise ValueError("Unknown threshold policy")
     columns=FEATURES+[k for k in ("slot_rvol","dollar_volume_log","range_ratio") if k in data.columns]
-    if len(data)<800: return dict(status="INSUFFICIENT_DATA",samples=len(data))
+    if len(data)<800: return dict(status="INSUFFICIENT_DATA",samples=len(data),threshold_policy=threshold_policy)
     data=data.sort_values("signal_time").reset_index(drop=True)
     reports=[]; skipped=[]
     if not isinstance(folds,int) or not 1<=folds<=20:
@@ -172,6 +192,8 @@ def walk_forward(data,folds=5):
         if len(train)<200 or not all(valid_classes(d,n) for d,n in [(train,20),(cal,5),(val,5)]):
             skipped.append({"reason":"INSUFFICIENT_CLASSES","train":{str(k):int(v) for k,v in train.label.value_counts().items()},"calibration":{str(k):int(v) for k,v in cal.label.value_counts().items()},"validation":{str(k):int(v) for k,v in val.label.value_counts().items()}}); continue
         prior=float(train.label.mean())
+        # The calibration-era base rate is also known before validation.
+        calibration_prior=float(cal.label.mean())
         weights={}; vp={}; tp={}; scores={}
         for name,model in build_models().items():
             sw=compute_sample_weight("balanced",train.label)
@@ -182,20 +204,26 @@ def walk_forward(data,folds=5):
                 return calibrator.predict_proba(logits(model.predict_proba(d[columns])[:,1]))[:,1]
             vp[name]=predict(val); tp[name]=predict(test)
             m=metrics(val.label,vp[name],prior)
-            weights[name]=max(0.,m["baseline_brier"]-m["brier"])
+            baseline=m["baseline_brier"]
+            if threshold_policy==THRESHOLD_POLICY:
+                baseline=min(baseline,float(np.mean((calibration_prior-val.label.to_numpy())**2)))
+            weights[name]=max(0.,baseline-m["brier"])
+            # Reject a model with no validation ranking lift for rare movements.
+            if threshold_policy==THRESHOLD_POLICY and (m["pr_auc"] is None or m["pr_auc"]<=m["positive_rate"]):
+                weights[name]=0.
             scores[name]=metrics(test.label,tp[name],prior)
         total=sum(weights.values()); threshold=None
-        threshold_diagnostics={"status":"NO_MODEL_BEAT_VALIDATION_BRIER"}
+        threshold_diagnostics={"status":("NO_MODEL_BEAT_VALIDATION_BASELINES" if threshold_policy==THRESHOLD_POLICY else "NO_MODEL_BEAT_VALIDATION_BRIER"),"policy":threshold_policy}
         pred=np.full(len(test),prior)
         if total>0:
             v=sum(vp[k]*weights[k] for k in weights)/total
             pred=sum(tp[k]*weights[k] for k in weights)/total
-            threshold=select_threshold(val,v,diagnostics=threshold_diagnostics)
+            threshold=select_threshold(val,v,diagnostics=threshold_diagnostics,policy=threshold_policy)
         strategy=simulate(test,pred,threshold,risk_state=risk_state) if threshold is not None else dict(metrics=risk_metrics([]),diagnostics={"no_valid_strategy":len(test)},trade_log=[],carried_risk_halt=risk_state.get("halted",False))
-        reports.append(dict(test_samples=len(test),drift_events=drift_audit(test.label,pred),models=scores,weights=weights,threshold=threshold,validation_threshold_search=threshold_diagnostics,ensemble=metrics(test.label,pred,prior),strategy=strategy))
+        reports.append(dict(test_samples=len(test),baseline_priors={"train":prior,"calibration":calibration_prior},drift_events=drift_audit(test.label,pred),models=scores,weights=weights,threshold=threshold,validation_threshold_search=threshold_diagnostics,ensemble=metrics(test.label,pred,prior),strategy=strategy))
     all_returns=[trade["portfolio_return"] for fold in reports
                  for trade in fold["strategy"]["trade_log"]]
-    return dict(status="WALK_FORWARD_COMPLETE" if len(reports)==folds else "PARTIAL_FOLDS" if reports else "NO_VALID_FOLDS",completed_folds=len(reports),skipped=skipped,folds=reports,total_simulated_trades=len(all_returns),aggregate_simulation_metrics=risk_metrics(all_returns),risk_halted_across_folds=risk_state.get("halted",False),risk_policy="CARRY_ACROSS_OUT_OF_SAMPLE_FOLDS",trade_ready=False)
+    return dict(status="WALK_FORWARD_COMPLETE" if len(reports)==folds else "PARTIAL_FOLDS" if reports else "NO_VALID_FOLDS",completed_folds=len(reports),skipped=skipped,folds=reports,threshold_policy=threshold_policy,total_simulated_trades=len(all_returns),aggregate_simulation_metrics=risk_metrics(all_returns),risk_halted_across_folds=risk_state.get("halted",False),risk_policy="CARRY_ACROSS_OUT_OF_SAMPLE_FOLDS",trade_ready=False)
 
 def main():
     parser=argparse.ArgumentParser()
@@ -216,7 +244,7 @@ def main():
     lock=os.open(out/"run.lock",os.O_CREAT|os.O_RDWR,0o600)
     fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     history_end=datetime.now(timezone.utc).replace(hour=0,minute=0,second=0,microsecond=0)-timedelta(days=1)
-    report=dict(project="GHAZI OMEGA V6.3",history_end=history_end.isoformat(),mixed_fetch_dates_possible=False,history_days=args.days,source="ALPACA_IEX",dataset="REAL_HISTORICAL_UNDERLYING",requested=len(symbols)*12,results={},trade_ready=False,actual_options_tested=False,auto_trade=False,public_distribution=False)
+    report=dict(project="GHAZI OMEGA V6.3",threshold_policy=THRESHOLD_POLICY,history_end=history_end.isoformat(),mixed_fetch_dates_possible=False,history_days=args.days,source="ALPACA_IEX",dataset="REAL_HISTORICAL_UNDERLYING",requested=len(symbols)*12,results={},trade_ready=False,actual_options_tested=False,auto_trade=False,public_distribution=False)
     dest=out/"master_v62.json"
     allowed={f"{symbol}_{minutes}M" for symbol in symbols for minutes in (5,15)}
     labels={f"{side}_{horizon}M" for side in ("CALL","PUT") for horizon in HORIZONS}
@@ -242,6 +270,7 @@ def main():
             not saved_end or old.get("mixed_fetch_dates_possible") is True)
     def save():
         all_s=[s for x in report["results"].values() for s in x["strategies"].values()]
+        report["mixed_threshold_policies"]=any(s.get("threshold_policy")!=THRESHOLD_POLICY for s in all_s)
         report.update(evaluated=len(all_s),completed=sum(s["status"]=="WALK_FORWARD_COMPLETE" for s in all_s),simulated_trades=sum(s.get("total_simulated_trades",0) for s in all_s))
         report["status"]="COMPLETE" if report["completed"]==report["requested"] else "PARTIAL_OR_BLOCKED"
         tmp=out/"master_v62.tmp"
@@ -265,6 +294,7 @@ def main():
                 frame=fetch_intraday(symbol,key,secret,f"{minutes}Min",days=args.days,end=history_end)
                 features=liquidity_features(frame,feature_engine(frame,minutes))
                 r["bars"]=len(frame)
+                r["session_coverage"]=frame.attrs.get("session_coverage")
                 r.pop("error_type",None)
                 r["status"]="RESEARCH_EVALUATED"
                 for side in ("CALL","PUT"):

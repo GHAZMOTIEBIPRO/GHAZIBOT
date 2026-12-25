@@ -19,7 +19,7 @@ import requests
 
 from options_radar.core_options_strategy import OCC, evaluate, number, ohlcv
 from options_radar.focus_universe import FOCUS_STOCKS
-from ghazi_omega_core.quant_engine import analyse as omega_analyse
+from ghazi_omega_core.quant_engine import analyse as omega_analyse, underlying_watch
 from options_radar.structure_liquidity_shadow import analyze as market_structure_shadow
 
 NY = ZoneInfo("America/New_York")
@@ -215,6 +215,7 @@ def run(*, now: datetime | None = None, session: Any = requests) -> dict[str, An
         "index_cash_supported": False, "etf_proxies": {"SPX": "SPY", "NDX": "QQQ"},
         "symbols_requested": list(FOCUS), "completed": 0, "research_watches": 0,
         "eligible_execution_signals": 0, "no_data": 0, "by_symbol": {},
+        "underlying_research_watches": 0, "underlying_aligned_watches": 0,
         "no_prices_or_keys_in_output": True,
     }
     if not _authorized():
@@ -244,9 +245,13 @@ def run(*, now: datetime | None = None, session: Any = requests) -> dict[str, An
         # Completed delayed IEX bars are research only, never realtime quotes.
         omega = omega_analyse(session_bars)
         technical = plan["technical"]
+        underlying = underlying_watch(technical, structure, now)
+        result["underlying_research_watches"] += int(underlying["direction"] in ("CALL","PUT"))
+        result["underlying_aligned_watches"] += int(underlying["aligned_5m_15m"])
         entry = {"technical_status": technical["status"],
                  "technical_decision": technical["decision"],
                  "omega_quant_status": omega["status"],
+                 "underlying_watch": underlying,
                  "omega_quant_research_only": True,
                  "omega_quant_feed": "IEX_DELAYED_PARTIAL",
                  "contracts_observed": len(chain),
@@ -306,7 +311,9 @@ def owner_report(report: dict[str, Any]) -> str:
         "SPX وNDX: يحتاجان مصدر مؤشرات وعقود مستقل؛ صناديق ETF ليست عقودهما.",
         f"حالة المصدر: {status}",
         f"تغطية فنية مكتملة: {int(report.get('completed') or 0)} / {len(FOCUS)}",
-        f"حالات متابعة بحثية: {int(report.get('research_watches') or 0)}",
+        f"متابعة الأصل مستقلة عن وجود عقود: {int(report.get('underlying_research_watches') or 0)}",
+        f"متابعة الأصل بتوافق 5م و15م: {int(report.get('underlying_aligned_watches') or 0)}",
+        f"عقود مرشحة للمراقبة البحثية: {int(report.get('research_watches') or 0)}",
         "<b>لا توجد توصيات تنفيذ أو أسعار OPRA في هذا التقرير.</b>",
     ]
     for card in (report.get("_private_cards") or [])[:5]:
@@ -333,7 +340,10 @@ def owner_report(report: dict[str, Any]) -> str:
     for symbol, item in (report.get("by_symbol") or {}).items():
         if not isinstance(item, dict):
             continue
-        side = str(item.get("technical_decision") or "WAIT")
+        watch = item.get("underlying_watch") or {}
+        if not isinstance(watch,dict):
+            watch = {}
+        side = str(watch.get("direction") or "WAIT")
         if side not in ("CALL", "PUT", "WAIT"):
             side = "WAIT"
         structure = str(item.get("structure_signal") or "WAIT")
@@ -348,7 +358,7 @@ def owner_report(report: dict[str, Any]) -> str:
         five = str(item.get("trend_5m") or "INSUFFICIENT")
         fifteen = str(item.get("trend_15m") or "INSUFFICIENT")
         messages.append(
-            f"{html.escape(str(symbol))}: {side} (بحثي)؛ "
+            f"{html.escape(str(symbol))}: {side} (IEX متأخر؛ بحثي)؛ "
             f"{html.escape(structural)}؛ اتجاه 5م/15م: "
             f"{html.escape(five)}/{html.escape(fifteen)}")
     return "\n".join(messages)

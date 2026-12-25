@@ -86,6 +86,25 @@ class CoreTests(unittest.TestCase):
         )
         self.assertFalse(result["trade_ready"])
 
+    def test_underlying_watch_independent_of_contracts(self):
+        from ghazi_omega_core.quant_engine import underlying_watch
+        now=datetime(2026,11,2,18,0,tzinfo=timezone.utc)
+        stamp=(now-timedelta(minutes=20)).isoformat()
+        tech={"status":"RESEARCH_ONLY_IEX","decision":"CALL","last_bar_end":stamp}
+        structure={"status":"RESEARCH_ONLY","last_completed_5m":stamp,
+                   "trend_5m":"UP","trend_15m":"UP"}
+        r=underlying_watch(tech,structure,now)
+        self.assertEqual(r["direction"],"CALL")
+        self.assertTrue(r["aligned_5m_15m"])
+        self.assertFalse(r["trade_ready"])
+        early=underlying_watch(tech,dict(structure,trend_15m="INSUFFICIENT"),now)
+        self.assertEqual(early["status"],"FIVE_MINUTE_DIRECTION_ONLY")
+        self.assertFalse(early["aligned_5m_15m"])
+        self.assertEqual(underlying_watch(tech,dict(structure,trend_15m="DOWN"),now)["direction"],"WAIT")
+        self.assertEqual(underlying_watch(tech,dict(structure,last_completed_5m=now.isoformat()),now)["direction"],"WAIT")
+        self.assertEqual(underlying_watch(tech,structure,now+timedelta(hours=1))["direction"],"WAIT")
+        self.assertEqual(underlying_watch(tech,dict(structure,status="INCOMPLETE_INTRADAY_BAR_SEQUENCE"),now)["direction"],"WAIT")
+
     def test_block(self):
         result=evaluate({},[])
         self.assertEqual(result["status"],"BLOCKED")

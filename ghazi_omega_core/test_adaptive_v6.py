@@ -103,6 +103,7 @@ class AdaptiveTests(unittest.TestCase):
                 self.assertEqual(final["completed"],12)
                 self.assertEqual(final["results"]["SPY_5M"]["strategies"]["CALL_15M"],old_path)
                 self.assertEqual(final["mixed_fetch_dates_possible"],not anchored)
+                self.assertTrue(final["mixed_threshold_policies"])
                 if anchored:
                     self.assertEqual(final["history_end"],anchor)
                 self.assertTrue(all(call.kwargs["end"].isoformat()==final["history_end"]
@@ -123,6 +124,34 @@ class AdaptiveTests(unittest.TestCase):
         self.assertEqual(diagnostics["status"],"NO_VALIDATION_THRESHOLD")
         self.assertEqual(sum(diagnostics["trial_counts"].values()),9)
         self.assertEqual(diagnostics["trial_counts"]["too_few_trades"],9)
+
+    def test_adaptive_thresholds_rare_probabilities(self):
+        # Synthetic known validation behavior: separated low probabilities,
+        # sufficient independent observations with a real positive net return.
+        n=60
+        t=pd.date_range("2025-01-01 15:00",periods=n,freq="12h",tz="UTC")
+        p=np.linspace(.01,.20,n)
+        d=pd.DataFrame({"signal_time":t,"entry_time":t+pd.Timedelta(minutes=5),
+                        "label_end":t+pd.Timedelta(minutes=10),
+                        "net_return":np.where(p>.12,.004,-.004)})
+        from .adaptive_v6 import select_threshold,LEGACY_POLICY,THRESHOLD_POLICY
+        self.assertIsNone(select_threshold(d,p,policy=LEGACY_POLICY))
+        detail={}
+        threshold=select_threshold(d,p,diagnostics=detail,policy=THRESHOLD_POLICY)
+        self.assertIsNotNone(threshold)
+        self.assertLess(threshold,.35)
+        self.assertGreaterEqual(simulate(d,p,threshold)["metrics"]["trades"],10)
+        self.assertGreater(detail["trial_counts"]["eligible"],0)
+        self.assertGreater(detail["candidate_count"],9)
+        # Identical scores and zero qualifying net returns cannot be forced.
+        self.assertIsNone(select_threshold(d.assign(net_return=-.004),p))
+        self.assertIsNone(select_threshold(d,np.full(n,.15)))
+        # Multiple intraday observations on one date do not meet diversity gate.
+        single=pd.date_range("2025-01-01 00:00",periods=n,freq="15min",tz="UTC")
+        concentrated=d.assign(entry_time=single,label_end=single+pd.Timedelta(minutes=5))
+        self.assertIsNone(select_threshold(concentrated,p))
+        with self.assertRaises(ValueError):
+            select_threshold(d,np.full(n,float("nan")))
 
     def test_v62_liquidity_causal(self):
         from .adaptive_v6 import liquidity_features
