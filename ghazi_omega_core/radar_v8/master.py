@@ -1,0 +1,552 @@
+import os
+import json
+import math
+import time
+import argparse
+import tempfile
+import getpass
+import unittest
+
+from pathlib import Path
+from datetime import datetime, timezone
+from urllib.request import Request, urlopen
+from urllib.parse import urlencode
+
+from .market import analyze
+from .options import monitor
+from .explosion import scan
+
+ROOT=Path("/omega/results")
+
+SYMBOLS=[
+    "SPY","QQQ","TSLA","NVDA","AMD",
+    "MU","MSFT","META","GOOG","BABA"
+]
+
+DATA="https://data.alpaca.markets"
+BROKER="https://paper-api.alpaca.markets"
+
+def now():
+    return datetime.now(timezone.utc)
+
+def save(name,data):
+    ROOT.mkdir(mode=0o700,exist_ok=True)
+    ROOT.chmod(0o700)
+    fd,tmp=tempfile.mkstemp(dir=ROOT)
+    try:
+        with os.fdopen(fd,"w") as f:
+            json.dump(data,f,indent=2,allow_nan=False)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp,ROOT/name)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+def number(value):
+    try:
+        x=float(value)
+        return x if math.isfinite(x) else None
+    except (TypeError,ValueError):
+        return None
+
+def chunks(items,n):
+    for i in range(0,len(items),n):
+        yield items[i:i+n]
+
+class Client:
+
+    def __init__(self,key,secret):
+        self.headers={
+            "APCA-API-KEY-ID":key,
+            "APCA-API-SECRET-KEY":secret,
+            "Accept":"application/json"
+        }
+
+    def get(self,host,path,params=None):
+        if host not in (DATA,BROKER):
+            raise ValueError("Host not allowed")
+
+        url=host+path
+        if params:
+            url+="?"+urlencode(params)
+
+        req=Request(url,headers=self.headers)
+
+        for attempt in range(3):
+            try:
+                with urlopen(req,timeout=30) as response:
+                    return json.load(response)
+            except Exception as e:
+                code=getattr(e,"code",None)
+                if code in (400,401,403,404):
+                    raise
+                if attempt==2:
+                    raise
+                time.sleep(2**attempt)
+
+def error(e):
+    return {
+        "status":"BLOCKED_OR_FAILED",
+        "type":type(e).__name__,
+        "http_status":getattr(e,"code",None)
+    }
+
+# =====================================
+# 02 - MARKET SESSION AND FRESHNESS
+# =====================================
+
+def session(client):
+    try:
+        d=client.get(BROKER,"/v2/clock")
+        return {
+            "status":"VERIFIED",
+            "is_open":d.get("is_open") is True,
+            "timestamp":d.get("timestamp"),
+            "next_open":d.get("next_open")
+        }
+    except Exception as e:
+        return error(e)
+
+def age_minutes(stamp):
+    try:
+        dt=datetime.fromisoformat(
+            stamp.replace("Z","+00:00")
+        )
+        return (now()-dt).total_seconds()/60
+    except Exception:
+        return None
+
+# =====================================
+# 03 - UNDERLYING MARKET ENGINE
+# =====================================
+
+def markets(client,clock):
+    from ..intraday_research import fetch_intraday
+
+    key=client.headers["APCA-API-KEY-ID"]
+    secret=client.headers["APCA-API-SECRET-KEY"]
+
+    results={}
+
+    for symbol in SYMBOLS:
+        result={}
+        results[symbol]=result
+
+        for minutes in (5,15):
+            try:
+                frame=fetch_intraday(
+                    symbol,key,secret,
+                    f"{minutes}Min",days=7
+                ).sort_index()
+
+                bars=frame[
+                    ["close","high","low","volume"]
+                ].tail(100).to_dict("records")
+
+                data=analyze(bars)
+
+                stamp=(
+                    frame.index[-1].isoformat()
+                    if len(frame) else None
+                )
+
+                age=age_minutes(stamp) if stamp else None
+
+                fresh=(
+                    clock.get("is_open") is True
+                    and age is not None
+                    and minutes<=age<=minutes+5
+                )
+
+                data.update(
+                    timestamp=stamp,
+                    age_minutes=age,
+                    freshness_verified=fresh
+                )
+
+                if not fresh:
+                    data["historical_direction"]=data.get(
+                        "direction","WAIT"
+                    )
+                    data["direction"]="WAIT"
+
+                result[str(minutes)]=data
+
+            except Exception as e:
+                result[str(minutes)]=error(e)
+
+        a=result.get("5",{}).get("direction")
+        b=result.get("15",{}).get("direction")
+
+        result["consensus"]=(
+            a if a==b and a in (
+                "CALL_WATCH","PUT_WATCH"
+            ) else "WAIT"
+        )
+
+        print("MARKET",symbol,
+              result["consensus"],flush=True)
+
+    return results
+
+# =====================================
+# 04 - OPTIONS ACTIVITY MONITOR
+# =====================================
+
+def options(client):
+    results={}
+    for symbol in SYMBOLS:
+        try:
+            snapshots={}
+            token=None
+            pages=0
+
+            while pages<10:
+                params={
+                    "feed":"indicative",
+                    "limit":1000
+                }
+
+                if token:
+                    params["page_token"]=token
+
+                data=client.get(
+                    DATA,
+                    "/v1beta1/options/snapshots/"+symbol,
+                    params
+                )
+
+                snapshots.update(
+                    data.get("snapshots",{})
+                )
+
+                pages+=1
+                token=data.get("next_page_token")
+
+                if not token:
+                    break
+
+            rows=[]
+
+            for contract,s in snapshots.items():
+                quote=s.get("latestQuote") or {}
+                trade=s.get("latestTrade") or {}
+                bid=number(quote.get("bp"))
+                ask=number(quote.get("ap"))
+
+                if bid is None or ask is None:
+                    continue
+
+                if not 0<bid<=ask:
+                    continue
+
+                mid=(bid+ask)/2
+
+                rows.append({
+                    "contract":contract,
+                    "bid":bid,
+                    "ask":ask,
+                    "spread_pct":100*(ask-bid)/mid,
+                    "last_trade":number(trade.get("p")),
+                    "quote_time":quote.get("t"),
+                    "implied_volatility":number(
+                        s.get("impliedVolatility")
+                    ),
+                    "activity_verified":False,
+                    "watch":False
+                })
+
+            rows.sort(key=lambda r:r["spread_pct"])
+
+            results[symbol]={
+                "status":"SNAPSHOTS_AVAILABLE",
+                "feed":"INDICATIVE",
+                "contracts":len(snapshots),
+                "valid_quotes":len(rows),
+                "pagination_complete":not bool(token),
+                "quotes":rows[:30],
+                "activity_status":
+                    "VOLUME_BASELINE_AND_OI_REQUIRED"
+            }
+
+            print("OPTIONS",symbol,
+                  len(snapshots),flush=True)
+
+        except Exception as e:
+            results[symbol]=error(e)
+            print("OPTIONS",symbol,"BLOCKED",flush=True)
+
+    return results
+
+# =====================================
+# 05 - US STOCK UNIVERSE
+# =====================================
+
+def universe(client):
+    assets=client.get(
+        BROKER,"/v2/assets",
+        {"status":"active","asset_class":"us_equity"}
+    )
+
+    return sorted({
+        a["symbol"]
+        for a in assets
+        if a.get("tradable")
+        and a.get("exchange") in (
+            "NYSE","NASDAQ","AMEX","ARCA","BATS"
+        )
+        and a.get("symbol")
+    })
+
+# =====================================
+# 06 - STOCKS BELOW $20
+# =====================================
+
+def cheap_stocks(client,clock):
+    try:
+        symbols=universe(client)
+    except Exception as e:
+        return error(e)
+
+    rows=[]
+    scanned=0
+    failed=0
+    failures=[]
+
+    for batch in chunks(symbols,100):
+        try:
+            snapshots=client.get(
+                DATA,"/v2/stocks/snapshots",
+                {"symbols":",".join(batch),"feed":"iex"}
+            )
+
+            scanned+=len(snapshots)
+
+            for symbol,s in snapshots.items():
+                daily=s.get("dailyBar") or {}
+                prev=s.get("prevDailyBar") or {}
+                trade=s.get("latestTrade") or {}
+
+                price=number(trade.get("p"))
+                previous=number(prev.get("c"))
+                volume=number(daily.get("v"))
+                old_volume=number(prev.get("v"))
+                high=number(prev.get("h"))
+
+                if price is None or not 0<price<20:
+                    continue
+
+                if previous is None or previous<=0:
+                    continue
+
+                if volume is None or not old_volume:
+                    continue
+
+                ratio=volume/old_volume
+                momentum=100*(price/previous-1)
+
+                result=scan({
+                    "symbol":symbol,
+                    "price":price,
+                    "relative_volume":ratio,
+                    "momentum_pct":momentum,
+                    "breakout":high is not None and price>high
+                })
+
+                result.update({
+                    "previous_day_volume_ratio":ratio,
+                    "change_pct":momentum,
+                    "quote_time":trade.get("t"),
+                    "freshness_verified":False,
+                    "watch":False,
+                    "catalyst_verified":False
+                })
+
+                rows.append(result)
+
+        except Exception as e:
+            failed+=len(batch)
+            failures.append(error(e))
+
+        time.sleep(.35)
+
+    rows.sort(
+        key=lambda r:r.get("watch_score",0),
+        reverse=True
+    )
+
+    return {
+        "status":"PRELIMINARY_SCREEN",
+        "universe":len(symbols),
+        "scanned":scanned,
+        "failed_symbols":failed,
+        "failures":failures,
+        "under_20":len(rows),
+        "candidates":rows[:100],
+        "volume_metric":"CURRENT_VS_PREVIOUS_DAY",
+        "risk_and_catalyst_data_verified":False
+    }
+
+# =====================================
+# 07 - SOURCE PROJECT INVENTORY
+# =====================================
+
+def registry():
+    path=ROOT/"master_v8_registry.json"
+
+    if not path.exists():
+        return {"status":"MISSING"}
+
+    data=json.loads(path.read_text())
+
+    return {
+        "downloaded":sum(
+            bool(x.get("downloaded")) for x in data
+        ),
+        "license_files":sum(
+            bool(x.get("license_files")) for x in data
+        ),
+        "projects":len(data),
+        "external_code_integration_verified":False
+    }
+
+# =====================================
+# 08 - UNIFIED REPORT AND HISTORY
+# =====================================
+
+def cycle(client):
+    report={
+        "version":"MASTER_OMEGA",
+        "timestamp":now().isoformat(),
+        "private":True,
+        "auto_trade":False,
+        "trade_ready":False,
+        "session":session(client),
+        "projects":registry(),
+        "publication":"DISABLED",
+        "model_retraining":"NOT_PERFORMED"
+    }
+
+    save("master_latest.json",report)
+
+    tasks=[
+        ("markets",lambda:markets(
+            client,report["session"]
+        )),
+        ("options",lambda:options(client)),
+        ("stocks_under_20",lambda:cheap_stocks(
+            client,report["session"]
+        ))
+    ]
+
+    for name,task in tasks:
+        try:
+            report[name]=task()
+        except Exception as e:
+            report[name]=error(e)
+
+        save("master_latest.json",report)
+
+    stamp=now().strftime("%Y%m%d_%H%M%S_%f")
+    save("master_"+stamp+".json",report)
+
+    print("\n=== MASTER REPORT ===")
+    print("SESSION:",report["session"])
+    print("PROJECTS:",report["projects"])
+    print("MARKET ASSETS:",len(
+        report.get("markets",{})
+    ))
+    print("OPTIONS SOURCES:",len(
+        report.get("options",{})
+    ))
+
+    stocks=report.get("stocks_under_20",{})
+
+    print("STOCK UNIVERSE:",stocks.get("universe"))
+    print("STOCKS SCANNED:",stocks.get("scanned"))
+    print("STOCKS UNDER 20:",stocks.get("under_20"))
+    print("FAILED SYMBOLS:",stocks.get("failed_symbols"))
+    print("REPORT:",ROOT/"master_latest.json")
+    print("AUTO TRADE: FALSE")
+    print("PUBLICATION: DISABLED")
+
+# =====================================
+# 09 - MASTER TESTS
+# =====================================
+
+class Tests(unittest.TestCase):
+
+    def test_number(self):
+        self.assertIsNone(number("nan"))
+        self.assertEqual(number("5"),5)
+
+    def test_chunks(self):
+        self.assertEqual(
+            list(chunks([1,2,3],2)),
+            [[1,2],[3]]
+        )
+
+    def test_age(self):
+        self.assertIsNone(age_minutes("invalid"))
+
+    def test_stock_limit(self):
+        self.assertEqual(
+            scan({
+                "price":20,
+                "relative_volume":5,
+                "momentum_pct":10
+            })["status"],"EXCLUDED"
+        )
+
+    def test_missing_options(self):
+        self.assertEqual(
+            monitor({})["status"],"MISSING_DATA"
+        )
+
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--test",action="store_true")
+    parser.add_argument("--loop",action="store_true")
+    args=parser.parse_args()
+
+    if args.test:
+        result=unittest.TextTestRunner(
+            verbosity=2
+        ).run(
+            unittest.defaultTestLoader.loadTestsFromTestCase(
+                Tests
+            )
+        )
+        return 0 if result.wasSuccessful() else 1
+
+    if os.getenv(
+        "ALPACA_INTERNAL_DATA_USE_AUTHORIZED"
+    )!="true":
+        raise PermissionError("Authorization required")
+
+    if "alpaca" not in os.getenv(
+        "DATA_TERMS_CONFIRMED",""
+    ).split(","):
+        raise PermissionError("Data terms required")
+
+    key=getpass.getpass("Alpaca API key: ")
+    secret=getpass.getpass("Alpaca secret: ")
+
+    if not key or not secret:
+        raise ValueError("Missing credentials")
+
+    client=Client(key,secret)
+
+    while True:
+        cycle(client)
+
+        if not args.loop:
+            break
+
+        time.sleep(900)
+
+    return 0
+
+if __name__=="__main__":
+    raise SystemExit(main())
