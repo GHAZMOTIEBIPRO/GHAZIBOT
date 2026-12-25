@@ -198,7 +198,32 @@ def markets(client,clock):
 # 04 - OPTIONS ACTIVITY MONITOR
 # =====================================
 
-def options(client):
+def quote_activity(current, previous, clock):
+    # Indicative quote movement only; never label as executed order flow.
+    if clock.get("is_open") is not True or not previous:
+        return None
+    a=age_minutes(current.get("quote_time"))
+    b=age_minutes(previous.get("quote_time"))
+    if a is None or b is None or not 0<=a<=5 or not 1<=b-a<=30:
+        return None
+    old=number(previous.get("mid"))
+    new=number(current.get("mid"))
+    if old is None or new is None or old<=0 or new<=0:
+        return None
+    change=100*(new/old-1)
+    return {"mid_change_pct":change,"interval_minutes":b-a,
+            "quote_alert":change>=25 and current["spread_pct"]<=15
+                          and previous["spread_pct"]<=15,
+            "activity_verified":False}
+
+def options(client,clock=None):
+    clock=clock or {}
+    try:
+        prior=json.loads((ROOT/"option_quote_baseline.json").read_text())
+    except (OSError,ValueError):
+        prior={}
+    baseline={}
+
     results={}
     for symbol in SYMBOLS:
         try:
@@ -232,6 +257,7 @@ def options(client):
                     break
 
             rows=[]
+            baseline[symbol]={}
 
             for contract,s in snapshots.items():
                 quote=s.get("latestQuote") or {}
@@ -249,6 +275,7 @@ def options(client):
 
                 rows.append({
                     "contract":contract,
+                    "mid":mid,
                     "bid":bid,
                     "ask":ask,
                     "spread_pct":100*(ask-bid)/mid,
@@ -261,7 +288,13 @@ def options(client):
                     "watch":False
                 })
 
-            rows.sort(key=lambda r:r["spread_pct"])
+            for row in rows:
+                contract=row["contract"]
+                movement=quote_activity(row,prior.get(symbol,{}).get(contract),clock)
+                row["quote_movement"]=movement
+                row["quote_alert"]=bool(movement and movement["quote_alert"])
+                baseline[symbol][contract]={k:row[k] for k in ("mid","spread_pct","quote_time")}
+            rows.sort(key=lambda r:(not r["quote_alert"],r["spread_pct"]))
 
             results[symbol]={
                 "status":"SNAPSHOTS_AVAILABLE",
@@ -270,6 +303,8 @@ def options(client):
                 "valid_quotes":len(rows),
                 "pagination_complete":not bool(token),
                 "quotes":rows[:30],
+                "indicative_quote_alerts":sum(r["quote_alert"] for r in rows),
+                "quote_comparisons":sum(r["quote_movement"] is not None for r in rows),
                 "activity_status":
                     "VOLUME_BASELINE_AND_OI_REQUIRED"
             }
@@ -281,6 +316,8 @@ def options(client):
             results[symbol]=error(e)
             print("OPTIONS",symbol,"BLOCKED",flush=True)
 
+    if clock.get("is_open") is True:
+        save("option_quote_baseline.json",baseline)
     return results
 
 # =====================================
@@ -347,7 +384,7 @@ def cheap_stocks(client,clock):
                 if previous is None or previous<=0:
                     continue
 
-                if volume is None or not old_volume:
+                if volume is None or volume<0 or old_volume is None or old_volume<=0:
                     continue
 
                 ratio=volume/old_volume
@@ -361,11 +398,15 @@ def cheap_stocks(client,clock):
                     "breakout":high is not None and price>high
                 })
 
+                age=age_minutes(trade.get("t"))
+                fresh=clock.get("is_open") is True and age is not None and 0<=age<=5
                 result.update({
+                    "preliminary_momentum_watch":fresh and momentum>=3 and high is not None and price>high,
+                    "volume_baseline_verified":False,
                     "previous_day_volume_ratio":ratio,
                     "change_pct":momentum,
                     "quote_time":trade.get("t"),
-                    "freshness_verified":False,
+                    "freshness_verified":fresh,
                     "watch":False,
                     "catalyst_verified":False
                 })
@@ -443,7 +484,7 @@ def cycle(client):
         ("markets",lambda:markets(
             client,report["session"]
         )),
-        ("options",lambda:options(client)),
+        ("options",lambda:options(client,report["session"])),
         ("stocks_under_20",lambda:cheap_stocks(
             client,report["session"]
         ))
@@ -490,6 +531,9 @@ class Tests(unittest.TestCase):
 
     def test_redirect_blocked(self):
         self.assertIsNone(NoRedirect().redirect_request(None,None,302,None,None,"https://example.org"))
+
+    def test_closed_quote_alert(self):
+        self.assertIsNone(quote_activity({}, {}, {"is_open":False}))
 
     def test_number(self):
         self.assertIsNone(number("nan"))
