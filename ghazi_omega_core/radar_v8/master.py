@@ -465,6 +465,43 @@ def registry():
 # 08 - UNIFIED REPORT AND HISTORY
 # =====================================
 
+def central_audit(report):
+    """Deterministic research gate; not a trained model or trade signal."""
+    market=report.get("markets",{})
+    options_data=report.get("options",{})
+    stocks=report.get("stocks_under_20",{})
+    opened=report.get("session",{}).get("is_open") is True
+    directions=[]
+    quotes=[]
+    candidates=[]
+    for symbol in SYMBOLS:
+        row=market.get(symbol,{})
+        if opened and row.get("consensus") in ("CALL_WATCH","PUT_WATCH") and all(
+            row.get(str(m),{}).get("freshness_verified") is True for m in (5,15)
+        ):
+            directions.append({"symbol":symbol,"direction":row["consensus"]})
+        chain=options_data.get(symbol,{})
+        if opened and chain.get("status")=="SNAPSHOTS_AVAILABLE":
+            for q in chain.get("quotes",[]):
+                age=age_minutes(q.get("quote_time"))
+                if q.get("quote_alert") is True and age is not None and 0<=age<=5:
+                    quotes.append({"symbol":symbol,"contract":q["contract"],
+                                   "kind":"INDICATIVE_QUOTE_MOVEMENT"})
+    if opened:
+        for row in stocks.get("candidates",[]):
+            age=age_minutes(row.get("quote_time"))
+            if row.get("preliminary_momentum_watch") is True and age is not None and 0<=age<=5:
+                candidates.append({"symbol":row.get("symbol"),"price":row.get("price"),
+                                   "kind":"PRELIMINARY_MOMENTUM"})
+    return {"status":"RESEARCH_ONLY" if opened else "SESSION_CLOSED_OR_UNVERIFIED",
+            "underlying_observations":directions,"indicative_option_observations":quotes,
+            "preliminary_stock_observations":candidates,
+            "stock_coverage_pct":stocks.get("coverage_pct"),
+            "incomplete_option_chains":[s for s in SYMBOLS if
+                options_data.get(s,{}).get("pagination_complete") is not True],
+            "validated_signals":0,"profit_probability":None,"trade_ready":False,
+            "learning_status":"OUTCOME_LABELS_REQUIRED"}
+
 def cycle(client):
     report={
         "version":"MASTER_OMEGA",
@@ -499,6 +536,7 @@ def cycle(client):
         save("master_in_progress.json",report)
 
     stamp=now().strftime("%Y%m%d_%H%M%S_%f")
+    report["central_audit"]=central_audit(report)
     report["cycle_finished_at"]=now().isoformat()
     save("master_"+stamp+".json",report)
     save("master_latest.json",report)
@@ -534,6 +572,16 @@ class Tests(unittest.TestCase):
 
     def test_closed_quote_alert(self):
         self.assertIsNone(quote_activity({}, {}, {"is_open":False}))
+
+    def test_central_closed(self):
+        r=central_audit({"session":{"is_open":False},"markets":{"SPY":{"consensus":"CALL_WATCH"}}})
+        self.assertEqual(r["underlying_observations"],[])
+        self.assertEqual(r["validated_signals"],0)
+        self.assertFalse(r["trade_ready"])
+
+    def test_central_stale(self):
+        r=central_audit({"session":{"is_open":True},"markets":{"SPY":{"consensus":"CALL_WATCH"}}})
+        self.assertEqual(r["underlying_observations"],[])
 
     def test_number(self):
         self.assertIsNone(number("nan"))
