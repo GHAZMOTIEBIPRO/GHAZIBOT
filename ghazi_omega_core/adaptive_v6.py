@@ -106,7 +106,7 @@ def metrics(y,p,prior):
     return dict(accuracy=float(np.mean(pred==y)),balanced_accuracy=float(balanced_accuracy_score(y,pred)) if both else None,mcc=float(matthews_corrcoef(y,pred)) if both else None,pr_auc=float(average_precision_score(y,p)) if both else None,positive_rate=float(y.mean()),brier=float(np.mean((p-y)**2)),baseline_brier=float(np.mean((prior-y)**2)))
 
 def simulate(d,p,threshold):
-    returns=[]; last=None; equity=peak=1.; halted=False
+    returns=[]; trades=[]; last=None; equity=peak=1.; halted=False
     reasons=dict(probability=0,overlap=0,risk_halted=0,accepted=0)
     for (_,r),prob in zip(d.iterrows(),p):
         if halted: reasons["risk_halted"]+=1; continue
@@ -114,10 +114,11 @@ def simulate(d,p,threshold):
         if last is not None and r.entry_time<last: reasons["overlap"]+=1; continue
         value=float(r.net_return)*.1
         returns.append(value); last=r.label_end
+        trades.append(dict(signal_time=str(r.signal_time) if "signal_time" in r else None, entry_time=str(r.entry_time), exit_time=str(r.label_end), outcome=str(r.outcome) if "outcome" in r else None, probability=float(prob), underlying_net_return=float(r.net_return), portfolio_return=value))
         equity*=1+value; peak=max(peak,equity)
         halted=1-equity/peak>=.05
         reasons["accepted"]+=1
-    return dict(metrics=risk_metrics(returns),diagnostics=reasons)
+    return dict(metrics=risk_metrics(returns),diagnostics=reasons,trade_log=trades)
 
 def walk_forward(data,folds=5):
     columns=FEATURES+[k for k in ("slot_rvol","dollar_volume_log","range_ratio") if k in data.columns]
