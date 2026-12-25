@@ -511,6 +511,36 @@ def central_audit(report):
             "validated_signals":0,"profit_probability":None,"trade_ready":False,
             "learning_status":"OUTCOME_LABELS_REQUIRED"}
 
+def record_observations(report):
+    # Private bounded research journal. Outcomes are not inferred.
+    path=ROOT/"observation_journal.json"
+    try:
+        journal=json.loads(path.read_text())
+        if not isinstance(journal,list):
+            raise ValueError("Invalid journal")
+    except FileNotFoundError:
+        journal=[]
+    audit=report["central_audit"]
+    seen={r["id"] for r in journal}
+    added=0
+    for group in ("underlying_observations","indicative_option_observations","preliminary_stock_observations"):
+        for row in audit[group]:
+            symbol=row.get("symbol")
+            market=report.get("markets",{}).get(symbol,{}).get("5",{})
+            stamp=market.get("timestamp") if group=="underlying_observations" else report["timestamp"]
+            ident="|".join(str(x) for x in (group,symbol,row.get("contract"),row.get("direction"),stamp))
+            if ident in seen:
+                continue
+            journal.append({"id":ident,"group":group,"observed_at":report["timestamp"],
+                            "observation":row,"reference_price":market.get("price") if group=="underlying_observations" else row.get("price"),
+                            "outcomes":{str(m):None for m in (5,15,30,60)},
+                            "status":"AWAITING_VERIFIED_OUTCOMES"})
+            seen.add(ident)
+            added+=1
+    save("observation_journal.json",journal[-10000:])
+    return {"added":added,"retained":min(len(journal),10000),"outcomes_verified":0,
+            "retention_limit":10000,"training_enabled":False}
+
 def cycle(client):
     report={
         "version":"MASTER_OMEGA",
@@ -546,6 +576,10 @@ def cycle(client):
 
     stamp=now().strftime("%Y%m%d_%H%M%S_%f")
     report["central_audit"]=central_audit(report)
+    try:
+        report["observation_journal"]=record_observations(report)
+    except Exception as e:
+        report["observation_journal"]=error(e)
     report["expansion_integration"]={"market":"CONNECTED","stocks":"CONNECTED_PARTIAL","options":"VOLUME_AND_OI_REQUIRED","roadmap":roadmap(),"live_validation":False}
     report["cycle_finished_at"]=now().isoformat()
     save("master_"+stamp+".json",report)
@@ -646,8 +680,8 @@ def main():
     ).split(","):
         raise PermissionError("Data terms required")
 
-    key=getpass.getpass("Alpaca API key: ")
-    secret=getpass.getpass("Alpaca secret: ")
+    key=getpass.getpass("Alpaca API key: ").strip()
+    secret=getpass.getpass("Alpaca secret: ").strip()
 
     if not key or not secret:
         raise ValueError("Missing credentials")
