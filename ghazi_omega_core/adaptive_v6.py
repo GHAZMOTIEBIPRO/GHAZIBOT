@@ -161,6 +161,7 @@ def walk_forward(data,folds=5):
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--output",required=True)
+    parser.add_argument("--resume",action="store_true")
     parser.add_argument("--days",type=int,default=365)
     parser.add_argument("--symbols",default=",".join(SYMBOLS))
     args=parser.parse_args()
@@ -172,29 +173,63 @@ def main():
     out.mkdir(mode=0o700,parents=True,exist_ok=True); out.chmod(0o700)
     symbols=list(dict.fromkeys(s.strip().upper() for s in args.symbols.split(",")))
     if not symbols or any(s not in SYMBOLS for s in symbols): raise ValueError("Invalid symbols")
+    import fcntl
+    lock=os.open(out/"run.lock",os.O_CREAT|os.O_RDWR,0o600)
+    fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    report=dict(project="GHAZI OMEGA V6.3",history_days=args.days,source="ALPACA_IEX",dataset="REAL_HISTORICAL_UNDERLYING",requested=len(symbols)*12,results={},trade_ready=False,actual_options_tested=False,auto_trade=False,public_distribution=False)
+    dest=out/"master_v62.json"
+    allowed={f"{symbol}_{minutes}M" for symbol in symbols for minutes in (5,15)}
+    labels={f"{side}_{horizon}M" for side in ("CALL","PUT") for horizon in HORIZONS}
+    if dest.exists():
+        if not args.resume: raise ValueError("Existing report; use --resume")
+        old=json.loads(dest.read_text())
+        for k in ("history_days","source","dataset","requested"):
+            if old.get(k)!=report[k]: raise ValueError("Incompatible checkpoint: "+k)
+        if old.get("project") not in ("GHAZI OMEGA V6.2","GHAZI OMEGA V6.3"): raise ValueError("Unknown checkpoint")
+        if not set(old["results"])<=allowed: raise ValueError("Symbol mismatch")
+        for r in old["results"].values():
+            if not set(r["strategies"])<=labels: raise ValueError("Strategy mismatch")
+        report["results"]=old["results"]
+        report["mixed_fetch_dates_possible"]=True
+    def save():
+        all_s=[s for x in report["results"].values() for s in x["strategies"].values()]
+        report.update(evaluated=len(all_s),completed=sum(s["status"]=="WALK_FORWARD_COMPLETE" for s in all_s),simulated_trades=sum(s.get("total_simulated_trades",0) for s in all_s))
+        report["status"]="COMPLETE" if report["completed"]==report["requested"] else "PARTIAL_OR_BLOCKED"
+        tmp=out/"master_v62.tmp"
+        with open(tmp,"w",opener=lambda p,flags:os.open(p,flags,0o600)) as stream:
+            json.dump(report,stream,allow_nan=False,indent=2)
+            stream.flush()
+            os.fsync(stream.fileno())
+        tmp.chmod(0o600)
+        tmp.replace(dest)
+    save()
     key,secret=credentials()
-    report=dict(project="GHAZI OMEGA V6.2",history_days=args.days,source="ALPACA_IEX",dataset="REAL_HISTORICAL_UNDERLYING",requested=len(symbols)*12,results={},trade_ready=False,actual_options_tested=False,auto_trade=False,public_distribution=False)
     for symbol in symbols:
         for minutes in (5,15):
-            name=f"{symbol}_{minutes}M"; print("PROCESSING",name,flush=True)
-            r=dict(status="RESEARCH_EVALUATED",strategies={})
+            name=f"{symbol}_{minutes}M"
+            r=report["results"].setdefault(name,dict(status="RESEARCH_EVALUATED",strategies={}))
+            if all(r["strategies"].get(label,{}).get("status")=="WALK_FORWARD_COMPLETE" for label in labels):
+                print("RESTORED",name,flush=True)
+                continue
+            print("PROCESSING",name,flush=True)
             try:
                 frame=fetch_intraday(symbol,key,secret,f"{minutes}Min",days=args.days)
                 features=liquidity_features(frame,feature_engine(frame,minutes))
                 r["bars"]=len(frame)
+                r.pop("error_type",None)
+                r["status"]="RESEARCH_EVALUATED"
                 for side in ("CALL","PUT"):
                     for horizon in HORIZONS:
                         label=f"{side}_{horizon}M"
-                        s=walk_forward(triple_barrier(frame,features,minutes,horizon,side))
-                        r["strategies"][label]=s
-                        print(label,s["status"],flush=True)
+                        if r["strategies"].get(label,{}).get("status")=="WALK_FORWARD_COMPLETE": continue
+                        result=walk_forward(triple_barrier(frame,features,minutes,horizon,side))
+                        r["strategies"][label]=result
+                        save()
+                        print(label,result["status"],flush=True)
             except Exception as e:
                 r.update(status="FAILED",error_type=type(e).__name__)
-            report["results"][name]=r
-            all_s=[s for x in report["results"].values() for s in x["strategies"].values()]
-            report.update(evaluated=len(all_s),completed=sum(s["status"]=="WALK_FORWARD_COMPLETE" for s in all_s),simulated_trades=sum(s.get("total_simulated_trades",0) for s in all_s))
-            report["status"]="COMPLETE" if report["completed"]==report["requested"] else "PARTIAL_OR_BLOCKED"
-            tmp=out/"master_v62.tmp"; tmp.write_text(json.dumps(report,allow_nan=False,indent=2)); tmp.chmod(0o600); tmp.replace(out/"master_v62.json")
+                print("FAILED",name,type(e).__name__,flush=True)
+            save()
             if r.get("error_type")=="PermissionError": return 2
     print("COMPLETED",report["completed"],"/",report["requested"])
     return 0 if report["status"]=="COMPLETE" else 2
