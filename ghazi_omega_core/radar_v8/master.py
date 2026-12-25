@@ -15,6 +15,7 @@ from urllib.parse import urlencode
 from .market import analyze
 from .options import monitor
 from .explosion import scan
+from .omega_expansion import market_intelligence, stock_intelligence, roadmap
 
 ROOT=Path("/omega/results")
 
@@ -144,11 +145,15 @@ def markets(client,clock):
                     f"{minutes}Min",days=7
                 ).sort_index()
 
+                frame=frame[[a is not None and a>=minutes for a in (age_minutes(t.isoformat()) for t in frame.index)]]
                 bars=frame[
                     ["close","high","low","volume"]
                 ].tail(100).to_dict("records")
 
                 data=analyze(bars)
+                data["expansion"]=market_intelligence(bars)
+                data["source"]="ALPACA_IEX"
+                data["index_proxy"]={"SPY":"SPX","QQQ":"NDX"}.get(symbol)
 
                 stamp=(
                     frame.index[-1].isoformat()
@@ -400,6 +405,10 @@ def cheap_stocks(client,clock):
 
                 age=age_minutes(trade.get("t"))
                 fresh=clock.get("is_open") is True and age is not None and 0<=age<=5
+                result["expansion"]=stock_intelligence({
+                    "price":price,"momentum_pct":momentum,
+                    "breakout":high is not None and price>high
+                })
                 result.update({
                     "preliminary_momentum_watch":fresh and momentum>=3 and high is not None and price>high,
                     "volume_baseline_verified":False,
@@ -537,6 +546,7 @@ def cycle(client):
 
     stamp=now().strftime("%Y%m%d_%H%M%S_%f")
     report["central_audit"]=central_audit(report)
+    report["expansion_integration"]={"market":"CONNECTED","stocks":"CONNECTED_PARTIAL","options":"VOLUME_AND_OI_REQUIRED","roadmap":roadmap(),"live_validation":False}
     report["cycle_finished_at"]=now().isoformat()
     save("master_"+stamp+".json",report)
     save("master_latest.json",report)
