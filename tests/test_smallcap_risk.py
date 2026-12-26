@@ -57,3 +57,10 @@ def test_without_sec_access_everything_is_unknown_and_nothing_is_fetched():
     assert r.fetch("1622229", "", opener=lambda *a, **k: calls.append(a)) == (None, None) and not calls
     a = r.assess(None, None, as_of=AS_OF)
     assert a["dilution"] == "UNKNOWN" and not a["opportunity_confirmed"] and "غير مفحوص" in r.line_ar(a)
+
+
+def test_bot_and_master_share_exact_parser():
+    from ghazi_omega_core import filing_context
+    from options_radar import explosion_omega
+    assert r.classify is filing_context.classify
+    assert explosion_omega.supply_profile is filing_context.supply_profile

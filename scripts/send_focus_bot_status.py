@@ -6,6 +6,7 @@ a trade recommendation, proof of delivery, or permission to publish quotes.
 from __future__ import annotations
 
 import argparse
+import fcntl
 import html
 import json
 from datetime import datetime, timezone
@@ -55,6 +56,26 @@ def due(now: datetime, state: dict[str, Any]) -> bool:
             and state.get("last_sent_day") != local.date().isoformat())
 
 
+def _current_pair(row: Any, symbol: str, now: datetime) -> bool:
+    kind = "index" if symbol in ("SPX", "NDX") else "etf_proxy"
+    if not isinstance(row, dict) or row.get("symbol") != symbol or row.get("kind") != kind:
+        return False
+    for minutes, flag, field in ((5, "current_m5_confirmed", "m5_source_bar_start"),
+                                 (15, "current_intraday_bar_confirmed", "intraday_source_bar_start")):
+        if row.get(flag) is not True:
+            return False
+        try:
+            start = datetime.fromisoformat(str(row[field]).replace("Z", "+00:00"))
+            if start.tzinfo is None:
+                return False
+            age = (now.astimezone(timezone.utc) - start.astimezone(timezone.utc)).total_seconds() / 60
+            if not minutes <= age < minutes * 2:
+                return False
+        except (KeyError, ValueError, OverflowError):
+            return False
+    return True
+
+
 def summarize(
     health: dict[str, Any],
     data_status: dict[str, Any],
@@ -80,7 +101,14 @@ def summarize(
             return max(0, count)
         except (TypeError, ValueError, OverflowError):
             return None
-    index_blocked = not index_ok or index.get("status") == "SOURCE_TERMS_BLOCKED"
+    rows = index.get("symbols")
+    current = [
+        symbol for symbol in FOCUS_INDICES
+        if index_ok and index.get("schema") == "ghazi.index_research.v1"
+        and index.get("status") in (None, "OK") and isinstance(rows, dict)
+        and _current_pair(rows.get(symbol), symbol, now)
+    ]
+    index_blocked = not any(symbol in current for symbol in ("SPX", "NDX"))
     shared_block = data_ok and data_status.get("shared_price_blocker") == "SPY_BARS_TERMS_BLOCKED"
     production_quotes = (
         not shared_block and checks.get("critical_pipeline_ok") is True
@@ -100,9 +128,11 @@ def summarize(
         "index_report_fresh": index_ok,
         "guardian_fresh": guardian_ok,
         "index_data_blocked": index_blocked,
+        "current_research_symbols": current,
         "production_option_quotes_verified": production_quotes,
         "options_flow_verified": (
-            production_quotes and diagnostics.get("options_trade_flow_ready") is True
+            production_quotes and checks.get("option_flow_production_ready") is True
+            and diagnostics.get("options_trade_flow_ready") is True
         ),
         "public_stock_rows": (
             valid_count(row_counts.get("stocks"))
@@ -127,7 +157,9 @@ def message(summary: dict[str, Any], *, now: datetime) -> str:
     def count(value: Any) -> str:
         return "غير مثبت" if value is None else str(value)
     local = now.astimezone(RIYADH)
-    index = "محجوب أو قديم" if summary["index_data_blocked"] else "متوفر للبحث فقط"
+    current = summary.get("current_research_symbols", [])
+    def available(symbols: tuple[str, ...]) -> str:
+        return " • ".join(s for s in symbols if s in current) or "غير مثبت"
     source = "موثقة" if summary["production_option_quotes_verified"] else "غير مؤهلة للتنفيذ"
     flow = "موثقة" if summary["options_flow_verified"] else "غير مثبتة"
     state = html.escape(str(summary["health_state"]))
@@ -137,11 +169,14 @@ def message(summary: dict[str, Any], *, now: datetime) -> str:
         f"اليوم: <b>{local.date().isoformat()}</b> | الرياض",
         "",
         "<b>نطاق المتابعة الأساسي</b>",
-        "المؤشرات: " + " • ".join(FOCUS_INDICES),
+        "المؤشرات الأصلية: SPX • NDX",
+        "الصناديق المتتبعة: SPY • QQQ",
         "الشركات: " + " • ".join(FOCUS_STOCKS),
         "",
         "<b>البيانات المؤهلة</b>",
-        "تحليل المؤشرات: " + index,
+        "شموع ٥ و١٥ دقيقة للبحث فقط",
+        "المؤشرات: " + available(("SPX", "NDX")),
+        "الصناديق: " + available(("SPY", "QQQ")),
         "عروض الأوبشن التنفيذية: " + source,
         "تدفقات الأوبشن: " + flow,
         f"سجلات الأسهم المنشورة: {count(summary['public_stock_rows'])}",
@@ -173,7 +208,7 @@ def run(
     receipt = send(message(summary, now=now))
     # Do not acknowledge a delivery without a Telegram Bot API receipt.
     identifier = getattr(receipt, "message_id", None)
-    if not isinstance(identifier, int) or identifier <= 0:
+    if type(identifier) is not int or identifier <= 0:
         raise RuntimeError("Telegram message_id missing: cannot acknowledge daily bulletin")
     state.update({
         "last_sent_day": now.astimezone(RIYADH).date().isoformat(),
@@ -194,12 +229,17 @@ def main() -> int:
     p.add_argument("--guardian", type=Path, default=Path("public/data/contract_guardian.json"))
     p.add_argument("--state", type=Path, default=Path("data/live/focus_bot_status_state.json"))
     args = p.parse_args()
-    state = _read(args.state)
-    result = run(_read(args.health), _read(args.data_status),
-                 _read(args.index), _read(args.guardian),
-                 state, now=datetime.now(timezone.utc))
-    if result == "TELEGRAM_ACCEPTED":
-        _save(args.state, state)
+    args.state.parent.mkdir(parents=True, exist_ok=True)
+    # One local writer across the read/send/ack transaction. The workflow
+    # concurrency group separately serializes runners with different disks.
+    with args.state.with_suffix(".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        state = _read(args.state)
+        result = run(_read(args.health), _read(args.data_status),
+                     _read(args.index), _read(args.guardian),
+                     state, now=datetime.now(timezone.utc))
+        if result == "TELEGRAM_ACCEPTED":
+            _save(args.state, state)
     print(f"GHAZI focus bot bulletin: {result}")
     return 0
 

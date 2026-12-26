@@ -24,15 +24,21 @@
   };
   const flag = (value) => value === true ? "متوفر بحسب التقرير" :
     value === false ? "غير متوفر — بحث فقط" : "غير مؤكد";
+  let updating = false;
+  let lastReport;
   async function loadOne(url) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    try {
     const response = await fetch(url + (url.includes("?") ? "&" : "?") + "check=" + Date.now(),
-      { cache: "no-store" });
+      { cache: "no-store", signal: controller.signal });
     if (!response.ok) throw new Error("HTTP " + response.status);
     const payload = await response.json();
     if (!payload || typeof payload !== "object" ||
         !payload.coverage_diagnostics ||
-        timestamp(payload.generated_at) === null) throw new Error("تقرير غير صالح");
+        timestamp(payload.generated_at) === null || timestamp(payload.generated_at) > Date.now()) throw new Error("تقرير غير صالح");
     return { payload, url };
+    } finally { clearTimeout(timeout); }
   }
   function clearData() {
     ["ghazi-stock-sources","ghazi-option-sources","ghazi-research-chains",
@@ -54,8 +60,8 @@
     const readiness = (data.option_provider_readiness &&
       typeof data.option_provider_readiness === "object") ?
       data.option_provider_readiness : {
-        production_quote_ready: coverage.options_execution_quote_ready === true,
-        production_flow_ready: coverage.options_trade_flow_ready === true,
+        production_quote_ready: undefined,
+        production_flow_ready: undefined,
         usable_chains: coverage.option_live_primary_chains_reported ?? 0,
         sources: coverage.option_chain_source_families ?? [],
         reasons: coverage.blocking_codes ?? [],
@@ -63,7 +69,11 @@
     const sources = data.source_status || {};
     const badge = $("ghazi-quality-badge");
     const shared = data.shared_price_blocker === "SPY_BARS_TERMS_BLOCKED";
-    const usable = current && !shared && data.status === "healthy" &&
+    const hasSources = [coverage.stock_primary_non_yahoo_families_reported,
+      coverage.option_chain_source_families].every((a) => Array.isArray(a) &&
+        a.some((name) => typeof name === "string" && name.trim()));
+    const usable = hasSources && readiness.production_quote_ready === true &&
+      readiness.production_flow_ready === true && current && !shared && data.status === "healthy" &&
       data.quality_counts?.critical_errors === 0;
     badge.className = "ghazi-quality-badge " + (usable ? "ghazi-current" : "ghazi-degraded");
     const words = veryOld ? "تقرير قديم أو ساعة غير متطابقة" :
@@ -132,6 +142,8 @@
     qualityNote.dataset.origin = url.includes("bot-state") ? "runtime" : "published";
   }
   async function update() {
+    if (updating) return;
+    updating = true;
     const btn = $("ghazi-check-quality");
     if (btn) { btn.disabled = true; btn.textContent = "جارٍ التحقق…"; }
     try {
@@ -140,19 +152,27 @@
       if (!ok.length) throw new Error("لم يصل تقرير صالح");
       // Select newest provider-generated report, not the newest HTTP response.
       ok.sort((a, b) => timestamp(b.payload.generated_at) - timestamp(a.payload.generated_at));
-      render(ok[0]);
+      lastReport = ok[0];
+      render(lastReport);
     } catch (_) {
+      lastReport = undefined;
       clearData();
       const badge = $("ghazi-quality-badge");
       badge.className = "ghazi-quality-badge ghazi-degraded";
       badge.textContent = "تعذر التحقق من جودة البيانات";
       show("ghazi-quality-note", "فشل الوصول لتقرير الجودة؛ لن نعرض المصادر على أنها حية أو مؤهلة للتنفيذ.");
     } finally {
+      updating = false;
       if (btn) { btn.disabled = false; btn.textContent = "تحديث فحص المصادر"; }
     }
   }
   const btn = $("ghazi-check-quality");
   if (btn) btn.addEventListener("click", update);
   update();
+  function recheckAge() {
+    if (lastReport) render(lastReport);
+  }
+  document.addEventListener("visibilitychange", recheckAge);
+  setInterval(recheckAge, 30000);
   setInterval(update, 5 * 60 * 1000);
 })();

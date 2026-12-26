@@ -128,3 +128,16 @@ def test_output_policy_denies_public_option_redistribution():
     from options_radar.output_policy import decide
     assert not decide("alpaca_indicative_options", "telegram_public", {}).allowed
     assert not decide("alpaca_indicative_options", "publish_derived", {}).allowed
+
+
+
+def test_owner_report_underlying_watch_without_contract():
+    report={"status":"PRIVATE_RESEARCH_SCAN","completed":1,
+            "underlying_research_watches":1,"underlying_aligned_watches":1,"research_watches":0,
+            "by_symbol":{"SPY":{"underlying_watch":{"direction":"CALL","aligned_5m_15m":True},
+                               "trend_5m":"UP","trend_15m":"UP"}}}
+    msg=private.owner_report(report)
+    assert "متابعة الأصل مستقلة عن وجود عقود: 1" in msg
+    assert "عقود مرشحة للمراقبة البحثية: 0" in msg
+    assert "SPY: CALL" in msg and "IEX متأخر" in msg
+    assert "لا توجد توصيات تنفيذ" in msg
