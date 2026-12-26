@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import time
 from datetime import datetime, timedelta, timezone
@@ -50,8 +51,42 @@ def pseudo_snapshot(bars: list[dict], prev_day: dict | None) -> dict:
             "latestTrade": {"p": bars[-1]["c"]}, "prevDailyBar": prev_day or {}}
 
 
+def _history_rows(rows, sym, last, start, end, *, daily):
+    """Protect both stage reconstruction and daily RVOL against overlapping pages."""
+    if not isinstance(rows, list):
+        raise SourceFailure("INVALID_HISTORY_BAR")
+    for bar in rows:
+        try:
+            stamp = datetime.fromisoformat(bar["t"].replace("Z", "+00:00"))
+            if stamp.tzinfo is None:
+                raise ValueError
+            key = stamp.astimezone(NY).date() if daily else stamp
+            if not start <= key <= end:
+                raise ValueError
+            for field in ("o", "h", "l", "c", "v", "vw"):
+                if field == "vw" and bar.get(field) is None:
+                    continue
+                value = bar[field]
+                if type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
+                    raise ValueError
+            if not (bar["l"] <= bar["c"] <= bar["h"] and bar["l"] <= bar["o"] <= bar["h"]):
+                raise ValueError
+        except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
+            raise SourceFailure("INVALID_HISTORY_BAR") from None
+        if sym in last and key <= last[sym]:
+            raise SourceFailure("INVALID_HISTORY_ORDER")
+        last[sym] = key
+        yield bar
+
+
 def minute_bars(symbols: list[str], start: datetime, end: datetime, headers: dict) -> dict[str, list[dict]]:
     out: dict[str, list[dict]] = {}
+    last = {}
+    # Alpaca end is inclusive. A bar starting during the checkpoint minute
+    # may contain later trades that were unavailable at that checkpoint.
+    end = end.replace(second=0, microsecond=0) - timedelta(minutes=1)
+    if end < start:
+        return out
     for i in range(0, len(symbols), 50):
         token = None
         seen = set()
@@ -63,7 +98,7 @@ def minute_bars(symbols: list[str], start: datetime, end: datetime, headers: dic
             if not isinstance(page, dict) or set(page).difference(symbols[i:i + 50]):
                 raise SourceFailure("INVALID_HISTORY_PAGE")
             for sym, bars in page.items():
-                out.setdefault(sym, []).extend(bars)
+                out.setdefault(sym, []).extend(_history_rows(bars, sym, last, start, end, daily=False))
             token = body.get("next_page_token")
             if not token:
                 break
@@ -178,6 +213,8 @@ def snapshots(symbols: list[str], headers: dict, pause=time.sleep) -> dict[str, 
 
 def daily_history(symbols: list[str], start: str, end: str, headers: dict, pause=time.sleep) -> dict[str, list]:
     out: dict[str, list] = {}
+    last = {}
+    first_day, final_day = (datetime.fromisoformat(d).date() for d in (start, end))
     for i in range(0, len(symbols), 50):
         token = None
         seen = set()
@@ -189,8 +226,9 @@ def daily_history(symbols: list[str], start: str, end: str, headers: dict, pause
             if not isinstance(page, dict) or set(page).difference(symbols[i:i + 50]):
                 raise SourceFailure("INVALID_HISTORY_PAGE")
             for sym, bars in page.items():
+                valid = _history_rows(bars, sym, last, first_day, final_day, daily=True)
                 out.setdefault(sym, []).extend({"o": b["o"], "h": b["h"], "l": b["l"], "c": b["c"], "v": b["v"]}
-                                               for b in bars)
+                                               for b in valid)
             token = body.get("next_page_token")
             pause(0.35)
             if not token:

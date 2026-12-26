@@ -296,6 +296,19 @@ def walk_forward(data,folds=5,*,threshold_policy=THRESHOLD_POLICY):
         raise ValueError("Unknown threshold policy")
     columns=FEATURES+[k for k in ("slot_rvol","dollar_volume_log","range_ratio") if k in data.columns]
     if len(data)<800: return dict(status="INSUFFICIENT_DATA",samples=len(data),threshold_policy=threshold_policy)
+    # Purging assumes a unique decision instant and a later, observable label.
+    # A malformed end timestamp could otherwise admit future outcomes to fit.
+    times=["signal_time","label_end"]
+    if "entry_time" in data:
+        times.append("entry_time")
+    if any(k not in data or not isinstance(data[k].dtype,pd.DatetimeTZDtype)
+           or data[k].isna().any() for k in times):
+        raise ValueError("Unverifiable walk-forward chronology")
+    if (data.signal_time.duplicated().any()
+            or (data.label_end<=data.signal_time).any()
+            or ("entry_time" in data and ((data.entry_time<data.signal_time).any()
+                                         or (data.entry_time>=data.label_end).any()))):
+        raise ValueError("Invalid walk-forward chronology")
     data=data.sort_values("signal_time").reset_index(drop=True)
     reports=[]; skipped=[]; session_records=[]
     if not isinstance(folds,int) or not 1<=folds<=20:

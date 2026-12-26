@@ -35,6 +35,25 @@ class OOSDiagnosticsTests(unittest.TestCase):
         self.assertIsNone(result["pre_risk_threshold_crossings"]["recall"])
         json.dumps(result, allow_nan=False)
 
+    def test_invalid_label_windows_are_rejected_before_training(self):
+        time = pd.date_range("2025-01-02", periods=800, freq="5min", tz="UTC")
+        frame = pd.DataFrame(dict(signal_time=time, entry_time=time + pd.Timedelta(minutes=1),
+                                  label_end=time + pd.Timedelta(minutes=5),
+                                  label=np.arange(800) % 2))
+        for field, value in (("signal_time", time[398]), ("label_end", time[398]),
+                             ("entry_time", time[400]), ("label_end", pd.NaT),
+                             ("signal_time", pd.NaT)):
+            broken = frame.copy()
+            broken.loc[399, field] = value
+            with self.subTest(field=field, value=value), patch.object(
+                    engine, "build_models", return_value={}) as models:
+                with self.assertRaisesRegex(ValueError, "chronology"):
+                    engine.walk_forward(broken, folds=1)
+                models.assert_not_called()
+        naive = frame.assign(signal_time=time.tz_localize(None))
+        with self.assertRaisesRegex(ValueError, "chronology"):
+            engine.walk_forward(naive)
+
     def test_walk_forward_prior_fallback_remains_inactive(self):
         time = pd.date_range("2025-01-02", periods=800, freq="5min", tz="UTC")
         frame = pd.DataFrame({key: np.zeros(800) for key in engine.FEATURES})
