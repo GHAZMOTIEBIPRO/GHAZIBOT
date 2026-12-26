@@ -136,3 +136,43 @@ def test_no_successful_scan_baseline_when_snapshots_are_empty(monkeypatch):
     monkeypatch.setattr(run, "decide", lambda *args: SimpleNamespace(allowed=True))
     monkeypatch.setattr(run, "scan", lambda *args, **kwargs: {"coverage":{"universe":20, "snapshots":0}})
     assert run.main() == 1
+
+
+def test_duplicate_history_rejected_even_when_token_changes(monkeypatch):
+    from datetime import datetime, timezone
+    from unittest.mock import Mock
+    import pytest
+
+    t = datetime(2026, 12, 21, 15, tzinfo=timezone.utc)
+    page = {"bars": {"A": [dict(_hist(1)[0], t=t.isoformat())]}}
+    for daily in (True, False):
+        monkeypatch.setattr(run, "_get", Mock(side_effect=[dict(page, next_page_token="different"), page]))
+        with pytest.raises(run.SourceFailure, match="INVALID_HISTORY_ORDER"):
+            if daily:
+                run.daily_history(["A"], "2026-12-01", "2026-12-21", {}, pause=lambda _: None)
+            else:
+                run.minute_bars(["A"], t, t.replace(hour=16), {})
+
+
+def test_malformed_history_rejected_with_static_label(monkeypatch):
+    import pytest
+
+    bar = dict(_hist(1)[0], t="2026-12-21T05:00:00Z")
+    for bad in (None, {}, [None], [dict(bar, c=0)], [dict(bar, h=float("nan"))],
+                [dict(bar, v=True)], [dict(bar, t="2026-12-22T05:00:00Z")]):
+        monkeypatch.setattr(run, "_get", lambda *a: {"bars": {"A": bad}})
+        with pytest.raises(run.SourceFailure, match="INVALID_HISTORY_BAR"):
+            run.daily_history(["A"], "2026-12-01", "2026-12-21", {}, pause=lambda _: None)
+
+
+def test_completed_minutes_only_for_previous_scan(monkeypatch):
+    from datetime import datetime, timezone
+    from unittest.mock import Mock
+
+    start = datetime(2026, 12, 21, 15, tzinfo=timezone.utc)
+    stop = start.replace(minute=1, second=20)
+    bar = dict(_hist(1)[0], t=start.isoformat())
+    get = Mock(return_value={"bars": {"A": [bar]}})
+    monkeypatch.setattr(run, "_get", get)
+    assert run.minute_bars(["A"], start, stop, {}) == {"A": [bar]}
+    assert datetime.fromisoformat(get.call_args.args[1]["end"]) < stop.replace(second=0)

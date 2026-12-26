@@ -107,34 +107,46 @@ jobs:
         run: |
           set -euo pipefail
 
+          # Unknown history is not an empty history. Retry reads only; a timed-out
+          # dispatch may already have been accepted by GitHub.
           age_minutes() {
-            workflow="$1"
-            created_at="$(gh run list \
-              --repo "$GITHUB_REPOSITORY" \
-              --workflow "$workflow" \
-              --branch main \
-              --limit 1 \
-              --json createdAt \
-              --jq '.[0].createdAt // empty' 2>/dev/null || true)"
-            if [[ -z "$created_at" ]]; then
-              echo 99999
-              return
-            fi
-            last_epoch="$(date -u -d "$created_at" +%s)"
-            echo $(( (now_epoch - last_epoch) / 60 ))
+            local workflow="$1" history last_epoch attempt
+            for attempt in 1 2; do
+              if history="$(timeout 10s gh run list --repo "$GITHUB_REPOSITORY" \
+                --workflow "$workflow" --branch main --limit 5 --json createdAt,status 2>/dev/null)" &&
+                jq -e 'type == "array" and all(.[]; (.createdAt | type == "string") and (.status | type == "string"))' \
+                  <<<"$history" >/dev/null 2>&1; then
+                if [[ "$(jq length <<<"$history")" == 0 ]]; then
+                  echo 99999
+                  return
+                fi
+                # IEX intentionally queues one successor behind an active segment.
+                if jq -e --arg wf "$workflow" 'any(.[]; .status != "completed" and
+                      ($wf != "iex-stream.yml" or .status != "in_progress"))' <<<"$history" >/dev/null; then
+                  echo 0
+                  return
+                fi
+                if last_epoch="$(jq -er 'map(.createdAt | fromdateiso8601) | max' <<<"$history" 2>/dev/null)"; then
+                  echo $(( (now_epoch - last_epoch) / 60 ))
+                  return
+                fi
+              fi
+              if (( attempt == 1 )); then sleep 1; fi
+            done
+            echo "::warning title=Unknown workflow history::$workflow deferred until next pass" >&2
+            return 1
           }
 
           dispatch_if_stale() {
-            workflow="$1"
-            max_age="$2"
-            label="$3"
-            age="$(age_minutes "$workflow")"
+            local workflow="$1" max_age="$2" label="$3" age
+            age="$(age_minutes "$workflow")" || return 0
             echo "$label: workflow=$workflow age=${age}m max=${max_age}m"
             if (( age > max_age )); then
               echo "Dispatching $label"
-              gh workflow run "$workflow" --repo "$GITHUB_REPOSITORY" --ref main
+              timeout 15s gh workflow run "$workflow" --repo "$GITHUB_REPOSITORY" --ref main \
+                || echo "::warning title=Dispatch unconfirmed::$workflow will be rechecked next pass"
             else
-              echo "Fresh enough; skip $label"
+              echo "Recent or active; skip $label"
             fi
           }
 
@@ -147,7 +159,7 @@ jobs:
           news_dispatch() {
             active="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow news-flash-24x7.yml --limit 5 \
               --json status --jq '[.[] | select(.status != "completed")] | length' 2>/dev/null || echo unknown)"
-            age="$(age_minutes news-flash-24x7.yml)"
+            age="$(age_minutes news-flash-24x7.yml)" || return 0
             echo "News Flash: active=${active} last_created=${age}m"
             if [[ "$active" == "0" ]] && (( age >= 4 )); then
               echo "Dispatching a News Flash pass"
@@ -250,6 +262,7 @@ jobs:
             passes=1
           fi
           for (( pass = 1; pass <= passes; pass++ )); do
+            pass_started=$SECONDS
             now_epoch="$(date -u +%s)"
             utc_hour="$(date -u +%H)"
             utc_hour=$((10#$utc_hour))
@@ -273,7 +286,11 @@ jobs:
               || echo "::warning title=Private schedule rescue failed::pass ${pass}"
             echo "::endgroup::"
             if (( pass < passes )); then
-              sleep 300
+              # Target five minutes between starts, including API and relay time.
+              # Reserve handoff time before the runner timeout.
+              if (( SECONDS >= 3000 )); then break; fi
+              remaining=$((300 - SECONDS + pass_started))
+              if (( remaining > 0 )); then sleep "$remaining"; fi
             fi
           done
 

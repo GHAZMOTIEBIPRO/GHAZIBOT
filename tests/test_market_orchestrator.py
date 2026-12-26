@@ -98,7 +98,8 @@ def test_any_wakeup_keeps_bounded_five_minute_cadence_with_relay():
     passes = step["env"]["ORCHESTRATOR_PASSES"]
     assert "'10'" in passes and "'1'" in passes
     body = step["run"]
-    assert "sleep 300" in body
+    assert "remaining=$((300 - SECONDS + pass_started))" in body
+    assert 'sleep "$remaining"' in body
     assert "python3 scripts/relay_dependent_workflows.py" in body
     assert "utc_hour < 8 || utc_hour > 23" in body
     # A failed pass warns instead of ending the cadence loop.
@@ -143,3 +144,50 @@ def test_pre_market_wakeup_bridges_to_the_08_utc_start_with_a_bounded_wait():
     run = bridge["steps"][0]["run"]
     assert "(( BRIDGE_SECONDS <= 21000 ))" in run
     assert "gh workflow run market-orchestrator.yml" in run and "-f chain=true" in run
+
+
+def test_real_cadence_functions_with_simulated_github(tmp_path):
+    import json
+    import os
+    import subprocess
+
+    spec = yaml.safe_load(_workflow("market-orchestrator.yml"))
+    body = next(s["run"] for s in spec["jobs"]["dispatch"]["steps"] if s.get("id") == "cadence")
+    functions = body[body.index("age_minutes()"):body.index("dispatch_pass()")]
+    fake = tmp_path / "gh"
+    fake.write_text("""#!/bin/bash
+if [[ "$1" == workflow ]]; then
+  echo SENT
+  exit "$DISPATCH_RESULT"
+fi
+if [[ "$HISTORY" == unavailable ]]; then exit 1; fi
+if [[ "$HISTORY" == recover && ! -f retried ]]; then touch retried; exit 1; fi
+if [[ "$HISTORY" == recover ]]; then echo '[]'; else echo "$HISTORY"; fi
+""")
+    fake.chmod(0o700)
+
+    def run(history, workflow="smallcap-scan.yml", result=0):
+        command = ('set -euo pipefail\nnow_epoch=1735693200\n' + functions +
+                   'dispatch_if_stale "$TARGET" 14 Sample\necho CONTINUED')
+        env = dict(os.environ, PATH=f"{tmp_path}:{os.environ['PATH']}", TARGET=workflow,
+                   HISTORY=history, DISPATCH_RESULT=str(result), GITHUB_REPOSITORY="test/test")
+        p = subprocess.run(["bash", "-c", command], check=True, cwd=tmp_path,
+                           env=env, text=True, capture_output=True, timeout=10)
+        assert "CONTINUED" in p.stdout
+        return p.stdout + p.stderr
+
+    def runs(status, minute="00"):
+        return json.dumps([{"status": status, "createdAt": f"2025-01-01T00:{minute}:00Z"}])
+
+    for broken in ("unavailable", "not-json", "[{}]", runs("completed", "xx")):
+        output = run(broken)
+        assert "Unknown workflow history" in output and "SENT" not in output
+    assert run("recover").count("SENT") == 1
+    assert "SENT" not in run(runs("completed", "50"))
+    assert "SENT" not in run(runs("queued"))
+    assert "SENT" not in run(runs("in_progress"))
+    assert run(runs("in_progress"), "iex-stream.yml").count("SENT") == 1
+    assert "SENT" not in run(runs("queued"), "iex-stream.yml")
+    assert run(runs("completed")).count("SENT") == 1
+    failed = run("[]", result=1)
+    assert failed.count("SENT") == 1 and "Dispatch unconfirmed" in failed
