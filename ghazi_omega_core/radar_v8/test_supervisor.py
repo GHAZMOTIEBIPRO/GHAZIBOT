@@ -97,3 +97,48 @@ class AccessTests(unittest.TestCase):
         self.assertEqual(result["SPY_5m"], "CALENDAR_UNAVAILABLE")
         self.assertEqual(result["QQQ_options"], "NO_VALID_SAMPLE")
         self.assertEqual(provider.get.call_count, 3)
+
+
+class FallbackTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(TemporaryDirectory()))
+        self.enterContext(patch.object(master, "ROOT", self.root))
+        self.enterContext(patch.dict(os.environ, {
+            "MASSIVE_API_KEY": "placeholder", "MASSIVE_NONDISPLAY_LICENSE_CONFIRMED": "true",
+            "MASSIVE_INTRADAY_AUTHORIZED_TICKERS": "SPY"}, clear=True))
+
+    def test_denied_clock_switches_once_and_stops_on_secondary_denial(self):
+        from urllib.error import HTTPError
+        client = Mock()
+        client.get.side_effect = HTTPError("hidden", 401, "private", None, None)
+        checks = [dict(routes={"SPY": s}, blocked=None, completed_paths=n)
+                  for s, n in [("HISTORICAL_ANALYSIS_ONLY", 1), ("AUTH_REJECTED", 0)]]
+        with patch.object(master, "history_check", side_effect=checks), patch.object(master.time, "sleep") as wait:
+            with self.assertRaises(master.ProviderDenied):
+                master.supervise(client, True)
+        wait.assert_called_once_with(21600)
+        self.assertEqual(client.get.call_count, 1)
+        state = json.loads((self.root / "master_health.json").read_text())
+        self.assertEqual(state["status"], "UNAVAILABLE")
+        self.assertIsNone(state["next_check_seconds"])
+        self.assertFalse((self.root / "master_latest.json").exists())
+
+    def test_no_primary_grant_or_key_needed_for_independent_licensed_history(self):
+        with patch.object(master.sys, "argv", ["master", "--loop"]), patch.object(master, "Client") as primary, \
+                patch.object(master, "history_check", return_value=dict(routes={}, blocked=None, completed_paths=1)), \
+                patch.object(master.time, "sleep", side_effect=KeyboardInterrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                master.main()
+        primary.assert_not_called()
+        state = json.loads((self.root / "master_health.json").read_text())
+        self.assertEqual(state["status"], "HISTORY_ONLY")
+        self.assertFalse(state["live"] or state["trade_ready"])
+
+    def test_no_implicit_permission_or_storage_fallback(self):
+        with patch.object(master, "history_check") as fallback:
+            with patch.object(master, "cycle", side_effect=PermissionError()), self.assertRaises(PermissionError):
+                master.supervise(None, True)
+            del os.environ["MASSIVE_NONDISPLAY_LICENSE_CONFIRMED"]
+            with patch.object(master, "cycle", side_effect=master.ProviderDenied()), self.assertRaises(PermissionError):
+                master.supervise(None, True)
+            fallback.assert_not_called()
