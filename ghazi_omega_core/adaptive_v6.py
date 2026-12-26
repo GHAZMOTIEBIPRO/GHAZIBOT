@@ -256,6 +256,41 @@ def conformal_challenger(model, train, calibration, test, columns):
         singleton_coverage=float(hit[singleton].mean()) if singleton.any() else None)
 
 
+def oos_diagnostics(y, p, prior, calibration_prior, threshold, *, fallback):
+    """Score frozen predictions after simulation, never tune on holdout labels."""
+    y=np.asarray(y)
+    p=np.asarray(p,dtype=float)
+    if (not len(y) or y.ndim!=1 or p.shape!=y.shape or not np.isin(y,[0,1]).all()
+            or not np.isfinite(p).all() or np.any((p<0)|(p>1))):
+        raise ValueError("Invalid holdout observations")
+    positives=int(y.sum())
+    prevalence=float(y.mean())
+    brier=float(np.mean((p-y)**2))
+    gains={key:float(np.mean((value-y)**2))-brier for key,value in
+           (("training",prior),("calibration",calibration_prior))}
+    ap_gain=None
+    if 0<positives<len(y):
+        ap_gain=float(average_precision_score(y,p))-prevalence
+    # Threshold crossings precede the separate overlap and risk checks.
+    crossings=None
+    if threshold is not None:
+        mask=p>=threshold
+        hits=int(y[mask].sum())
+        count=int(mask.sum())
+        crossings=dict(threshold=float(threshold),count=count,
+                       precision=hits/count if count else None,
+                       recall=hits/positives if positives else None)
+    return dict(scope="RETROSPECTIVE_ONLY",trade_ready=False,
+                prediction_source="TRAIN_PRIOR" if fallback else "ENSEMBLE",
+                positives=positives,negatives=len(y)-positives,
+                average_precision_gain_over_prevalence=ap_gain,
+                brier_gain_over_priors=gains,
+                beats_both_priors_and_ranking=(
+                    None if fallback or ap_gain is None else
+                    min(gains.values())>1e-12 and ap_gain>1e-12),
+                pre_risk_threshold_crossings=crossings)
+
+
 def walk_forward(data,folds=5,*,threshold_policy=THRESHOLD_POLICY):
     if threshold_policy not in (LEGACY_POLICY,THRESHOLD_POLICY):
         raise ValueError("Unknown threshold policy")
@@ -318,6 +353,8 @@ def walk_forward(data,folds=5,*,threshold_policy=THRESHOLD_POLICY):
             "train_gain":(prior-actual)**2-(pred-actual)**2,
             "calibration_gain":(calibration_prior-actual)**2-(pred-actual)**2}))
         reports.append(dict(test_samples=len(test),baseline_priors={"train":prior,"calibration":calibration_prior},drift_events=drift_audit(test.label,pred),models=scores,weights=weights,threshold=threshold,validation_threshold_search=threshold_diagnostics,ensemble=metrics(test.label,pred,prior),conformal_challenger=conformal,strategy=strategy))
+        reports[-1]["oos_diagnostics"]=oos_diagnostics(
+            actual,pred,prior,calibration_prior,threshold,fallback=total<=0)
     all_returns=[trade["portfolio_return"] for fold in reports
                  for trade in fold["strategy"]["trade_log"]]
     return dict(status="WALK_FORWARD_COMPLETE" if len(reports)==folds else "PARTIAL_FOLDS" if reports else "NO_VALID_FOLDS",completed_folds=len(reports),skipped=skipped,folds=reports,threshold_policy=threshold_policy,brier_uncertainty=brier_uncertainty(session_records),total_simulated_trades=len(all_returns),aggregate_simulation_metrics=risk_metrics(all_returns),risk_halted_across_folds=risk_state.get("halted",False),risk_policy="CARRY_ACROSS_OUT_OF_SAMPLE_FOLDS",trade_ready=False)

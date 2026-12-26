@@ -12,6 +12,7 @@ on:
       - "options_radar/core_options_strategy.py"
       - "scripts/run_focus_options_private.py"
       - "scripts/run_twelve_non_display_scan.py"
+      - "options_radar/optional_massive_research.py"
       - ".github/workflows/private-market-scan.yml"
   # No own schedule: GitHub delivered the former 14:47/16:47/18:47 UTC crons 6-8 h late
   # (after the close), and a late cron next to a dispatch would send a second message.
@@ -114,6 +115,25 @@ jobs:
           cd app
           python -m scripts.run_focus_options_private \
             --output "$RUNNER_TEMP/core_omega_private_health.json"
+
+  independent-history:
+    if: github.ref == 'refs/heads/main' && vars.MASSIVE_NONDISPLAY_LICENSE_CONFIRMED == 'true' && vars.MASSIVE_INTRADAY_AUTHORIZED_TICKERS != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Analyze licensed history privately and expose only route status
+        env:
+          MASSIVE_API_KEY: ${{ secrets.MASSIVE_API_KEY }}
+          MASSIVE_NONDISPLAY_LICENSE_CONFIRMED: ${{ vars.MASSIVE_NONDISPLAY_LICENSE_CONFIRMED }}
+          MASSIVE_INTRADAY_AUTHORIZED_TICKERS: ${{ vars.MASSIVE_INTRADAY_AUTHORIZED_TICKERS }}
+        run: bash ghazi_master.sh --alternative-history
 
   twelve-non-display:
     # Runs independently of Alpaca's authorization and market feed.
