@@ -6,6 +6,7 @@ a trade recommendation, proof of delivery, or permission to publish quotes.
 from __future__ import annotations
 
 import argparse
+import fcntl
 import html
 import json
 from datetime import datetime, timezone
@@ -130,7 +131,8 @@ def summarize(
         "current_research_symbols": current,
         "production_option_quotes_verified": production_quotes,
         "options_flow_verified": (
-            production_quotes and diagnostics.get("options_trade_flow_ready") is True
+            production_quotes and checks.get("option_flow_production_ready") is True
+            and diagnostics.get("options_trade_flow_ready") is True
         ),
         "public_stock_rows": (
             valid_count(row_counts.get("stocks"))
@@ -227,12 +229,17 @@ def main() -> int:
     p.add_argument("--guardian", type=Path, default=Path("public/data/contract_guardian.json"))
     p.add_argument("--state", type=Path, default=Path("data/live/focus_bot_status_state.json"))
     args = p.parse_args()
-    state = _read(args.state)
-    result = run(_read(args.health), _read(args.data_status),
-                 _read(args.index), _read(args.guardian),
-                 state, now=datetime.now(timezone.utc))
-    if result == "TELEGRAM_ACCEPTED":
-        _save(args.state, state)
+    args.state.parent.mkdir(parents=True, exist_ok=True)
+    # One local writer across the read/send/ack transaction. The workflow
+    # concurrency group separately serializes runners with different disks.
+    with args.state.with_suffix(".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        state = _read(args.state)
+        result = run(_read(args.health), _read(args.data_status),
+                     _read(args.index), _read(args.guardian),
+                     state, now=datetime.now(timezone.utc))
+        if result == "TELEGRAM_ACCEPTED":
+            _save(args.state, state)
     print(f"GHAZI focus bot bulletin: {result}")
     return 0
 

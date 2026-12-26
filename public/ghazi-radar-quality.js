@@ -60,8 +60,8 @@
     const readiness = (data.option_provider_readiness &&
       typeof data.option_provider_readiness === "object") ?
       data.option_provider_readiness : {
-        production_quote_ready: coverage.options_execution_quote_ready === true,
-        production_flow_ready: coverage.options_trade_flow_ready === true,
+        production_quote_ready: undefined,
+        production_flow_ready: undefined,
         usable_chains: coverage.option_live_primary_chains_reported ?? 0,
         sources: coverage.option_chain_source_families ?? [],
         reasons: coverage.blocking_codes ?? [],
@@ -72,7 +72,8 @@
     const hasSources = [coverage.stock_primary_non_yahoo_families_reported,
       coverage.option_chain_source_families].every((a) => Array.isArray(a) &&
         a.some((name) => typeof name === "string" && name.trim()));
-    const usable = hasSources && current && !shared && data.status === "healthy" &&
+    const usable = hasSources && readiness.production_quote_ready === true &&
+      readiness.production_flow_ready === true && current && !shared && data.status === "healthy" &&
       data.quality_counts?.critical_errors === 0;
     badge.className = "ghazi-quality-badge " + (usable ? "ghazi-current" : "ghazi-degraded");
     const words = veryOld ? "تقرير قديم أو ساعة غير متطابقة" :

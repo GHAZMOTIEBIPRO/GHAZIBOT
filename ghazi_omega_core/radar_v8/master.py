@@ -1155,8 +1155,9 @@ def cycle(client):
     print("MARKET ASSETS:",len(
         report.get("markets",{})
     ))
-    print("OPTIONS SOURCES:",len(
-        report.get("options",{})
+    print("SYMBOLS WITH INDICATIVE QUOTES:",sum(
+        report.get("options",{}).get(symbol,{}).get("valid_quotes",0)>0
+        for symbol in SYMBOLS
     ))
 
     stocks=report.get("stocks_under_20",{})
