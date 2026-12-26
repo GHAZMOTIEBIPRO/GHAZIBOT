@@ -21,7 +21,8 @@ class Pages:
     def __init__(self, pages):
         self.pages = pages
         self.calls = []
-    def get(self, url, params, headers, timeout):
+    def get(self, url, params, headers, timeout, allow_redirects):
+        assert allow_redirects is False
         self.calls.append({"path": url.split(".markets")[-1], "params": params})
         return Reply(self.pages.get(params.get("page_token", ""), {}))
 
@@ -141,3 +142,48 @@ def test_owner_report_underlying_watch_without_contract():
     assert "عقود مرشحة للمراقبة البحثية: 0" in msg
     assert "SPY: CALL" in msg and "IEX متأخر" in msg
     assert "لا توجد توصيات تنفيذ" in msg
+
+
+def _wire_chain(code=CODE, **updates):
+    meta = dict(symbol=code, underlying_symbol="SPY", type="call",
+                strike_price="755", expiration_date="2026-11-02",
+                open_interest="1500", open_interest_date="2026-10-29",
+                size="100", tradable=True, status="active", root_symbol="SPY", multiplier="100",
+                deliverables=[dict(type="equity", symbol="SPY", amount="100", allocation_percentage="100")])
+    meta.update(updates)
+    quote = dict(t=(NOW-timedelta(seconds=20)).isoformat(), bp=4.2, ap=4.3, bs=4, **{"as": 6})
+    snapshot = dict(latestQuote=quote, impliedVolatility=.35,
+                    greeks=dict(delta=.5, gamma=.03), latestTrade={"s": 800})
+    return Pages({"": {"snapshots": {code: snapshot}, "option_contracts": [meta]}})
+
+
+def _read_chain(session):
+    return private._chain(session, "SPY", spot=753, now=NOW, key="fixture", secret="fixture")
+
+
+def test_rest_snapshot_reaches_research_ranking_without_trade_authority():
+    rows = _read_chain(_wire_chain())
+    rank = rank_contracts("SPY", "CALL", rows, spot=753, now=NOW)
+    assert len(rank["candidates"]) == 1
+    assert not rank["execution_ready"]
+    assert rows[0]["volume"] is None
+    assert rows[0]["implied_volatility"] == .35
+    assert rows[0]["latest_quote"]["ask_size"] == 6
+
+
+def test_snapshot_identity_and_adjustments_rejected():
+    for override in ({"code":"QQQ261102C00755000"}, {"type":"put"},
+                     {"expiration_date":"2026-11-03"}, {"strike_price":"750"},
+                     {"underlying_symbol":"QQQ"}, {"size":"10"}, {"tradable":False}):
+        assert not _read_chain(_wire_chain(**override))
+
+
+def test_reject_stale_ambiguous_or_missing_quote_time():
+    for change in ({"t": (NOW-timedelta(minutes=5)).isoformat()}, {"t":None},
+                   {"t":(NOW+timedelta(seconds=1)).isoformat()}):
+        session = _wire_chain()
+        session.pages[""]["snapshots"][CODE]["latestQuote"].update(change)
+        assert not rank_contracts("SPY", "CALL", _read_chain(session), spot=753, now=NOW)["candidates"]
+    session = _wire_chain()
+    session.pages[""]["snapshots"][CODE]["latest_quote"] = {"bid_price": 8}
+    assert not _read_chain(session)

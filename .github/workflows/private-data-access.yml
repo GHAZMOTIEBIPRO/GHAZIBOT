@@ -5,6 +5,8 @@ on:
   push:
     branches: [main]
     paths:
+      - ghazi_omega_core/radar_v8/master.py
+      - ghazi_master.sh
       - scripts/preflight_tradier_free_live.py
       - scripts/run_alpaca_private_probe.py
       - .github/workflows/private-data-access.yml
@@ -17,6 +19,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  omega-check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Verify private Omega routes using status codes only
+        env:
+          ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+          ALPACA_INTERNAL_DATA_USE_AUTHORIZED: ${{ vars.ALPACA_INTERNAL_DATA_USE_AUTHORIZED || 'false' }}
+          DATA_TERMS_CONFIRMED: ${{ vars.DATA_TERMS_CONFIRMED || '' }}
+        run: bash ghazi_master.sh --check-sources
+
   access:
     runs-on: ubuntu-latest
     timeout-minutes: 5

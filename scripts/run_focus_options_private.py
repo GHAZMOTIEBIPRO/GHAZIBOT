@@ -19,6 +19,7 @@ import requests
 
 from options_radar.core_options_strategy import OCC, evaluate, number, ohlcv
 from options_radar.focus_universe import FOCUS_STOCKS
+from ghazi_omega_core.radar_v8.master import standard_contract
 from ghazi_omega_core.quant_engine import analyse as omega_analyse, underlying_watch
 from options_radar.structure_liquidity_shadow import analyze as market_structure_shadow
 
@@ -33,18 +34,20 @@ def _authorized() -> bool:
     consent = os.getenv("DATA_TERMS_CONFIRMED", "")
     return (os.getenv("ALPACA_INTERNAL_DATA_USE_AUTHORIZED") == "true"
             and "alpaca" in {x.strip().lower() for x in consent.split(",")}
-            and bool(os.getenv("ALPACA_API_KEY"))
-            and bool(os.getenv("ALPACA_SECRET_KEY")))
+            and bool(os.getenv("ALPACA_API_KEY", "").strip())
+            and bool(os.getenv("ALPACA_SECRET_KEY", "").strip()))
 
 
 def _request_page(session: Any, host: str, endpoint: str, *,
                   query: dict[str, Any], key: str, secret: str) -> dict:
     """Bounded provider request; never print URLs, credentials or quote data."""
+    if host not in (MARKET, TRADING) or not endpoint.startswith("/"):
+        return {}
     try:
         result = session.get(
             host + endpoint, params=query,
             headers={"APCA-API-KEY-ID": key, "APCA-API-SECRET-KEY": secret},
-            timeout=12,
+            timeout=12, allow_redirects=False,
         )
         if result.status_code != 200 or len(result.content) > 2_500_000:
             return {}
@@ -111,6 +114,8 @@ def _bars(session: Any, symbol: str, *, minute: bool, now: datetime,
                "end": latest.isoformat(),
                "feed": "iex", "adjustment": "raw", "sort": "asc", "limit": 10000},
         key=key, secret=secret)
+    if result.get("symbol") != symbol:
+        return []
     data = result.get("bars", [])
     return data if isinstance(data, list) else []
 
@@ -127,9 +132,11 @@ def _chain(session: Any, symbol: str, *, spot: float, now: datetime,
     snapshots = _collect_pages(
         session, MARKET, f"/v1beta1/options/snapshots/{symbol}",
         query=query, key=key, secret=secret, field="snapshots")
+    if not snapshots.get("snapshots"):
+        return []
     listings = _collect_pages(
         session, TRADING, "/v2/options/contracts",
-        query={"underlying_symbols": symbol, "status": "active",
+        query={"underlying_symbols": symbol, "status": "active", "show_deliverables": "true",
                "expiration_date_gte": query["expiration_date_gte"],
                "expiration_date_lte": query["expiration_date_lte"],
                "strike_price_gte": query["strike_price_gte"],
@@ -140,11 +147,23 @@ def _chain(session: Any, symbol: str, *, spot: float, now: datetime,
     if not isinstance(snapshot_rows, dict) or not isinstance(contracts, list):
         return []
     by_code = {str(c.get("symbol")): c for c in contracts if isinstance(c, dict)}
+    if len(by_code) != len(contracts):
+        return []
     combined = []
     for contract, snapshot in snapshot_rows.items():
         if not isinstance(snapshot, dict) or contract not in by_code:
             continue
         meta = by_code[contract]
+        if not standard_contract(meta, symbol, contract, now):
+            continue
+        if "latestQuote" in snapshot and "latest_quote" in snapshot:
+            continue
+        quote = snapshot.get("latest_quote")
+        if "latestQuote" in snapshot:
+            raw = snapshot["latestQuote"]
+            quote = ({name: raw.get(field) for name, field in (
+                ("timestamp", "t"), ("bid_price", "bp"), ("ask_price", "ap"),
+                ("bid_size", "bs"), ("ask_size", "as"))} if isinstance(raw, dict) else None)
         g = snapshot.get("greeks") if isinstance(snapshot.get("greeks"), dict) else {}
         combined.append({
             "symbol": contract, "type": meta.get("type"),
@@ -153,8 +172,8 @@ def _chain(session: Any, symbol: str, *, spot: float, now: datetime,
             "open_interest": number(meta.get("open_interest")),
             "open_interest_date": meta.get("open_interest_date"),
             "delta": number(g.get("delta")), "gamma": number(g.get("gamma")),
-            "implied_volatility": number(snapshot.get("implied_volatility")),
-            "latest_quote": snapshot.get("latest_quote"),
+            "implied_volatility": number(snapshot.get("impliedVolatility", snapshot.get("implied_volatility"))),
+            "latest_quote": quote,
             # Latest trade size is NOT daily contract volume.
             "volume": None,
         })
@@ -219,6 +238,11 @@ def run(*, now: datetime | None = None, session: Any = requests) -> dict[str, An
         "no_prices_or_keys_in_output": True,
     }
     if not _authorized():
+        result["blocker"] = (
+            "INTERNAL_USE_NOT_CONFIRMED" if os.getenv("ALPACA_INTERNAL_DATA_USE_AUTHORIZED") != "true"
+            else "TERMS_NOT_CONFIRMED" if "alpaca" not in {
+                item.strip().lower() for item in os.getenv("DATA_TERMS_CONFIRMED", "").split(",")}
+            else "CREDENTIALS_MISSING")
         return result
     result["status"] = "PRIVATE_RESEARCH_SCAN"
     key, secret = os.getenv("ALPACA_API_KEY", "").strip(), os.getenv("ALPACA_SECRET_KEY", "").strip()
@@ -395,6 +419,7 @@ def main() -> int:
         "ALPACA_PRIVATE_ALERTS_AUTHORIZED") == "true" else "PRIVATE_SEND_NOT_AUTHORIZED"
     print("GHAZI CORE Omega private owner delivery:", delivery)
     print("GHAZI CORE Omega private scan:", result["status"],
+          "blocker=", result.get("blocker", "NONE"),
           "completed=", result["completed"],
           "research_watches=", result["research_watches"],
           "execution_signals=0")

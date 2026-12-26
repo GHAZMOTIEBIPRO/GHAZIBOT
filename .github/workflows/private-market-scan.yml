@@ -29,7 +29,7 @@ concurrency:
 jobs:
   scan:
     # No runner is started unless the owner recorded the Alpaca attestation.
-    if: vars.ALPACA_INTERNAL_DATA_USE_AUTHORIZED == 'true'
+    if: github.ref == 'refs/heads/main' && vars.ALPACA_INTERNAL_DATA_USE_AUTHORIZED == 'true'
     runs-on: ubuntu-latest
     # Run 42053590350 hit the old 8-minute limit while fetching whole-market history; the scan now
     # fetches today's snapshots first and history only for the largest movers. The step limit
@@ -69,14 +69,6 @@ jobs:
       - name: Resolve the broadcast destination for the private-chat check
         if: env.ALPACA_PRIVATE_ALERTS_AUTHORIZED == 'true'
         uses: ./app/.github/actions/resolve-telegram-broadcast
-      - name: Analyze priority SPY/QQQ and large-cap options privately
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd app
-          python -m scripts.run_focus_options_private \
-            --output "$RUNNER_TEMP/core_omega_private_health.json"
-
       - name: Scan (status only in the log)
         timeout-minutes: 9
         run: |
@@ -84,6 +76,44 @@ jobs:
           python -m scripts.private_market_scan \
             --catalysts ../state/runtime/public/data/catalyst_watchlist.json \
             --status-output "$RUNNER_TEMP/private_scan_status.json"
+
+  focus-options:
+    # No runner is started unless the owner recorded the Alpaca attestation.
+    if: github.ref == 'refs/heads/main' && vars.ALPACA_INTERNAL_DATA_USE_AUTHORIZED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+      ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+      ALPACA_INTERNAL_DATA_USE_AUTHORIZED: ${{ vars.ALPACA_INTERNAL_DATA_USE_AUTHORIZED || 'false' }}
+      DATA_TERMS_CONFIRMED: ${{ vars.DATA_TERMS_CONFIRMED || '' }}
+      ALPACA_PRIVATE_ALERTS_AUTHORIZED: ${{ vars.ALPACA_PRIVATE_ALERTS_AUTHORIZED || 'false' }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_OWNER_CHAT_ID: ${{ secrets.TELEGRAM_OWNER_CHAT_ID }}
+      TELEGRAM_OWNER_USERNAME: ${{ vars.TELEGRAM_OWNER_USERNAME }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+          path: app
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - run: pip install -r app/requirements.txt
+      # The owner chat must differ from the broadcast chat; resolve the broadcast
+      # destination first so output_policy.deliver_private can compare (no send here).
+      - name: Resolve the broadcast destination for the private-chat check
+        if: env.ALPACA_PRIVATE_ALERTS_AUTHORIZED == 'true'
+        uses: ./app/.github/actions/resolve-telegram-broadcast
+      - name: Analyze priority SPY/QQQ and large-cap options privately
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd app
+          python -m scripts.run_focus_options_private \
+            --output "$RUNNER_TEMP/core_omega_private_health.json"
 
   twelve-non-display:
     # Runs independently of Alpaca's authorization and market feed.
