@@ -1098,7 +1098,7 @@ def cycle(client):
         report["status"]="AUTHENTICATION_FAILED"
         report["cycle_finished_at"]=now().isoformat()
         save("master_failed_auth.json",report)
-        raise PermissionError("Alpaca authentication failed; check paper credentials")
+        raise ProviderDenied("Alpaca authentication failed; check paper credentials")
 
     if report["session"].get("status")!="VERIFIED":
         report.update(status="BLOCKED",cycle_finished_at=now().isoformat())
@@ -1235,6 +1235,44 @@ class CycleUnavailable(RuntimeError):
     """A completed but unusable scan, safe to try again later."""
 
 
+class ProviderDenied(PermissionError):
+    """Only a rejected provider clock can switch the running supervisor."""
+
+
+def history_enabled():
+    return (os.getenv("MASSIVE_NONDISPLAY_LICENSE_CONFIRMED") == "true"
+            and bool(os.getenv("MASSIVE_API_KEY", "").strip())
+            and bool(os.getenv("MASSIVE_INTRADAY_AUTHORIZED_TICKERS", "").strip()))
+
+
+def history_check():
+    from options_radar.optional_massive_research import private_history
+    result = private_history(os.environ)
+    routes = result["routes"]
+    # No market data, derived levels or provider response bodies in health.
+    return {"routes": routes, "blocked": result.get("blocked"),
+            "completed_paths": sum(v == "HISTORICAL_ANALYSIS_ONLY" for v in routes.values())}
+
+
+def history_only(reason, loop):
+    """Keep the single supervisor lock. Restart after replacing primary credentials."""
+    while True:
+        started = now().isoformat()
+        try:
+            audit = history_check()
+        except (ImportError, RuntimeError, ValueError, OSError, KeyError, TypeError):
+            audit = {"blocked": "HISTORY_CHECK_FAILED", "routes": {}, "completed_paths": 0}
+        stop = audit["blocked"] or "AUTH_REJECTED" in audit["routes"].values()
+        delay = 21600 if loop and not stop else None
+        save("master_health.json", dict(started_at=started, finished_at=now().isoformat(),
+             status="HISTORY_ONLY" if audit["completed_paths"] else "UNAVAILABLE",
+             primary=reason, live=False, trade_ready=False, history=audit,
+             next_check_seconds=delay, primary_restart_required=True))
+        if delay is None:
+            raise ProviderDenied("Primary unavailable")
+        time.sleep(delay)
+
+
 def supervise(client, loop):
     failures=0
     while True:
@@ -1243,6 +1281,11 @@ def supervise(client, loop):
         save("master_health.json",state)
         try:
             report=cycle(client)
+        except ProviderDenied:
+            if history_enabled():
+                return history_only("ACCESS_DENIED", loop)
+            save("master_health.json",dict(state,status="ACCESS_DENIED",finished_at=now().isoformat()))
+            raise
         except PermissionError:
             save("master_health.json",dict(state,status="ACCESS_DENIED",finished_at=now().isoformat()))
             raise
@@ -1375,18 +1418,17 @@ def main():
         )
         return 0 if result.wasSuccessful() else 1
 
-    if os.getenv(
-        "ALPACA_INTERNAL_DATA_USE_AUTHORIZED"
-    )!="true":
-        raise PermissionError("Authorization required")
-
-    if "alpaca" not in os.getenv(
-        "DATA_TERMS_CONFIRMED",""
-    ).split(","):
-        raise PermissionError("Data terms required")
-
-    key,secret=credentials()
-    client=Client(key,secret)
+    client = None
+    try:
+        if os.getenv("ALPACA_INTERNAL_DATA_USE_AUTHORIZED") != "true":
+            raise PermissionError("Authorization required")
+        if "alpaca" not in os.getenv("DATA_TERMS_CONFIRMED", "").split(","):
+            raise PermissionError("Data terms required")
+        key, secret = credentials()
+        client = Client(key, secret)
+    except PermissionError:
+        if not args.loop or not history_enabled():
+            raise
 
     ROOT.mkdir(mode=0o700,parents=True,exist_ok=True)
     ROOT.chmod(0o700)
@@ -1396,6 +1438,8 @@ def main():
             fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         except BlockingIOError:
             raise RuntimeError("Master cycle already running") from None
+        if client is None:
+            return history_only("PRIMARY_NOT_CONFIGURED", args.loop)
         supervise(client,args.loop)
 
     return 0
