@@ -1349,7 +1349,16 @@ def main():
     parser.add_argument("--test",action="store_true")
     parser.add_argument("--loop",action="store_true")
     parser.add_argument("--check-sources", action="store_true")
+    parser.add_argument("--alternative-history", action="store_true")
     args=parser.parse_args()
+    if args.alternative_history:
+        if args.test or args.loop or args.check_sources:
+            parser.error("--alternative-history must run alone")
+        from options_radar.optional_massive_research import private_history
+        report = private_history(os.environ)
+        report.pop("analysis", None)  # Never serialize or publish private analysis.
+        print(json.dumps(report, sort_keys=True))
+        return 0
     if args.check_sources:
         if args.test or args.loop:
             parser.error("--check-sources must run alone")

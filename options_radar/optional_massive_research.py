@@ -102,3 +102,116 @@ def fetch_eod(
     except (requests.RequestException, ValueError, TypeError, OverflowError):
         # Never stringify a request URL or HTTPError: URLs may contain API keys.
         return {**state, "reason": "REQUEST_FAILED", "bars": []}
+
+
+# A separate route for the owner. An EOD grant is not an intraday grant.
+INSTRUMENTS = ("I:NDX", "I:SPX", "QQQ", "SPY")
+
+
+def completed_sessions(now: datetime):
+    """Use the exchange schedule, including holidays, DST and shortened sessions."""
+    import exchange_calendars as xcals
+    from zoneinfo import ZoneInfo
+    if now.tzinfo is None:
+        raise ValueError("Timezone required")
+    today = now.astimezone(ZoneInfo("America/New_York")).date()
+    schedule = xcals.get_calendar("XNYS").schedule
+    closed = schedule.loc[str(today-timedelta(days=14)):str(today-timedelta(days=1))].tail(4)
+    if len(closed) != 4:
+        raise ValueError("Missing calendar")
+    return [(r.open.to_pydatetime(), r.close.to_pydatetime()) for r in closed.itertuples()]
+
+
+def intraday_frames(payload, ticker, sessions):
+    """Build aligned frames without imputing missing bars or index volume."""
+    import pandas as pd
+    if (ticker not in INSTRUMENTS or not isinstance(payload, dict)
+            or payload.get("status") != "OK" or payload.get("ticker") != ticker
+            or payload.get("next_url") or not isinstance(payload.get("results"), list)
+            or len(payload["results"]) > 5000):
+        raise ValueError("Invalid history")
+    step = timedelta(minutes=5)
+    expected = []
+    for start, close in sessions:
+        if start.tzinfo is None or close.tzinfo is None or start >= close or (close-start) % (step*3):
+            raise ValueError("Invalid schedule")
+        expected.extend(start + i * step for i in range((close-start)//step))
+    if not expected or len(expected) != len(set(expected)):
+        raise ValueError("Invalid slots")
+    slots = set(expected)
+    observed = {}
+    for row in payload["results"]:
+        if not isinstance(row, dict) or type(row.get("t")) is not int or row["t"] % 300000:
+            raise ValueError("Invalid start")
+        t = datetime.fromtimestamp(row["t"] // 1000, timezone.utc)
+        if t not in slots:
+            continue  # includes the isolated closing index print
+        values = [row.get(k) for k in ("o", "h", "l", "c")]
+        if (t in observed or any(type(x) not in (float, int) or not math.isfinite(x) or x <= 0
+                                 for x in values)):
+            raise ValueError("Duplicate or invalid bar")
+        o, h, low, c = values
+        if not low <= min(o, c) <= max(o, c) <= h:
+            raise ValueError("Invalid range")
+        observed[t] = values
+    if set(observed) != slots:
+        raise ValueError("Incomplete session")
+    five = pd.DataFrame([observed[t] for t in expected], index=pd.DatetimeIndex(expected),
+                        columns=["Open", "High", "Low", "Close"])
+    quarters = five.groupby(five.index.floor("15min"))
+    if not quarters.size().eq(3).all():
+        raise ValueError("Partial quarter")
+    fifteen = quarters.agg({"Open": "first", "High": "max", "Low": "min", "Close": "last"})
+    return five, fifteen
+
+
+def private_history(env, *, now=None, session=requests):
+    """No Alpaca dependency, substitutions, quote exports, or publication."""
+    result = {"source_family": "polygon_massive", "scope": "COMPLETED_HISTORY_ONLY",
+              "trade_ready": False, "live": False, "routes": {}, "analysis": {}}
+    key = env.get("MASSIVE_API_KEY", "").strip()
+    state = permission_state(key=key, permitted=env.get("MASSIVE_NONDISPLAY_LICENSE_CONFIRMED") == "true")
+    if not state["enabled"]:
+        return dict(result, blocked=state["reason"])
+    grants = {s.strip() for s in env.get("MASSIVE_INTRADAY_AUTHORIZED_TICKERS", "").split(",")}
+    if not grants.intersection(INSTRUMENTS):
+        return dict(result, blocked="INTRADAY_SCOPE_NOT_CONFIRMED")
+    from scripts.build_index_context import technical
+    sessions = completed_sessions(now or datetime.now(timezone.utc))
+    first, last = sessions[0][0].date(), sessions[-1][1].date()
+    for ticker in INSTRUMENTS[:MAX_CALLS_PER_RUN]:
+        if ticker not in grants:
+            result["routes"][ticker] = "OUT_OF_SCOPE"
+            continue
+        url = f"{BASE}/v2/aggs/ticker/{ticker}/range/5/minute/{first}/{last}"
+        try:
+            response = session.get(url, headers={"Authorization": f"Bearer {key}"},
+                                   params={"sort": "asc", "adjusted": "true", "limit": 50000},
+                                   timeout=(4, 15), allow_redirects=False)
+            status = response.status_code
+            if status != 200:
+                result["routes"][ticker] = {401:"AUTH_REJECTED", 403:"ACCESS_DENIED",
+                                             429:"RATE_LIMITED"}.get(status,"HTTP_ERROR")
+                if status in (401, 429):
+                    break
+                continue
+            if len(response.content) > 2_000_000:
+                result["routes"][ticker] = "OVERSIZED"
+                continue
+            payload = response.json()
+            if isinstance(payload, dict) and payload.get("status") in ("NOT_ENTITLED", "NOT_AUTHORIZED"):
+                result["routes"][ticker] = "ACCESS_DENIED"
+                continue
+            five, fifteen = intraday_frames(payload, ticker, sessions)
+            result["analysis"][ticker] = {
+                "kind": "cash_index" if ticker.startswith("I:") else "etf_proxy",
+                "completed_through": sessions[-1][1].isoformat(),
+                "5m": technical(five, fast=9, slow=21),
+                "15m": technical(fifteen, fast=20, slow=50),
+                "trade_ready": False, "volume_analysis": False}
+            result["routes"][ticker] = "HISTORICAL_ANALYSIS_ONLY"
+        except requests.RequestException:
+            result["routes"][ticker] = "TRANSPORT_ERROR"
+        except (TypeError, ValueError, OverflowError, OSError):
+            result["routes"][ticker] = "INVALID_OR_INCOMPLETE"
+    return result
