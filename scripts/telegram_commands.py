@@ -186,13 +186,18 @@ def answer(command: str, arg: str | None, now, env, state_dir: Path) -> dict[str
     if command == "smallcaps":
         from scripts import run_smallcap_scan as small
 
-        if not env.get("ALPACA_API_KEY"):
+        if not all(env.get(k, "").strip() for k in ("ALPACA_API_KEY", "ALPACA_SECRET_KEY")):
             return {"text": rtl_line("الأسهم الصغيرة: مفاتيح Alpaca غير متاحة لهذا الأمر.")}
         headers = {"APCA-API-KEY-ID": env["ALPACA_API_KEY"].strip(), "APCA-API-SECRET-KEY": env["ALPACA_SECRET_KEY"].strip()}
         data = state_dir.parents[1] / "runtime/public/data"  # ../state/state/telegram -> ../state
-        result = small.scan(env, now, data, headers)
+        try:
+            result = small.scan(env, now, data, headers)
+        except small.SourceFailure:
+            return {"text": rtl_line("تعذر التحقق من مصدر الأسهم الصغيرة. أوقفت التنبيهات لهذا الفحص.")}
         if result is None:
-            return {"text": rtl_line("الأسهم الصغيرة: لا جلسة اليوم.")}
+            return {"text": rtl_line("سوق الأسهم الصغيرة خارج وقت الجلسة.")}
+        if not result["coverage"]["snapshots"]:
+            return {"text": rtl_line("لم تصل أسعار حديثة موثقة للأسهم الصغيرة. تعذر تقييم الفرص.")}
         top = small.alert_slots(result["candidates"])  # 1-20 keep 8 slots; 0.50-1 names get 2 of their own
         small.attach_sec_risk(top, env, data, result["open_at"].date())
         # a live reading now; no record of past alerts is kept

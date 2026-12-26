@@ -54,15 +54,24 @@ def minute_bars(symbols: list[str], start: datetime, end: datetime, headers: dic
     out: dict[str, list[dict]] = {}
     for i in range(0, len(symbols), 50):
         token = None
+        seen = set()
         for _ in range(20):
             body = _get("/v2/stocks/bars", {"symbols": ",".join(symbols[i:i + 50]), "timeframe": "1Min", "feed": "iex",
                                             "start": start.isoformat(), "end": end.isoformat(), "limit": 10000,
                                             **({"page_token": token} if token else {})}, headers)
-            for sym, bars in (body.get("bars") or {}).items():
+            page = body.get("bars")
+            if not isinstance(page, dict) or set(page).difference(symbols[i:i + 50]):
+                raise SourceFailure("INVALID_HISTORY_PAGE")
+            for sym, bars in page.items():
                 out.setdefault(sym, []).extend(bars)
             token = body.get("next_page_token")
             if not token:
                 break
+            if not isinstance(token, str) or token in seen:
+                raise SourceFailure("REPEATED_HISTORY_PAGE")
+            seen.add(token)
+        else:
+            raise SourceFailure("INCOMPLETE_HISTORY")
     return out
 
 
@@ -76,8 +85,11 @@ def new_since(candidates: list[dict], snaps: dict, hist: dict, prev: datetime | 
     out = []
     for r in candidates:
         b = bars.get(r["symbol"]) or []
+        if not b:
+            # No reconstructible baseline is not proof of a new stage.
+            continue
         before = sc.evaluate(r["symbol"], pseudo_snapshot(b, (snaps.get(r["symbol"]) or {}).get("prevDailyBar")),
-                             hist.get(r["symbol"]) or [], elapsed).get("stage") if b else None
+                             hist.get(r["symbol"]) or [], elapsed).get("stage")
         if before not in sc.ALERT_STAGES or ORDER[r["stage"]] > ORDER[before]:
             out.append(r)
     return out
@@ -96,15 +108,70 @@ def universe(state_data: Path) -> list[str]:
     return sorted(s for s in symbols if s.isalpha() and len(s) <= 5)
 
 
+class SourceFailure(RuntimeError):
+    """Only static failure labels may reach logs."""
+
+
 def _get(path: str, params: dict, headers: dict) -> dict:
-    r = requests.get(DATA + path, params=params, headers=headers, timeout=30)
-    return r.json() if r.status_code == 200 else {}
+    for attempt in range(3):
+        try:
+            r = requests.get(DATA + path, params=params, headers=headers,
+                             timeout=(4, 12), allow_redirects=False)
+            if r.status_code == 200:
+                body = r.json()
+                if not isinstance(body, dict):
+                    raise SourceFailure("INVALID_PAYLOAD")
+                return body
+            if r.status_code == 401:
+                raise SourceFailure("AUTH_REJECTED")
+            if r.status_code == 403:
+                raise SourceFailure("ACCESS_DENIED")
+            if r.status_code not in (429, 500, 502, 503, 504):
+                raise SourceFailure("REQUEST_REJECTED")
+            reason = "RATE_LIMITED" if r.status_code == 429 else "PROVIDER_UNAVAILABLE"
+            wait = 2 ** attempt
+            if r.status_code == 429:
+                retry = r.headers.get("Retry-After", "")
+                if retry and (not retry.isascii() or not retry.isdigit() or len(retry) > 2 or int(retry) > 30):
+                    raise SourceFailure(reason)
+                wait = max(wait, int(retry or 0))
+        except (requests.RequestException, ValueError):
+            reason, wait = "TRANSPORT_OR_JSON_ERROR", 2 ** attempt
+        if attempt < 2:
+            time.sleep(wait)
+    raise SourceFailure(reason)
+
+
+def _same_day_volume(bar, now):
+    if not isinstance(bar, dict) or not isinstance(bar.get("t"), str):
+        return False
+    try:
+        t = datetime.fromisoformat(bar["t"].replace("Z", "+00:00"))
+        return (t.tzinfo is not None and t <= now
+                and t.astimezone(NY).date() == now.astimezone(NY).date())
+    except (ValueError, OverflowError):
+        return False
+
+
+def _fresh_trade(stamp, now, opening, closing):
+    if not isinstance(stamp, str) or not opening <= now < closing:
+        return False
+    try:
+        t = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+        return (t.tzinfo is not None and opening <= t <= now
+                and now - t <= timedelta(minutes=5))
+    except (ValueError, OverflowError):
+        return False
 
 
 def snapshots(symbols: list[str], headers: dict, pause=time.sleep) -> dict[str, dict]:
     out: dict[str, dict] = {}
     for i in range(0, len(symbols), 100):
-        out.update(_get("/v2/stocks/snapshots", {"symbols": ",".join(symbols[i:i + 100]), "feed": "iex"}, headers))
+        group = symbols[i:i + 100]
+        data = _get("/v2/stocks/snapshots", {"symbols": ",".join(group), "feed": "iex"}, headers)
+        if set(data).difference(group):
+            raise SourceFailure("UNEXPECTED_SYMBOLS")
+        out.update({k: v for k, v in data.items() if isinstance(v, dict) and v})
         pause(0.35)
     return out
 
@@ -113,17 +180,26 @@ def daily_history(symbols: list[str], start: str, end: str, headers: dict, pause
     out: dict[str, list] = {}
     for i in range(0, len(symbols), 50):
         token = None
+        seen = set()
         for _ in range(10):
             body = _get("/v2/stocks/bars", {"symbols": ",".join(symbols[i:i + 50]), "timeframe": "1Day", "feed": "iex",
                                             "start": start, "end": end, "limit": 10000, "adjustment": "split",
                                             **({"page_token": token} if token else {})}, headers)
-            for sym, bars in (body.get("bars") or {}).items():
+            page = body.get("bars")
+            if not isinstance(page, dict) or set(page).difference(symbols[i:i + 50]):
+                raise SourceFailure("INVALID_HISTORY_PAGE")
+            for sym, bars in page.items():
                 out.setdefault(sym, []).extend({"o": b["o"], "h": b["h"], "l": b["l"], "c": b["c"], "v": b["v"]}
                                                for b in bars)
             token = body.get("next_page_token")
             pause(0.35)
             if not token:
                 break
+            if not isinstance(token, str) or token in seen:
+                raise SourceFailure("REPEATED_HISTORY_PAGE")
+            seen.add(token)
+        else:
+            raise SourceFailure("INCOMPLETE_HISTORY")
     return out
 
 
@@ -188,11 +264,19 @@ def scan(env: dict, now: datetime, state_data: Path, headers: dict, *, dry_run: 
         sched = cal.schedule.loc[:str(day)].tail(1)
     open_at = pd.Timestamp(sched.iloc[0]["open"]).to_pydatetime()
     close_at = pd.Timestamp(sched.iloc[0]["close"]).to_pydatetime()
+    if not dry_run and not open_at <= now < close_at:
+        return None
     elapsed = min(max((now - open_at) / (close_at - open_at), 0.0), 1.0)
     symbols = universe(state_data)
     # a symbol the provider answers with null (or anything but an object) is dropped, not allowed to end the run
+    started = time.monotonic()
     snaps = {s: v for s, v in snapshots(symbols, headers).items() if isinstance(v, dict)}
-    pre = [s for s, v in snaps.items() if sc.PRICE_MIN <= _price(v) <= sc.PRICE_MAX and _liquid(v)]
+    if not dry_run:
+        checked = now + timedelta(seconds=time.monotonic() - started)
+        snaps = {s: v for s, v in snaps.items() if isinstance(v.get("latestTrade"), dict)
+                 and _fresh_trade(v["latestTrade"].get("t"), checked, open_at, close_at)
+                 and _same_day_volume(v.get("dailyBar"), checked)}
+    pre = [s for s, v in snaps.items() if sc.PRICE_MIN <= _price(v) < sc.PRICE_MAX and _liquid(v)]
     # under 0.50 with the same IEX dollar-volume floor: counted for the owner, never scanned or alerted
     isolated = sum(1 for v in snaps.values() if explosion_omega.tier(_price(v)) == "ISOLATED" and _liquid(v))
     hist = daily_history(pre, (open_at - timedelta(days=120)).date().isoformat(),
@@ -215,7 +299,8 @@ def main() -> int:
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     env = dict(os.environ)
-    if not decide("alpaca_iex", "fetch", env).allowed or not env.get("ALPACA_API_KEY"):
+    if not decide("alpaca_iex", "fetch", env).allowed or not all(
+            env.get(k, "").strip() for k in ("ALPACA_API_KEY", "ALPACA_SECRET_KEY")):
         print("smallcaps: NOT_AUTHORIZED_OR_NO_KEYS")
         return 0
     if args.mode == "postclose":
@@ -225,11 +310,14 @@ def main() -> int:
     now = datetime.now(timezone.utc)
     result = scan(env, now, args.state_data, headers, dry_run=args.dry_run)
     if result is None:
-        print("smallcaps: not a session day")
+        print("smallcaps: outside trading session")
         return 0
     # Public log: operational coverage only. Filter and stage counts describe the market (Alpaca-derived).
     print("smallcaps scan:", json.dumps({"universe": result["coverage"]["universe"],
                                          "snapshots": result["coverage"]["snapshots"]}))
+    if not result["coverage"]["snapshots"]:
+        print("smallcaps: NO_USABLE_SNAPSHOTS")
+        return 1
     # The previous scan's stage is rebuilt at its step's COMPLETION (after its snapshot), never earlier:
     # a stage reached within those seconds is then treated as seen (a rare miss, never a duplicate).
     window, prev = rw.previous_success(env, "smallcap-scan.yml", now, day_start=result["open_at"] - timedelta(hours=8),
@@ -244,7 +332,10 @@ def main() -> int:
         print("smallcaps: sec probe", json.dumps(sec_probe(env, result["open_at"].date())))
         print("smallcaps: run complete (dry run)")
         return 0
-    statuses = rw.send_in_order(message(new, now, result["coverage"]) if new else [], lambda text: deliver_private(
+    send_at = datetime.now(timezone.utc)
+    new = [row for row in new if _fresh_trade(row.get("price_time"), send_at,
+                                               result["open_at"], result["close_at"])]
+    statuses = rw.send_in_order(message(new, send_at, result["coverage"]) if new else [], lambda text: deliver_private(
         text, sources=["alpaca_iex"], env=env, get_chat=get_chat, send=lambda t, chat: send_html_message(t, chat_id=chat)))
     print("smallcaps: run complete")  # constant line: the public log never says whether anything fired
     return rw.exit_code(statuses)
@@ -284,4 +375,8 @@ def attach_sec_risk(rows: list[dict], env: dict, state_data: Path, as_of) -> Non
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except SourceFailure as exc:
+        print("smallcaps: SOURCE_FAILURE", str(exc))
+        raise SystemExit(1) from None

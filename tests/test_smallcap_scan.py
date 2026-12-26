@@ -51,3 +51,88 @@ def test_universe_uses_listed_equities_and_sec_nyse(tmp_path):
 def test_missing_risk_data_blocks_a_confirmed_opportunity():
     assert "مؤكدة" not in sc.STAGE_AR["CONFIRMED_MOVE"] and "بحثية" in sc.STAGE_AR["CONFIRMED_MOVE"]
     assert set(sc.UNCHECKED_RISKS) == {"halt_resume", "dilution_sec", "float_shares"}
+
+
+def test_source_errors_are_bounded_and_sanitized(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    import pytest
+    monkeypatch.setattr(run.time, "sleep", lambda _: None)
+    for code, label, attempts in [(401, "AUTH_REJECTED", 1), (403, "ACCESS_DENIED", 1),
+                                  (302, "REQUEST_REJECTED", 1), (429, "RATE_LIMITED", 3),
+                                  (503, "PROVIDER_UNAVAILABLE", 3)]:
+        get = Mock(return_value=SimpleNamespace(status_code=code, headers={}))
+        monkeypatch.setattr(run.requests, "get", get)
+        with pytest.raises(run.SourceFailure) as error:
+            run.snapshots(["AAA"], {"secret":"hidden"})
+        assert str(error.value) == label and get.call_count == attempts
+        assert get.call_args.kwargs["allow_redirects"] is False
+
+
+def test_recover_timeout_without_foreign_rows(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    import pytest
+    monkeypatch.setattr(run.time, "sleep", lambda _: None)
+    response = SimpleNamespace(status_code=200, json=lambda: {"AAA": {"latestTrade": {"p": 1}}})
+    get = Mock(side_effect=[run.requests.Timeout("hidden"), response, response])
+    monkeypatch.setattr(run.requests, "get", get)
+    assert list(run.snapshots(["AAA"], {})) == ["AAA"]
+    with pytest.raises(run.SourceFailure, match="UNEXPECTED_SYMBOLS"):
+        run.snapshots(["BBB"], {})
+
+
+def test_stale_trades_and_previous_day_volume_rejected():
+    from datetime import datetime, timedelta, timezone
+    now = datetime(2026, 12, 23, 17, tzinfo=timezone.utc)
+    opening, closing = now-timedelta(hours=2), now+timedelta(hours=4)
+    assert run._fresh_trade(now.isoformat(), now, opening, closing)
+    for stamp in [None, "invalid", now.replace(tzinfo=None).isoformat(),
+                  (now-timedelta(minutes=6)).isoformat(), (now+timedelta(seconds=1)).isoformat()]:
+        assert not run._fresh_trade(stamp, now, opening, closing)
+    assert not run._fresh_trade(closing.isoformat(), closing, opening, closing)
+    assert run._same_day_volume({"t": "2026-12-23T05:00:00Z"}, now)
+    assert not run._same_day_volume({"t": "2026-12-22T05:00:00Z"}, now)
+
+
+def test_missing_prior_bars_are_not_a_new_alert():
+    from datetime import datetime, timedelta, timezone
+    t = datetime(2026, 12, 23, 15, tzinfo=timezone.utc)
+    candidate = {"symbol":"AAA","stage":"BREAKOUT_WATCH"}
+    assert run.new_since([candidate], {}, {}, t, t-timedelta(minutes=30),
+                         t+timedelta(hours=5), {}, fetch=lambda *a: {}) == []
+
+
+def test_repeated_history_page_cannot_inflate_volume(monkeypatch):
+    import pytest
+    monkeypatch.setattr(run, "_get", lambda *a: {"bars":{}, "next_page_token":"same"})
+    with pytest.raises(run.SourceFailure, match="REPEATED_HISTORY_PAGE"):
+        run.daily_history(["A"], "2026-12-01", "2026-12-21", {}, pause=lambda _: None)
+
+
+def test_command_reports_failed_source_instead_of_no_opportunities(monkeypatch, tmp_path):
+    from datetime import datetime, timezone
+    from scripts import telegram_commands as tc
+
+    def failed(*args):
+        raise run.SourceFailure("ACCESS_DENIED")
+
+    def answer():
+        return tc.answer("smallcaps", None, datetime.now(timezone.utc),
+                         {"ALPACA_API_KEY": "k", "ALPACA_SECRET_KEY": "s"},
+                         tmp_path / "state" / "telegram")["text"]
+    monkeypatch.setattr(run, "scan", failed)
+    assert "تعذر التحقق" in answer()
+    monkeypatch.setattr(run, "scan", lambda *args: {"coverage":{"snapshots": 0}})
+    assert "لم تصل أسعار" in answer()
+
+
+def test_no_successful_scan_baseline_when_snapshots_are_empty(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+    monkeypatch.setenv("ALPACA_API_KEY", "k")
+    monkeypatch.setenv("ALPACA_SECRET_KEY", "s")
+    monkeypatch.setattr(sys, "argv", ["run_smallcap_scan", "scan"])
+    monkeypatch.setattr(run, "decide", lambda *args: SimpleNamespace(allowed=True))
+    monkeypatch.setattr(run, "scan", lambda *args, **kwargs: {"coverage":{"universe":20, "snapshots":0}})
+    assert run.main() == 1
