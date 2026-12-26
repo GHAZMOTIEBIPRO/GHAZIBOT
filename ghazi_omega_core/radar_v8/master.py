@@ -343,6 +343,30 @@ def same_clock_volume(bars,calendar,reference, *, delay_minutes=0, minimum_sessi
                 "statistical_significance_verified":False}}
 
 
+def standard_contract(meta, underlying, contract, reference):
+    """Consistent OCC, expiry, strike and single equity deliverable required."""
+    if (not isinstance(contract, str) or not OPTION_ID.fullmatch(contract)
+            or contract[:-15] != underlying or not isinstance(meta, dict)):
+        return False
+    try:
+        expiry = datetime.strptime(contract[-15:-9], "%y%m%d").date()
+    except ValueError:
+        return False
+    items = meta.get("deliverables")
+    if not isinstance(items, list) or len(items) != 1 or not isinstance(items[0], dict):
+        return False
+    d = items[0]
+    return (meta.get("symbol") == contract and meta.get("underlying_symbol") == underlying
+            and meta.get("root_symbol") == underlying and expiry >= reference.astimezone(NY).date()
+            and meta.get("expiration_date") == expiry.isoformat()
+            and meta.get("type") == ("call" if contract[-9] == "C" else "put")
+            and number(meta.get("strike_price")) == int(contract[-8:]) / 1000
+            and meta.get("status") == "active" and meta.get("tradable") is True
+            and number(meta.get("multiplier")) == 100 and number(meta.get("size")) == 100
+            and d.get("type") == "equity" and d.get("symbol") == underlying
+            and number(d.get("amount")) == 100 and number(d.get("allocation_percentage")) == 100)
+
+
 def dated_option_context(client,underlying,contract,calendar,reference):
     """Validate standard OCC identity and dated OI; never call it live flow."""
     blocked={"contract_identity_verified":False,"open_interest_verified":False,
@@ -351,21 +375,8 @@ def dated_option_context(client,underlying,contract,calendar,reference):
         return blocked
     try:
         meta=client.get(BROKER,"/v2/options/contracts/"+contract)
-        expiry=datetime.strptime(contract[-15:-9],"%y%m%d").date()
         day=reference.astimezone(NY).date()
-        deliverables=meta.get("deliverables")
-        if (meta.get("symbol")!=contract or meta.get("underlying_symbol")!=underlying
-                or meta.get("root_symbol")!=underlying or expiry<day
-                or meta.get("expiration_date")!=expiry.isoformat()
-                or meta.get("type")!=("call" if contract[-9]=="C" else "put")
-                or number(meta.get("strike_price"))!=int(contract[-8:])/1000
-                or meta.get("status")!="active" or meta.get("tradable") is not True
-                or number(meta.get("multiplier"))!=100 or number(meta.get("size"))!=100
-                or not isinstance(deliverables,list) or len(deliverables)!=1):
-            return blocked
-        d=deliverables[0]
-        if (d.get("type")!="equity" or d.get("symbol")!=underlying
-                or number(d.get("amount"))!=100 or number(d.get("allocation_percentage"))!=100):
+        if not standard_contract(meta,underlying,contract,reference):
             return blocked
         context=dict(blocked,contract_identity_verified=True,status="OI_MISSING_OR_STALE")
         oi=number(meta.get("open_interest"))
@@ -1264,11 +1275,86 @@ def credentials():
     return key,secret
 
 
+def source_checks(client):
+    """Independent, read-only transport checks. Never expose payloads or provider messages."""
+    def check(call):
+        try:
+            return call()
+        except Exception as exc:
+            code = getattr(exc, "code", None)
+            if code in (401, 403, 429):
+                return {401: "AUTH_REJECTED", 403: "ACCESS_DENIED", 429: "RATE_LIMITED"}[code]
+            if isinstance(exc, OSError):
+                return "TRANSPORT_ERROR"
+            return "INVALID_RESPONSE"
+
+    reference = now()
+    result = {"trade_ready": False, "scope": "PRIVATE_ACCESS_ONLY"}
+    calendar = {}
+
+    def calendar_check():
+        calendar.update(trading_calendar(client, reference))
+        return "VERIFIED"
+
+    result["calendar"] = check(calendar_check)
+    for symbol in ("SPY", "QQQ"):
+        for minutes in (5, 15):
+            def bars_check():
+                if not calendar:
+                    return "CALENDAR_UNAVAILABLE"
+                bars = completed_bars(client, symbol, minutes, calendar, reference)
+                if not bars:
+                    return "EMPTY"
+                expected = max((end for _, end in calendar.values() if end <= reference), default=None)
+                if not expected or bars[-1]["timestamp"] + timedelta(minutes=minutes) < expected:
+                    return "HISTORY_BEHIND"
+                return "HISTORY_ANALYZED" if analyze(bars[-100:])["status"] == "RESEARCH" else "INSUFFICIENT"
+
+            result[f"{symbol}_{minutes}m"] = check(bars_check)
+
+        def indicative_check():
+            payload = client.get(DATA, "/v1beta1/options/snapshots/"+symbol,
+                                 {"feed": "indicative", "limit": 10})
+            rows = payload.get("snapshots")
+            if not isinstance(rows, dict):
+                return "INVALID_RESPONSE"
+            for contract, row in rows.items():
+                if not OPTION_ID.fullmatch(contract) or contract[:-15] != symbol:
+                    return "IDENTITY_MISMATCH"
+                quote = row.get("latestQuote") or {}
+                bid, ask = number(quote.get("bp")), number(quote.get("ap"))
+                age = age_minutes(quote.get("t"))
+                if bid and ask and 0 < bid < ask and age is not None and age >= 0:
+                    return "INDICATIVE_SAMPLE_ONLY"
+            return "NO_VALID_SAMPLE"
+
+        result[symbol+"_options"] = check(indicative_check)
+    return result
+
+
+def check_access():
+    if os.getenv("ALPACA_INTERNAL_DATA_USE_AUTHORIZED") != "true":
+        return {"blocked": "INTERNAL_USE_NOT_CONFIRMED"}
+    if "alpaca" not in os.getenv("DATA_TERMS_CONFIRMED", "").split(","):
+        return {"blocked": "TERMS_NOT_CONFIRMED"}
+    key = os.getenv("ALPACA_API_KEY", "").strip()
+    secret = os.getenv("ALPACA_SECRET_KEY", "").strip()
+    if not key or not secret:
+        return {"blocked": "CREDENTIALS_MISSING"}
+    return source_checks(Client(key, secret))
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--test",action="store_true")
     parser.add_argument("--loop",action="store_true")
+    parser.add_argument("--check-sources", action="store_true")
     args=parser.parse_args()
+    if args.check_sources:
+        if args.test or args.loop:
+            parser.error("--check-sources must run alone")
+        print(json.dumps(check_access(), sort_keys=True))
+        return 0
 
     if args.test:
         result=unittest.TextTestRunner(
