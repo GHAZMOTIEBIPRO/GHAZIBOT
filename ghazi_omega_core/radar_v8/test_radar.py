@@ -20,18 +20,21 @@ class RadarTests(unittest.TestCase):
         rows=project_inventory()
         by_name={row["name"].casefold():row for row in rows}
         self.assertEqual(len(by_name),len(rows))
-        for name in ("river","optuna","lightgbm","xgboost","vectorbt","duckdb","shap","quantlib","pandera","arch"):
+        for name in ("river","optuna","lightgbm","xgboost","vectorbt","duckdb","shap","quantlib","pandera","arch","pyod","ruptures","mapie"):
             self.assertEqual(by_name[name]["status"],"PRIVATE_RESEARCH_CI_VERIFIED")
             self.assertFalse(by_name[name]["production_verified"])
             self.assertFalse(by_name[name]["device_install_verified"])
-        for name in ("pyod","ruptures","mapie"):
-            self.assertEqual(by_name[name]["status"],"PRIVATE_RESEARCH_LOCAL_FIXTURE_VERIFIED")
-            self.assertFalse(by_name[name]["production_verified"])
-            self.assertFalse(by_name[name]["device_install_verified"])
+            self.assertEqual(by_name[name]["verified_commit"],"8d09c0c3d153ae74a63861421e683cdd2592c3e9")
+            self.assertEqual(by_name[name]["workflow_run"],51918759150)
+            self.assertEqual(by_name[name]["tests_passed"],113)
         for name in ("tsfresh","statsforecast","databento python","rapidfuzz"):
             self.assertEqual(by_name[name]["status"],"SOURCE_SAMPLE_REVIEWED_NOT_INSTALLED")
             self.assertFalse(by_name[name]["production_verified"])
         self.assertEqual(by_name["microsoft qlib"]["status"],"LICENSE_AND_COMPATIBILITY_REVIEW")
+        proofless={"research_ci_evidence":{"scope":"PRIVATE_RESEARCH_CI_ONLY_NOT_PRODUCTION",
+            "engines":["lightgbm"]},"models":{"lightgbm":"implemented"}}
+        with patch("pathlib.Path.read_text",return_value=json.dumps(proofless)):
+            self.assertNotIn("PRIVATE_RESEARCH_CI_VERIFIED",{r["status"] for r in project_inventory()})
         with patch("pathlib.Path.read_text",side_effect=OSError("not present")):
             self.assertTrue(all(row["status"]=="LICENSE_AND_COMPATIBILITY_REVIEW"
                                 for row in project_inventory()))

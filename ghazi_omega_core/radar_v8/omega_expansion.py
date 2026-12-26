@@ -1,5 +1,6 @@
 import math
 import json
+import re
 import statistics
 import unittest
 
@@ -296,7 +297,10 @@ def project_inventory():
     try:
         record=json.loads((Path(__file__).resolve().parents[1]/"model_registry.json").read_text())
         evidence=record.get("research_ci_evidence",{})
-        if evidence.get("scope")=="PRIVATE_RESEARCH_CI_ONLY_NOT_PRODUCTION":
+        if (evidence.get("scope")=="PRIVATE_RESEARCH_CI_ONLY_NOT_PRODUCTION"
+                and re.fullmatch(r"[0-9a-f]{40}",str(evidence.get("verified_commit","")))
+                and type(evidence.get("workflow_run")) is int and evidence["workflow_run"]>0
+                and type(evidence.get("tests_passed")) is int and evidence["tests_passed"]>0):
             verified={str(k).casefold() for k in evidence.get("engines",[])
                       if record.get("models",{}).get(k)=="implemented"}
         review=record.get("source_review",{})
@@ -319,6 +323,9 @@ def project_inventory():
         key=name.casefold()
         if key in verified:
             result.append({"name":name,"status":"PRIVATE_RESEARCH_CI_VERIFIED",
+                           "verified_commit":evidence["verified_commit"],
+                           "workflow_run":evidence["workflow_run"],
+                           "tests_passed":evidence["tests_passed"],
                            "production_verified":False,"device_install_verified":False})
         elif key in candidates:
             row=candidates[key]
