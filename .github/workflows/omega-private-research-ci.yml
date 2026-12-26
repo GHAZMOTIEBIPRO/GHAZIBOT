@@ -43,7 +43,7 @@ jobs:
         run: |
           python -m pip install --only-binary=:all: -r requirements-omega-research.txt
           python -m pip check
-          python -c "import numpy, pandas, sklearn, lightgbm, xgboost, river, optuna, vectorbt, duckdb, shap, QuantLib, pandera.pandas, arch"
+          python -c "import numpy, pandas, sklearn, lightgbm, xgboost, river, optuna, vectorbt, duckdb, shap, QuantLib, pandera.pandas, arch, pyod, ruptures, mapie"
       - name: Compile research code
         run: python -m compileall -q ghazi_omega_core
       - name: Exercise all Omega tests using synthetic fixtures

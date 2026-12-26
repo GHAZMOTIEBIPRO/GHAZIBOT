@@ -210,6 +210,52 @@ def brier_uncertainty(session_records):
                     for i,name in enumerate(("training_prior","calibration_prior"))})
 
 
+def conformal_challenger(model, train, calibration, test, columns):
+    """Independent uncertainty audit on the already-fitted train-only logistic.
+
+    Conformal calibration never fits this classifier. The test labels only score
+    returned sets. Coverage on overlapping time-series observations is empirical,
+    not an exchangeability guarantee or an ensemble trade veto.
+    """
+    base={"method":"MAPIE_SPLIT_CONFORMAL_LAC_LOGISTIC_V1","nominal_coverage":.9,
+          "scope":"SHADOW_OOS_NOT_ENSEMBLE","exchangeability_verified":False,
+          "trade_ready":False}
+    if (len(calibration)<30 or not valid_classes(calibration,5) or test.empty):
+        return dict(base,status="INSUFFICIENT_CALIBRATION")
+    if not (train.label_end.max()<calibration.signal_time.min()
+            and calibration.label_end.max()<test.signal_time.min()):
+        return dict(base,status="CHRONOLOGY_NOT_VERIFIED")
+    try:
+        from mapie.classification import SplitConformalClassifier
+    except ModuleNotFoundError as exc:
+        if exc.name=="mapie":
+            return dict(base,status="MAPIE_NOT_INSTALLED")
+        raise
+    if list(model.classes_)!=[0,1]:
+        return dict(base,status="CLASS_IDENTITY_NOT_VERIFIED")
+    conformal=SplitConformalClassifier(estimator=model,confidence_level=.9,
+        conformity_score="lac",prefit=True,random_state=42,n_jobs=1)
+    conformal.conformalize(calibration[columns],calibration.label.to_numpy())
+    _,sets=conformal.predict_set(test[columns])
+    if sets.shape!=(len(test),2,1) or sets.dtype!=np.bool_:
+        raise ValueError("Invalid conformal prediction sets")
+    membership=sets[:,:,0]
+    labels=test.label.to_numpy()
+    if not np.isin(labels,[0,1]).all():
+        raise ValueError("Invalid out-of-sample labels")
+    labels=labels.astype(int)
+    hit=membership[np.arange(len(test)),labels]
+    size=membership.sum(axis=1)
+    singleton=size==1
+    return dict(base,status="OOS_SETS_EVALUATED",calibration_samples=len(calibration),
+        test_samples=len(test),empirical_coverage=float(hit.mean()),
+        class_coverage={str(c):{"samples":int((labels==c).sum()),
+            "coverage":float(hit[labels==c].mean()) if (labels==c).any() else None} for c in (0,1)},
+        mean_set_size=float(size.mean()),singleton_fraction=float(singleton.mean()),
+        empty_fraction=float((size==0).mean()),abstention_fraction=float((size!=1).mean()),
+        singleton_coverage=float(hit[singleton].mean()) if singleton.any() else None)
+
+
 def walk_forward(data,folds=5,*,threshold_policy=THRESHOLD_POLICY):
     if threshold_policy not in (LEGACY_POLICY,THRESHOLD_POLICY):
         raise ValueError("Unknown threshold policy")
@@ -235,10 +281,16 @@ def walk_forward(data,folds=5,*,threshold_policy=THRESHOLD_POLICY):
         # The calibration-era base rate is also known before validation.
         calibration_prior=float(cal.label.mean())
         weights={}; vp={}; tp={}; scores={}
+        conformal={"status":"LOGISTIC_NOT_AVAILABLE","trade_ready":False}
         for name,model in build_models().items():
             sw=compute_sample_weight("balanced",train.label)
             kw={"logisticregression__sample_weight":sw} if hasattr(model,"named_steps") else {"sample_weight":sw}
             model.fit(train[columns],train.label,**kw)
+            if name=="logistic":
+                try:
+                    conformal=conformal_challenger(model,train,cal,test,columns)
+                except Exception as exc:
+                    conformal={"status":"MAPIE_AUDIT_FAILED","error_type":type(exc).__name__,"trade_ready":False}
             calibrator=LogisticRegression(max_iter=1000).fit(logits(model.predict_proba(cal[columns])[:,1]),cal.label)
             def predict(d):
                 return calibrator.predict_proba(logits(model.predict_proba(d[columns])[:,1]))[:,1]
@@ -265,7 +317,7 @@ def walk_forward(data,folds=5,*,threshold_policy=THRESHOLD_POLICY):
         session_records.append(pd.DataFrame({"session":session_dates.to_numpy(),
             "train_gain":(prior-actual)**2-(pred-actual)**2,
             "calibration_gain":(calibration_prior-actual)**2-(pred-actual)**2}))
-        reports.append(dict(test_samples=len(test),baseline_priors={"train":prior,"calibration":calibration_prior},drift_events=drift_audit(test.label,pred),models=scores,weights=weights,threshold=threshold,validation_threshold_search=threshold_diagnostics,ensemble=metrics(test.label,pred,prior),strategy=strategy))
+        reports.append(dict(test_samples=len(test),baseline_priors={"train":prior,"calibration":calibration_prior},drift_events=drift_audit(test.label,pred),models=scores,weights=weights,threshold=threshold,validation_threshold_search=threshold_diagnostics,ensemble=metrics(test.label,pred,prior),conformal_challenger=conformal,strategy=strategy))
     all_returns=[trade["portfolio_return"] for fold in reports
                  for trade in fold["strategy"]["trade_log"]]
     return dict(status="WALK_FORWARD_COMPLETE" if len(reports)==folds else "PARTIAL_FOLDS" if reports else "NO_VALID_FOLDS",completed_folds=len(reports),skipped=skipped,folds=reports,threshold_policy=threshold_policy,brier_uncertainty=brier_uncertainty(session_records),total_simulated_trades=len(all_returns),aggregate_simulation_metrics=risk_metrics(all_returns),risk_halted_across_folds=risk_state.get("halted",False),risk_policy="CARRY_ACROSS_OUT_OF_SAMPLE_FOLDS",trade_ready=False)
@@ -319,6 +371,10 @@ def main():
         report["brier_bootstrap_paths_computed"]=sum(
             s.get("brier_uncertainty",{}).get("status")=="BOOTSTRAP_COMPUTED" for s in all_s)
         report["brier_bootstrap_paths_not_computed"]=len(all_s)-report["brier_bootstrap_paths_computed"]
+        report["conformal_paths_evaluated"]=sum(
+            bool(s.get("folds")) and all(f.get("conformal_challenger",{}).get("status")=="OOS_SETS_EVALUATED"
+                                        for f in s["folds"]) for s in all_s)
+        report["conformal_paths_not_fully_evaluated"]=len(all_s)-report["conformal_paths_evaluated"]
         report.update(evaluated=len(all_s),completed=sum(s["status"]=="WALK_FORWARD_COMPLETE" for s in all_s),simulated_trades=sum(s.get("total_simulated_trades",0) for s in all_s))
         report["status"]="COMPLETE" if report["completed"]==report["requested"] else "PARTIAL_OR_BLOCKED"
         tmp=out/"master_v62.tmp"

@@ -17,7 +17,10 @@
     "shap": "implemented",
     "duckdb": "implemented",
     "pandera": "implemented",
-    "arch": "implemented"
+    "arch": "implemented",
+    "pyod": "implemented",
+    "ruptures": "implemented",
+    "mapie": "implemented"
   },
   "requirements": {
     "verified_data": true,
@@ -28,9 +31,9 @@
   },
   "research_ci_evidence": {
     "scope": "PRIVATE_RESEARCH_CI_ONLY_NOT_PRODUCTION",
-    "verified_commit": "594c02efb078feda1e060cbf9d2e6d1cee68821f",
-    "workflow_run": 51864222809,
-    "tests_passed": 93,
+    "verified_commit": "329fb5fedb73cf6cba280d0393b22d196a70088d",
+    "workflow_run": 51917283823,
+    "tests_passed": 105,
     "engines": [
       "lightgbm",
       "xgboost",
@@ -39,7 +42,9 @@
       "quantlib",
       "vectorbt",
       "shap",
-      "duckdb"
+      "duckdb",
+      "pandera",
+      "arch"
     ],
     "production_delivery_verified": false,
     "profitability_verified": false
@@ -93,7 +98,7 @@
         "license": "BSD-2-Clause",
         "priority": "B",
         "target": "ECOD/Isolation Forest challenger against existing causal anomaly score",
-        "status": "SOURCE_SAMPLE_REVIEWED_NOT_INSTALLED",
+        "status": "PRIVATE_RESEARCH_LOCAL_FIXTURE_VERIFIED",
         "files": [
           {
             "path": "LICENSE",
@@ -115,7 +120,14 @@
             "blob_sha": "53cd8ae9722afb673c9169bc6146429a55fe2ce2",
             "partial": false
           }
-        ]
+        ],
+        "integration": {
+          "scope": "OFFLINE_SYNTHETIC_FIXTURES_NOT_PRODUCTION",
+          "version": "2.0.7",
+          "test": "ghazi_omega_core/radar_v8/test_activity_context.py",
+          "production_verified": false,
+          "device_install_verified": false
+        }
       },
       {
         "name": "ruptures",
@@ -124,7 +136,7 @@
         "license": "BSD-2-Clause",
         "priority": "B",
         "target": "Retrospective regime discovery; online use only on past prefix, never hindsight segmentation",
-        "status": "SOURCE_SAMPLE_REVIEWED_NOT_INSTALLED",
+        "status": "PRIVATE_RESEARCH_LOCAL_FIXTURE_VERIFIED",
         "files": [
           {
             "path": "LICENSE",
@@ -146,7 +158,14 @@
             "blob_sha": "f2a5b7facf626b38e58ef0a81c0f02baf395b401",
             "partial": false
           }
-        ]
+        ],
+        "integration": {
+          "scope": "OFFLINE_SYNTHETIC_FIXTURES_NOT_PRODUCTION",
+          "version": "1.1.9",
+          "test": "ghazi_omega_core/radar_v8/test_activity_context.py",
+          "production_verified": false,
+          "device_install_verified": false
+        }
       },
       {
         "name": "arch",
@@ -188,7 +207,7 @@
         "license": "BSD-3-Clause",
         "priority": "B",
         "target": "Chronological uncertainty and abstention, validate coverage; no guaranteed exchangeability",
-        "status": "SOURCE_SAMPLE_REVIEWED_NOT_INSTALLED",
+        "status": "PRIVATE_RESEARCH_LOCAL_FIXTURE_VERIFIED",
         "files": [
           {
             "path": "LICENSE",
@@ -205,7 +224,14 @@
             "blob_sha": "1461d1b90923becb9c13b20b34ddde356be1b2ad",
             "partial": false
           }
-        ]
+        ],
+        "integration": {
+          "scope": "OFFLINE_SYNTHETIC_FIXTURES_NOT_PRODUCTION",
+          "version": "1.1.0",
+          "test": "ghazi_omega_core/test_conformal_challenger.py",
+          "production_verified": false,
+          "device_install_verified": false
+        }
       },
       {
         "name": "tsfresh",

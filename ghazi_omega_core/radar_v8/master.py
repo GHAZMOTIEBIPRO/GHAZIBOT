@@ -19,6 +19,7 @@ from urllib.parse import urlencode
 from .market import analyze
 from .options import monitor
 from .sec_context import attach as attach_sec_context
+from .activity_context import activity_context
 from .explosion import scan
 from .omega_expansion import market_intelligence, stock_intelligence, roadmap
 
@@ -246,7 +247,8 @@ def markets(client,clock):
         for minutes in (5,15):
             try:
                 reference=now()
-                bars=completed_bars(client,symbol,minutes,calendar,reference)[-100:]
+                history=completed_bars(client,symbol,minutes,calendar,reference)
+                bars=history[-100:]
                 data=analyze(bars)
                 data["expansion"]=market_intelligence(bars)
                 data["source"]="ALPACA_IEX_PARTIAL_EXCHANGE"
@@ -255,6 +257,16 @@ def markets(client,clock):
                 data["timestamp"]=bars[-1]["timestamp"].isoformat() if bars else None
                 data["age_minutes"]=age_minutes(data["timestamp"])
                 data["freshness_verified"]=market_fresh(data,minutes,clock)
+                data["activity_context"]={"status":"NOT_CURRENT","trade_ready":False}
+                if data["freshness_verified"]:
+                    try:
+                        data["activity_context"]=activity_context(history,minutes,calendar,reference)
+                    except Exception as exc:
+                        # Optional research failure cannot erase base analysis.
+                        data["activity_context"]=error(exc)
+                        data["activity_context"]["trade_ready"]=False
+                data["activity_context"]["freshness_verified"]=(
+                    data["freshness_verified"] and data["activity_context"].get("status")=="CONTEXT_ONLY")
                 if not data["freshness_verified"]:
                     data["historical_direction"]=data.get("direction","WAIT")
                     data["direction"]="WAIT"
@@ -278,6 +290,9 @@ def refresh_market_directions(results, clock):
                 continue
             data["age_minutes"]=age_minutes(data["timestamp"])
             data["freshness_verified"]=market_fresh(data,m,clock)
+            if isinstance(data.get("activity_context"),dict):
+                data["activity_context"]["freshness_verified"]=(
+                    data["freshness_verified"] and data["activity_context"].get("status")=="CONTEXT_ONLY")
             if not data["freshness_verified"]:
                 data.setdefault("historical_direction",data.get("direction","WAIT"))
                 data["direction"]="WAIT"
@@ -318,7 +333,13 @@ def same_clock_volume(bars,calendar,reference, *, delay_minutes=0, minimum_sessi
             "sample_sessions":len(historical),"expected_slots":slots,
             "observed_volume":current,"baseline_median":base,
             "completed_through":(bounds[0]+slots*step).isoformat(),
-            "delay_minutes":delay_minutes,"research_only":True}
+            "delay_minutes":delay_minutes,"research_only":True,
+            # Observed position in a small sample; not a calibrated tail probability.
+            "prior_sample_context":{"prior_sessions":len(historical),
+                "prior_max_volume":max(historical),
+                "prior_sessions_at_or_above_observed":sum(v>=current for v in historical),
+                "exceeds_all_prior_sessions":current>max(historical),
+                "statistical_significance_verified":False}}
 
 
 def dated_option_context(client,underlying,contract,calendar,reference):
@@ -670,6 +691,15 @@ def cheap_stocks(client,clock):
                         bars=completed_bars(client,row["symbol"],5,calendar,reference)
                         profile=same_clock_volume(bars,calendar,reference)
                         row["same_clock_volume"]=profile
+                        # Reuse already fetched and validated underlying bars.
+                        try:
+                            row["activity_context"]=activity_context(bars,5,calendar,reference)
+                        except Exception as exc:
+                            row["activity_context"]=dict(error(exc),trade_ready=False)
+                        context=row["activity_context"]
+                        age=age_minutes(context.get("completed_through"))
+                        context["freshness_verified"]=(context.get("status")=="CONTEXT_ONLY"
+                            and age is not None and 0<=age<=5)
                         if profile["ratio"] is not None:
                             comparable+=1
                             row["volume_baseline_verified"]=True
@@ -738,6 +768,21 @@ def registry():
 # 08 - UNIFIED REPORT AND HISTORY
 # =====================================
 
+def underlying_option_context(symbol,contract,direction):
+    """Attach only current underlying direction, not synchronized flow or payoff."""
+    if (not isinstance(contract,str) or not OPTION_ID.fullmatch(contract)
+            or contract[:-15]!=symbol):
+        return {"status":"UNVERIFIED_CONTRACT_IDENTITY","alignment":"UNKNOWN",
+                "causal_link_verified":False,"trade_ready":False}
+    side="CALL" if contract[-9]=="C" else "PUT"
+    current=direction if direction in ("CALL_WATCH","PUT_WATCH") else None
+    return {"status":"CURRENT_UNDERLYING_CONTEXT_NOT_SYNCHRONIZED",
+            "contract_side":side,"underlying_direction":current,
+            "alignment":("UNKNOWN" if current is None else "ALIGNED"
+                         if current==side+"_WATCH" else "OPPOSITE"),
+            "causal_link_verified":False,"trade_ready":False}
+
+
 def central_audit(report):
     """Deterministic research gate; not a trained model or trade signal."""
     market=report.get("markets",{})
@@ -750,21 +795,44 @@ def central_audit(report):
     quotes=[]
     candidates=[]
     delayed=[]
+    activity=[]
     for symbol in SYMBOLS:
         row=market.get(symbol,{})
+        direction=None
         if opened and row.get("consensus") in ("CALL_WATCH","PUT_WATCH") and all(
             row.get(str(m),{}).get("freshness_verified") is True
             and row.get(str(m),{}).get("direction")==row["consensus"]
             and market_fresh(row.get(str(m),{}),m,clock,reference) for m in (5,15)
         ):
-            directions.append({"symbol":symbol,"direction":row["consensus"]})
+            direction=row["consensus"]
+            directions.append({"symbol":symbol,"direction":direction})
+        # An activity watch can exist without directional consensus. It is not an entry signal.
+        for m in (5,15):
+            frame=row.get(str(m),{})
+            context=frame.get("activity_context",{})
+            if not (opened and market_fresh(frame,m,clock,reference)
+                    and context.get("freshness_verified") is True):
+                continue
+            anomaly=context.get("anomaly",{})
+            regime=context.get("regime",{})
+            reasons=[]
+            if anomaly.get("status")=="FROZEN_FIT_SCORED" and anomaly.get("above_training_threshold") is True:
+                reasons.append("PRIOR_SESSION_ANOMALY_THRESHOLD")
+            since=regime.get("bars_since_boundary")
+            if regime.get("status")=="OBSERVED_PREFIX_SEGMENTED" and isinstance(since,int) and 1<=since<=6:
+                reasons.append("RECENT_BOUNDARY_IN_OBSERVED_PREFIX")
+            if reasons:
+                activity.append({"symbol":symbol,"minutes":m,"kind":"UNDERLYING_ACTIVITY_CONTEXT",
+                                 "completed_through":context.get("completed_through"),
+                                 "reasons":reasons,"direction":direction,"trade_ready":False})
         chain=options_data.get(symbol,{})
         if opened and chain.get("status")=="SNAPSHOTS_AVAILABLE":
             for q in chain.get("quotes",[]):
                 age=age_minutes(q.get("quote_time"),reference)
                 if q.get("quote_alert") is True and age is not None and 0<=age<=5:
                     quotes.append({"symbol":symbol,"contract":q["contract"],
-                                   "kind":"INDICATIVE_QUOTE_MOVEMENT","source_timestamp":q["quote_time"]})
+                                   "kind":"INDICATIVE_QUOTE_MOVEMENT","source_timestamp":q["quote_time"],
+                                   "underlying_context":underlying_option_context(symbol,q["contract"],direction)})
         volume=chain.get("delayed_volume_research",{})
         elapsed=age_minutes(volume.get("completed_through"),reference)
         # Deliberately delayed research, not a realtime option flow signal.
@@ -774,7 +842,9 @@ def central_audit(report):
                             "kind":"DELAYED_COMPARABLE_VOLUME","ratio":volume["ratio"],
                             "completed_through":volume["completed_through"],
                             "dated_oi_verified":volume.get("open_interest_verified") is True,
-                            "delayed_volume_to_dated_oi":volume.get("delayed_volume_to_dated_oi")})
+                            "delayed_volume_to_dated_oi":volume.get("delayed_volume_to_dated_oi"),
+                            "prior_sample_context":volume.get("prior_sample_context"),
+                            "underlying_context":underlying_option_context(symbol,volume["contract"],direction)})
     if opened:
         for row in stocks.get("candidates",[]):
             age=age_minutes(row.get("trade_time"),reference)
@@ -785,7 +855,8 @@ def central_audit(report):
                                    "sec_context_status":row.get("sec_context_status","NOT_FETCHED"),
                                    "dilution_status":row.get("sec_risk",{}).get("dilution","UNKNOWN")})
     return {"status":"RESEARCH_ONLY" if opened else "SESSION_CLOSED_OR_UNVERIFIED",
-            "underlying_observations":directions,"indicative_option_observations":quotes,
+            "underlying_observations":directions,"underlying_activity_observations":activity,
+            "indicative_option_observations":quotes,
             "preliminary_stock_observations":candidates,
             "delayed_option_volume_observations":delayed,
             "stock_coverage_pct":stocks.get("coverage_pct"),
@@ -1042,6 +1113,11 @@ def cycle(client):
         row["freshness_verified"]=clock_open(report["session"]) and age is not None and 0<=age<=5
         row["preliminary_momentum_watch"]=(
             row.get("preliminary_momentum_watch") is True and row["freshness_verified"])
+        context=row.get("activity_context")
+        if isinstance(context,dict):
+            current_age=age_minutes(context.get("completed_through"))
+            context["freshness_verified"]=(row["freshness_verified"] and context.get("status")=="CONTEXT_ONLY"
+                                            and current_age is not None and 0<=current_age<=5)
     stamp=now().strftime("%Y%m%d_%H%M%S_%f")
     report["central_audit"]=central_audit(report)
     try:

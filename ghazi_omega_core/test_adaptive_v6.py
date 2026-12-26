@@ -1,4 +1,5 @@
 import unittest
+import importlib.util
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -58,6 +59,9 @@ class AdaptiveTests(unittest.TestCase):
         self.assertEqual(r["aggregate_simulation_metrics"]["trades"],r["total_simulated_trades"])
         self.assertEqual(r["risk_policy"],"CARRY_ACROSS_OUT_OF_SAMPLE_FOLDS")
         self.assertEqual(r["brier_uncertainty"]["status"],"INSUFFICIENT_SESSIONS")
+        expected="OOS_SETS_EVALUATED" if importlib.util.find_spec("mapie") else "MAPIE_NOT_INSTALLED"
+        self.assertTrue(all(f["conformal_challenger"]["status"]==expected for f in r["folds"]),
+                        [f["conformal_challenger"] for f in r["folds"]])
 
     def test_risk_halt_and_overlap_survive_fold_boundary(self):
         t=pd.Timestamp("2025-01-02 15:00",tz="UTC")

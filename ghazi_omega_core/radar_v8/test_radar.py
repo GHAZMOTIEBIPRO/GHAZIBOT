@@ -20,15 +20,15 @@ class RadarTests(unittest.TestCase):
         rows=project_inventory()
         by_name={row["name"].casefold():row for row in rows}
         self.assertEqual(len(by_name),len(rows))
-        for name in ("river","optuna","lightgbm","xgboost","vectorbt","duckdb","shap","quantlib"):
+        for name in ("river","optuna","lightgbm","xgboost","vectorbt","duckdb","shap","quantlib","pandera","arch"):
             self.assertEqual(by_name[name]["status"],"PRIVATE_RESEARCH_CI_VERIFIED")
             self.assertFalse(by_name[name]["production_verified"])
             self.assertFalse(by_name[name]["device_install_verified"])
-        for name in ("pandera","arch"):
+        for name in ("pyod","ruptures","mapie"):
             self.assertEqual(by_name[name]["status"],"PRIVATE_RESEARCH_LOCAL_FIXTURE_VERIFIED")
             self.assertFalse(by_name[name]["production_verified"])
             self.assertFalse(by_name[name]["device_install_verified"])
-        for name in ("mapie","pyod","ruptures","tsfresh","statsforecast","databento python","rapidfuzz"):
+        for name in ("tsfresh","statsforecast","databento python","rapidfuzz"):
             self.assertEqual(by_name[name]["status"],"SOURCE_SAMPLE_REVIEWED_NOT_INSTALLED")
             self.assertFalse(by_name[name]["production_verified"])
         self.assertEqual(by_name["microsoft qlib"]["status"],"LICENSE_AND_COMPATIBILITY_REVIEW")
@@ -241,6 +241,9 @@ class MasterRuntimeRegressionTests(unittest.TestCase):
         self.assertEqual(profile["ratio"],4)
         self.assertEqual(profile["sample_sessions"],5)
         self.assertEqual(profile["expected_slots"],6)
+        self.assertTrue(profile["prior_sample_context"]["exceeds_all_prior_sessions"])
+        self.assertEqual(profile["prior_sample_context"]["prior_sessions_at_or_above_observed"],0)
+        self.assertFalse(profile["prior_sample_context"]["statistical_significance_verified"])
         self.assertIsNone(master.same_clock_volume(bars[1:],self.calendar,self.ref)["ratio"])
 
     def test_expired_clock_and_market_data_fail_closed(self):
