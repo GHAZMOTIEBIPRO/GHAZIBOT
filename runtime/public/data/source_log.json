@@ -1,8 +1,8 @@
 {
  "schema": "ghazi.source_log.v1",
- "generated_at": "2026-12-25T23:14:51.898461+00:00",
+ "generated_at": "2026-12-26T01:38:53.320415+00:00",
  "window_days": 14,
- "window_start": "2026-12-11T23:14:51.898461+00:00",
+ "window_start": "2026-12-12T01:38:53.320415+00:00",
  "method": "One run = one published version of the producer's file (distinct generated_at) on bot-state. NOT_ATTEMPTED (gate, key, terms) is excluded from the ratio; a run that never wrote its file is not seen here (see workflow reliability).",
  "method_ar": "كل تشغيل = نسخة منشورة من ملف المصدر على bot-state خلال النافذة. التشغيل الموقوف بسبب شرط أو مفتاح لا يُحسب فشلًا ولا نجاحًا. نجاح الجلب لا يعني صحة التحليل.",
  "sources": [
@@ -62,16 +62,16 @@
     ]
    },
    "rights_key": "tradier",
-   "runs_seen": 37,
+   "runs_seen": 38,
    "attempted": 0,
    "succeeded": 0,
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2026-12-25T18:11:59.702439+00:00",
+   "last_run_at": "2026-12-26T01:38:06.496888+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "ACCOUNT_ENTITLEMENT_NOT_ASSERTED",
-   "last_commit": "b3f2d6c255"
+   "last_commit": "de802f6107"
   },
   {
    "key": "cboe_delayed",
@@ -163,11 +163,11 @@
    "succeeded": 60,
    "fully_ok": 60,
    "success_ratio": 1.0,
-   "last_success_at": "2026-12-25T19:27:16.006741+00:00",
-   "last_run_at": "2026-12-25T19:27:16.006741+00:00",
+   "last_success_at": "2026-12-26T01:26:21.767809+00:00",
+   "last_run_at": "2026-12-26T01:26:21.767809+00:00",
    "last_outcome": "OK",
    "last_detail": "10/10",
-   "last_commit": "6dc3f69bc9"
+   "last_commit": "d1c4a8ee92"
   },
   {
    "key": "treasury",
@@ -355,11 +355,11 @@
    "succeeded": 47,
    "fully_ok": 47,
    "success_ratio": 1.0,
-   "last_success_at": "2026-12-25T19:27:28.688313+00:00",
-   "last_run_at": "2026-12-25T19:27:28.688313+00:00",
+   "last_success_at": "2026-12-26T01:26:34.500912+00:00",
+   "last_run_at": "2026-12-26T01:26:34.500912+00:00",
    "last_outcome": "OK",
    "last_detail": "10/10",
-   "last_commit": "6dc3f69bc9"
+   "last_commit": "d1c4a8ee92"
   },
   {
    "key": "openfda",
@@ -382,16 +382,16 @@
     "unknown": []
    },
    "rights_key": "openfda",
-   "runs_seen": 21,
-   "attempted": 21,
-   "succeeded": 21,
-   "fully_ok": 21,
+   "runs_seen": 22,
+   "attempted": 22,
+   "succeeded": 22,
+   "fully_ok": 22,
    "success_ratio": 1.0,
-   "last_success_at": "2026-12-25T19:25:29.512892+00:00",
-   "last_run_at": "2026-12-25T19:25:29.512892+00:00",
+   "last_success_at": "2026-12-26T01:24:46.650978+00:00",
+   "last_run_at": "2026-12-26T01:24:46.650978+00:00",
    "last_outcome": "OK",
    "last_detail": "no errors",
-   "last_commit": "4818f77342"
+   "last_commit": "eb8624bf0a"
   },
   {
    "key": "clinicaltrials",
@@ -416,14 +416,14 @@
    "rights_key": null,
    "runs_seen": 60,
    "attempted": 60,
-   "succeeded": 33,
+   "succeeded": 32,
    "fully_ok": 0,
-   "success_ratio": 0.55,
+   "success_ratio": 0.533,
    "last_success_at": "2026-12-22T12:43:22.087113+00:00",
-   "last_run_at": "2026-12-25T19:26:37.230185+00:00",
+   "last_run_at": "2026-12-26T01:25:52.160663+00:00",
    "last_outcome": "FAILED",
    "last_detail": "UNAVAILABLE",
-   "last_commit": "6dc3f69bc9"
+   "last_commit": "d1c4a8ee92"
   },
   {
    "key": "federal_register",
@@ -451,11 +451,11 @@
    "succeeded": 60,
    "fully_ok": 60,
    "success_ratio": 1.0,
-   "last_success_at": "2026-12-25T19:27:11.542196+00:00",
-   "last_run_at": "2026-12-25T19:27:11.542196+00:00",
+   "last_success_at": "2026-12-26T01:26:17.377370+00:00",
+   "last_run_at": "2026-12-26T01:26:17.377370+00:00",
    "last_outcome": "OK",
-   "last_detail": "269 documents",
-   "last_commit": "6dc3f69bc9"
+   "last_detail": "257 documents",
+   "last_commit": "d1c4a8ee92"
   },
   {
    "key": "fred",
