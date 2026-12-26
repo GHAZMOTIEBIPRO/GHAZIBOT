@@ -659,7 +659,18 @@
     return out;
   }
 
-  const api = { sessionState, eventRows, liquidityFacts, liquidityReading, attentionTop, filterEvents, headline, eventText, timesLine, indexRows, leaderRows, smallRows,
+  // Display only. Never read a frame or forward a widget rating to the model.
+  function displayStudies(tv, symbol, colorTheme) {
+    const info = tv?.resolve(symbol);
+    if (!info?.tv) return [];
+    return ["5m", "15m"].map(interval => ({
+      title: info.tv + " · " + interval,
+      cfg: { ...tv.config("technical-analysis", symbol), interval, colorTheme,
+        isTransparent: false, showIntervalTabs: false, disableInterval: true }
+    }));
+  }
+
+  const api = { displayStudies, sessionState, eventRows, liquidityFacts, liquidityReading, attentionTop, filterEvents, headline, eventText, timesLine, indexRows, leaderRows, smallRows,
     searchIndex, suggest, optionMath, positionMath, kindInfo, day, FILTERS, INDEX_ROWS, CORE_LEADERS, generalRows, newsDistribution,
     foldAr, nasdaqMap, flagRows, flagSummary, readingLine, agendaGroups, companyCounts, OPTION_DATA_KINDS, GAP_AR, funnelLine, GLOSSARY,
     platformState, sourceState };
@@ -698,7 +709,12 @@
     return nasdaqPromise;
   }
   // TradingView widgets mounted only when their section is opened (they render their own data).
-  function lazyEmbed(title, kind, cfg, note) {
+  function externalLink(label, url) {
+    const a = el("a", null, label + " ↗");
+    a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer nofollow";
+    return a;
+  }
+  function lazyEmbed(title, kind, cfg, note, attribution) {
     const d = el("details", "gr-card gr-embed"); d.append(el("summary", null, title));
     d.addEventListener("toggle", () => {
       if (!d.open || d.dataset.mounted) return;
@@ -707,6 +723,10 @@
       const s = doc.createElement("script"); s.async = true; s.src = "https://s3.tradingview.com/external-embedding/embed-widget-" + kind + ".js";
       s.textContent = JSON.stringify(cfg);
       s.onerror = () => { holder.replaceChildren(el("p", "gr-muted", "تعذّر تحميل أداة TradingView.")); };
+      if (attribution) {
+        const credit = el("div", "tradingview-widget-copyright");
+        credit.append(externalLink("TradingView", attribution)); holder.append(credit);
+      }
       holder.append(s); d.append(holder, el("p", "gr-muted", note));
     });
     return d;
@@ -1108,6 +1128,10 @@
     if (state.tab === "indices") {
       rows = indexRows(macro);
       note.textContent = "صناديق متداولة تتتبع المؤشرات؛ المؤشر النقدي نفسه لا يظهر في أدوات TradingView المجانية.";
+      for (const cash of ["SPX", "NDX"]) {
+        const url = root.GhaziTV?.resolve(cash)?.cash_url;
+        if (url) note.append(" · ", externalLink(cash + " النقدي", url));
+      }
       const vix = el("p", "gr-muted"); vix.textContent = "VIX النقدي غير متاح في الأدوات المجانية · ";
       const a = el("a", null, "افتحه على TradingView ↗"); a.href = "https://www.tradingview.com/symbols/CBOE-VIX/"; a.target = "_blank"; a.rel = "noopener";
       vix.append(a); extra.append(vix);
@@ -1132,6 +1156,12 @@
     } else if (state.tab === "small") {
       tools.append(select([["catalysts", "أحداث رسمية حديثة"], ["flags", "تنبيهات إدراج ناسداك"]], state.smallView, "العرض",
         (v) => { state.smallView = v; renderTab(); }));
+      const screenUrl = "https://www.tradingview.com/screener/";
+      list.append(el("p", "gr-muted", "لفحص الأسهم الأمريكية تحت 20 دولارًا، اضبط السعر يدويًا على أقل من 20 ورتّب حسب الحجم النسبي. تحقق من وقت البيانات والإفصاحات."));
+      if (root.GhaziTV) list.append(lazyEmbed("فاحص الأسهم الأمريكية · TradingView", "screener",
+        { ...root.GhaziTV.config("screener"), market: "us", isTransparent: false, colorTheme: currentTheme() },
+        "الفلاتر داخل الأداة مستقلة عن قوائم الأحداث وتنبيهات البوت.", screenUrl));
+      list.append(externalLink("فتح الفاحص الكامل", screenUrl));
       if (state.smallView === "flags") {
         if (!state.nasdaq) { list.append(el("p", "gr-empty", "جارٍ تحميل ملف ناسداك…")); ensureNasdaq().then(() => state.tab === "small" && renderTab()); return; }
         rows = flagRows(state.data.nasdaq);
@@ -1167,9 +1197,16 @@
       extra.append(compactState("سلاسل الخيارات غير معروضة حاليًا",
         GAP_AR + ": جلب أسعار العقود آليًا ونشرها للعموم. لذلك لا نعرض نشاط العقود أو مستويات Gamma.",
         [...OPTION_DATA_KINDS.map(([k, v]) => `${k}: ${v}`), ...(reason ? [reason] : []),
-          "قراءات العقود الإرشادية تصل إلى المالك وحده في محادثة تليجرام الخاصة (/options)، ولا تُنشر هنا.",
+          "يعتمد أمر /options الخاص على توفر المصدر وصلاحية الوصول إليه.",
           "التفاصيل الكاملة في مركز البيانات."]));
-      extra.append(calculatorCard());
+      const chains = section("عقود الصناديق لدى TradingView");
+      chains.append(el("p", "gr-muted", "اختر صندوقًا لمراجعة الكول والبوت خارجيًا. هذه ليست عقود SPX أو NDX. راجع وقت التحديث، فالعرض والطلب لا يثبتان تنفيذ صفقة."));
+      for (const ticker of ["SPY", "QQQ"]) {
+        const row = el("p");
+        row.append(externalLink("سلسلة " + ticker, "https://www.tradingview.com/symbols/" + (ticker === "SPY" ? "AMEX-SPY" : "NASDAQ-QQQ") + "/options-chain/"));
+        chains.append(row);
+      }
+      extra.append(chains, calculatorCard());
     } else if (state.tab === "news") {
       // Chips where they fit on one line; one dropdown on narrow screens.
       if (root.matchMedia("(min-width: 600px)").matches) {
@@ -1362,6 +1399,14 @@
     // A name is shown only from a list that holds the symbol; never guessed.
     $("gr-d-name").textContent = (member && member.name) || (index && index.name) || (listed && listed.name) ||
       (top && top.issuer) || FALLBACK_NAMES[symbol] || "";
+
+    const tv = root.GhaziTV;
+    const info = tv?.resolve(symbol);
+    if (info?.cash_url) body.append(externalLink("المؤشر النقدي " + symbol, info.cash_url));
+    for (const study of displayStudies(tv, symbol, currentTheme())) {
+      body.append(lazyEmbed("التحليل الفني · " + study.title, "technical-analysis", study.cfg,
+        "قراءة خارجية قد تتأخر ولا تدخل في حساب إشارات البوت.", tvLink(info, symbol)));
+    }
 
     // Why it is here
     const why = section("لماذا يظهر");

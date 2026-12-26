@@ -330,3 +330,12 @@ assert.ok(lightStart > 0 && darkTokens.bg === "#0b1220", "two themes from tokens
 }
 
 console.log("radar_ui ok");
+
+const tvDisplay = require("../public/tv-intelligence.js");
+for (const [input, shown] of [["SPX","AMEX:SPY"],["NDX","NASDAQ:QQQ"],["AAPL","NASDAQ:AAPL"]]) {
+  const studies = R.displayStudies(tvDisplay, input, "light");
+  assert.deepStrictEqual(studies.map(s => s.cfg.interval), ["5m","15m"]);
+  assert.ok(studies.every(s => s.cfg.symbol === shown && s.title.includes(shown) && s.cfg.disableInterval));
+}
+for (const input of ["VIX", "<bad>"]) assert.deepStrictEqual(R.displayStudies(tvDisplay, input), []);
+assert.deepStrictEqual(R.displayStudies(undefined, "SPY"), []);
