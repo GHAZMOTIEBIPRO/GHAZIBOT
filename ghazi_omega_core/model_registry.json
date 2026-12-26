@@ -15,7 +15,9 @@
     "openbb": "planned",
     "fingpt": "planned",
     "shap": "implemented",
-    "duckdb": "implemented"
+    "duckdb": "implemented",
+    "pandera": "implemented",
+    "arch": "implemented"
   },
   "requirements": {
     "verified_data": true,
@@ -53,7 +55,7 @@
         "license": "MIT",
         "priority": "A",
         "target": "Batch OHLCV schema, timestamp/identity, missing-field and duplicate quarantine",
-        "status": "SOURCE_SAMPLE_REVIEWED_NOT_INSTALLED",
+        "status": "PRIVATE_RESEARCH_LOCAL_FIXTURE_VERIFIED",
         "files": [
           {
             "path": "LICENSE.txt",
@@ -75,7 +77,14 @@
             "blob_sha": "ff81a558427ee81745520c1b0e852c37daaa0910",
             "partial": false
           }
-        ]
+        ],
+        "integration": {
+          "scope": "OFFLINE_SYNTHETIC_FIXTURES_NOT_PRODUCTION",
+          "version": "0.24.0",
+          "test": "ghazi_omega_core/test_research_evidence.py",
+          "production_verified": false,
+          "device_install_verified": false
+        }
       },
       {
         "name": "PyOD",
@@ -146,7 +155,7 @@
         "license": "BSD-3-Clause",
         "priority": "A",
         "target": "Session-block bootstrap and multiple-comparison tests against predeclared baselines",
-        "status": "SOURCE_SAMPLE_REVIEWED_NOT_INSTALLED",
+        "status": "PRIVATE_RESEARCH_LOCAL_FIXTURE_VERIFIED",
         "files": [
           {
             "path": "LICENSE.md",
@@ -163,7 +172,14 @@
             "blob_sha": "a716817519bf2eaf26d9d77a09adba4db3f68f1a",
             "partial": false
           }
-        ]
+        ],
+        "integration": {
+          "scope": "OFFLINE_SYNTHETIC_FIXTURES_NOT_PRODUCTION",
+          "version": "7.2.0",
+          "test": "ghazi_omega_core/test_research_evidence.py",
+          "production_verified": false,
+          "device_install_verified": false
+        }
       },
       {
         "name": "MAPIE",

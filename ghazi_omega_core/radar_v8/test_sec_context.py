@@ -1,6 +1,6 @@
 """Synthetic regression fixtures; no actual SEC or broker requests."""
 import unittest
-from datetime import date
+from datetime import date, datetime, timezone, timedelta
 from unittest.mock import patch
 from urllib.error import HTTPError
 
@@ -113,8 +113,35 @@ class TestSecContext(unittest.TestCase):
         self.assertEqual(len(calls),17)
         self.assertNotIn("sec_risk",rows[8])
 
-    def test_bot_and_master_share_exact_parser(self):
-        from .. import filing_context
-        from options_radar import smallcap_risk, explosion_omega
-        self.assertIs(smallcap_risk.classify,filing_context.classify)
-        self.assertIs(explosion_omega.supply_profile,filing_context.supply_profile)
+
+    def test_existing_scanner_attaches_sec_context_without_enabling_alert(self):
+        from . import master
+        ref=datetime(2026,12,24,15,0,tzinfo=timezone.utc)
+        clock={"status":"VERIFIED","is_open":True,"timestamp":ref.isoformat()}
+        snapshot=lambda when: {"latestTrade":{"p":5.,"t":when.isoformat()},
+                             "dailyBar":{"v":2000},"prevDailyBar":{"v":1000,"c":4.,"h":4.5}}
+        class Provider:
+            def get(self,*args):
+                return {"AAA":snapshot(ref),"BBB":snapshot(ref-timedelta(minutes=10))}
+        def enrich(rows,as_of):
+            self.assertEqual([r["symbol"] for r in rows],["AAA"])
+            return self.run_fixture(rows,{
+                sec.MAP_URL:mapping(("AAA",1)),
+                sec.SUBMISSIONS.format(cik=1):submissions(1,"8-K","3.02"),
+                sec.FACTS.format(cik=1):facts(1)})[0]
+        with patch.object(master,"universe",return_value=["AAA","BBB"]), \
+             patch.object(master,"now",return_value=ref), \
+             patch.object(master,"session",return_value=clock), \
+             patch.object(master,"trading_calendar",return_value={}), \
+             patch.object(master,"completed_bars",return_value=[]), \
+             patch.object(master,"same_clock_volume",return_value={"ratio":2.0}), \
+             patch.object(master,"attach_sec_context",side_effect=enrich), \
+             patch.object(master.time,"sleep"):
+            result=master.cheap_stocks(Provider(),clock)
+            audit=master.central_audit({"session":clock,"stocks_under_20":result})
+        self.assertEqual(result["sec_context"]["facts_verified"],1)
+        self.assertEqual(result["candidates"][0]["sec_risk"]["dilution"],"ISSUANCE_REPORTED")
+        self.assertFalse(result["candidates"][0]["watch"])
+        self.assertFalse(result["risk_and_catalyst_data_verified"])
+        self.assertFalse(audit["trade_ready"])
+        self.assertEqual(audit["preliminary_stock_observations"][0]["dilution_status"],"ISSUANCE_REPORTED")

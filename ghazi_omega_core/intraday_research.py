@@ -68,6 +68,39 @@ def regular_session_frame(frame, minutes, calendar, start, end):
     return result
 
 
+def validate_history_batch(frame):
+    """Fail closed on malformed batches; native checks also run without Pandera."""
+    columns=("open","high","low","close","volume")
+    if (frame.empty or set(frame.columns)!=set(columns) or frame.columns.has_duplicates
+            or not isinstance(frame.index,pd.DatetimeIndex) or frame.index.tz is None
+            or frame.index.hasnans or frame.index.has_duplicates
+            or not frame.index.is_monotonic_increasing):
+        raise ValueError("Invalid OHLCV batch structure")
+    # We do not coerce or silently drop invalid input.
+    if not all(pd.api.types.is_float_dtype(frame[c]) for c in columns):
+        raise ValueError("Invalid OHLCV batch numeric types")
+    if (not np.isfinite(frame[list(columns)].to_numpy()).all()
+            or (frame[list(columns[:4])]<=0).any().any() or (frame.volume<0).any()
+            or (frame.low>frame[["open","close"]].min(axis=1)).any()
+            or (frame.high<frame[["open","close"]].max(axis=1)).any()):
+        raise ValueError("Invalid OHLCV batch values")
+    try:
+        import pandera.pandas as pa
+    except ModuleNotFoundError as exc:
+        if exc.name=="pandera":
+            return "NATIVE_CHECKS_ONLY_PANDERA_NOT_INSTALLED"
+        raise
+    schema=pa.DataFrameSchema(
+        {c:pa.Column(float,[pa.Check(lambda series: np.isfinite(series)),
+                            pa.Check.ge(0) if c=="volume" else pa.Check.gt(0)],nullable=False)
+         for c in columns},
+        checks=pa.Check(lambda d:(d.low<=d[["open","close"]].min(axis=1)) &
+                                  (d.high>=d[["open","close"]].max(axis=1))),
+        strict=True,coerce=False,unique_column_names=True)
+    schema.validate(frame)
+    return "PANDERA_AND_NATIVE_VALIDATED"
+
+
 def fetch_intraday(symbol, key, secret,
                    timeframe, days=90, *, end=None):
 
@@ -178,8 +211,11 @@ def fetch_intraday(symbol, key, secret,
         "America/New_York"
     )
 
+    batch_validation=validate_history_batch(frame)
     calendar=trading_calendar(Client(key,secret),end,days=days+2)
-    return regular_session_frame(frame,int(timeframe[:-3]),calendar,start,end)
+    result=regular_session_frame(frame,int(timeframe[:-3]),calendar,start,end)
+    result.attrs["session_coverage"]["schema_validation"]=batch_validation
+    return result
 
 
 def feature_engine(frame, minutes):

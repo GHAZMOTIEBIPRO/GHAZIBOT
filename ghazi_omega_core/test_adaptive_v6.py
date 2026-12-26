@@ -57,6 +57,7 @@ class AdaptiveTests(unittest.TestCase):
         self.assertFalse(r["trade_ready"])
         self.assertEqual(r["aggregate_simulation_metrics"]["trades"],r["total_simulated_trades"])
         self.assertEqual(r["risk_policy"],"CARRY_ACROSS_OUT_OF_SAMPLE_FOLDS")
+        self.assertEqual(r["brier_uncertainty"]["status"],"INSUFFICIENT_SESSIONS")
 
     def test_risk_halt_and_overlap_survive_fold_boundary(self):
         t=pd.Timestamp("2025-01-02 15:00",tz="UTC")

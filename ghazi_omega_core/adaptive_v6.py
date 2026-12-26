@@ -170,13 +170,53 @@ def simulate(d,p,threshold,*,risk_state=None):
     return dict(metrics=risk_metrics(returns),diagnostics=reasons,trade_log=trades,
                 carried_risk_halt=halted)
 
+def brier_uncertainty(session_records):
+    """Retrospective block bootstrap of paired OOS Brier improvements.
+
+    Aggregate chronologically by NY session, not independent intraday rows.
+    Positive differences favor the ensemble. This does not certify a strategy:
+    multiple paths and repeated research reuse preclude a significance claim.
+    """
+    base={"method":"STATIONARY_SESSION_BLOCK_BOOTSTRAP_V1","scope":"RETROSPECTIVE_ONLY",
+          "confidence_level":0.95,"block_length_sessions":5,"replicates":500,
+          "profitability_verified":False,"trade_ready":False}
+    if not session_records:
+        return dict(base,status="INSUFFICIENT_SESSIONS",sessions=0)
+    data=pd.concat(session_records,ignore_index=True)
+    if (data.empty or not np.isfinite(data[["train_gain","calibration_gain"]].to_numpy()).all()):
+        raise ValueError("Invalid paired Brier observations")
+    grouped=data.groupby("session",sort=True).agg(
+        train_gain=("train_gain","sum"),calibration_gain=("calibration_gain","sum"),
+        observations=("train_gain","size"))
+    n=len(grouped)
+    if n<20:
+        return dict(base,status="INSUFFICIENT_SESSIONS",sessions=n)
+    try:
+        from arch.bootstrap import StationaryBootstrap
+    except ModuleNotFoundError as exc:
+        if exc.name=="arch":
+            return dict(base,status="ARCH_NOT_INSTALLED",sessions=n)
+        raise
+    values=grouped.to_numpy(dtype=float)
+    def statistic(sample):
+        return sample[:,:2].sum(axis=0)/sample[:,2].sum()
+    point=statistic(values)
+    bootstrap=StationaryBootstrap(5,values,seed=42)
+    samples=np.array([statistic(args[0]) for args,_ in bootstrap.bootstrap(500)])
+    intervals=np.quantile(samples,[.025,.975],axis=0)
+    return dict(base,status="BOOTSTRAP_COMPUTED",sessions=n,observations=int(values[:,2].sum()),
+                baseline_comparisons={name:{"paired_brier_improvement":float(point[i]),
+                    "interval_low":float(intervals[0,i]),"interval_high":float(intervals[1,i])}
+                    for i,name in enumerate(("training_prior","calibration_prior"))})
+
+
 def walk_forward(data,folds=5,*,threshold_policy=THRESHOLD_POLICY):
     if threshold_policy not in (LEGACY_POLICY,THRESHOLD_POLICY):
         raise ValueError("Unknown threshold policy")
     columns=FEATURES+[k for k in ("slot_rvol","dollar_volume_log","range_ratio") if k in data.columns]
     if len(data)<800: return dict(status="INSUFFICIENT_DATA",samples=len(data),threshold_policy=threshold_policy)
     data=data.sort_values("signal_time").reset_index(drop=True)
-    reports=[]; skipped=[]
+    reports=[]; skipped=[]; session_records=[]
     if not isinstance(folds,int) or not 1<=folds<=20:
         raise ValueError("Invalid fold count")
     risk_state={}
@@ -220,10 +260,15 @@ def walk_forward(data,folds=5,*,threshold_policy=THRESHOLD_POLICY):
             pred=sum(tp[k]*weights[k] for k in weights)/total
             threshold=select_threshold(val,v,diagnostics=threshold_diagnostics,policy=threshold_policy)
         strategy=simulate(test,pred,threshold,risk_state=risk_state) if threshold is not None else dict(metrics=risk_metrics([]),diagnostics={"no_valid_strategy":len(test)},trade_log=[],carried_risk_halt=risk_state.get("halted",False))
+        actual=test.label.to_numpy(dtype=float)
+        session_dates=pd.to_datetime(test.signal_time,utc=True).dt.tz_convert("America/New_York").dt.date
+        session_records.append(pd.DataFrame({"session":session_dates.to_numpy(),
+            "train_gain":(prior-actual)**2-(pred-actual)**2,
+            "calibration_gain":(calibration_prior-actual)**2-(pred-actual)**2}))
         reports.append(dict(test_samples=len(test),baseline_priors={"train":prior,"calibration":calibration_prior},drift_events=drift_audit(test.label,pred),models=scores,weights=weights,threshold=threshold,validation_threshold_search=threshold_diagnostics,ensemble=metrics(test.label,pred,prior),strategy=strategy))
     all_returns=[trade["portfolio_return"] for fold in reports
                  for trade in fold["strategy"]["trade_log"]]
-    return dict(status="WALK_FORWARD_COMPLETE" if len(reports)==folds else "PARTIAL_FOLDS" if reports else "NO_VALID_FOLDS",completed_folds=len(reports),skipped=skipped,folds=reports,threshold_policy=threshold_policy,total_simulated_trades=len(all_returns),aggregate_simulation_metrics=risk_metrics(all_returns),risk_halted_across_folds=risk_state.get("halted",False),risk_policy="CARRY_ACROSS_OUT_OF_SAMPLE_FOLDS",trade_ready=False)
+    return dict(status="WALK_FORWARD_COMPLETE" if len(reports)==folds else "PARTIAL_FOLDS" if reports else "NO_VALID_FOLDS",completed_folds=len(reports),skipped=skipped,folds=reports,threshold_policy=threshold_policy,brier_uncertainty=brier_uncertainty(session_records),total_simulated_trades=len(all_returns),aggregate_simulation_metrics=risk_metrics(all_returns),risk_halted_across_folds=risk_state.get("halted",False),risk_policy="CARRY_ACROSS_OUT_OF_SAMPLE_FOLDS",trade_ready=False)
 
 def main():
     parser=argparse.ArgumentParser()
@@ -271,6 +316,9 @@ def main():
     def save():
         all_s=[s for x in report["results"].values() for s in x["strategies"].values()]
         report["mixed_threshold_policies"]=any(s.get("threshold_policy")!=THRESHOLD_POLICY for s in all_s)
+        report["brier_bootstrap_paths_computed"]=sum(
+            s.get("brier_uncertainty",{}).get("status")=="BOOTSTRAP_COMPUTED" for s in all_s)
+        report["brier_bootstrap_paths_not_computed"]=len(all_s)-report["brier_bootstrap_paths_computed"]
         report.update(evaluated=len(all_s),completed=sum(s["status"]=="WALK_FORWARD_COMPLETE" for s in all_s),simulated_trades=sum(s.get("total_simulated_trades",0) for s in all_s))
         report["status"]="COMPLETE" if report["completed"]==report["requested"] else "PARTIAL_OR_BLOCKED"
         tmp=out/"master_v62.tmp"

@@ -301,7 +301,7 @@ def project_inventory():
                       if record.get("models",{}).get(k)=="implemented"}
         review=record.get("source_review",{})
         for row in review.get("candidates",[]):
-            if not isinstance(row,dict) or row.get("status")!="SOURCE_SAMPLE_REVIEWED_NOT_INSTALLED":
+            if not isinstance(row,dict) or row.get("status") not in ("SOURCE_SAMPLE_REVIEWED_NOT_INSTALLED","PRIVATE_RESEARCH_LOCAL_FIXTURE_VERIFIED"):
                 continue
             name=row.get("name")
             if not isinstance(name,str) or not name:
@@ -322,9 +322,15 @@ def project_inventory():
                            "production_verified":False,"device_install_verified":False})
         elif key in candidates:
             row=candidates[key]
-            result.append({"name":name,"status":"SOURCE_SAMPLE_REVIEWED_NOT_INSTALLED",
+            status=row["status"]
+            if status=="PRIVATE_RESEARCH_LOCAL_FIXTURE_VERIFIED" and (
+                    row.get("integration",{}).get("scope")!="OFFLINE_SYNTHETIC_FIXTURES_NOT_PRODUCTION"
+                    or record.get("models",{}).get(key)!="implemented"):
+                status="SOURCE_SAMPLE_REVIEWED_NOT_INSTALLED"
+            result.append({"name":name,"status":status,
                            "license":row.get("license"),"repository":row.get("repository"),
-                           "priority":row.get("priority"),"production_verified":False})
+                           "priority":row.get("priority"),"production_verified":False,
+                           "device_install_verified":False})
         else:
             result.append({"name":name,"status":"LICENSE_AND_COMPATIBILITY_REVIEW"})
     return result

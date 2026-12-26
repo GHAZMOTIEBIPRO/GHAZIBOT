@@ -24,7 +24,11 @@ class RadarTests(unittest.TestCase):
             self.assertEqual(by_name[name]["status"],"PRIVATE_RESEARCH_CI_VERIFIED")
             self.assertFalse(by_name[name]["production_verified"])
             self.assertFalse(by_name[name]["device_install_verified"])
-        for name in ("pandera","arch","mapie","pyod","ruptures","tsfresh","statsforecast","databento python","rapidfuzz"):
+        for name in ("pandera","arch"):
+            self.assertEqual(by_name[name]["status"],"PRIVATE_RESEARCH_LOCAL_FIXTURE_VERIFIED")
+            self.assertFalse(by_name[name]["production_verified"])
+            self.assertFalse(by_name[name]["device_install_verified"])
+        for name in ("mapie","pyod","ruptures","tsfresh","statsforecast","databento python","rapidfuzz"):
             self.assertEqual(by_name[name]["status"],"SOURCE_SAMPLE_REVIEWED_NOT_INSTALLED")
             self.assertFalse(by_name[name]["production_verified"])
         self.assertEqual(by_name["microsoft qlib"]["status"],"LICENSE_AND_COMPATIBILITY_REVIEW")
