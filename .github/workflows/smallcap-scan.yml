@@ -7,6 +7,7 @@ name: GHAZI Small-cap scan (owner-private, Alpaca IEX)
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     paths:
       - "options_radar/smallcap_scan.py"
       - "options_radar/smallcap_risk.py"
@@ -24,6 +25,7 @@ concurrency:
 
 jobs:
   scan:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
