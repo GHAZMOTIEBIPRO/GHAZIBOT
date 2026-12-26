@@ -24,51 +24,10 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
-MAIN_MIN, MAIN_MAX = 0.50, 10.0
-STALE_DAYS = 135  # a quarter plus the 45-day 10-Q filing window
-FOREIGN_ANNUAL_FORMS = ("20-F", "20-F/A", "40-F", "40-F/A")
-SHARE_BUCKETS = ((10_000_000, "UNDER_10M"), (50_000_000, "10M_TO_50M"))
-BUCKET_AR = {"UNDER_10M": "أقل من 10 مليون سهم قائم", "10M_TO_50M": "10–50 مليون سهم قائم",
-             "50M_PLUS": "50 مليون سهم قائم فأكثر", "UNKNOWN": "عدد الأسهم القائمة غير معروف"}
-TIER_AR = {"MAIN": "فئة 0.50–10$", "ISOLATED": "دون 0.50$ (معزول، لا تنبيه)", "ABOVE_10": "فوق 10$"}
-
-
-def tier(price: float | None) -> str | None:
-    if price is None or price <= 0:
-        return None
-    if price < MAIN_MIN:
-        return "ISOLATED"
-    return "MAIN" if price < MAIN_MAX else "ABOVE_10"
-
-
-def _day(value: Any) -> date | None:
-    try:
-        return date.fromisoformat(str(value))
-    except ValueError:
-        return None
-
-
-def supply_profile(sec: dict[str, Any] | None, price: float | None, *, as_of: date) -> dict[str, Any]:
-    """What SEC says about supply for one candidate, with dates and the flags that limit it. A count without a
-    readable date is UNKNOWN for this profile (never a guess); it does not stop the other candidates."""
-    sec = sec or {}
-    s = sec.get("shares_outstanding")
-    counted = _day(s.get("as_of")) if s else None
-    flags: list[str] = []
-    bucket, bucket_as_of = "UNKNOWN", None
-    if s and counted:
-        bucket, bucket_as_of = next((name for edge, name in SHARE_BUCKETS if s["shares"] < edge), "50M_PLUS"), s["as_of"]
-        if (as_of - counted).days > STALE_DAYS:
-            flags.append("SHARE_COUNT_STALE")
-        amended = _day(((sec.get("other_risks") or {}).get("CHARTER_AMENDMENT") or {}).get("filed"))
-        if amended and amended > counted:  # parsed dates on both sides, as for staleness
-            flags.append("SHARE_COUNT_MAY_PREDATE_SPLIT")
-        if s.get("form") in FOREIGN_ANNUAL_FORMS:
-            flags.append("SPLITS_NOT_TRACKED")
-    return {"tier": tier(price), "shares_bucket": bucket, "shares_bucket_as_of": bucket_as_of, "flags": flags,
-            "public_float": sec.get("public_float"), "float_shares": "UNKNOWN",
-            "short_interest": sec.get("short_interest", "GATED"), "halt_status": "UNKNOWN", "borrow": "UNKNOWN",
-            "probability": None, "opportunity_confirmed": False}
+from ghazi_omega_core.filing_context import (
+    MAIN_MIN, MAIN_MAX, STALE_DAYS, FOREIGN_ANNUAL_FORMS, SHARE_BUCKETS,
+    BUCKET_AR, TIER_AR, tier, _day, supply_profile,
+)
 
 
 FLAG_AR = {"SHARE_COUNT_STALE": "عدد الأسهم قديم", "SHARE_COUNT_MAY_PREDATE_SPLIT": "قد يسبق تقسيماً (8-K 5.03)",

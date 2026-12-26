@@ -18,6 +18,7 @@ from urllib.parse import urlencode
 
 from .market import analyze
 from .options import monitor
+from .sec_context import attach as attach_sec_context
 from .explosion import scan
 from .omega_expansion import market_intelligence, stock_intelligence, roadmap
 
@@ -685,6 +686,11 @@ def cheap_stocks(client,clock):
                 failures.append(error(e))
     rows.sort(key=lambda r:(not r["preliminary_momentum_watch"],
                             -r.get("watch_score",0),-r["change_pct"]))
+    # SEC context is a private, bounded enrichment of fresh preliminary rows.
+    reference=now()
+    sec_rows=[row for row in rows if row.get("preliminary_momentum_watch") is True
+              and (age:=age_minutes(row.get("trade_time"),reference)) is not None and 0<=age<=5]
+    sec_context=attach_sec_context(sec_rows,reference.astimezone(NY).date())
     received=len(snapshots)
     scanned=received-invalid
     failed_count=len(failed)
@@ -697,6 +703,7 @@ def cheap_stocks(client,clock):
             "candidates":rows[:100],
             "volume_metric":"SAME_CLOCK_RVOL_WHEN_COMPLETE_ELSE_UNVERIFIED",
             "same_clock_volume_attempted":attempted,"same_clock_volume_available":comparable,
+            "sec_context":sec_context,
             "risk_and_catalyst_data_verified":False}
 
 # =====================================
@@ -774,7 +781,9 @@ def central_audit(report):
             if row.get("preliminary_momentum_watch") is True and age is not None and 0<=age<=5:
                 candidates.append({"symbol":row.get("symbol"),"price":row.get("price"),
                                    "kind":"PRELIMINARY_MOMENTUM","source_timestamp":row["trade_time"],
-                                   "volume_baseline_verified":row.get("volume_baseline_verified") is True})
+                                   "volume_baseline_verified":row.get("volume_baseline_verified") is True,
+                                   "sec_context_status":row.get("sec_context_status","NOT_FETCHED"),
+                                   "dilution_status":row.get("sec_risk",{}).get("dilution","UNKNOWN")})
     return {"status":"RESEARCH_ONLY" if opened else "SESSION_CLOSED_OR_UNVERIFIED",
             "underlying_observations":directions,"indicative_option_observations":quotes,
             "preliminary_stock_observations":candidates,
