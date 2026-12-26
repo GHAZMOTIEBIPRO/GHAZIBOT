@@ -1,0 +1,19 @@
+[Unit]
+Description=Ghazi private research monitor
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/GHAZIBOT
+EnvironmentFile=%h/.config/ghazi-master.env
+ExecStart=/bin/bash ghazi_master.sh --loop
+Restart=on-failure
+RestartSec=90
+RestartPreventExitStatus=77
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+StandardOutput=null
+
+[Install]
+WantedBy=default.target

@@ -45,14 +45,16 @@ def fit(rows, epochs=200, rate=0.03):
     if len(train)<100 or len(test)<30:
         return {"status":"INSUFFICIENT_SPLIT"}
 
-    if any(r["label_end"]<=r["time"] for r in ordered):
-        raise ValueError("Invalid label chronology")
-
     if any(r["label"] not in (0,1) for r in ordered):
         raise ValueError("Invalid label")
 
-    if len({r["label"] for r in train})<2:
+    positives=sum(int(r["label"]) for r in train)
+    negatives=len(train)-positives
+    if not positives or not negatives:
         return {"status":"SINGLE_CLASS"}
+    # Only the purged training partition determines the class prior.
+    prior=positives/len(train)
+    class_weights=(len(train)/(2*negatives),len(train)/(2*positives))
 
     size=len(train[0]["features"])
 
@@ -90,17 +92,17 @@ def fit(rows, epochs=200, rate=0.03):
 
     weights=[0.0]*size
     bias=0.0
+    samples=[(transform(r),int(r["label"])) for r in train]
 
     for _ in range(epochs):
         gradient=[0.0]*size
         bg=0.0
 
-        for row in train:
-            x=transform(row)
+        for x,label in samples:
             p=sigmoid(
                 bias+sum(a*b for a,b in zip(weights,x))
             )
-            error=p-row["label"]
+            error=(p-label)*class_weights[label]
             bg+=error
 
             for i in range(size):
@@ -113,6 +115,9 @@ def fit(rows, epochs=200, rate=0.03):
 
         bias-=rate*bg/len(train)
 
+    # Undo the class-weight odds shift for both scoring and saved parameters.
+    # This is a prior correction, not evidence of probability calibration.
+    bias+=math.log(positives/negatives)
     probabilities=[
         sigmoid(bias+sum(
             a*b for a,b in zip(weights,transform(r))
@@ -131,9 +136,11 @@ def fit(rows, epochs=200, rate=0.03):
         (p-y)**2 for p,y in zip(probabilities,labels)
     )
 
-    baseline_label=int(
-        mean(r["label"] for r in train)>=0.5
-    )
+    baseline_label=int(prior>=0.5)
+    recalls=[
+        mean(int((p>=0.5)==bool(c)) for p,y in zip(probabilities,labels) if y==c)
+        for c in (0,1) if c in labels
+    ]
 
     baseline=mean(
         int(y==baseline_label) for y in labels
@@ -145,9 +152,12 @@ def fit(rows, epochs=200, rate=0.03):
         "train_samples":len(train),
         "test_samples":len(test),
         "accuracy":accuracy,
+        "balanced_accuracy":mean(recalls) if len(recalls)==2 else None,
+        "class_weights":{str(i):w for i,w in enumerate(class_weights)},
+        "train_positive_rate":prior,
         "baseline_accuracy":baseline,
         "accuracy_lift":accuracy-baseline,
-        "baseline_brier_score":mean((mean(r["label"] for r in train)-y)**2 for y in labels),
+        "baseline_brier_score":mean((prior-y)**2 for y in labels),
         "brier_score":brier,
         "weights":weights,
         "bias":bias,

@@ -1,4 +1,5 @@
 import os
+import sys
 import json
 import math
 import time
@@ -23,7 +24,7 @@ from .activity_context import activity_context
 from .explosion import scan
 from .omega_expansion import market_intelligence, stock_intelligence, roadmap
 
-ROOT=Path("/omega/results")
+ROOT=Path(os.getenv("GHAZI_MASTER_RESULTS","/omega/results"))
 
 SYMBOLS=[
     "SPY","QQQ","TSLA","NVDA","AMD",
@@ -1088,6 +1089,11 @@ def cycle(client):
         save("master_failed_auth.json",report)
         raise PermissionError("Alpaca authentication failed; check paper credentials")
 
+    if report["session"].get("status")!="VERIFIED":
+        report.update(status="BLOCKED",cycle_finished_at=now().isoformat())
+        save("master_failed_cycle.json",report)
+        raise CycleUnavailable("No verified provider clock")
+
     tasks=[
         ("news",lambda:news_research(client)),
         ("options",lambda:options(client,session(client))),
@@ -1141,7 +1147,7 @@ def cycle(client):
         save("master_latest.json",report)
     else:
         save("master_failed_cycle.json",report)
-        raise RuntimeError("No usable verified-session report; previous latest preserved")
+        raise CycleUnavailable("No usable verified-session report; previous latest preserved")
 
     print("\n=== MASTER REPORT ===")
     print("SESSION:",report["session"])
@@ -1162,6 +1168,7 @@ def cycle(client):
     print("REPORT:",ROOT/"master_latest.json")
     print("AUTO TRADE: FALSE")
     print("PUBLICATION: DISABLED")
+    return report
 
 # =====================================
 # 09 - MASTER TESTS
@@ -1212,6 +1219,50 @@ class Tests(unittest.TestCase):
             monitor({})["status"],"MISSING_DATA"
         )
 
+class CycleUnavailable(RuntimeError):
+    """A completed but unusable scan, safe to try again later."""
+
+
+def supervise(client, loop):
+    failures=0
+    while True:
+        started=now().isoformat()
+        state={"started_at":started,"status":"RUNNING","trade_ready":False}
+        save("master_health.json",state)
+        try:
+            report=cycle(client)
+        except PermissionError:
+            save("master_health.json",dict(state,status="ACCESS_DENIED",finished_at=now().isoformat()))
+            raise
+        except (CycleUnavailable,ConnectionError,TimeoutError) as exc:
+            failures+=1
+            delay=min(900,60*2**min(failures-1,4))
+            save("master_health.json",dict(state,status="UNAVAILABLE",finished_at=now().isoformat(),
+                failure_type=type(exc).__name__,failures=failures,retry_seconds=delay if loop else None))
+            if not loop:
+                raise
+        else:
+            failures=0
+            delay=300 if clock_open(report["session"]) else 900
+            save("master_health.json",dict(state,status=report["status"],
+                finished_at=report["cycle_finished_at"],market_paths=report["market_research_paths"],
+                next_check_seconds=delay if loop else None))
+            if not loop:
+                return
+        time.sleep(delay)
+
+
+def credentials():
+    key=os.getenv("ALPACA_API_KEY","").strip()
+    secret=os.getenv("ALPACA_SECRET_KEY","").strip()
+    if not key and not secret and sys.stdin.isatty():
+        key=getpass.getpass("Alpaca API key: ").strip()
+        secret=getpass.getpass("Alpaca secret: ").strip()
+    if not key or not secret:
+        raise PermissionError("Missing Alpaca credentials")
+    return key,secret
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--test",action="store_true")
@@ -1238,12 +1289,7 @@ def main():
     ).split(","):
         raise PermissionError("Data terms required")
 
-    key=getpass.getpass("Alpaca API key: ").strip()
-    secret=getpass.getpass("Alpaca secret: ").strip()
-
-    if not key or not secret:
-        raise ValueError("Missing credentials")
-
+    key,secret=credentials()
     client=Client(key,secret)
 
     ROOT.mkdir(mode=0o700,parents=True,exist_ok=True)
@@ -1254,13 +1300,13 @@ def main():
             fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         except BlockingIOError:
             raise RuntimeError("Master cycle already running") from None
-        while True:
-            cycle(client)
-            if not args.loop:
-                break
-            time.sleep(900)
+        supervise(client,args.loop)
 
     return 0
 
 if __name__=="__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except PermissionError:
+        print("Access denied. Check data terms, credentials and storage permissions.",file=sys.stderr)
+        raise SystemExit(77) from None

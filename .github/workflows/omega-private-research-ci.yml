@@ -4,12 +4,18 @@ on:
   pull_request:
     paths:
       - "ghazi_omega_core/**"
+      - "ghazi_master.sh"
+      - "public/ghazi-radar-quality.js"
+      - "tests/omega_quality.test.cjs"
       - "requirements-omega-research.txt"
       - ".github/workflows/omega-private-research-ci.yml"
   push:
     branches: [main]
     paths:
       - "ghazi_omega_core/**"
+      - "ghazi_master.sh"
+      - "public/ghazi-radar-quality.js"
+      - "tests/omega_quality.test.cjs"
       - "requirements-omega-research.txt"
       - ".github/workflows/omega-private-research-ci.yml"
 
@@ -48,3 +54,8 @@ jobs:
         run: python -m compileall -q ghazi_omega_core
       - name: Exercise all Omega tests using synthetic fixtures
         run: python -m unittest discover -s ghazi_omega_core -t . -v
+      - name: Verify unified launcher and website freshness guards
+        run: |
+          bash -n ghazi_master.sh
+          bash ghazi_master.sh --test
+          node --test tests/omega_quality.test.cjs

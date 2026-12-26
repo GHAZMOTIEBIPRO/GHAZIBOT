@@ -300,7 +300,7 @@ def metrics_only(result):
     allowed = {
         "status", "model",
         "train_samples", "test_samples",
-        "accuracy", "accuracy_lift",
+        "accuracy", "accuracy_lift", "balanced_accuracy", "train_positive_rate",
         "baseline_accuracy",
         "brier_score",
         "baseline_brier_score",
