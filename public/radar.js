@@ -696,7 +696,55 @@
     }));
   }
 
-  const api = { displayStudies, sessionState, eventRows, liquidityFacts, liquidityReading, attentionTop, filterEvents, headline, eventText, timesLine, indexRows, leaderRows, smallRows,
+  // No storage, transmission or provider calls. Inputs are unverified user observations.
+  function matchScan(input, events, now) {
+    const by = bySymbol(events);
+    const picks = new Map(), seen = new Set();
+    let invalid = 0, excluded = 0;
+    for (const line of input.trim().split(/\r?\n/)) {
+      if (!line.trim()) continue;
+      const parts = line.trim().toUpperCase().split(/[,،\s]+/);
+      const [symbol, price, volume] = parts;
+      if (parts.length !== 3 || !SYMBOL_RE.test(symbol) ||
+          ![price,volume].every(v => /^\d+(?:\.\d+)?$/.test(v) && Number.isFinite(+v) && +v > 0)) {
+        invalid++; continue;
+      }
+      if (seen.has(symbol)) { invalid++; picks.delete(symbol); continue; }
+      seen.add(symbol);
+      if (+price >= 20 || +volume < 2) { excluded++; continue; }
+      const recent = (by.get(symbol) || []).filter(e => {
+        const age = now - Date.parse(e.date);
+        return age >= 0 && age < 7 * 86400000;
+      });
+      const risk = recent.some(e => e.info.group === "risk" || ["DILUTION_RISK","IR_FINANCING"].includes(e.kind));
+      const event = recent.find(e => !["risk","admin"].includes(e.info.group) && e.kind !== "IR_FINANCING");
+      picks.set(symbol, {symbol, price:+price, volume:+volume, event, risk});
+    }
+    return {invalid, excluded, rows:[...picks.values()].sort((a,b) =>
+      Number(a.risk)-Number(b.risk) || Number(!!b.event)-Number(!!a.event) || b.volume-a.volume)};
+  }
+
+  function contractEvidence(side, values) {
+    if (!["CALL","PUT"].includes(side) || values.length !== 5 || values.some(x => !Number.isFinite(x))) return null;
+    const [move, volume, oi, bid, ask] = values;
+    if (move < -100 || !Number.isSafeInteger(volume) || volume < 0 || !Number.isSafeInteger(oi) ||
+        oi < 0 || bid < 0 || ask <= 0 || ask < bid) return null;
+    const ratio = oi ? volume / oi : null;
+    return { ratio, spread: bid ? 200*(ask-bid)/(ask+bid) : null,
+      aligned: move === 0 ? null : (side === "CALL") === (move > 0) };
+  }
+
+  function eventWeek(events, now) {
+    const end = Math.floor(now / 86400000);
+    return Array.from({length:7}, (_, i) => {
+      const stamp = (end-6+i)*86400000;
+      const date = new Date(stamp).toISOString().slice(0,10);
+      const rows = events.filter(e => e.date.slice(0,10) === date && e.info.group !== "admin");
+      return {date, count:rows.length, risks:rows.filter(e => e.info.group==="risk").length};
+    });
+  }
+
+  const api = { contractEvidence, matchScan, eventWeek, displayStudies, sessionState, eventRows, liquidityFacts, liquidityReading, attentionTop, filterEvents, headline, eventText, timesLine, indexRows, leaderRows, smallRows,
     searchIndex, suggest, optionMath, positionMath, kindInfo, day, FILTERS, INDEX_ROWS, CORE_LEADERS, generalRows, newsDistribution,
     foldAr, nasdaqMap, flagRows, flagSummary, readingLine, agendaGroups, companyCounts, OPTION_DATA_KINDS, GAP_AR, funnelLine, GLOSSARY,
     platformState, sourceState, monitorSnapshot };
@@ -966,7 +1014,7 @@
     const time = Number.isFinite(snap.stamp) ? new Date(snap.stamp).toLocaleString("ar-SA-u-ca-gregory-nu-latn",
       { timeZone: "Asia/Riyadh", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : "";
     const grid = el("div", "gm-grid");
-    for (const [label, value] of [["مصادر الأسهم",snap.stocks], ["مصادر العقود",snap.options], ["أخطاء حرجة",snap.errors]]) {
+    for (const [label, value] of [["مصادر الأسهم العامة",snap.stocks], ["العقود",snap.options], ["أخطاء حرجة",snap.errors]]) {
       const cell = el("div"); cell.append(el("span", null, label), el("strong", null, value ?? "—")); grid.append(cell);
     }
     const msg = !state.published ? "تعذّر فحص تقرير المصادر" : snap.label + " · " + time + " · " + snap.issue;
@@ -1042,7 +1090,7 @@
   }
 
   const TAB_TITLES = { indices: "المؤشرات", leaders: "القياديات", small: "أسهم ذات محفزات", options: "العقود والخيارات", news: "الأخبار",
-    health: "صحة النظام والمصادر", ai: "الذكاء الاصطناعي", alerts: "سجل التنبيهات", radar: "رادار المحفزات", watch: "متابعتي", more: "المزيد" };
+    health: "صحة النظام والمصادر", ai: "الذكاء الاصطناعي", alerts: "سجل التنبيهات", radar: "رادار الأسهم دون ٢٠ دولارًا", watch: "متابعتي", more: "المزيد" };
   // Rows for the radar (review priority across every list) and the watchlist.
   function nameOf(symbol, top) {
     const m = directoryMap(state.data.directory).get(symbol);
@@ -1050,17 +1098,111 @@
     const idx = INDEX_ROWS.find((r) => r.symbol === symbol);
     return (m && m.name) || (idx && idx.name) || (listed && listed.name) || (top && top.issuer) || FALLBACK_NAMES[symbol] || "";
   }
+  function renderPulse() {
+    const box = $("gm-pulse");
+    const published = state.data.catalysts?.generated_at;
+    box.replaceChildren();
+    const plan = state.data.plan, funnel = plan?.analysis_funnel;
+    if (!published || !Number.isFinite(Date.parse(published)) || Date.parse(published)>Date.now()) {
+      box.append(el("p","gr-muted","تاريخ تقرير الإفصاحات غير متاح"));
+    } else {
+      const week=eventWeek(state.events,Date.parse(published));
+      const max=Math.max(...week.map(d=>d.count),1);
+      const panel=el("button","gm-week");
+      const chart=el("span","gm-bars"); chart.dir="ltr";
+      for (const d of week) {
+        const bar=el("span");
+        const line=el("i"); line.style.height=(d.count/max*34)+"px";
+        bar.append(el("b",null,d.count),line,el("span",null,d.date.slice(-2)));
+        bar.title=day(d.date)+" · "+d.count+" حدث";
+        chart.append(bar);
+      }
+      const title=el("strong",null,week.reduce((v,d)=>v+d.count,0)+" حدثًا رسميًا");
+      title.append(el("small",null,"٧ أيام حتى "+day(week[6].date)+" ↗"));
+      panel.append(title,chart);
+      panel.onclick=()=>setTab("news",true);
+      box.append(panel);
+    }
+    const a=funnel?.analysed?.count, total=funnel?.bars_fetched?.attempted;
+    if (Number.isInteger(a) && Number.isInteger(total) && total>=a && total>0)
+      box.append(el("div","gm-history","التحليل الخاص · "+day(plan.generated_at)+" · "+a+" من "+total+" رمزًا"));
+  }
+
+  function optionsDesk() {
+    const box = section("مقارنة نشاط العقد بحركة الأصل");
+    box.append(el("p","gr-muted","لقطة يدوية محلية لعقد واحد. استخدم بيانات من الوقت نفسه، والفائدة المفتوحة لآخر جلسة متاحة."));
+    const side = el("div","gm-side");
+    const fields = el("div","gm-fields");
+    const outcome = el("div","gm-result"); outcome.setAttribute("aria-live","polite");
+    const inputs=[];
+    let selected="CALL";
+    const update=()=>{
+      const vals=inputs.map(x=>x.value.trim());
+      outcome.replaceChildren();
+      if (vals.some(x=>!x)) return;
+      const data=contractEvidence(selected, vals.map(Number));
+      if (!data) {outcome.append(el("p",null,"راجع الأرقام. يجب ألا يقل سعر البيع المعروض عن سعر الشراء.")); return;}
+      for (const [title,value] of [
+        ["الحجم ÷ الفائدة المفتوحة",data.ratio===null?"غير محسوب":data.ratio.toFixed(2)+"×"],
+        ["الفارق من منتصف السعر",data.spread===null?"لا طلب شراء":data.spread.toFixed(2)+"%"],
+        ["حركة الأصل",data.aligned===null?"ثابتة":data.aligned?"توافق نوع العقد":"تعاكس نوع العقد"]]){
+        const row=el("div","gm-metric"); row.append(el("span",null,title),el("bdi",null,value)); outcome.append(row);
+      }
+      outcome.append(el("p","gr-muted","هذه المقارنة لا تحدد اتجاه تنفيذ الصفقات أو احتمال ربح العقد."));
+    };
+    for (const [value,label] of [["CALL","كول ↑"],["PUT","بوت ↓"]]){
+      const button=el("button",null,label); button.dataset.side=value;
+      button.setAttribute("aria-pressed",String(value===selected));
+      button.onclick=()=>{selected=value;for(const item of side.children)item.setAttribute("aria-pressed",String(item===button));update();};
+      side.append(button);
+    }
+    for(const title of ["تغيّر الأصل %","حجم العقد","الفائدة المفتوحة","طلب الشراء","عرض البيع"]){
+      const label=el("label",null,title);
+      const input=el("input"); input.type="number"; input.step="any"; input.dir="ltr";input.autocomplete="off";
+      input.oninput=update; inputs.push(input); label.append(input); fields.append(label);
+    }
+    const reset=el("button","gr-chip","مسح اللقطة");
+    reset.onclick=()=>{inputs.forEach(x=>x.value="");update();};
+    box.append(side,fields,outcome,reset);return box;
+  }
+
+  function scanDesk() {
+    const box = section("مطابقة نتائج الفحص مع الأخبار");
+    box.append(el("p","gr-muted","الصق في كل سطر رمز السهم الأمريكي والسعر بالدولار والحجم النسبي. الفرز تحت 20 دولارًا وحجم ضعفين فأكثر. البيانات مدخلة يدويًا ولا تُرسل للخادم."));
+    const input=el("textarea","gm-input"); input.dir="ltr"; input.maxLength=12000; input.rows=3;
+    input.placeholder="Symbol   Price   RVOL"; input.setAttribute("aria-label","الرمز والسعر والحجم النسبي");
+    input.value=state.scanText || "";
+    const result=el("div","gm-result"); result.setAttribute("aria-live","polite");
+    const clear=el("button","gr-chip","مسح");
+    const update=()=>{
+      state.scanText=input.value; result.replaceChildren();
+      if (!input.value.trim()) return;
+      const data=matchScan(input.value,state.events,Date.now());
+      result.append(el("p","gr-muted", "مطابق "+data.rows.length+" · خارج الشروط "+data.excluded+" · غير صالح أو مكرر "+data.invalid));
+      result.append(el("p","gr-muted","أحداث آخر ٧ أيام أولًا ثم الحجم النسبي. مخاطر التمويل في النهاية. التغطية جزئية ولا نتحقق من السوق أو وقت السعر."));
+      for (const r of data.rows) {
+        const btn=el("button","gm-hit"); btn.dataset.risk=String(r.risk);
+        const label=el("b",null,r.symbol+"   $"+r.price+"   ×"+r.volume); label.dir="ltr";
+        btn.append(label,el("span",null,r.event ? day(r.event.date)+" · "+r.event.info.label : "لا محفز مطابق في السجل المتاح"));
+        if (r.risk) btn.append(el("strong",null,"⚠ راجع مخاطر التمويل أو التخفيف"));
+        btn.onclick=()=>openSymbol(r.symbol); result.append(btn);
+      }
+    };
+    input.oninput=update; clear.onclick=()=>{input.value="";update();input.focus();};
+    box.append(input,clear,result); update(); return box;
+  }
+
   function renderRadar(list, note) {
-    const { catalysts, plan, agenda } = state.data;
+    const { catalysts, agenda } = state.data;
     const card = agendaCard(agenda);
-    if (card) note.after(card);
+    if (card) $("gr-extra").append(card);
     const screener = compactState("أسهم دون 20 دولارًا", "افتح الفاحص الخارجي وتأكد من السعر دون 20 دولارًا والحجم النسبي فوق ضعفين. قائمة المحفزات أدناه غير مفلترة سعريًا.");
     screener.append(externalLink("فاحص Finviz · فلتر السعر والحجم", "https://finviz.com/screener.ashx?v=111&f=sh_price_u20,sh_relvol_o2"));
-    list.append(screener);
+    list.append(screener,scanDesk());
     const entries = (catalysts && Array.isArray(catalysts.watchlist) ? catalysts.watchlist : []).filter((e) => e && SYMBOL_RE.test(String(e.symbol)));
     const evs = bySymbol(state.events);
-    note.textContent = "ترتيب للمراجعة حسب قوة الحدث الرسمي وحداثته وموثوقية ربطه بالسهم، مع المخاطر بجانبه. ليس توصية ولا احتمال نجاح." +
-      (plan && plan.analysis_funnel ? " · " + funnelLine(plan.analysis_funnel) : "");
+    note.textContent = "";
+    list.append(el("h2","gm-sub","جميع المحفزات · دون فلتر سعري"));
     for (const e of entries.slice(0, 40)) {
       const top = headline(evs.get(e.symbol) || []);
       const tags = [{ text: `أولوية ${n(Math.round(e.catalyst_score || 0))}/100`, kind: "admin" },
@@ -1286,6 +1428,7 @@
       }
     } else if (state.tab === "options") {
       list.hidden = true;
+      extra.append(optionsDesk());
       const reason = options && options.reason_ar ? options.reason_ar : null;
       extra.append(compactState("سلاسل الخيارات غير معروضة حاليًا",
         GAP_AR + ": جلب أسعار العقود آليًا ونشرها للعموم. لذلك لا نعرض نشاط العقود أو مستويات Gamma.",
@@ -1481,7 +1624,7 @@
     bar.replaceChildren();
     const frames = [["5","5د"], ["15", "15د"], ["60", "ساعة"], ["240", "4س"], ["D", "يومي"], ["W", "أسبوعي"]];
     for (const [v, t] of frames) {
-      const b = el("button", null, t); b.type = "button"; b.dataset.interval = v; b.setAttribute("aria-pressed", String(v === "D"));
+      const b = el("button", null, t); b.type = "button"; b.dataset.interval = v; b.setAttribute("aria-pressed", String(v === (state.frame || "15")));
       b.addEventListener("click", () => { for (const x of bar.querySelectorAll("[data-interval]")) x.setAttribute("aria-pressed", String(x === b)); mountChart(symbol, v); });
       bar.append(b);
     }
@@ -1599,7 +1742,7 @@
     for (const r of doc.querySelectorAll("#gr-list .gr-row")) {
       if (r.dataset.grSymbol === s) r.setAttribute("aria-current", "true"); else r.removeAttribute("aria-current");
     }
-    chartBar(s); mountChart(s, "D"); renderDetailBody(s); syncWatchButton();
+    chartBar(s); mountChart(s, state.frame || "15"); renderDetailBody(s); syncWatchButton();
     panel.classList.add("is-open");
     if (!wide()) { doc.body.style.overflow = "hidden"; panel.scrollTop = 0; panel.focus({ preventScroll: true }); }
     if (opts.push !== false) {
@@ -1663,6 +1806,7 @@
   const sectionOf = (tab) => (MARKET_TABS.includes(tab) ? "market" : tab);
   function syncSection() {
     const section = sectionOf(state.tab);
+    doc.body.dataset.section=state.tab;
     for (const b of doc.querySelectorAll("[data-gr-section]")) {
       if (b.dataset.grSection === section) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     }
@@ -1731,6 +1875,15 @@
     syncSection();
     root.addEventListener("online", renderOffline); root.addEventListener("offline", renderOffline);
     registerWorker();
+    state.frame = "15";
+    for (const b of doc.querySelectorAll("[data-frame]")) b.onclick = () => {
+      state.frame=b.dataset.frame;
+      for (const item of doc.querySelectorAll("[data-frame]")) item.setAttribute("aria-pressed",String(item===b));
+      if (wide() && state.symbol) { chartBar(state.symbol); mountChart(state.symbol,state.frame); }
+    };
+    for (const symbol of CORE_LEADERS) {
+      const b=el("button",null,symbol); b.onclick=()=>openSymbol(symbol); $("gm-core").append(b);
+    }
     for (const b of doc.querySelectorAll("[data-fund]")) b.onclick = () => openSymbol(b.dataset.fund);
     for (const b of doc.querySelectorAll("[data-desk]")) b.onclick = () => setTab(b.dataset.desk, true);
     $("gm-check").onclick = checkCoverage;
@@ -1760,7 +1913,7 @@
     state.events = eventRows(state.data.catalysts);
     index = searchIndex(state.data.directory, state.events);
     if (linked && SYMBOL_RE.test(linked) && !TAB_TITLES[tab]) state.tab = tabFor(linked);
-    syncSection(); renderSession(); renderFacts(); renderTab(); renderOffline();
+    syncSection(); renderSession(); renderPulse(); renderFacts(); renderTab(); renderOffline();
     if (state.symbol) renderDetailBody(state.symbol);
   }
   if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", start); else start();

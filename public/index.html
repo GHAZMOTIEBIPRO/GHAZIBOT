@@ -15,13 +15,13 @@
   <script>try{var t=localStorage.getItem("ghazi.theme.v1");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches)document.documentElement.dataset.theme="light";}catch(e){}</script>
   <meta property="og:title" content="GHAZI MASTER Ω">
   <meta property="og:description" content="الأسهم الأمريكية والأخبار الرسمية مع وقت كل معلومة ومصدرها.">
-  <meta name="ghazi-ui-build" content="2026-12-27.omega">
+  <meta name="ghazi-ui-build" content="2026-12-27.desk">
   <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
   <title>GHAZI MASTER Ω | رادار السوق الأمريكي</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="./radar.css?v=20261227-1">
+  <link rel="stylesheet" href="./radar.css?v=20261227-2">
 </head>
 <body>
   <a class="gr-skip" href="#gr-main">تجاوز إلى المحتوى</a>
@@ -51,19 +51,29 @@
   <p id="gr-offline" class="gr-offline" role="status" hidden></p>
 
   <section class="gr-summary" aria-label="ملخص السوق">
-    <section class="gm-board" aria-label="مراقبة تغذية السوق">
-      <div class="gm-title"><h2>نبض السوق</h2><button id="gm-check" type="button" aria-label="إعادة فحص حالة المصادر">↻ تحديث الحالة</button></div>
-      <div class="gm-pairs" aria-label="صناديق متابعة المؤشرات">
-        <button data-fund="SPY"><b dir="ltr">SPY</b> صندوق لـ<bdi>SPX</bdi></button>
-        <button data-fund="QQQ"><b dir="ltr">QQQ</b> صندوق لـ<bdi>NDX</bdi></button>
+    <section class="gm-board" aria-label="متابعة السوق">
+      <div class="gm-focus">
+        <div class="gm-title"><h2>مؤشرات أمريكا</h2>
+          <div id="gm-frames" role="group" aria-label="الفاصل الزمني للرسم">
+            <button data-frame="5" aria-pressed="false">٥ دقائق</button>
+            <button data-frame="15" aria-pressed="true">١٥ دقيقة</button>
+          </div>
+        </div>
+        <div class="gm-pairs">
+          <article><div><b>SPX</b><span>S&amp;P 500</span></div><a href="https://www.tradingview.com/symbols/SP-SPX/" target="_blank" rel="noopener noreferrer">المؤشر النقدي ↗</a><button data-fund="SPY">رسم صندوق <bdi>SPY</bdi> ←</button></article>
+          <article><div><b>NDX</b><span>Nasdaq 100</span></div><a href="https://www.tradingview.com/symbols/NASDAQ-NDX/" target="_blank" rel="noopener noreferrer">المؤشر النقدي ↗</a><button data-fund="QQQ">رسم صندوق <bdi>QQQ</bdi> ←</button></article>
+        </div>
+        <div id="gm-core" aria-label="اختصارات القياديات" dir="ltr"></div>
       </div>
-      <div id="gm-coverage" role="status">جارٍ فحص تغذية الأسعار…</div>
-      <div class="gm-actions">
-        <button data-desk="health">صحة النظام</button>
-        <button data-desk="ai">الذكاء الاصطناعي</button>
-        <button data-desk="alerts">التنبيهات</button>
+      <div class="gm-brief">
+        <div id="gm-pulse">جارٍ تحميل الإفصاحات…</div>
+        <div class="gm-actions"><button data-desk="radar">دون ٢٠ دولارًا</button><button data-desk="options">نشاط العقود</button><button data-desk="alerts">التنبيهات</button></div>
       </div>
     </section>
+    <div class="gm-service">
+      <div id="gm-coverage" role="status">جارٍ فحص تغذية الأسعار…</div>
+      <div><button id="gm-check" aria-label="إعادة فحص حالة المصادر">↻ تحديث</button><button data-desk="health">صحة النظام</button><button data-desk="ai">الذكاء الاصطناعي</button></div>
+    </div>
     <details id="gm-facts"><summary>ملخص الجلسة والسيولة · شريط أسعار خارجي</summary>
     <div id="gr-tape" class="gr-tape" aria-label="أسعار صناديق المؤشرات داخل أداة TradingView"></div>
     <ul id="gr-facts" class="gr-facts" aria-live="polite"><li class="gr-fact gr-muted">جارٍ تحميل ملخص السوق…</li></ul>
@@ -120,6 +130,6 @@
   </footer>
 
   <script src="./tv-intelligence.js?v=20261026-3" defer></script>
-  <script src="./radar.js?v=20261227-1" defer></script>
+  <script src="./radar.js?v=20261227-2" defer></script>
 </body>
 </html>

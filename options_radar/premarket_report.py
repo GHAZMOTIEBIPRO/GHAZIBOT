@@ -17,6 +17,7 @@ Each message stays under Telegram's limit and is split only between rows.
 from __future__ import annotations
 
 import html
+import math
 import re
 from datetime import datetime, timedelta
 from typing import Any
@@ -31,7 +32,7 @@ LATE_AFTER = timedelta(minutes=10)
 MAX_CHARS = 3900
 SLOT_AR = {"EARLY": "التقرير المبكر قبل الافتتاح", "FINAL": "التقرير النهائي قبل الافتتاح"}
 TREND_ARROW = {"UP": "↑", "DOWN": "↓", "MIXED": "↔"}
-FRAME_SHORT = (("daily", "يومي"), ("1h", "ساعة"), ("15m", "15د"))
+FRAME_SHORT = (("daily", "يومي"), ("1h", "ساعة"), ("15m", "15د"), ("5m", "5د"))
 POSITION_AR = {"ABOVE_CALL_TRIGGER": "فوق محفز CALL قبل الافتتاح — يلزم تأكيد بعد الافتتاح",
                "BELOW_PUT_TRIGGER": "تحت محفز PUT قبل الافتتاح — يلزم تأكيد بعد الافتتاح",
                "INSIDE_WAIT_BAND": "داخل نطاق الانتظار"}
@@ -71,6 +72,8 @@ def _sym(symbol: str) -> str:
 
 
 def _frames(m: dict[str, Any]) -> str:
+    if m.get("intraday_validated") is not True:
+        return "جودة الأطر اللحظية غير متحققة"
     frames = m.get("frames") or {}
     return " ".join(f"{label}{TREND_ARROW.get(frames.get(k), '؟')}" for k, label in FRAME_SHORT)
 
@@ -118,14 +121,26 @@ def unavailable_reason_ar(reason: Any, *, on_demand: bool = False) -> str:
     return REASON_ON_DEMAND_FALLBACK_AR if on_demand else REASON_PUSHED_FALLBACK_AR
 
 
+def _instrument(m: dict[str, Any]) -> str:
+    symbol = m["symbol"]
+    benchmark = {"SPY": "SPX", "QQQ": "NDX", "IWM": "RUT", "DIA": "DJI"}.get(symbol)
+    return _sym(symbol) + (f" صندوق يتتبع {benchmark}" if benchmark else "")
+
+
+def _evidence(m: dict[str, Any]) -> str:
+    if m.get("breakout_volume_confirmed") is True:
+        return "تجاوز المستوى بحجم مؤكد في الشموع"
+    return "لا تأكيد بالحجم"
+
+
 def row(m: dict[str, Any]) -> str:
     """Two short lines per symbol; an unavailable symbol keeps its row with the reason."""
     if m.get("state") == "NO_DATA":
         return rtl_line(f"{_sym(m['symbol'])} — لا بيانات: {html.escape(unavailable_reason_ar(m.get('reason')))}")
     ref = m["reference"]
     gap = f" ({ref['gap_pct']:+.2f}%)" if isinstance(ref.get("gap_pct"), (int, float)) else ""
-    return "\n".join([rtl_line(f"{_sym(m['symbol'])} {_p(ref['price'])}{gap}{DOT}{m['state_ar']}{DOT}{_frames(m)}"),
-                      rtl_line(f"   CALL فوق {_p(m['call']['trigger'])}{DOT}PUT تحت {_p(m['put']['trigger'])}")])
+    return "\n".join([rtl_line(f"{_instrument(m)} {_p(ref['price'])}{gap}{DOT}{m['state_ar']}{DOT}{_frames(m)}"),
+                      rtl_line(f"   CALL فوق {_p(m['call']['trigger'])}{DOT}PUT تحت {_p(m['put']['trigger'])}{DOT}{_evidence(m)}")])
 
 
 def _targets(side: dict[str, Any], methods: bool = False) -> list[str]:
@@ -142,7 +157,8 @@ def card(m: dict[str, Any], methods: bool = False) -> str:
     """The full map of one symbol, one fact group per line (mobile); methods=True names each target's method."""
     ref, pd, call, put = m["reference"], m["prior_day"], m["call"], m["put"]
     lines = [
-        f"{_sym(m['symbol'])} — {m['state_ar']}",
+        f"{_instrument(m)} — {m['state_ar']}",
+        f"{_frames(m)}{DOT}{_evidence(m)}",
         POSITION_AR[m["position"]],
         f"المرجع {_p(ref['price'])}{DOT}{ref['type_ar']}، {html.escape(ref['time_ar'])}",
         f"أمس {html.escape(str(pd['date']))}: قمة {_p(pd['high'])}{DOT}قاع {_p(pd['low'])}{DOT}ATR14 {_p(m['atr14'])}",
@@ -232,7 +248,8 @@ def render(maps: dict[str, dict[str, Any]], *, slot: dict[str, Any], now: dateti
     scopes = sorted({scope_ar(m.get("feed_scope")) for m in maps.values() if m.get("feed_scope")})
     head = "\n".join([ui.title("🌅", SLOT_AR[slot["slot"]]), rtl_line(f"{date_ar(session_date)}{DOT}{ui.clock_ny(now)}")]
                      + ([rtl_line(f"⚠️ <b>متأخر {slot['late_minutes']} دقيقة عن موعده</b>")] if slot.get("late") else []))
-    blocks = [ui.block(rtl_line("<b>📊 المؤشرات</b>"), *(row(maps[s]) for s in index_funds if s in maps),
+    blocks = [ui.block(rtl_line("<b>📊 المؤشرات</b>"),
+                       rtl_line("أسعار الأصل متأخرة 16 دقيقة على الأقل. الكول والبوت سيناريوهات للأصل، لا تدفقات عقود."), *(row(maps[s]) for s in index_funds if s in maps),
                        *(rtl_line(x) for x in (index_reference_lines(index_forwards) or [INDEX_BLOCKED_AR])))]
     lead = leadership(maps)
     if lead:
@@ -286,17 +303,28 @@ def chart_caption(m: dict[str, Any]) -> str:
 def leadership(maps: dict[str, dict[str, Any]], benchmark: str = "QQQ", n: int = 3) -> list[str]:
     """Who led and who lagged in the prior session relative to the benchmark fund (relative strength,
     from our own bars). Not an index-weight contribution: no authorized weight source is wired yet."""
-    bench = (maps.get(benchmark) or {}).get("prior_change_pct")
+    reference = maps.get(benchmark) or {}
+    bench = reference.get("prior_change_pct")
+    if reference.get("state") == "NO_DATA" or type(bench) not in (int, float) or not math.isfinite(bench):
+        return []
     rows = [(s, m["prior_change_pct"]) for s, m in maps.items()
-            if m.get("prior_change_pct") is not None and s not in ("SPY", "QQQ", "IWM", "DIA")]
-    if bench is None or not rows:
+            if m.get("state") != "NO_DATA" and m.get("data_as_of") == reference.get("data_as_of")
+            and m.get("feed_scope") == reference.get("feed_scope")
+            and type(m.get("prior_change_pct")) in (int, float) and math.isfinite(m["prior_change_pct"])
+            and s not in (benchmark, "SPY", "QQQ", "IWM", "DIA", "SPX", "NDX")]
+    if not rows or n < 1:
         return []
     rows.sort(key=lambda x: -x[1])
     lead = "، ".join(f"{s} {c:+.2f}%" for s, c in rows[:n])
-    lag = "، ".join(f"{s} {c:+.2f}%" for s, c in rows[-n:][::-1])
-    against = [s for s, c in rows if (c > 0) != (bench > 0) and abs(c) >= 0.5]
-    lines = [f"<b>🏆 القيادة أمس</b> (مقابل {benchmark} {bench:+.2f}%؛ قوة نسبية لا أوزان)",
-             f"الأقوى: {lead}", f"الأضعف: {lag}"]
+    lag = "، ".join(f"{s} {c:+.2f}%" for s, c in rows[n:][-n:][::-1])
+    stronger = sum(c > bench for _, c in rows)
+    weaker = sum(c < bench for _, c in rows)
+    against = [s for s, c in rows if c * bench < 0 and abs(c) >= 0.5]
+    lines = [f"<b>🏆 قيادة الجلسة السابقة</b> (مقابل {html.escape(benchmark)} {bench:+.2f}%؛ قوة نسبية لا أوزان)",
+             f"من {len(rows)} سهمًا بنفس التغطية: {stronger} تفوّقت على الصندوق و{weaker} تراجعت عنه.",
+             f"الأقوى: {lead}"]
+    if lag:
+        lines.append(f"الأضعف: {lag}")
     if against:
         lines.append("عكس السوق: " + "، ".join(against[:6]))
     return [rtl_line(html.escape(x) if "<b>" not in x else x) for x in lines]
