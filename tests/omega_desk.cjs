@@ -13,3 +13,7 @@ assert.equal(monitorSnapshot(null,null,now).stocks,null);
 assert.equal(monitorSnapshot(report,{...health,generated_at:"other"},now).errors,null);
 assert.equal(monitorSnapshot({...report,source_status:{active_stock_sources:-1}},health,now).stocks,null);
 console.log("omega desk ok");
+const line = require("../public/radar.js").funnelLine({bars_fetched:{count:0,daily_failures:{HTTP_429:1,untrusted:17},account_stop:"HTTP_429",not_attempted:34}});
+assert.match(line,/بلوغ حد الطلبات/);
+assert.match(line,/لم يُفحص 34/);
+assert.doesNotMatch(line,/untrusted/);

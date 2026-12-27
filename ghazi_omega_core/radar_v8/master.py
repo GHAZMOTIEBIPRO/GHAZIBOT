@@ -9,6 +9,7 @@ import getpass
 import unittest
 import re
 import fcntl
+from email.utils import parsedate_to_datetime
 from statistics import median
 
 from pathlib import Path
@@ -68,9 +69,27 @@ class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
 
+class RateLimited(ConnectionError):
+    code = 429
+
+
+def retry_delay(headers):
+    """Respect Retry-After seconds or HTTP-date. Never busy-loop on invalid values."""
+    raw = (headers or {}).get("Retry-After", "")
+    try:
+        seconds = int(raw)
+    except (TypeError, ValueError):
+        try:
+            seconds = math.ceil((parsedate_to_datetime(raw) - now()).total_seconds())
+        except (TypeError, ValueError, OverflowError, AttributeError):
+            return 60
+    return max(60, seconds)
+
+
 class Client:
 
     def __init__(self,key,secret):
+        self.cooldown_until = {}
         self.headers={
             "APCA-API-KEY-ID":key,
             "APCA-API-SECRET-KEY":secret,
@@ -81,6 +100,8 @@ class Client:
         if host not in (DATA,BROKER):
             raise ValueError("Host not allowed")
 
+        if time.monotonic() < self.cooldown_until.get(host, 0):
+            raise RateLimited("Provider cooldown active")
         url=host+path
         if params:
             url+="?"+urlencode(params)
@@ -93,6 +114,10 @@ class Client:
                     return json.load(response)
             except Exception as e:
                 code=getattr(e,"code",None)
+                if code == 429:
+                    delay = retry_delay(getattr(e, "headers", None))
+                    self.cooldown_until[host] = time.monotonic() + delay
+                    raise
                 if code in (301,302,303,307,308,400,401,403,404):
                     raise
                 if attempt==2:
@@ -620,23 +645,26 @@ def cheap_stocks(client,clock):
         if not isinstance(result,dict):
             raise ValueError("Invalid snapshot payload")
         return {k:v for k,v in result.items() if k in batch}
-    for batch in chunks(symbols,100):
-        try:
-            snapshots.update(request(batch))
-        except Exception as e:
-            failed.update(batch)
-            failures.append(error(e))
-        time.sleep(.35)
-    # One bounded retry for missing or failed responses, without double counting.
-    pending=[s for s in symbols if s not in snapshots]
-    for batch in chunks(pending,100):
-        try:
-            snapshots.update(request(batch))
-            failed.difference_update(batch)
-        except Exception as e:
-            failed.update(batch)
-            failures.append(error(e))
-        time.sleep(.35)
+    # Missing symbols get one retry. A denied / throttled endpoint stops
+    # the whole scan immediately, retaining already validated snapshots.
+    stopped = None
+    attempted_symbols = set()
+    for _ in range(2):
+        pending = [symbol for symbol in symbols if symbol not in snapshots]
+        for batch in chunks(pending, 100):
+            attempted_symbols.update(batch)
+            try:
+                snapshots.update(request(batch))
+                failed.difference_update(batch)
+            except Exception as exc:
+                failed.update(batch)
+                failures.append(error(exc))
+                if getattr(exc, "code", None) in (401, 403, 429):
+                    stopped = exc.code
+                    break
+            time.sleep(.35)
+        if stopped is not None:
+            break
     invalid=0
     under_20=0
     for symbol,s in snapshots.items():
@@ -686,7 +714,7 @@ def cheap_stocks(client,clock):
     # claim of same-time volume coverage for the full universe.
     attempted=0
     comparable=0
-    if clock.get("is_open") is True and rows:
+    if stopped is None and clock.get("is_open") is True and rows:
         fresh_clock=session(client)
         if clock_open(fresh_clock):
             try:
@@ -736,9 +764,11 @@ def cheap_stocks(client,clock):
     received=len(snapshots)
     scanned=received-invalid
     failed_count=len(failed)
-    missing=len(symbols)-received-failed_count
+    skipped = len(symbols) - len(attempted_symbols)
+    missing=len(symbols)-received-failed_count-skipped
     return {"status":"PRELIMINARY_SCREEN","universe":len(symbols),
             "scanned":scanned,"snapshots_received":received,"invalid_price_symbols":invalid,
+            "scan_stopped_http_status":stopped,"unattempted_symbols":skipped,
             "failed_symbols":failed_count,"missing_symbols":missing,
             "coverage_pct":round(100*scanned/len(symbols),2) if symbols else None,
             "failures":failures,"under_20":under_20,"screened_under_20":len(rows),
@@ -1187,6 +1217,48 @@ def cycle(client):
 # =====================================
 
 class Tests(unittest.TestCase):
+
+    def test_snapshot_denial_preserves_partial_coverage(self):
+        from unittest.mock import Mock, patch
+        from urllib.error import HTTPError
+        for code in (401, 403, 429):
+            client = Mock()
+            stocks = [{"symbol": f"S{i:03}", "tradable": True, "exchange": "NYSE"}
+                      for i in range(235)]
+            client.get.side_effect = [stocks, {"S000": {"latestTrade": {"p": 11}}},
+                                      HTTPError(DATA, code, "denied", {}, None)]
+            with patch.object(time, "sleep"):
+                report = cheap_stocks(client, {"is_open": False})
+            self.assertEqual(client.get.call_count, 3)
+            self.assertEqual(report["scan_stopped_http_status"], code)
+            self.assertEqual(report["scanned"], 1)
+            self.assertEqual(report["under_20"], 1)
+            self.assertEqual(report["failed_symbols"], 100)
+            self.assertEqual(report["missing_symbols"], 99)
+            self.assertEqual(report["unattempted_symbols"], 35)
+
+    def test_rate_limit_by_host(self):
+        from unittest.mock import patch
+        from urllib.error import HTTPError
+        client = Client("dummy", "dummy")
+        with patch(__name__ + ".build_opener") as opener, patch.object(time, "monotonic") as timer:
+            timer.return_value = 10
+            send = opener.return_value.open
+            send.side_effect = HTTPError(DATA, 429, "slow", {"Retry-After":"120"}, None)
+            with self.assertRaises(HTTPError):
+                client.get(DATA, "/v2/stocks/snapshots")
+            timer.return_value = 129
+            with self.assertRaises(RateLimited):
+                client.get(DATA, "/v2/stocks/bars")
+            self.assertEqual(send.call_count, 1)
+            send.side_effect = HTTPError(BROKER, 403, "denied", {}, None)
+            with self.assertRaises(HTTPError):
+                client.get(BROKER, "/v2/clock")
+            timer.return_value = 130
+            with self.assertRaises(HTTPError):
+                client.get(DATA, "/v2/stocks/bars")
+            self.assertEqual(send.call_count, 3)
+        self.assertEqual(retry_delay({"Retry-After":"invalid"}), 60)
 
     def test_redirect_blocked(self):
         self.assertIsNone(NoRedirect().redirect_request(None,None,302,None,None,"https://example.org"))

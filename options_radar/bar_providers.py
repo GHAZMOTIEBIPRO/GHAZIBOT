@@ -98,7 +98,9 @@ class AlpacaBars:
     def _get(self, url: str, params: dict[str, Any]) -> tuple[str, Any]:
         self.calls += 1
         try:
-            response = self.session.get(url, params=params, headers=self._headers(), timeout=20)
+            # APCA headers must never follow redirects to another host.
+            opts = {"allow_redirects": False} if self.session is requests or isinstance(self.session, requests.Session) else {}
+            response = self.session.get(url, params=params, headers=self._headers(), timeout=20, **opts)
             if response.status_code != 200:
                 return f"HTTP_{response.status_code}", None
             return "OK", response.json()
@@ -111,7 +113,9 @@ class AlpacaBars:
             status, payload = self._get(url, params)
             if status != "OK":
                 return status, None
-            raw = payload.get("bars") if isinstance(payload, dict) else None
+            if not isinstance(payload, dict):
+                return "MALFORMED", None
+            raw = payload.get("bars")
             if multi:
                 if raw is None:
                     raw = {}

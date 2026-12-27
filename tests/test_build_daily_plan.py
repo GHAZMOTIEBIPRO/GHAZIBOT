@@ -211,3 +211,31 @@ def test_private_volume_context_never_treats_yesterdays_intraday_as_todays_break
     assert result["inference_only"] is True
     minute["status"] = "DATA_ERROR"
     assert bdp._private_volume_context(daily, minute, m15, now)["status"] == "QUALITY_GATE_BLOCKED"
+
+
+def test_account_stop_skips_remaining_requests():
+    now = datetime(2026, 10, 26, 18, tzinfo=timezone.utc)
+    env = {"ALPACA_API_KEY": "k", "ALPACA_SECRET_KEY": "s", "ALPACA_INTERNAL_DATA_USE_AUTHORIZED": "true"}
+    for code in (401, 429):
+        from unittest.mock import Mock
+
+        session = Mock()
+        session.get.return_value.status_code = code
+        out = bdp.private_plans(bdp.calendar_facts(now), now, session=session, env=env,
+                                symbols=("SPY", "QQQ"), pause=lambda _: None)
+        bars = bdp.funnel(None, None, None, out)["bars_fetched"]
+        assert session.get.call_count == 1 and bars["not_attempted"] == 1
+        assert bars["daily_failures"] == {f"HTTP_{code}": 1} and bars["count"] == 0
+        assert "SPY" not in json.dumps(bars)
+
+
+def test_transient_failure_recovers_and_empty_is_not_success():
+    from unittest.mock import Mock
+
+    provider = Mock()
+    provider.bars.side_effect = [{"status": "HTTP_503"}, {"status": "OK", "bars": []},
+                                 {"status": "OK", "bars": []}]
+    now = datetime(2026, 10, 26, 18, tzinfo=timezone.utc)
+    _, state = bdp.plan_from_provider(provider, "SPY", bdp.calendar_facts(now), [], now, {})
+    assert provider.bars.call_count == 3
+    assert state["daily"] == "NO_CLEAN_BARS"
