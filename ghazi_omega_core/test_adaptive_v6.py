@@ -30,6 +30,59 @@ class AdaptiveTests(unittest.TestCase):
             self.assertTrue((d.label==1).all())
     def test_metrics(self):
         self.assertAlmostEqual(metrics([0]*90+[1]*10,[.1]*100,.1)["balanced_accuracy"],.5)
+    def test_post_risk_alert_quality(self):
+        t=pd.date_range("2025-01-02 14:30",periods=5,freq="5min",tz="UTC")
+        d=pd.DataFrame(dict(signal_time=t, entry_time=t+pd.Timedelta(minutes=5),
+                           label_end=t+pd.Timedelta(minutes=15),
+                           label=[1,1,0,0,1], net_return=[.01,.01,-.6,-.01,.01]))
+        audit=adaptive_v6.post_risk_diagnostics
+        run=simulate(d,np.ones(len(d)),.5)
+        self.assertEqual(run["diagnostics"]["overlap"],1)
+        self.assertEqual(run["diagnostics"]["risk_halted"],2)
+        result=audit(d,run,.5)
+        self.assertEqual(result["true_positives"],1)
+        self.assertEqual(result["false_positives"],1)
+        self.assertEqual(result["false_negatives"],2)
+        self.assertEqual(result["true_negatives"],1)
+        self.assertEqual(result["precision"],.5)
+        self.assertEqual(result["recall"],1/3)
+        self.assertEqual(result["false_positive_rate"],.5)
+        self.assertEqual(result["false_discovery_rate"],.5)
+        self.assertFalse(result["trade_ready"])
+        self.assertEqual(audit(d,{},None)["status"],"ABSTAINED_NO_VALID_THRESHOLD")
+        with self.assertRaises(ValueError):
+            audit(d.iloc[1:],run,.5)
+        no_signals=audit(d,simulate(d,np.zeros(len(d)),.5),.5)
+        self.assertIsNone(no_signals["precision"])
+        self.assertIsNone(no_signals["false_discovery_rate"])
+        self.assertEqual(no_signals["recall"],0)
+        self.assertEqual(no_signals["status"],"NO_ACCEPTED_SIGNALS")
+        json.dumps(result,allow_nan=False)
+
+    def test_walk_forward_post_risk_is_retrospective(self):
+        from sklearn.linear_model import LogisticRegression
+        n=1000
+        t=pd.date_range("2025-01-02 14:30",periods=n,freq="5min",tz="UTC")
+        x=np.arange(n)%5==0
+        d=pd.DataFrame({k:x.astype(float) for k in FEATURES})
+        d["signal_time"]=t
+        d["entry_time"]=t+pd.Timedelta(minutes=5)
+        d["label_end"]=t+pd.Timedelta(minutes=10)
+        d["label"]=x.astype(int)
+        d["net_return"]=np.where(x,.01,-.01)
+        with patch.object(adaptive_v6,"build_models",return_value={"test":LogisticRegression()}), \
+             patch.object(adaptive_v6,"select_threshold",return_value=.5), \
+             patch.object(adaptive_v6,"drift_audit",return_value=0):
+            report=walk_forward(d,1)
+            d.loc[500:,"label"]=1-d.loc[500:,"label"]
+            inverted=walk_forward(d,1)
+        original=report["folds"][0]
+        changed=inverted["folds"][0]
+        self.assertEqual(original["strategy"],changed["strategy"])
+        self.assertEqual(original["post_risk_diagnostics"]["true_positives"],100)
+        self.assertEqual(changed["post_risk_diagnostics"]["false_positives"],100)
+        self.assertEqual(changed["post_risk_diagnostics"]["false_discovery_rate"],1)
+
     def test_purge(self):
         f,x=self.fixture()
         d=triple_barrier(f,x,5,15)

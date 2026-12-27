@@ -1,0 +1,15 @@
+"use strict";
+const assert = require("node:assert/strict");
+const {monitorSnapshot} = require("../public/radar.js");
+const now = Date.parse("2026-12-27T00:00:00Z");
+const report = {generated_at:new Date(now).toISOString(),source_status:{active_stock_sources:0,active_option_sources:0},shared_price_blocker:"SPY_BARS_TERMS_BLOCKED"};
+const health = {generated_at:report.generated_at, checks:{critical_pipeline_error_count:2}};
+const info = monitorSnapshot(report,health,now);
+assert.deepEqual([info.stocks,info.options,info.errors],[0,0,2]);
+assert.match(info.issue,/SPY/);
+assert.equal(monitorSnapshot(report,health,now+900001).label,"تقرير سابق");
+assert.equal(monitorSnapshot(report,health,now-1000).label,"توقيت غير موثوق");
+assert.equal(monitorSnapshot(null,null,now).stocks,null);
+assert.equal(monitorSnapshot(report,{...health,generated_at:"other"},now).errors,null);
+assert.equal(monitorSnapshot({...report,source_status:{active_stock_sources:-1}},health,now).stocks,null);
+console.log("omega desk ok");

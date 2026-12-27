@@ -331,3 +331,70 @@ body { padding-bottom: calc(var(--bnav-h) + env(safe-area-inset-bottom)); }
 .gr-state[data-state="partial"], .gr-state[data-state="stopped"] { border-inline-start-color: var(--warn); }
 .gr-state[data-state="bad"] { border-inline-start-color: var(--risk); }
 .gr-state-mark { display: inline-block; min-width: 1.25em; text-align: center; font-weight: 700; }
+
+/* Omega desk */
+:root:not([data-theme="light"]) {
+  --bg:#08111f; --surface:#101e31; --surface-2:#172a41; --line:#243850;
+  --accent:#46d6fa; --accent-bg:#12364a; --text-2:#b2c6dc; --text-3:#99b3cb;
+}
+.gr-brand { display:flex; align-items:center; gap:5px; letter-spacing:.03em }
+.gr-brand svg { margin-right:4px }
+#gm-time { margin-inline-start:auto; font-size:var(--t-sm); color:var(--accent); white-space:nowrap }
+.gr-session span { white-space:normal; line-height:1.4 }
+.gr-search input { padding-inline-start:42px; background:var(--surface); border-radius:14px }
+.gr-search::before,.gr-search::after { content:""; position:absolute; pointer-events:none; color:var(--text-2) }
+.gr-search::before { right:16px; top:13px; width:15px; height:15px; border:2px solid; border-radius:50% }
+.gr-search::after { right:27px; top:27px; width:7px; border-top:2px solid; transform:rotate(-45deg) }
+.gm-board { margin-top:6px; border-radius:18px; padding:10px 14px 12px; border:1px solid var(--line);
+  background:linear-gradient(120deg,var(--accent-bg),transparent 65%),var(--surface) }
+.gm-title { display:flex; align-items:center; justify-content:space-between }
+.gm-title h2 { font-size:1.08rem; margin:0 }
+.gm-board button, #gm-facts summary { cursor:pointer; color:var(--accent); border:none; background:none; min-height:40px; font-size:var(--t-sm) }
+.gm-board button:disabled { opacity:.6 }
+.gm-grid,.gm-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); text-align:center }
+.gm-grid div+div { border-inline-start:1px solid var(--line) }
+.gm-grid span { font-size:var(--t-sm); color:var(--text-2) }
+.gm-grid strong { display:block; font-size:1.42rem; line-height:1.3 }
+#gm-coverage p { color:var(--warn); margin:8px 0; font-size:var(--t-sm); text-align:center }
+.gm-actions { gap:6px }
+.gm-actions button { padding:3px; background:var(--bg); border:1px solid var(--line); border-radius:10px }
+.gm-actions button:hover,.gr-bnav button[aria-current="page"] { background:var(--accent-bg) }
+#gm-facts summary { display:list-item; line-height:1.5; padding:10px 2px 4px; color:var(--text-2) }
+.gr-tabs { background:var(--bg); border-bottom:none }
+.gr-tabs button { border:0; border-radius:10px; min-height:42px; color:var(--text-2) }
+.gr-tabs button[aria-selected="true"] { background:var(--accent-bg); color:var(--accent); border:none }
+.gr-row-open { padding:11px 14px }
+.gr-sym { color:var(--accent); letter-spacing:.035em }
+.gr-card,.gr-list,.gr-chart { border-radius:16px }
+.gr-bnav button { min-width:0 }
+.gr-list-pane,.gr-detail { min-width:0; overflow-wrap:anywhere }
+@media(max-width:1023px) {
+  .gr-top-row { flex-wrap:wrap; row-gap:3px }
+  .gr-session { order:3; flex-basis:100% }
+  .gr-bnav { background:var(--surface); box-shadow:0 -6px 22px #0002 }
+  .gr-bnav button[aria-current="page"] { box-shadow:inset 0 2px var(--accent) }
+  .gr-top,.gr-main,.gr-summary { padding-inline:12px }
+  .gr-main { padding-top:10px }
+}
+@media(max-width:370px) {
+  .gr-brand { font-size:.91rem }
+  .gm-board { padding-inline:7px }
+  .gm-actions button,.gm-grid span,.gr-tabs button { font-size:var(--t-sm) }
+}
+@media(min-width:1024px) {
+  .gr-top { display:grid; grid-template-columns:1fr minmax(300px,32%); gap:24px; align-items:center }
+  .gm-board { display:grid; grid-template-columns:1fr 2fr 1.5fr; gap:18px; align-items:center; margin-top:14px }
+  .gm-title { flex-direction:column; align-items:start }
+  #gm-coverage p { margin-bottom:0 }
+  .gr-bnav { padding-block:4px }
+  .gr-bnav button { border-radius:10px }
+}
+
+.gm-pairs { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px }
+.gm-pairs button { color:var(--text-2); background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:6px 2px }
+.gm-pairs b { color:var(--accent); font-size:1rem }
+.gm-pairs button:hover { border-color:var(--accent) }
+@media(min-width:1024px) {
+  .gm-board { grid-template-columns:.75fr 1fr 1.6fr 1.4fr }
+  .gm-pairs { grid-template-columns:1fr; margin:0 }
+}

@@ -1,12 +1,12 @@
 "use strict";
-// GHAZI RADAR service worker: installable app, readable offline, never stale while online.
+// GHAZI MASTER Ω service worker: installable app, readable offline, never stale while online.
 //
 // Shell (page, script, styles, icons) and the published bot-state JSON are
 // fetched network-first; the last good copy is kept and served only when the
 // network fails, marked with x-ghazi-cached-at so the page says "offline · saved
 // at …". TradingView widgets, fonts and any other host pass straight through:
 // no price or chart is stored. Bump VERSION with every shell change.
-const VERSION = "2026-12-13-1";
+const VERSION = "2026-12-27-omega1";
 const SHELL = "ghazi-shell-" + VERSION;
 const DATA = "ghazi-data-v1";
 const SHELL_FILES = ["./", "./radar.js", "./radar.css", "./tv-intelligence.js", "./manifest.webmanifest",
