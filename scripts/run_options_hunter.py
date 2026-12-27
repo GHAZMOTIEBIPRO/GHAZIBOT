@@ -23,6 +23,7 @@ from zoneinfo import ZoneInfo
 
 import requests
 
+from options_radar import activity_context as activity
 from options_radar import alpaca_chain as ac
 from options_radar import black76 as b76
 from options_radar import occ
@@ -122,15 +123,15 @@ def open_interest(underlying: str, until: str, headers: dict[str, str], *, audit
     return out
 
 
-def underlying_changes(headers: dict[str, str]) -> dict[str, float]:
+def underlying_changes(headers: dict[str, str], *, context=None) -> dict[str, float]:
     """An IEX day move is corroboration only during XNYS hours, against the prior session."""
     code, body = _get(f"{DATA}/v2/stocks/snapshots", {"symbols": ",".join(UNDERLYINGS), "feed": "iex"}, headers)
     if code != 200 or not isinstance(body, dict):
         return {}
-    return fresh_moves(body, datetime.now(timezone.utc))
+    return fresh_moves(body, datetime.now(timezone.utc), context=context)
 
 
-def fresh_moves(body: dict[str, Any], at: datetime) -> dict[str, float]:
+def fresh_moves(body: dict[str, Any], at: datetime, *, context=None) -> dict[str, float]:
     try:
         import exchange_calendars as xcals
 
@@ -160,6 +161,14 @@ def fresh_moves(body: dict[str, Any], at: datetime) -> dict[str, float]:
             move = (price / close - 1) * 100
             if math.isfinite(move):
                 out[sym] = move
+                if context is not None:
+                    day_bar = snap.get("dailyBar")
+                    vw = (day_bar.get("vw") if isinstance(day_bar, dict)
+                          and activity.same_day(day_bar.get("t"), at) else None)
+                    context[sym] = {"price": price, "trade_time": stamp, "vwap": vw,
+                                    "pressure": activity.range_pressure(day_bar, at),
+                                    "previous": previous.isoformat(), "start": start,
+                                    "close": calendar.session_close(day).to_pydatetime()}
         except (KeyError, ValueError, TypeError, OverflowError):
             continue
     return out
@@ -269,7 +278,8 @@ def hunt(env: dict[str, str], now: datetime, *, keep_in_budget: bool = False) ->
         if underlying in INDEX_WEEKLIES:
             gamma_contexts.append(gamma_runtime.context(underlying, snaps, metadata, audit, datetime.now(timezone.utc)))
         rows.extend({**r, "underlying": underlying} for r in got)
-    changes = underlying_changes(headers) if in_session else {}
+    stocks = {}
+    changes = underlying_changes(headers, context=stocks) if in_session else {}
     # A scan starting before an early close may finish outside the session.
     observed_at = max(now, datetime.now(timezone.utc))
     in_session = in_session and session_state(observed_at)["in_session"]
@@ -317,6 +327,11 @@ def hunt(env: dict[str, str], now: datetime, *, keep_in_budget: bool = False) ->
         keep_in_budget=keep_in_budget)
     for r in budget.get("in_budget_rows") or []:
         r["underlying_change_pct"] = changes.get(r["underlying"])
+    if in_session and stocks:
+        selected = [r for group in ranked.values() for r in group]
+        selected.extend(budget.get("today_0dte", []))
+        selected.extend(budget.get("later", []))
+        activity.attach(selected, rows, snaps_by, stocks, observed_at)
     return {"ranked": ranked, "coverage": cover, "freshness": ac.freshness(rows, observed_at), "in_session": in_session,
             "calendar": session["calendar"], "gamma_contexts": gamma_contexts, "budget": budget}
 
@@ -415,6 +430,7 @@ def line(r: dict[str, Any], now: datetime | None = None) -> str:
         greeks,
         ui.line(f"💰 تكلفة تقريبية: {ui.usd(cost) if cost is not None else '—'}", budget_ar(cost)),
         ui.field("🧩 السبب", "؛ ".join(ui.reason_ar(x) for x in r["class_reasons"][:2])),
+        *(ui.line(item) for item in activity.describe(r, now)),
         rtl_line(raw),
     )
 
@@ -552,6 +568,13 @@ def digest_message(result: dict[str, Any], now: datetime, only: tuple[str, ...] 
     shown = {r["contract"] for r in picks}
     others = [r for r in pick(result["ranked"], only) if r["contract"] not in shown]
     sections = []
+    # Single explanatory block, preserving the existing order, budget and notification policy.
+    if result.get("in_session") and decision == "CANDIDATES":
+        for r in picks:
+            details = activity.describe(r, now)
+            if details:
+                sections.append((f"🔎 قراءة النشاط • {contract_name(r)} • {r['expiry']}", details))
+                break
     if others:
         lines = []
         for r in others[:MAX_CARDS]:
