@@ -142,7 +142,7 @@ def fresh_moves(body: dict[str, Any], at: datetime) -> dict[str, float]:
         if not start <= at < calendar.session_close(day).to_pydatetime():
             return {}
         previous = calendar.previous_session(day).date()
-    except Exception:  # missing calendar evidence cannot confirm a direction
+    except (ImportError, ValueError, TypeError, LookupError, OverflowError, OSError):  # missing calendar evidence cannot confirm a direction
         return {}
     out = {}
     for sym, snap in body.items():
