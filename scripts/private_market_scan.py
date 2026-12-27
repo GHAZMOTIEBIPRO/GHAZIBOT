@@ -36,7 +36,7 @@ import os
 import statistics
 import time
 from collections.abc import Callable, Mapping
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -184,6 +184,56 @@ def direction(m: dict[str, Any]) -> str:
     return "UP" if change > 0 else "DOWN" if change < 0 else "FLAT"
 
 
+EVENT_AR = {
+    "GOV_CONTRACT_ACTION": "إجراء عقد حكومي", "MERGER_OR_ACQUISITION": "اندماج أو استحواذ",
+    "MATERIAL_AGREEMENT": "اتفاق جوهري", "FDA_APPROVAL": "موافقة دوائية",
+    "FDA_SUPPLEMENT": "تحديث دوائي", "IR_GUIDANCE": "توقعات الشركة",
+    "IR_M_AND_A": "اندماج أو استحواذ", "IR_FINANCING": "تمويل",
+}
+NEWS_SLOTS = 10
+
+
+def news_context(symbol, entry, now):
+    """Seven calendar dates, dated issuer events only. No headline injection or sentiment guess."""
+    risk = bool(entry.get("dilution_risk") or entry.get("charter_or_reverse_split_review")
+                or entry.get("risk_flags"))
+    recent = []
+    for event in entry.get("catalysts") or []:
+        if not isinstance(event, dict) or event.get("symbol") != symbol:
+            continue
+        kind = str(event.get("kind"))
+        if event.get("impact") == "RISK" or kind in {"DILUTION_RISK", "IR_FINANCING"}:
+            risk = True
+        try:
+            day = date.fromisoformat(str(event.get("date")))
+            if event.get("first_seen_at") and datetime.fromisoformat(
+                str(event["first_seen_at"]).replace("Z", "+00:00")) > now:
+                continue
+        except (TypeError, ValueError):
+            continue
+        if kind in EVENT_AR and 0 <= (now.date() - day).days < 7:
+            recent.append((day.isoformat(), EVENT_AR[kind]))
+    return {"event": max(recent) if recent else None, "risk": risk,
+            "dilution": bool(entry.get("dilution_risk") or any(
+                isinstance(e, dict) and e.get("symbol") == symbol and e.get("kind") == "DILUTION_RISK"
+                for e in entry.get("catalysts") or []))}
+
+
+def recent_under20(snap, now):
+    try:
+        age = now - datetime.fromisoformat(snap["trade_time"].replace("Z", "+00:00"))
+        return timedelta(0) <= age <= timedelta(minutes=15) and MIN_PRICE <= snap["price"] < 20
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return False
+
+
+def news_breakout(row, snapshot_ok):
+    m = row["momentum"]
+    return bool(snapshot_ok and MIN_PRICE <= m["last"] < 20 and row["news"]["event"]
+                and not row["news"]["risk"] and m["quality"]["last_bar_age_min"] <= 26
+                and m["above_prior_high"] and m["change_pct"] >= 5 and (m["rvol_same_time"] or 0) >= 2)
+
+
 def run(now: datetime, env: Mapping[str, str], catalysts: Any, *, session: Any = None,
         send_private: Callable[[str], str] | None = None) -> dict[str, Any]:
     status: dict[str, Any] = {"schema": "ghazi.private_scan_status.v2", "checked_at": now.isoformat(),
@@ -226,12 +276,18 @@ def run(now: datetime, env: Mapping[str, str], catalysts: Any, *, session: Any =
     if history["status"] != "OK":
         return {**status, "status": "DAILY_" + history["status"]}
     liquid, excluded = daily_screen(history, candidates, sess[-2][0])
+    moves = {}
     if snaps["status"] == "OK":
         moves = {s: _change(snaps["snapshots"][s]) for s in liquid if s in snaps["snapshots"]}
         movers = sorted((s for s, c in moves.items() if c is not None), key=lambda s: abs(moves[s]), reverse=True)
     else:
         movers = sorted(liquid, key=lambda s: liquid[s]["avg_dollar_volume"], reverse=True)
-    shortlist = movers[:SHORTLIST]
+    # Reserve part of the same request budget for rising, news-linked low-priced names.
+    context = {s: news_context(s, official.get(s) or {}, now) for s in movers}
+    under20 = {s for s in movers if recent_under20(snaps["snapshots"].get(s, {}), now)}
+    priority = [s for s in movers if s in under20 and context[s]["event"]
+                and not context[s]["risk"] and (moves.get(s) or 0) > 0]
+    shortlist = list(dict.fromkeys([*priority[:NEWS_SLOTS], *movers]))[:SHORTLIST]
     minute = provider.multi_bars(shortlist, "5m", sess[-1 - PRIOR_SESSIONS][0], now, batch=10)
     lap("intraday_bars")
     rows, failed = [], 0
@@ -242,7 +298,8 @@ def run(now: datetime, env: Mapping[str, str], catalysts: Any, *, session: Any =
             continue
         rows.append({"symbol": sym, "feed": minute["feed"].get(sym), "liquidity": liquid[sym], "momentum": m,
                      "direction": direction(m), "setup": setup_conditions(m),
-                     "official_catalyst": (official.get(sym) or {}).get("latest_date")})
+                     "news": context[sym], "official_catalyst": (official.get(sym) or {}).get("latest_date")})
+        rows[-1]["news_breakout"] = news_breakout(rows[-1], sym in under20)
     coverage = {"mode": uni["mode"], "universe": len(uni["symbols"]), "with_snapshots": len(snaps["snapshots"]),
                 "history_requested": len(candidates), "with_daily_bars": len(history["bars"]),
                 "liquid": len(liquid), "excluded": excluded, "shortlist": len(shortlist), "measured": len(rows),
@@ -253,7 +310,7 @@ def run(now: datetime, env: Mapping[str, str], catalysts: Any, *, session: Any =
     status["calls"] = provider.calls
     if not rows:
         return {**status, "status": "NO_MEASURABLE_CANDIDATES"}
-    rows.sort(key=lambda r: (sum(r["setup"].values()), r["momentum"].get("rvol_same_time") or 0), reverse=True)
+    rows.sort(key=lambda r: (r["news_breakout"], not r["news"]["risk"], sum(r["setup"].values()), r["momentum"].get("rvol_same_time") or 0), reverse=True)
     text = message(rows, coverage)
     delivery = send_private(text) if send_private else "NOT_ATTEMPTED"
     return {**status, "status": "MEASURED", "delivery": delivery, "_private": {"rows": rows, "coverage": coverage,
@@ -275,7 +332,8 @@ def message(rows: list[dict[str, Any]], coverage: dict[str, Any]) -> str:
     pick = ("أكبر تغير مطلق صعوداً وهبوطاً" if coverage["pick_basis"].startswith("absolute")
             else "السيولة فقط (لقطات اليوم غير متاحة)")
     head = "\n".join([
-        ui.title("🛰", "فحص السوق الخاص"),
+        ui.line("🛰 <b>GHAZI MASTER Ω | فحص السوق الخاص</b>"),
+        ui.line(f"اختراقات دون 20$ مع حدث حديث ضمن العينة: {sum(bool(r.get('news_breakout')) for r in rows)}"),
         ui.line(f"📊 {scope}: {coverage['universe']:,}", f"بلقطة اليوم: {coverage.get('with_snapshots', 0):,}"),
         ui.line(f"سيولة كافية: {coverage['liquid']:,}", f"مختصرة: {coverage['shortlist']}", f"مقاسة: {coverage['measured']}"),
         ui.line(f"تاريخ يومي: {coverage['with_daily_bars']}/{coverage.get('history_requested', 0)}", f"الاختيار: {pick}"),
@@ -303,14 +361,24 @@ def _row_blocks(rows: list[dict[str, Any]], shown: int, ui: Any, rtl_line: Any, 
         m, s_ = r["momentum"], r["setup"]
         met = [SETUP_AR.get(k, k) for k, v in s_.items() if v]
         arrow = {"UP": "▲ صاعد", "DOWN": "▼ هابط"}.get(r.get("direction"), "—")
+        context = r.get("news") or {}
+        event = context.get("event")
+        warning = ("⚠ خطر تخفيف الملكية" if context.get("dilution") else
+                   "⚠ راجع الإفصاح ومخاطر التمويل أو الإدراج" if context.get("risk") else "")
         blocks.append(ui.block(
+            ui.line("🔎 اختراق دون 20$ مع حدث حديث") if r.get("news_breakout") else "",
             ui.subject(f"{r['symbol']}{LRM} • {arrow} • {m['change_pct']}%"),
+            ui.line(f"إغلاق 5د: {m['last']:.3f}$",
+                    f"متوسط التداول اليومي: {r['liquidity']['avg_dollar_volume'] / 1e6:.1f} مليون $")
+            if "liquidity" in r else "",
+            ui.line(warning) if warning else "",
+            ui.line(f"حدث رسمي: {event[1]} • {event[0]} • الأثر غير محسوم") if event else "",
             ui.line(f"RVOL بنفس الوقت: {m['rvol_same_time'] or 'غير كافٍ'}",
                     "حجم كل البورصات" if r["feed"] == "sip" else "حجم IEX فقط"),
             ui.line(f"قمة أمس: {m['prior_high']}", f"قاع أمس: {m.get('prior_low', '—')}",
                     f"آخر شمعة {_bar_time(m['last_bar_end'])}"),
             ui.field("الشروط المتحققة", "، ".join(met) if met else "لا شيء"),
-            ui.field("محفز رسمي", str(r["official_catalyst"])) if r.get("official_catalyst") else ""))
+            ui.field("محفز رسمي", str(r["official_catalyst"])) if r.get("official_catalyst") and not event else ""))
     if len(rows) > shown:
         blocks.append(ui.block(rtl_line(f"➕ و{len(rows) - shown} رموز أخرى مقاسة")))
     return blocks

@@ -419,3 +419,33 @@ def test_forward_failure_never_blocks_the_report(monkeypatch):
     monkeypatch.setattr(hunter, "chain", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("down")))
     out = bdp.index_forwards({"ALPACA_API_KEY": "k", "ALPACA_SECRET_KEY": "s"}, datetime(2026, 11, 30, 13, 30, tzinfo=UTC))
     assert out == {"SPXW": {"status": "UNAVAILABLE"}, "NDXP": {"status": "UNAVAILABLE"}}
+
+
+def test_private_desk_distinguishes_etf_trend_and_volume_evidence():
+    plan = _plan("SPY")
+    item = _card(plan, "UP")
+    watch = pm.build_map(item, plan)
+    line = report.row(watch)
+    assert "صندوق يتتبع SPX" in line and "15د↑" in line and "5د↑" in line
+    assert "لا تأكيد بالحجم" in line
+    item["interpretation"]["liquidity"] = {
+        "status": "OK", "volume": {"state": "HIGH", "rvol": 2.0},
+        "breakout": "BREAKOUT_VOLUME_CONFIRMED",
+    }
+    assert "بحجم مؤكد" in report.card(pm.build_map(item, plan))
+    item["data_quality"]["5m"]["issues"] = ["STALE"]
+    bad = pm.build_map(item, plan)
+    assert bad["state"] == "WAIT" and "5د↑" not in report.row(bad)
+    assert "غير متحققة" in report.row(bad) and "بحجم مؤكد" not in report.card(bad)
+
+
+def test_private_leadership_rejects_mixed_sessions_and_coverage():
+    base = {"data_as_of": "2026-10-23", "state": "WAIT", "feed_scope": "IEX only"}
+    maps = {"QQQ": {**base, "prior_change_pct": 0.0},
+            "NVDA": {**base, "prior_change_pct": 1.1},
+            "AMD": {**base, "prior_change_pct": 8, "data_as_of": "2026-10-22"},
+            "TSLA": {**base, "prior_change_pct": 9, "feed_scope": "SIP"},
+            "MSFT": {**base, "prior_change_pct": float("nan")}}
+    line = "\n".join(report.leadership(maps))
+    assert line.count("NVDA") == 1 and "عكس السوق" not in line
+    assert not any(symbol in line for symbol in ("MSFT", "AMD", "TSLA"))

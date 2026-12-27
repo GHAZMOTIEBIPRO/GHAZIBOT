@@ -192,3 +192,27 @@ def test_scan_is_one_whole_message_with_riyadh_bar_time():
     assert len(text) <= 4096 and "5:55 م الرياض" in text and "UTC" not in text
     shown = sum(f"S{i:03d}" in text for i in range(40))
     assert 1 <= shown < pms.MAX_ROWS and f"➕ و{40 - shown} رموز أخرى مقاسة" in text
+
+
+def test_under20_news_rank_and_dilution_warning_private_only():
+    def event(symbol):
+        return {"symbol": symbol, "kind": "FDA_APPROVAL", "date": "2026-10-25"}
+    watch = {"watchlist": [{"symbol": s, "catalysts": [event(s)], "dilution_risk": s == "RISK"}
+                           for s in ("GOOD", "RISK", "EDGE")]}
+    sent = []
+    session = Session(assets=("GOOD", "RISK", "EDGE"), prices={"GOOD": 11.0, "RISK": 14.0, "EDGE": 20.0})
+    result = pms.run(NOW, OWNER, watch, session=session, send_private=sink(sent))
+    private = result.pop("_private")
+    assert [r["symbol"] for r in private["rows"] if r["news_breakout"]] == ["GOOD"]
+    assert private["rows"][0]["symbol"] == "GOOD"
+    assert "خطر تخفيف الملكية" in sent[0][1] and "موافقة دوائية" in sent[0][1]
+    assert "GOOD" not in json.dumps(result)
+
+
+def test_news_window_and_price_age_guards():
+    event = {"kind": "MATERIAL_AGREEMENT", "symbol": "ABCD", "date": "2026-10-26"}
+    for fields in ({"date": "2026-10-19"}, {"date": "2026-10-27"}, {"symbol": "ELSE"},
+                   {"first_seen_at": iso(NOW + timedelta(minutes=1))}):
+        assert not pms.news_context("ABCD", {"catalysts": [{**event, **fields}]}, NOW)["event"]
+    for age in (-1, 16):
+        assert not pms.recent_under20({"price": 12, "trade_time": iso(NOW - timedelta(minutes=age))}, NOW)

@@ -17,3 +17,15 @@ const line = require("../public/radar.js").funnelLine({bars_fetched:{count:0,dai
 assert.match(line,/بلوغ حد الطلبات/);
 assert.match(line,/لم يُفحص 34/);
 assert.doesNotMatch(line,/untrusted/);
+const {eventRows,eventWeek,matchScan,contractEvidence} = require("../public/radar.js");
+const events=eventRows({events:[{symbol:"ABC",kind:"FDA_APPROVAL",date:"2026-12-26"},
+ {symbol:"XYZ",kind:"DILUTION_RISK",date:"2026-12-25"},{symbol:"XYZ",kind:"IR_GUIDANCE",date:"2026-12-28"}]});
+const scan=matchScan("XYZ 10 4\nABC 19.99 2\nQ 20 4\nB 4 1.99\nJ 4 3\nJ 4 4",events,now);
+assert.deepEqual(scan.rows.map(x=>x.symbol),["ABC","XYZ"]);
+assert.ok(scan.rows[1].risk&&!scan.rows[1].event);
+assert.equal(eventWeek(events,now).reduce((a,b)=>a+b.count,0),2);
+assert.equal(contractEvidence("CALL",[2,400,100,1,1.1]).ratio,4);
+assert.equal(contractEvidence("PUT",[2,400,100,1,1.1]).aligned,false);
+assert.equal(contractEvidence("PUT",[-2,400,0,0,1.1]).spread,null);
+assert.equal(contractEvidence("PUT",[-2,400,0,0,1.1]).ratio,null);
+assert.equal(contractEvidence("PUT",[-2,400,0,3,1.1]),null);

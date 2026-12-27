@@ -15,6 +15,7 @@ Messages say "indicative": not an OPRA quote, not an execution price; buyer/sell
 from __future__ import annotations
 
 import json
+import math
 import os
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
@@ -122,14 +123,58 @@ def open_interest(underlying: str, until: str, headers: dict[str, str], *, audit
 
 
 def underlying_changes(headers: dict[str, str]) -> dict[str, float]:
-    """Day change % of the equity underlyings from IEX snapshots (index weeklies: none, never substituted)."""
+    """An IEX day move is corroboration only during XNYS hours, against the prior session."""
     code, body = _get(f"{DATA}/v2/stocks/snapshots", {"symbols": ",".join(UNDERLYINGS), "feed": "iex"}, headers)
+    if code != 200 or not isinstance(body, dict):
+        return {}
+    return fresh_moves(body, datetime.now(timezone.utc))
+
+
+def fresh_moves(body: dict[str, Any], at: datetime) -> dict[str, float]:
+    try:
+        import exchange_calendars as xcals
+
+        calendar = xcals.get_calendar("XNYS")
+        day = at.astimezone(NY).date().isoformat()
+        if not calendar.is_session(day):
+            return {}
+        start = calendar.session_open(day).to_pydatetime()
+        if not start <= at < calendar.session_close(day).to_pydatetime():
+            return {}
+        previous = calendar.previous_session(day).date()
+    except Exception:  # missing calendar evidence cannot confirm a direction
+        return {}
     out = {}
-    for sym, v in (body or {}).items() if code == 200 else []:
-        price, prev = (v.get("latestTrade") or {}).get("p"), (v.get("prevDailyBar") or {}).get("c")
-        if price and prev:
-            out[sym] = (price / prev - 1) * 100
+    for sym, snap in body.items():
+        if sym not in UNDERLYINGS or not isinstance(snap, dict):
+            continue
+        try:
+            trade, bar = snap["latestTrade"], snap["prevDailyBar"]
+            price, close = trade["p"], bar["c"]
+            stamp, prior = (datetime.fromisoformat(str(item["t"]).replace("Z", "+00:00"))
+                            for item in (trade, bar))
+            if (not all(type(x) in (float, int) and math.isfinite(x) and x > 0 for x in (price, close))
+                    or stamp.tzinfo is None or prior.tzinfo is None or prior.astimezone(NY).date() != previous
+                    or stamp < start or not 0 <= (at - stamp).total_seconds() <= 300):
+                continue
+            move = (price / close - 1) * 100
+            if math.isfinite(move):
+                out[sym] = move
+        except (KeyError, ValueError, TypeError, OverflowError):
+            continue
     return out
+
+
+def activity_evidence(row: dict[str, Any]) -> str:
+    """Private context only. Ratios compare contracts in this snapshot, never historical flow."""
+    if "peer_multiple" not in row:
+        return ""
+    ratio = row["peer_multiple"]
+    change = row.get("underlying_change_pct")
+    origin = "الصندوق" if row["underlying"] in ("SPY", "QQQ", "IWM") else "السهم"
+    move = f"{origin} IEX {change:+.2f}%" if change is not None else "حركة الأصل غير موثقة"
+    volume = f"الحجم {ratio:.1f}× وسيط الفئة" if ratio is not None else "لا وسيط للحجم"
+    return f"{move} • {volume} • الفرق {row['spread_pct'] * 100:.1f}%"
 
 
 def model_greeks(rows: list[dict[str, Any]], snaps_by: dict[str, dict], now: datetime) -> dict[str, str]:
@@ -224,13 +269,20 @@ def hunt(env: dict[str, str], now: datetime, *, keep_in_budget: bool = False) ->
         if underlying in INDEX_WEEKLIES:
             gamma_contexts.append(gamma_runtime.context(underlying, snaps, metadata, audit, datetime.now(timezone.utc)))
         rows.extend({**r, "underlying": underlying} for r in got)
-    # Requests span many seconds; quote age is measured after collection, not at run start.
+    changes = underlying_changes(headers) if in_session else {}
+    # A scan starting before an early close may finish outside the session.
     observed_at = max(now, datetime.now(timezone.utc))
+    in_session = in_session and session_state(observed_at)["in_session"]
+    if not in_session:
+        changes = {}
     index_forwards = model_greeks(rows, snaps_by, observed_at)
     cover = ac.coverage(snaps_by, rows, rejects, pages)
     cover["index_forwards"] = index_forwards
-    changes = underlying_changes(headers)
     medians = ac.group_medians(rows, ac.bucket_key)
+    for row in rows:
+        median = medians.get(ac.bucket_key(row))
+        row["peer_multiple"] = row["volume"] / median if median else None
+        row["underlying_change_pct"] = changes.get(row["underlying"])
     peer_medians = ac.group_medians(rows, ac.peer_key)  # shadow H-C1: measured in the log, never sent
     peer_voi = ac.group_median_voi(rows, ac.peer_key)  # shadow H-C2: measured in the log, never sent
     ranked = ac.rank(rows)
@@ -358,6 +410,7 @@ def line(r: dict[str, Any], now: datetime | None = None) -> str:
         ui.field(f"{CLASS_ICON.get(r['class'], '•')} الحالة", ac.CLASS_AR[r["class"]]),
         ui.line(f"💵 عرض/طلب: {r['bid']:.2f} / {r['ask']:.2f}", f"سبريد {r['spread_pct'] * 100:.0f}%",
                 f"عمر العرض {_quote_age(r, now)}"),
+        *([ui.line(activity_evidence(r))] if "peer_multiple" in r else []),
         ui.line(f"📦 حجم: {int(r['volume']):,}", f"OI: {oi}"),
         greeks,
         ui.line(f"💰 تكلفة تقريبية: {ui.usd(cost) if cost is not None else '—'}", budget_ar(cost)),
@@ -471,7 +524,9 @@ def budget_card(r: dict[str, Any], now: datetime):
     from options_radar.tg_message import Card
 
     first, second = card_lines(r, now)
-    return Card(subject=first, rows=((second,),))
+    evidence = activity_evidence(r)
+    rows = ((second,), (evidence,)) if evidence else ((second,),)
+    return Card(subject=first, rows=rows)
 
 
 def digest_message(result: dict[str, Any], now: datetime, only: tuple[str, ...] | None = ALERT_CLASSES):
@@ -498,7 +553,11 @@ def digest_message(result: dict[str, Any], now: datetime, only: tuple[str, ...] 
     others = [r for r in pick(result["ranked"], only) if r["contract"] not in shown]
     sections = []
     if others:
-        lines = [" — ".join(card_lines(r, now, short=True)) for r in others[:MAX_CARDS]]
+        lines = []
+        for r in others[:MAX_CARDS]:
+            lines.append(" — ".join(card_lines(r, now, short=True)))
+            if evidence := activity_evidence(r):
+                lines.append(evidence)
         if len(others) > MAX_CARDS:
             lines.append(f"و{len(others) - MAX_CARDS} عقود أخرى — /options")
         sections.append(("نشاط لافت خارج فرز الميزانية", tuple(lines)))

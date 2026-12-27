@@ -139,6 +139,8 @@ def build_map(card: dict[str, Any], plan: dict[str, Any], *, premarket: dict[str
         # the levels themselves come from the daily bars: no map without clean daily bars
         return {**base, "state": "NO_DATA", "reason": "daily bar quality checks did not pass"}
     reading = assess(card)  # blocks WATCH on any 5m quality issue; daily levels stay valid
+    fast_q = quality.get("5m") or {}
+    fast_ok = fast_q.get("status") == "OK" and not fast_q.get("issues")
     bias, aligned = reading.get("bias"), reading.get("aligned_frames", 0)
     state = ("CALL_WATCH" if bias == "UP" and aligned == 4 else "PUT_WATCH" if bias == "DOWN" and aligned == 4
              else "WAIT")
@@ -169,6 +171,8 @@ def build_map(card: dict[str, Any], plan: dict[str, Any], *, premarket: dict[str
         "wait_band": {"low": _r(pdl), "high": _r(pdh)},
         "levels_sr": support_resistance(plan.get("recent_daily"), pdh, pdl),
         "frames": {k: (frames.get(k) or {}).get("trend") for k in ("weekly", "daily", "4h", "1h", "15m", "5m")},
+        "intraday_validated": bool(fast_ok),
+        "breakout_volume_confirmed": reading.get("volume_confirmed") is True,
         "aligned_frames": aligned, "horizon": "current session",
         "distance_atr": _r(min(abs(price - pdh), abs(price - pdl)) / atr14),
     }
