@@ -291,6 +291,36 @@ def oos_diagnostics(y, p, prior, calibration_prior, threshold, *, fallback):
                 pre_risk_threshold_crossings=crossings)
 
 
+def post_risk_diagnostics(test, strategy, threshold):
+    """Score simulated decisions per labelled bar, after overlap and risk gates.
+
+    A positive is a net-positive underlying target, not an option profit.
+    A blocked positive is a missed observation, not a separate price event.
+    """
+    base = dict(scope="SIMULATED_OOS_AFTER_RISK_PER_BAR", trade_ready=False,
+                observations=len(test), threshold=threshold)
+    if threshold is None:
+        return dict(base, status="ABSTAINED_NO_VALID_THRESHOLD")
+    stamps = test.signal_time.map(str)
+    accepted = [trade["signal_time"] for trade in strategy["trade_log"]]
+    selected = stamps.isin(accepted).to_numpy()
+    if (not stamps.is_unique or len(set(accepted)) != len(accepted)
+            or selected.sum() != len(accepted)):
+        raise ValueError("Cannot match simulated decisions to holdout bars")
+    actual = test.label.to_numpy() == 1
+    tp = int((selected & actual).sum())
+    fp = int((selected & ~actual).sum())
+    fn = int((~selected & actual).sum())
+    tn = int((~selected & ~actual).sum())
+    return dict(base, status="SCORED" if accepted else "NO_ACCEPTED_SIGNALS",
+                true_positives=tp, false_positives=fp,
+                false_negatives=fn, true_negatives=tn,
+                precision=tp/(tp+fp) if tp+fp else None,
+                recall=tp/(tp+fn) if tp+fn else None,
+                false_positive_rate=fp/(fp+tn) if fp+tn else None,
+                false_discovery_rate=fp/(tp+fp) if tp+fp else None)
+
+
 def walk_forward(data,folds=5,*,threshold_policy=THRESHOLD_POLICY):
     if threshold_policy not in (LEGACY_POLICY,THRESHOLD_POLICY):
         raise ValueError("Unknown threshold policy")
@@ -366,6 +396,7 @@ def walk_forward(data,folds=5,*,threshold_policy=THRESHOLD_POLICY):
             "train_gain":(prior-actual)**2-(pred-actual)**2,
             "calibration_gain":(calibration_prior-actual)**2-(pred-actual)**2}))
         reports.append(dict(test_samples=len(test),baseline_priors={"train":prior,"calibration":calibration_prior},drift_events=drift_audit(test.label,pred),models=scores,weights=weights,threshold=threshold,validation_threshold_search=threshold_diagnostics,ensemble=metrics(test.label,pred,prior),conformal_challenger=conformal,strategy=strategy))
+        reports[-1]["post_risk_diagnostics"]=post_risk_diagnostics(test,strategy,threshold)
         reports[-1]["oos_diagnostics"]=oos_diagnostics(
             actual,pred,prior,calibration_prior,threshold,fallback=total<=0)
     all_returns=[trade["portfolio_return"] for fold in reports

@@ -524,6 +524,24 @@
   const STOP_AR = { DATA_USE_PERMISSION_REQUIRED: "ينتظر إقرار الاستخدام الداخلي", ACCOUNT_CREDENTIALS_NOT_CONFIGURED: "ينتظر مفاتيح الحساب",
     SOURCE_TERMS_BLOCKED: "موقوف: شروط المزود تمنع الجلب الآلي", NO_API_KEY_HEALTH_ONLY: "بلا مفتاح",
     ACCOUNT_ENTITLEMENT_NOT_ASSERTED: "ينتظر صلاحية حساب", SEC_IDENTITY_MISSING: "ينتظر هوية SEC" };
+  // Age applies to the published diagnostic snapshot, never to a price.
+  function monitorSnapshot(status, health, now) {
+    const stamp = Date.parse(status?.generated_at);
+    const age = now - stamp;
+    const current = Number.isFinite(age) && age >= 0 && age <= 15 * 60000;
+    const count = v => Number.isSafeInteger(v) && v >= 0 ? v : null;
+    const stocks = count(status?.source_status?.active_stock_sources);
+    const options = count(status?.source_status?.active_option_sources);
+    const errors = status?.generated_at && status.generated_at === health?.generated_at
+      ? count(health?.checks?.critical_pipeline_error_count) : null;
+    const blocked = status?.shared_price_blocker === "SPY_BARS_TERMS_BLOCKED";
+    const label = !Number.isFinite(age) || age < 0 ? "توقيت غير موثوق" :
+      !current ? "تقرير سابق" : "تقرير حديث";
+    const issue = blocked ? "شموع SPY موقوفة لشروط الاستخدام" :
+      stocks === 0 || options === 0 || errors > 0 || status?.status === "degraded" ? "تغطية ناقصة" :
+      "التقرير لا يثبت لحظية الأسعار";
+    return { stocks, options, errors, label, issue, stamp };
+  }
   function platformState(cards, log, now) {
     const sc = (cards && cards.scorecards) || {};
     const rel = sc.SYSTEM_RELIABILITY || {}, site = sc.WEBSITE_FUNCTIONALITY || {}, tg = sc.TELEGRAM_DELIVERY || {};
@@ -673,7 +691,7 @@
   const api = { displayStudies, sessionState, eventRows, liquidityFacts, liquidityReading, attentionTop, filterEvents, headline, eventText, timesLine, indexRows, leaderRows, smallRows,
     searchIndex, suggest, optionMath, positionMath, kindInfo, day, FILTERS, INDEX_ROWS, CORE_LEADERS, generalRows, newsDistribution,
     foldAr, nasdaqMap, flagRows, flagSummary, readingLine, agendaGroups, companyCounts, OPTION_DATA_KINDS, GAP_AR, funnelLine, GLOSSARY,
-    platformState, sourceState };
+    platformState, sourceState, monitorSnapshot };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (!root || !root.document) return;
 
@@ -689,7 +707,16 @@
     const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
     const timer = setTimeout(() => ctrl && ctrl.abort(), 10000);
     try {
-      const r = await fetch(DATA + (file || FILES[name]), { cache: "no-store", signal: ctrl ? ctrl.signal : undefined });
+      const get = () => fetch(DATA + (file || FILES[name]), { cache: "no-store", signal: ctrl ? ctrl.signal : undefined });
+      let r;
+      try { r = await get(); } catch (error) {
+        if (!root.navigator.onLine || ctrl?.signal.aborted) throw error;
+      }
+      // One staggered retry only for connection loss and transient gateway errors.
+      if (!r || [502,503,504].includes(r.status)) {
+        await new Promise(resolve => setTimeout(resolve, 450 + Math.random() * 900));
+        r = await get();
+      }
       if (!r.ok) throw new Error("HTTP " + r.status);
       // Set by sw.js only when the network failed and the last saved copy was served.
       const mark = /^ghazi-cached (\S+)$/.exec(r.statusText || "");
@@ -831,14 +858,14 @@
 
   // ----- theme (this browser only): auto follows the device -----
   const THEME_KEY = "ghazi.theme.v1";
-  function themeChoice() { try { return root.localStorage.getItem(THEME_KEY) || "auto"; } catch { return "auto"; } }
+  function themeChoice() { try { return root.localStorage.getItem(THEME_KEY) || "dark"; } catch { return "dark"; } }
   function currentTheme() { return doc.documentElement.dataset.theme === "light" ? "light" : "dark"; }
   function applyTheme(choice) {
     try { root.localStorage.setItem(THEME_KEY, choice); } catch { /* storage blocked */ }
     const light = choice === "light" || (choice === "auto" && root.matchMedia("(prefers-color-scheme: light)").matches);
     if (light) doc.documentElement.dataset.theme = "light"; else delete doc.documentElement.dataset.theme;
     // TradingView frames carry their own theme: remount what is on screen.
-    const tape = $("gr-tape"); if (tape) { delete tape.dataset.mounted; tape.replaceChildren(); renderTape(); }
+    const tape = $("gr-tape"); if (tape) { delete tape.dataset.mounted; tape.replaceChildren(); if ($("gm-facts").open) renderTape(); }
     if (state.symbol) mountChart(state.symbol, (doc.querySelector('[data-gr-chart] .gr-chart-bar [aria-pressed="true"]') || {}).dataset?.interval || "D");
   }
   function syncWatchButton() {
@@ -921,7 +948,48 @@
     s.onerror = () => { box.replaceChildren(); };
     holder.append(s); box.append(holder);
   }
+  function coverageText() {
+    return (state.failedCheck ? "تعذّر التحديث · " : "") +
+      monitorSnapshot(state.published, state.health, Date.now()).issue + " · تقارير التشغيل مستقلة عن شريط العرض الخارجي.";
+  }
+  function showCoverage() {
+    const box = $("gm-coverage");
+    const snap = monitorSnapshot(state.published, state.health, Date.now());
+    const time = Number.isFinite(snap.stamp) ? new Date(snap.stamp).toLocaleString("ar-SA-u-ca-gregory-nu-latn",
+      { timeZone: "Asia/Riyadh", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : "";
+    const grid = el("div", "gm-grid");
+    for (const [label, value] of [["مصادر الأسهم",snap.stocks], ["مصادر العقود",snap.options], ["أخطاء حرجة",snap.errors]]) {
+      const cell = el("div"); cell.append(el("span", null, label), el("strong", null, value ?? "—")); grid.append(cell);
+    }
+    const msg = !state.published ? "تعذّر فحص تقرير المصادر" : snap.label + " · " + time + " · " + snap.issue;
+    box.replaceChildren(grid, el("p", null, (state.failedCheck && state.published ? "تعذّر التحديث · " : "") + msg));
+  }
+  async function checkCoverage() {
+    if (state.checking || doc.hidden) return;
+    state.lastCheck = Date.now();
+    state.checking = true;
+    const button = $("gm-check"); button.disabled = true;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 6500);
+    const read = async path => {
+      try {
+        const r = await fetch(path, {cache:"no-store", signal:ctrl.signal});
+        return r.ok ? await r.json() : null;
+      } catch { return null; }
+    };
+    try {
+      const [report, health] = await Promise.all([read("./data/data-status.json"), read("./data/health.json")]);
+      const generated = Date.parse(report?.generated_at);
+      state.failedCheck = !report?.source_status || !Number.isFinite(generated) || generated > Date.now()
+        || generated < Date.parse(state.published?.generated_at);
+      if (!state.failedCheck) { state.published = report; state.health = health; }
+      if (state.tab === "health" && $("gm-health-line")) $("gm-health-line").textContent = coverageText();
+      showCoverage();
+    } finally { clearTimeout(timer); state.checking = false; button.disabled = false; }
+  }
   function renderSession() {
+    $("gm-time").textContent = "الرياض  " + new Date().toLocaleTimeString("en-GB", { timeZone:"Asia/Riyadh", hour:"2-digit", minute:"2-digit" });
+    if (state.published) showCoverage();
     const box = $("gr-session");
     const st = sessionState(state.data.plan, Date.now());
     box.dataset.state = st.state; box.querySelector("span").textContent = st.text;
@@ -966,7 +1034,7 @@
   }
 
   const TAB_TITLES = { indices: "المؤشرات", leaders: "القياديات", small: "أسهم ذات محفزات", options: "العقود والخيارات", news: "الأخبار",
-    radar: "الرادار", watch: "متابعتي", more: "المزيد" };
+    health: "صحة النظام والمصادر", ai: "الذكاء الاصطناعي", alerts: "سجل التنبيهات", radar: "رادار المحفزات", watch: "متابعتي", more: "المزيد" };
   // Rows for the radar (review priority across every list) and the watchlist.
   function nameOf(symbol, top) {
     const m = directoryMap(state.data.directory).get(symbol);
@@ -978,6 +1046,7 @@
     const { catalysts, plan, agenda } = state.data;
     const card = agendaCard(agenda);
     if (card) note.after(card);
+    list.append(compactState("أسهم دون 20 دولارًا", "لم يُثبت شرط السعر في قائمة الأحداث العامة. القائمة التالية للمحفزات فقط."));
     const entries = (catalysts && Array.isArray(catalysts.watchlist) ? catalysts.watchlist : []).filter((e) => e && SYMBOL_RE.test(String(e.symbol)));
     const evs = bySymbol(state.events);
     note.textContent = "ترتيب للمراجعة حسب قوة الحدث الرسمي وحداثته وموثوقية ربطه بالسهم، مع المخاطر بجانبه. ليس توصية ولا احتمال نجاح." +
@@ -1059,7 +1128,7 @@
     extra.append(positionCard());
     const app = section("التطبيق");
     if (installPrompt) {
-      const b = el("button", "gr-chip", "ثبّت غازي رادار على هذا الجهاز"); b.type = "button";
+      const b = el("button", "gr-chip", "ثبّت غازي ماستر على هذا الجهاز"); b.type = "button";
       b.addEventListener("click", async () => { installPrompt.prompt(); await installPrompt.userChoice.catch(() => null); installPrompt = null; renderTab(); });
       app.append(b);
     } else app.append(el("p", null, "للتثبيت على الجوال: من قائمة المتصفح اختر «إضافة إلى الشاشة الرئيسية». يعمل الموقع دون اتصال بآخر بيانات محفوظة، دون أسعار."));
@@ -1081,7 +1150,8 @@
     SENDING: "قيد الإرسال", NO_PRIVATE_DATA: "لا بيانات خاصة", SEND_FAILED: "فشل الإرسال", OK: "يعمل",
     NOT_CONFIGURED: "غير مُفعّل" };
   function oracleCard(o) {
-    const card = section("حالة أوراكل (للمالك)");
+    const card = section("تقارير التنبيهات الخاصة");
+    if (o?.generated_at) card.append(el("p","gr-muted","آخر تقرير " + (ago(o.generated_at,Date.now()) || "غير مؤرخ")));
     if (!o) { card.append(el("p", "gr-muted", "لم يُنشر ملف الحالة بعد.")); return card; }
     const ul = el("ul", "gr-glossary");
     const d = o.day || {};
@@ -1123,6 +1193,19 @@
     if (!state.loaded && !["options", "watch"].includes(state.tab)) { list.append(el("p", "gr-empty", "جارٍ تحميل البيانات المنشورة…")); return; }
     const { catalysts, directory, macro, options } = state.data;
     let rows = [];
+    if (["health", "ai", "alerts"].includes(state.tab)) {
+      list.hidden = true;
+      if (state.tab === "health") {
+        const feed = compactState("تغذية الأسعار", coverageText());
+        feed.querySelector("p").id = "gm-health-line";
+        extra.append(feed, stateCard());
+      } else if (state.tab === "ai") {
+        const signal = platformState(state.data.scorecards, state.data.sources, Date.now())[2];
+        extra.append(compactState("تقييم النماذج خارج العينة", signal.line, signal.details),
+          compactState("حدود القياس", "لا تُعرض احتمالات اتجاه دون معايرة موثقة. نتائج المحاكاة لا تثبت الربحية الفعلية."));
+      } else extra.append(oracleCard(state.data.oracle), compactState("الاستلام", "قبول خادم الرسائل لا يثبت وصول التنبيه إلى جهازك."));
+      return;
+    }
     if (state.tab === "radar") { renderRadar(list, note); return autoSelect(); }
     if (state.tab === "watch") { renderWatchView(list, note); return autoSelect(); }
     if (state.tab === "indices") {
@@ -1362,7 +1445,10 @@
     if (!TV || !info) { setState("failed", "أداة الشارت لم تُحمّل."); return; }
     if (info.kind === "UNAVAILABLE") { setState("unavailable", info.note_ar); return; }
     const cfg = TV.config("advanced-chart", symbol, interval);
-    if (cfg) cfg.theme = currentTheme();
+    if (cfg) {
+      cfg.theme = currentTheme(); cfg.timezone = "Asia/Riyadh";
+      if (state.average) cfg.studies = ["MASimple@tv-basicstudies"];
+    }
     if (!cfg) { setState("failed", "تعذّر تجهيز الشارت لهذا الرمز."); return; }
     setState("loading", "جارٍ تحميل الشارت…");
     const holder = el("div", "tradingview-widget-container"); holder.style.height = "100%";
@@ -1380,12 +1466,20 @@
   function chartBar(symbol) {
     const bar = doc.querySelector("[data-gr-chart] .gr-chart-bar");
     bar.replaceChildren();
-    const frames = [["15", "15د"], ["60", "ساعة"], ["240", "4س"], ["D", "يومي"], ["W", "أسبوعي"]];
+    const frames = [["5","5د"], ["15", "15د"], ["60", "ساعة"], ["240", "4س"], ["D", "يومي"], ["W", "أسبوعي"]];
     for (const [v, t] of frames) {
       const b = el("button", null, t); b.type = "button"; b.dataset.interval = v; b.setAttribute("aria-pressed", String(v === "D"));
-      b.addEventListener("click", () => { for (const x of bar.children) x.setAttribute("aria-pressed", String(x === b)); mountChart(symbol, v); });
+      b.addEventListener("click", () => { for (const x of bar.querySelectorAll("[data-interval]")) x.setAttribute("aria-pressed", String(x === b)); mountChart(symbol, v); });
       bar.append(b);
     }
+    const average = el("button", null, "متوسط متحرك");
+    average.type = "button"; average.setAttribute("aria-pressed", String(!!state.average));
+    average.addEventListener("click", () => {
+      state.average = !state.average;
+      average.setAttribute("aria-pressed", String(state.average));
+      mountChart(symbol, bar.querySelector('[data-interval][aria-pressed="true"]').dataset.interval);
+    });
+    bar.append(average);
   }
   function section(title) { const s = el("section", "gr-card"); s.append(el("h3", null, title)); return s; }
   function renderDetailBody(symbol) {
@@ -1624,6 +1718,14 @@
     syncSection();
     root.addEventListener("online", renderOffline); root.addEventListener("offline", renderOffline);
     registerWorker();
+    for (const b of doc.querySelectorAll("[data-fund]")) b.onclick = () => openSymbol(b.dataset.fund);
+    for (const b of doc.querySelectorAll("[data-desk]")) b.onclick = () => setTab(b.dataset.desk, true);
+    $("gm-check").onclick = checkCoverage;
+    $("gm-facts").ontoggle = () => { if ($("gm-facts").open) renderTape(); };
+    checkCoverage();
+    setInterval(checkCoverage, 300000);
+    root.addEventListener("online", checkCoverage);
+    doc.addEventListener("visibilitychange", () => { if (!doc.hidden) { renderSession(); if (Date.now() - state.lastCheck >= 60000) checkCoverage(); } });
     $("gr-d-watch").addEventListener("click", () => {
       const list = watchList(); const s = state.symbol; if (!s) return;
       saveWatch(list.includes(s) ? list.filter((v) => v !== s) : [...list, s]); renderWatch(); syncWatchButton();
@@ -1645,7 +1747,7 @@
     state.events = eventRows(state.data.catalysts);
     index = searchIndex(state.data.directory, state.events);
     if (linked && SYMBOL_RE.test(linked) && !TAB_TITLES[tab]) state.tab = tabFor(linked);
-    syncSection(); renderSession(); renderFacts(); renderTab(); renderTape(); renderOffline();
+    syncSection(); renderSession(); renderFacts(); renderTab(); renderOffline();
     if (state.symbol) renderDetailBody(state.symbol);
   }
   if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", start); else start();

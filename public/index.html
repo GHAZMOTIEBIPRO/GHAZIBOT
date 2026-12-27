@@ -3,37 +3,38 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="GHAZI RADAR — رادار عربي للأسهم الأمريكية: المؤشرات والقياديات والأسهم ذات المحفزات والأخبار الرسمية، مع وقت كل معلومة ومصدرها.">
-  <meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="GHAZI MASTER Ω — رادار عربي للأسهم الأمريكية: المؤشرات والقياديات والأسهم ذات المحفزات والأخبار الرسمية، مع وقت كل معلومة ومصدرها.">
+  <meta name="theme-color" content="#08111f" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f4f6fa" media="(prefers-color-scheme: light)">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="GHAZI RADAR">
+  <meta name="apple-mobile-web-app-title" content="GHAZI MASTER Ω">
   <!-- Saved theme before first paint (no flash); "auto" follows the device. -->
-  <script>try{var t=localStorage.getItem("ghazi.theme.v1");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(matchMedia("(prefers-color-scheme: light)").matches)document.documentElement.dataset.theme="light";}catch(e){}</script>
-  <meta property="og:title" content="GHAZI RADAR">
+  <script>try{var t=localStorage.getItem("ghazi.theme.v1");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches)document.documentElement.dataset.theme="light";}catch(e){}</script>
+  <meta property="og:title" content="GHAZI MASTER Ω">
   <meta property="og:description" content="الأسهم الأمريكية والأخبار الرسمية مع وقت كل معلومة ومصدرها.">
-  <meta name="ghazi-ui-build" content="2026-10-28.app">
+  <meta name="ghazi-ui-build" content="2026-12-27.omega">
   <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
-  <title>GHAZI RADAR | رادار السوق الأمريكي</title>
+  <title>GHAZI MASTER Ω | رادار السوق الأمريكي</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="./radar.css?v=20261213-1">
+  <link rel="stylesheet" href="./radar.css?v=20261227-1">
 </head>
 <body>
   <a class="gr-skip" href="#gr-main">تجاوز إلى المحتوى</a>
 
   <header class="gr-top">
     <div class="gr-top-row">
-      <a class="gr-brand" href="./" translate="no" aria-label="GHAZI RADAR — الصفحة الرئيسية">GHAZI <b>RADAR</b></a>
+      <a class="gr-brand" href="./" translate="no" aria-label="GHAZI MASTER Ω — الصفحة الرئيسية"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#42d7ff"/><path d="M6 22h6v-3a8 8 0 1 1 8 0v3h6" stroke="#08111f" stroke-width="3" fill="none"/></svg> GHAZI <b>MASTER Ω</b></a>
+      <time id="gm-time" dir="rtl"></time>
       <p id="gr-session" class="gr-session" role="status"><i aria-hidden="true"></i><span>حالة الجلسة…</span></p>
     </div>
     <form id="gr-search" class="gr-search" role="search" autocomplete="off">
       <label for="gr-q" class="gr-sr">ابحث عن سهم بالرمز أو اسم الشركة</label>
-      <input id="gr-q" name="q" type="search" inputmode="search" placeholder="ابحث بالرمز أو اسم الشركة، مثل NVDA…" dir="auto"
+      <input id="gr-q" name="q" type="search" inputmode="search" placeholder="ابحث عن أصل أو شركة…" dir="rtl"
         maxlength="40" spellcheck="false" autocapitalize="off" autocorrect="off"
         role="combobox" aria-controls="gr-suggest" aria-expanded="false" aria-autocomplete="list">
       <ul id="gr-suggest" class="gr-suggest" role="listbox" aria-label="نتائج البحث" hidden></ul>
@@ -50,8 +51,23 @@
   <p id="gr-offline" class="gr-offline" role="status" hidden></p>
 
   <section class="gr-summary" aria-label="ملخص السوق">
+    <section class="gm-board" aria-label="مراقبة تغذية السوق">
+      <div class="gm-title"><h2>نبض السوق</h2><button id="gm-check" type="button" aria-label="إعادة فحص حالة المصادر">↻ تحديث الحالة</button></div>
+      <div class="gm-pairs" aria-label="صناديق متابعة المؤشرات">
+        <button data-fund="SPY"><b dir="ltr">SPY</b> صندوق لـ<bdi>SPX</bdi></button>
+        <button data-fund="QQQ"><b dir="ltr">QQQ</b> صندوق لـ<bdi>NDX</bdi></button>
+      </div>
+      <div id="gm-coverage" role="status">جارٍ فحص تغذية الأسعار…</div>
+      <div class="gm-actions">
+        <button data-desk="health">صحة النظام</button>
+        <button data-desk="ai">الذكاء الاصطناعي</button>
+        <button data-desk="alerts">التنبيهات</button>
+      </div>
+    </section>
+    <details id="gm-facts"><summary>ملخص الجلسة والسيولة · شريط أسعار خارجي</summary>
     <div id="gr-tape" class="gr-tape" aria-label="أسعار صناديق المؤشرات داخل أداة TradingView"></div>
     <ul id="gr-facts" class="gr-facts" aria-live="polite"><li class="gr-fact gr-muted">جارٍ تحميل ملخص السوق…</li></ul>
+    </details>
   </section>
 
   <nav id="gr-tabs" class="gr-tabs" role="tablist" aria-label="أقسام السوق">
@@ -81,8 +97,8 @@
         </div>
         <button id="gr-d-watch" class="gr-d-watch" type="button" aria-pressed="false">☆ متابعة</button>
       </header>
-      <section class="gr-chart" data-gr-chart data-state="idle" aria-label="الشارت">
-        <div class="gr-chart-bar" role="group" aria-label="فريم الشارت"></div>
+      <section class="gr-chart" data-gr-chart data-state="idle" aria-label="الرسم البياني">
+        <div class="gr-chart-bar" role="group" aria-label="فريم الرسم البياني"></div>
         <div class="gr-chart-slot"></div>
         <div class="gr-chart-state" role="status" aria-live="polite"></div>
         <p class="gr-chart-note gr-muted"></p>
@@ -98,12 +114,12 @@
       <a href="./trading-readiness.html">النتائج والموثوقية</a>
       <a href="./classic.html">الواجهة السابقة والأدوات المتقدمة</a>
     </nav>
-    <p>بحث ودعم قرار فقط، وليس توصية تداول ولا أوامر. الأسعار داخل الشارت تعرضها أداة TradingView ولا تُستخرج منها.
+    <p>بحث ودعم قرار فقط، وليس توصية تداول ولا أوامر. الأسعار داخل الرسم البياني تعرضها أداة TradingView ولا تُستخرج منها.
       بيانات FDA من openFDA (CC0)، وسجل الدراسات من ClinicalTrials.gov (بإذن المكتبة الوطنية الأمريكية للطب، ODbL)،
       وقائمة القياديات من «List of S&amp;P 500 companies» على ويكيبيديا (CC BY-SA 4.0).</p>
   </footer>
 
   <script src="./tv-intelligence.js?v=20261026-3" defer></script>
-  <script src="./radar.js?v=20261226-2" defer></script>
+  <script src="./radar.js?v=20261227-1" defer></script>
 </body>
 </html>
