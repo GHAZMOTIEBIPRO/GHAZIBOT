@@ -533,6 +533,21 @@
     SOURCE_TERMS_BLOCKED: "موقوف: شروط المزود تمنع الجلب الآلي", NO_API_KEY_HEALTH_ONLY: "بلا مفتاح",
     ACCOUNT_ENTITLEMENT_NOT_ASSERTED: "ينتظر صلاحية حساب", SEC_IDENTITY_MISSING: "ينتظر هوية SEC" };
   // Age applies to the published diagnostic snapshot, never to a price.
+  // Prefer the newest valid public run. Never mix counters from different runs.
+  function selectCoverage(pairs, previous, now) {
+    let best = null;
+    const prior = Date.parse(previous?.generated_at);
+    for (const [report, health] of pairs) {
+      const stamp = Date.parse(report?.generated_at);
+      if (!Number.isFinite(stamp) || stamp > now || stamp < prior || !report?.source_status) continue;
+      const snap = monitorSnapshot(report, health, now);
+      if (snap.stocks === null || snap.options === null) continue;
+      if (!best || stamp > best.stamp || (stamp === best.stamp && !best.health && snap.errors !== null)) {
+        best = {stamp, report, health: snap.errors === null ? null : health};
+      }
+    }
+    return best;
+  }
   function monitorSnapshot(status, health, now) {
     const stamp = Date.parse(status?.generated_at);
     const age = now - stamp;
@@ -747,7 +762,7 @@
   const api = { contractEvidence, matchScan, eventWeek, displayStudies, sessionState, eventRows, liquidityFacts, liquidityReading, attentionTop, filterEvents, headline, eventText, timesLine, indexRows, leaderRows, smallRows,
     searchIndex, suggest, optionMath, positionMath, kindInfo, day, FILTERS, INDEX_ROWS, CORE_LEADERS, generalRows, newsDistribution,
     foldAr, nasdaqMap, flagRows, flagSummary, readingLine, agendaGroups, companyCounts, OPTION_DATA_KINDS, GAP_AR, funnelLine, GLOSSARY,
-    platformState, sourceState, monitorSnapshot };
+    platformState, sourceState, monitorSnapshot, selectCoverage };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (!root || !root.document) return;
 
@@ -1030,15 +1045,18 @@
     const read = async path => {
       try {
         const r = await fetch(path, {cache:"no-store", signal:ctrl.signal});
-        return r.ok ? await r.json() : null;
+        return r.ok && !r.headers.has("x-ghazi-cached-at") ? await r.json() : null;
       } catch { return null; }
     };
     try {
-      const [report, health] = await Promise.all([read("./data/data-status.json"), read("./data/health.json")]);
-      const generated = Date.parse(report?.generated_at);
-      state.failedCheck = !report?.source_status || !Number.isFinite(generated) || generated > Date.now()
-        || generated < Date.parse(state.published?.generated_at);
-      if (!state.failedCheck) { state.published = report; state.health = health; }
+      const pairs = await Promise.all([DATA, "./data/"].map(base =>
+        Promise.all([read(base + "data-status.json"), read(base + "health.json")])));
+      const next = selectCoverage(pairs, state.published, Date.now());
+      state.failedCheck = !next;
+      if (next) {
+        state.published = next.report;
+        if (next.health || state.health?.generated_at !== next.report.generated_at) state.health = next.health;
+      }
       if (state.tab === "health" && $("gm-health-line")) $("gm-health-line").textContent = coverageText();
       showCoverage();
     } finally { clearTimeout(timer); state.checking = false; button.disabled = false; }

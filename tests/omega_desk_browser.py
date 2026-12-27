@@ -20,6 +20,8 @@ url = f"http://127.0.0.1:{srv.server_port}/public/"
 
 def intercept(r):
     key = r.request.url.split("/")[-1]
+    if key in {"data-status.json", "health.json"} and r.request.url.startswith("https://raw.githubusercontent.com/"):
+        return r.fulfill(status=404, headers={"Access-Control-Allow-Origin": "*"})
     count[key] += 1
     if key == "data-status.json" and count[key] == 2:
         return r.abort()
