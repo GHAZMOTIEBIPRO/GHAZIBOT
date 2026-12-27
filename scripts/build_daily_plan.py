@@ -368,9 +368,87 @@ def options_status(data_dir: Path | None) -> str:
     return "OK" if tradier == "OK" else (tradier or "NO_OPTIONS_SOURCE")
 
 
+def benchmark_options(private, env, *, get=None, clock=None):
+    """Small independent, owner-only chain sample. No price, symbol or signal goes into the public sheet."""
+    if private.get("account_stop") or not all(
+        decide("alpaca_indicative_options", use, env).allowed for use in ("fetch", "compute")
+    ):
+        return {}
+    key, secret = ((env.get(k) or "").strip() for k in ("ALPACA_API_KEY", "ALPACA_SECRET_KEY"))
+    if not key or not secret:
+        return {}
+    import requests
+
+    from options_radar import alpaca_chain as ac
+    from scripts import run_options_hunter as hunter
+
+    get = get or requests.get
+    clock = clock or (lambda: datetime.now(timezone.utc))
+    checks = {}
+    for symbol in ("SPY", "QQQ"):
+        checks[symbol] = "UNAVAILABLE"
+        try:
+            end = clock().astimezone(NY).date() + timedelta(days=7)
+            response = get(f"{hunter.DATA}/v1beta1/options/snapshots/{symbol}",
+                           params={"feed": "indicative", "limit": 1000, "expiration_date_lte": end.isoformat()},
+                           headers={"APCA-API-KEY-ID": key, "APCA-API-SECRET-KEY": secret},
+                           timeout=(3, 6), allow_redirects=False)
+            if response.status_code in (401, 403, 429):
+                break
+            if response.status_code != 200:
+                continue
+            body = response.json()
+            snaps = body.get("snapshots") if isinstance(body, dict) else None
+            if not isinstance(snaps, dict):
+                continue
+            at = clock()
+            session = hunter.session_state(at)
+            today = hunter.dte_anchor(at, session["close"])
+            for row in ac.rows(snaps, today=today):
+                if row["root"] != symbol or row["dte"] < 0 or row["expiry"] > end.isoformat():
+                    continue
+                try:
+                    stamp = datetime.fromisoformat(str(row["quote_time"]).replace("Z", "+00:00"))
+                    age = (at - stamp).total_seconds()
+                except (ValueError, TypeError, OverflowError):
+                    continue
+                if age < 0:
+                    continue
+                checks[symbol] = "HISTORICAL"
+                local = stamp.astimezone(NY)
+                if (session["in_session"] and age <= 300 and local.date() == at.astimezone(NY).date()
+                        and (local.hour, local.minute) >= (9, 30)):
+                    checks[symbol] = "RECENT_INDICATIVE"
+                    break
+        except (requests.RequestException, ValueError, TypeError, AttributeError, OverflowError, KeyError):
+            continue
+    return checks
+
+
+def owner_feed_counts(private, checks):
+    plans = private.get("plans") or {}
+    return {
+        "benchmarks_with_both_frames": sum(
+            bool(plans.get(s, {}).get("available") and
+                 {"5m", "15m"}.issubset(plans[s].get("frames_available") or []))
+            for s in ("SPY", "QQQ")
+        ),
+        "option_probes": len(checks),
+        "recent_indicative": sum(v == "RECENT_INDICATIVE" for v in checks.values()),
+        "historical_only": sum(v == "HISTORICAL" for v in checks.values()),
+    }
+
+
 def cards_for(private: dict[str, Any], watch: Any, now: datetime, opt_status: str) -> dict[str, Any]:
-    return {sym: card.build_card(plan, news=symbol_news(watch, sym, now), options_status=opt_status)
-            for sym, plan in (private.get("plans") or {}).items()}
+    checks = private.get("benchmark_options") or {}
+    cards = {}
+    for sym, plan in (private.get("plans") or {}).items():
+        sampled = checks.get(sym) == "RECENT_INDICATIVE"
+        cards[sym] = card.build_card(plan, news=symbol_news(watch, sym, now),
+                                     options_status=None if sampled else opt_status)
+        if sym in checks:
+            cards[sym]["indicative_sample"] = checks[sym]
+    return cards
 
 
 MAX_SLOT_ATTEMPTS = 3
@@ -682,10 +760,14 @@ def main() -> int:
     facts = calendar_facts(now)
     private = private_plans(facts, now)
     watch = _load(args.data_dir / "catalyst_watchlist.json")
+    checks = benchmark_options(private, os.environ)
+    private["benchmark_options"] = checks
     private["cards"] = cards_for(private, watch, now, options_status(args.data_dir))
     sheet = build(now, watch, _load(args.data_dir / "public_macro.json"),
                   _load(args.data_dir / "macro_regimes.json"), private,
                   (_load(args.data_dir / "nasdaq_listed.json"), _load(args.data_dir / "symbol_directory.json")))
+    sheet["owner_feed_checks"] = owner_feed_counts(private, checks)
+    sheet["owner_feed_checks"]["checked_at"] = datetime.now(timezone.utc).isoformat()
     args.output.parent.mkdir(parents=True, exist_ok=True)
     session_date = (facts.get("today") or {}).get("date")
     day_dir = args.morning_dir / session_date if session_date else None
