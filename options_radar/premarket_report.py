@@ -23,6 +23,7 @@ from datetime import datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from options_radar import owner_flow
 from options_radar.analysis_card import scope_ar
 from options_radar.telegram_ar import LRM, check_html, date_ar, rtl_line
 
@@ -168,6 +169,9 @@ def card(m: dict[str, Any], methods: bool = False) -> str:
         *(f"   {x}" for x in _targets(put, methods)),
         f"⏸ انتظار {_p(m['wait_band']['low'])} – {_p(m['wait_band']['high'])}{DOT}الأطر المتوافقة {m['aligned_frames']}/4",
     ]
+    flow = owner_flow.lines(m.get("owner_flow") or {})
+    if flow:
+        lines.extend(["شموع مكتملة متأخرة • ضغط سعري لا يحدد هوية المتداول", *flow])
     sr = m.get("levels_sr") or {}
     parts = [f"{word} {_p(sr[key]['value'])} ({sr[key]['basis_ar']})"
              for key, word in (("resistance", "مقاومة"), ("support", "دعم")) if sr.get(key)]

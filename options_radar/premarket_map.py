@@ -172,6 +172,7 @@ def build_map(card: dict[str, Any], plan: dict[str, Any], *, premarket: dict[str
         "levels_sr": support_resistance(plan.get("recent_daily"), pdh, pdl),
         "frames": {k: (frames.get(k) or {}).get("trend") for k in ("weekly", "daily", "4h", "1h", "15m", "5m")},
         "intraday_validated": bool(fast_ok),
+        "owner_flow": plan.get("owner_flow") or {},
         "breakout_volume_confirmed": reading.get("volume_confirmed") is True,
         "aligned_frames": aligned, "horizon": "current session",
         "distance_atr": _r(min(abs(price - pdh), abs(price - pdl)) / atr14),

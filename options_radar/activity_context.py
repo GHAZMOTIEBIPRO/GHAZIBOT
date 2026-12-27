@@ -100,6 +100,10 @@ def describe(r, now):
             f"الأصل IEX: {price:,.2f}$ ({change:+.2f}%)" +
             (f" • VWAP اليوم {vw:,.2f}$" if positive(vw) else ""),
             f"حجم إرشادي متأخر {int(vol):,} • فرق العرض والطلب {spread:.1%}"]
+    if x.get("flow"):
+        from options_radar.owner_flow import lines
+
+        rows.extend(lines(x["flow"], now))
     pressure = x.get("pressure")
     if pressure is not None:
         rows.append(f"موضع إغلاق الشمعة اليومية الجارية من قاع النطاق {50*(1+pressure):.0f}% • IEX")
