@@ -25,7 +25,10 @@ assert.ok(/body \{[^}]*font-size: var\(--t-md\)/.test(css) && css.includes("--t-
 const sizes = [...css.matchAll(/font-size:\s*([0-9.]+)rem/g)].map((m) => Number(m[1]));
 assert.ok(sizes.every((s) => s >= 0.875), "no text below 14px: " + sizes);
 // The page reads published bot-state files only; prices come only from TradingView embeds.
-const urls = [...js.matchAll(/https:\/\/[a-z0-9.-]+/g)].map((m) => m[0]);
+// Outbound, user-initiated links only. Exclude only these exact calls from the resource check.
+const resources = js.replace(/externalLink\("[^"]+", "https:\/\/(?:finviz\.com\/screener\.ashx\?v=111&f=sh_price_u20,sh_relvol_o2|www\.barchart\.com\/options\/unusual-activity)"\)/g, "");
+assert.ok(!resources.includes("finviz.com") && !resources.includes("barchart.com"));
+const urls = [...resources.matchAll(/https:\/\/[a-z0-9.-]+/g)].map((m) => m[0]);
 for (const u of new Set(urls)) assert.ok(/raw\.githubusercontent\.com|tradingview\.com|sec\.gov|cdn\.jsdelivr\.net/.test(u), "unexpected host " + u);
 // the CDN serves one pinned chart library (code, not data) and nothing else
 const cdn = [...js.matchAll(/https:\/\/cdn\.jsdelivr\.net\/[^"'\s]+/g)].map((m) => m[0]);

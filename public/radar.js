@@ -452,7 +452,15 @@
   function funnelLine(fn) {
     const c = (k) => (fn[k] && Number.isFinite(fn[k].count) ? n(fn[k].count) : "—");
     const bars = fn.bars_fetched || {};
-    const why = bars.count ? "" : ` (${FUNNEL_REASON[bars.status] || "لم تُجلب"})`;
+    const reasons = { HTTP_401:"رفض المصادقة", HTTP_429:"بلوغ حد الطلبات", HTTP_403:"رفض الوصول",
+      HTTP_422:"طلب غير مقبول", NO_CLEAN_BARS:"لا شموع صالحة", UNAVAILABLE:"تعذّر الاتصال",
+      HTTP_502:"خطأ البوابة", HTTP_503:"المصدر غير متاح", HTTP_504:"انتهت مهلة البوابة",
+      MALFORMED:"رد غير صالح", TRUNCATED:"سجل ناقص", OTHER:"أسباب أخرى" };
+    const counts = Object.entries(reasons).filter(([key]) => Number.isSafeInteger(bars.daily_failures?.[key]) && bars.daily_failures[key]>0)
+      .map(([key,label]) => label + " " + n(bars.daily_failures[key]));
+    const stop = ["HTTP_401","HTTP_429"].includes(bars.account_stop) ?
+      " · توقف المسح بسبب " + reasons[bars.account_stop] + (bars.not_attempted ? " · لم يُفحص " + n(bars.not_attempted) : "") : "";
+    const why = (counts.length ? " (" + counts.join("، ") + ")" : bars.count ? "" : ` (${FUNNEL_REASON[bars.status] || "لم تُجلب"})`) + stop;
     // of the symbols attempted; a time-budget stop is said, not hidden
     const of = bars.count && Number.isFinite(bars.attempted) && bars.attempted > bars.count ? ` من ${n(bars.attempted)}` : "";
     const late = Number.isFinite(bars.skipped_for_time) && bars.skipped_for_time > 0
@@ -1046,7 +1054,9 @@
     const { catalysts, plan, agenda } = state.data;
     const card = agendaCard(agenda);
     if (card) note.after(card);
-    list.append(compactState("أسهم دون 20 دولارًا", "لم يُثبت شرط السعر في قائمة الأحداث العامة. القائمة التالية للمحفزات فقط."));
+    const screener = compactState("أسهم دون 20 دولارًا", "افتح الفاحص الخارجي وتأكد من السعر دون 20 دولارًا والحجم النسبي فوق ضعفين. قائمة المحفزات أدناه غير مفلترة سعريًا.");
+    screener.append(externalLink("فاحص Finviz · فلتر السعر والحجم", "https://finviz.com/screener.ashx?v=111&f=sh_price_u20,sh_relvol_o2"));
+    list.append(screener);
     const entries = (catalysts && Array.isArray(catalysts.watchlist) ? catalysts.watchlist : []).filter((e) => e && SYMBOL_RE.test(String(e.symbol)));
     const evs = bySymbol(state.events);
     note.textContent = "ترتيب للمراجعة حسب قوة الحدث الرسمي وحداثته وموثوقية ربطه بالسهم، مع المخاطر بجانبه. ليس توصية ولا احتمال نجاح." +
@@ -1289,7 +1299,10 @@
         row.append(externalLink("سلسلة " + ticker, "https://www.tradingview.com/symbols/" + (ticker === "SPY" ? "AMEX-SPY" : "NASDAQ-QQQ") + "/options-chain/"));
         chains.append(row);
       }
-      extra.append(chains, calculatorCard());
+      const activity = section("النشاط غير المعتاد");
+      activity.append(el("p", "gr-muted", "قارن حجم العقد بالفائدة المفتوحة وتحقق من الفارق وحركة الأصل ووقت البيانات. ارتفاع النسبة وحده لا يحدد اتجاه الصفقة."),
+        externalLink("مراجعة النشاط على Barchart", "https://www.barchart.com/options/unusual-activity"));
+      extra.append(activity, chains, calculatorCard());
     } else if (state.tab === "news") {
       // Chips where they fit on one line; one dropdown on narrow screens.
       if (root.matchMedia("(min-width: 600px)").matches) {

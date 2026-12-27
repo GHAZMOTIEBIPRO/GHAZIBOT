@@ -211,6 +211,20 @@ def today_open(now: datetime) -> datetime | None:
     return opening if now < opening else None
 
 
+ACCOUNT_STOP = {"HTTP_401", "HTTP_429"}
+TRANSIENT = {"HTTP_502", "HTTP_503", "HTTP_504", "UNAVAILABLE"}
+
+
+def _series(provider, symbol, frame, start, end):
+    # Retry only idempotent reads, once. Never retry a refusal or quota error.
+    from tenacity import Retrying, retry_if_result, stop_after_attempt, wait_random
+
+    read = Retrying(retry=retry_if_result(lambda result: result.get("status") in TRANSIENT),
+                    stop=stop_after_attempt(2), wait=wait_random(min=0.4, max=1.2),
+                    retry_error_callback=lambda attempt: attempt.outcome.result())
+    return read(provider.bars, symbol, frame, start, end)
+
+
 def plan_from_provider(provider: Any, symbol: str, facts: dict[str, Any], sessions: list[tuple[datetime, datetime]],
                        now: datetime, closes: dict[str, datetime] | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
     """One symbol: ~2 years of daily bars (a real weekly frame) and 30 sessions of 5-minute bars.
@@ -219,15 +233,17 @@ def plan_from_provider(provider: Any, symbol: str, facts: dict[str, Any], sessio
     forming bars never enter a frame, and the report travels with the plan.
     """
     closes = closes if closes is not None else session_closes(now)
-    raw_daily = provider.bars(symbol, "1d", now - timedelta(days=740), now)
+    raw_daily = _series(provider, symbol, "1d", now - timedelta(days=740), now)
     intraday_start = sessions[-30][0] if len(sessions) >= 30 else (sessions[0][0] if sessions else now)
-    raw_minute = provider.bars(symbol, "5m", intraday_start, now)
+    raw_minute = ({"status": "SKIPPED_ACCOUNT", "bars": []} if raw_daily["status"] in ACCOUNT_STOP
+                  else _series(provider, symbol, "5m", intraday_start, now))
     daily_q = checked(raw_daily, "1d", now, dp.REQUIREMENTS["daily"]["trend_bars"], closes)
     minute_q = checked(raw_minute, "5m", now - timedelta(minutes=16), 1)
     daily = {**raw_daily, "bars": _alpaca_rows(daily_q["clean"])}
     minute = {**raw_minute, "bars": _alpaca_rows(minute_q["clean"])}
     feeds = {daily.get("feed"), minute.get("feed")} - {None}
-    status = {"daily": daily["status"], "5m": minute["status"], "feeds": sorted(feeds)}
+    daily_status = "NO_CLEAN_BARS" if daily["status"] == "OK" and not daily["bars"] else daily["status"]
+    status = {"daily": daily_status, "5m": minute["status"], "feeds": sorted(feeds)}
     feed = daily.get("feed") or minute.get("feed") or "unknown"
     meta = {"name": f"alpaca_{feed}", "scope": COVERAGE.get(feed, feed),
             "volume_scope": "all U.S. exchanges" if feed == "sip" else "IEX only (partial volume)",
@@ -283,6 +299,7 @@ def private_plans(facts: dict[str, Any], now: datetime, *, session: Any = None,
     closes = session_closes(now)
     plans, statuses, skipped = {}, {}, []
     started = clock()
+    stopped = None
     for index, symbol in enumerate(symbols or PLAN_SYMBOLS):
         # a slow or hanging provider must not cost the whole plan: stop starting new symbols
         # once the budget is spent, keep what finished, and say which were not fetched
@@ -292,7 +309,14 @@ def private_plans(facts: dict[str, Any], now: datetime, *, session: Any = None,
         if index:
             pause(SYMBOL_PAUSE_S)
         plans[symbol], statuses[symbol] = plan_from_provider(provider, symbol, facts, sessions, now, closes)
+        stopped = next((statuses[symbol][key] for key in ("daily", "5m")
+                        if statuses[symbol][key] in ACCOUNT_STOP), None)
+        if stopped:
+            break
     out = {"enabled": True, "reason": "OWNER_AUTHORIZED_INTERNAL_USE", "plans": plans, "fetch_status": statuses}
+    if stopped:
+        out["account_stop"] = stopped
+        out["not_attempted"] = len(symbols or PLAN_SYMBOLS) - len(statuses) - len(skipped)
     if skipped:
         out["skipped_for_time"] = {"count": len(skipped), "budget_seconds": FETCH_BUDGET_S}
     return out
@@ -597,12 +621,22 @@ def funnel(nasdaq: Any, directory: Any, watch: Any, private: dict[str, Any]) -> 
     news = {e.get("symbol") for e in (watch or {}).get("events") or [] if isinstance(e, dict) and e.get("symbol")}
     statuses = private.get("fetch_status") or {}
     fetched = sum(1 for s in statuses.values() if isinstance(s, dict) and s.get("daily") == "OK")
+    failures = {}
+    safe = ACCOUNT_STOP | TRANSIENT | {"HTTP_403", "HTTP_422", "NO_CLEAN_BARS", "MALFORMED", "TRUNCATED"}
+    for item in statuses.values():
+        code = item.get("daily") if isinstance(item, dict) else None
+        if code != "OK":
+            key = code if code in safe else "OTHER"
+            failures[key] = failures.get(key, 0) + 1
     analysed = sum(1 for p in (private.get("plans") or {}).values() if p.get("available"))
     return {
         "known_symbols": {"count": len(listed | members), "nasdaq_listed": len(listed), "sp500_directory": len(members),
                           "basis": "NasdaqTrader Nasdaq Listed file and the S&P 500 directory (no prices)"},
         "with_official_news": {"count": len(news), "basis": "catalyst_watchlist.json events (30 days)"},
         "bars_fetched": {"count": fetched, "attempted": len(statuses), "status": private.get("reason"),
+                         "daily_failures": failures,
+                         "account_stop": private.get("account_stop") if private.get("account_stop") in ACCOUNT_STOP else None,
+                         "not_attempted": private.get("not_attempted", 0),
                          "skipped_for_time": (private.get("skipped_for_time") or {}).get("count", 0),
                          "basis": "completed daily bars from the owner-private Alpaca path"},
         "analysed": {"count": analysed, "basis": "frames, levels and conditional scenarios computed"},
