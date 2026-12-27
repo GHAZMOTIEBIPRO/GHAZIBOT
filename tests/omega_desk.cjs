@@ -29,3 +29,18 @@ assert.equal(contractEvidence("PUT",[2,400,100,1,1.1]).aligned,false);
 assert.equal(contractEvidence("PUT",[-2,400,0,0,1.1]).spread,null);
 assert.equal(contractEvidence("PUT",[-2,400,0,0,1.1]).ratio,null);
 assert.equal(contractEvidence("PUT",[-2,400,0,3,1.1]),null);
+
+const {selectCoverage} = require("../public/radar.js");
+const latest = {...report, generated_at:new Date(now + 2000).toISOString()};
+const latestHealth = {...health, generated_at:latest.generated_at};
+const oldPair = [report,health], newPair = [latest,latestHealth];
+for (const pairs of [[oldPair,newPair],[newPair,oldPair]]) {
+  assert.equal(selectCoverage(pairs,null,now+3000).report,latest);
+}
+assert.equal(selectCoverage([newPair,oldPair],null,now).report,report);
+assert.equal(selectCoverage([[null,null],oldPair],latest,now+3000),null);
+assert.equal(selectCoverage([[null,null],oldPair],null,now).health,health);
+assert.equal(selectCoverage([[latest,health]],report,now+3000).health,null);
+assert.equal(selectCoverage([[latest,health],newPair],report,now+3000).health,latestHealth);
+assert.equal(selectCoverage([[{...latest,source_status:{}},latestHealth]],null,now+3000),null);
+console.log("coverage selection ok");
