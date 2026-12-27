@@ -332,7 +332,7 @@ def message(rows: list[dict[str, Any]], coverage: dict[str, Any]) -> str:
     pick = ("أكبر تغير مطلق صعوداً وهبوطاً" if coverage["pick_basis"].startswith("absolute")
             else "السيولة فقط (لقطات اليوم غير متاحة)")
     head = "\n".join([
-        ui.line("🛰 <b>GHAZI MASTER Ω | فحص السوق الخاص</b>"),
+        ui.line("🛰 <b>BLACK BOX Ω | فحص السوق الخاص</b>"),
         ui.line(f"اختراقات دون 20$ مع حدث حديث ضمن العينة: {sum(bool(r.get('news_breakout')) for r in rows)}"),
         ui.line(f"📊 {scope}: {coverage['universe']:,}", f"بلقطة اليوم: {coverage.get('with_snapshots', 0):,}"),
         ui.line(f"سيولة كافية: {coverage['liquid']:,}", f"مختصرة: {coverage['shortlist']}", f"مقاسة: {coverage['measured']}"),
