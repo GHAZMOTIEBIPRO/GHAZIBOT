@@ -548,6 +548,19 @@
     }
     return best;
   }
+  function ownerFeedLine(plan, now) {
+    const c = plan?.owner_feed_checks;
+    if (!c) return "";
+    const stamp = Date.parse(c.checked_at);
+    const {benchmarks_with_both_frames:b, option_probes:n, recent_indicative:r, historical_only:h} = c;
+    if (![b,n,r,h].every(x => Number.isInteger(x) && x >= 0 && x <= 2) ||
+        r+h > n || !Number.isFinite(stamp) || stamp > now) return "";
+    const time = new Date(stamp).toLocaleString("ar-SA-u-ca-gregory-nu-latn",
+      {timeZone:"Asia/Riyadh",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+    return "فحص خاص · "+time+" الرياض · SPY وQQQ · فريما ٥ و١٥ دقيقة: "+b+"/2 · "+
+      (n ? "عقود إرشادية وقت الفحص: حديثة "+r+"، تاريخية "+h+"، متعذرة "+(n-r-h)+" من "+n :
+      "لم تُفحص العقود")+" · لا يثبت توفر أسعار عامة أو لحظية";
+  }
   function monitorSnapshot(status, health, now) {
     const stamp = Date.parse(status?.generated_at);
     const age = now - stamp;
@@ -560,7 +573,7 @@
     const blocked = status?.shared_price_blocker === "SPY_BARS_TERMS_BLOCKED";
     const label = !Number.isFinite(age) || age < 0 ? "توقيت غير موثوق" :
       !current ? "تقرير سابق" : "تقرير حديث";
-    const issue = blocked ? "شموع SPY موقوفة لشروط الاستخدام" :
+    const issue = blocked ? "توقف مسارا الأسهم والعقود العامة لعدم توفر ترخيص جلب شموع SPY" :
       stocks === 0 || options === 0 || errors > 0 || status?.status === "degraded" ? "تغطية ناقصة" :
       "التقرير لا يثبت لحظية الأسعار";
     return { stocks, options, errors, label, issue, stamp };
@@ -762,7 +775,7 @@
   const api = { contractEvidence, matchScan, eventWeek, displayStudies, sessionState, eventRows, liquidityFacts, liquidityReading, attentionTop, filterEvents, headline, eventText, timesLine, indexRows, leaderRows, smallRows,
     searchIndex, suggest, optionMath, positionMath, kindInfo, day, FILTERS, INDEX_ROWS, CORE_LEADERS, generalRows, newsDistribution,
     foldAr, nasdaqMap, flagRows, flagSummary, readingLine, agendaGroups, companyCounts, OPTION_DATA_KINDS, GAP_AR, funnelLine, GLOSSARY,
-    platformState, sourceState, monitorSnapshot, selectCoverage };
+    platformState, sourceState, monitorSnapshot, selectCoverage, ownerFeedLine };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (!root || !root.document) return;
 
@@ -1141,6 +1154,8 @@
       panel.onclick=()=>setTab("news",true);
       box.append(panel);
     }
+    const ownerStatus = ownerFeedLine(plan, Date.now());
+    if (ownerStatus) box.append(el("div","gm-history",ownerStatus));
     const a=funnel?.analysed?.count, total=funnel?.bars_fetched?.attempted;
     if (Number.isInteger(a) && Number.isInteger(total) && total>=a && total>0)
       box.append(el("div","gm-history","التحليل الخاص · "+day(plan.generated_at)+" · "+a+" من "+total+" رمزًا"));

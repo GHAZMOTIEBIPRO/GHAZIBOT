@@ -44,3 +44,12 @@ assert.equal(selectCoverage([[latest,health]],report,now+3000).health,null);
 assert.equal(selectCoverage([[latest,health],newPair],report,now+3000).health,latestHealth);
 assert.equal(selectCoverage([[{...latest,source_status:{}},latestHealth]],null,now+3000),null);
 console.log("coverage selection ok");
+const {ownerFeedLine} = require("../public/radar.js");
+const privateCheck = {checked_at: report.generated_at, benchmarks_with_both_frames:2,
+  option_probes:2, recent_indicative:0, historical_only:2};
+const statusFor = c => ownerFeedLine({owner_feed_checks:c},now);
+assert.match(statusFor(privateCheck),/تاريخية 2/);
+assert.equal(statusFor({...privateCheck,recent_indicative:1}),"");
+assert.equal(statusFor({...privateCheck,checked_at:new Date(now+1).toISOString()}),"");
+assert.match(statusFor({...privateCheck,historical_only:0,option_probes:0}),/لم تُفحص/);
+assert.equal(statusFor(null),"");
