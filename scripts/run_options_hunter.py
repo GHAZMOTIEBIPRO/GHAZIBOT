@@ -255,6 +255,40 @@ def dte_anchor(now: datetime, close: datetime | None) -> date:
     return ny.date() + timedelta(days=1 if after else 0)
 
 
+def attach_flow(selected, headers, at):
+    """One bounded IEX request for up to six underlying symbols. Omit failed or incomplete inputs."""
+    symbols = list(dict.fromkeys(r["underlying"] for r in selected if r.get("owner_context")))[:6]
+    if not symbols:
+        return
+    from options_radar import owner_flow
+    from scripts.build_daily_plan import _sessions
+
+    try:
+        sessions = _sessions(at, 18)[-10:]
+        if not sessions:
+            return
+        response = requests.get(f"{DATA}/v2/stocks/bars", headers=headers, timeout=(3, 6),
+                                allow_redirects=False, params={
+                                    "symbols": ",".join(symbols), "timeframe": "5Min", "feed": "iex",
+                                    "start": sessions[0][0].isoformat(), "end": at.isoformat(),
+                                    "limit": 10000, "sort": "desc", "adjustment": "split"})
+        if response.status_code != 200:
+            return
+        body = response.json()
+        if not isinstance(body, dict) or body.get("next_page_token") or not isinstance(body.get("bars"), dict):
+            return
+    except (requests.RequestException, ValueError, TypeError, KeyError, OverflowError):
+        return
+    for symbol in symbols:
+        try:
+            flow = owner_flow.from_iex(body["bars"].get(symbol, []), sessions, at)
+        except (ValueError, TypeError, AttributeError, KeyError, OverflowError):
+            continue
+        for row in selected:
+            if row.get("owner_context") and row["underlying"] == symbol:
+                row["owner_context"]["flow"] = flow
+
+
 def hunt(env: dict[str, str], now: datetime, *, keep_in_budget: bool = False) -> dict[str, Any]:
     """`keep_in_budget` (paper session only) keeps the in-budget rows in memory; the digest never sets it."""
     headers = {"APCA-API-KEY-ID": env["ALPACA_API_KEY"].strip(), "APCA-API-SECRET-KEY": env["ALPACA_SECRET_KEY"].strip()}
@@ -332,6 +366,9 @@ def hunt(env: dict[str, str], now: datetime, *, keep_in_budget: bool = False) ->
         selected.extend(budget.get("today_0dte", []))
         selected.extend(budget.get("later", []))
         activity.attach(selected, rows, snaps_by, stocks, observed_at)
+        if not keep_in_budget and all(decide("alpaca_iex", use, env).allowed for use in ("fetch", "compute")):
+            priority = [*budget.get("today_0dte", []), *budget.get("later", []), *pick(ranked, None)]
+            attach_flow(priority, headers, observed_at)
     return {"ranked": ranked, "coverage": cover, "freshness": ac.freshness(rows, observed_at), "in_session": in_session,
             "calendar": session["calendar"], "gamma_contexts": gamma_contexts, "budget": budget}
 

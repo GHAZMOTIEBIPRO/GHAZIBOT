@@ -43,6 +43,7 @@ import pandas as pd
 from options_radar import analysis_card as card
 from options_radar import daily_plan as dp
 from options_radar import ohlcv_quality as quality
+from options_radar import owner_flow
 from options_radar import premarket_map as pm
 from options_radar import premarket_report as report
 from options_radar import telegram_market_digest as digest
@@ -257,6 +258,7 @@ def plan_from_provider(provider: Any, symbol: str, facts: dict[str, Any], sessio
                               intraday=intraday)
     plan["quality_checks"] = {"daily": quality.summary(daily_q), "5m": quality.summary(minute_q)}
     plan["liquidity_context"] = _private_volume_context(daily_q, minute_q, intraday, now)
+    plan["owner_flow"] = owner_flow.summarize(intraday, sessions, now - timedelta(minutes=16))
     plan["volume_scope"] = meta["volume_scope"]
     # the last completed sessions, for support/resistance and the chart's observed candles (private only)
     plan["recent_daily"] = [{k: r[k] for k in ("date", "open", "high", "low", "close")}
