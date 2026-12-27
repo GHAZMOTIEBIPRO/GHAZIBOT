@@ -29,6 +29,7 @@ from options_radar import black76 as b76
 from options_radar import occ
 from options_radar import parity_reference as pr
 from options_radar import run_window as rw
+from options_radar import session_evidence
 from options_radar import tg_layout as ui
 from options_radar.output_policy import decide
 from options_radar.telegram_ar import LRM, rtl_line
@@ -322,6 +323,10 @@ def hunt(env: dict[str, str], now: datetime, *, keep_in_budget: bool = False) ->
     index_forwards = model_greeks(rows, snaps_by, observed_at)
     cover = ac.coverage(snaps_by, rows, rejects, pages)
     cover["index_forwards"] = index_forwards
+    window = session_evidence.bounds(observed_at) if in_session else None
+    if in_session:
+        rows = session_evidence.screened(rows, snaps_by, observed_at, window, stocks)
+        in_session = window is not None
     medians = ac.group_medians(rows, ac.bucket_key)
     for row in rows:
         median = medians.get(ac.bucket_key(row))
@@ -369,7 +374,7 @@ def hunt(env: dict[str, str], now: datetime, *, keep_in_budget: bool = False) ->
         if not keep_in_budget and all(decide("alpaca_iex", use, env).allowed for use in ("fetch", "compute")):
             priority = [*budget.get("today_0dte", []), *budget.get("later", []), *pick(ranked, None)]
             attach_flow(priority, headers, observed_at)
-    return {"ranked": ranked, "coverage": cover, "freshness": ac.freshness(rows, observed_at), "in_session": in_session,
+    return {"session_bounds": window, "ranked": ranked, "coverage": cover, "freshness": ac.freshness(rows, observed_at), "in_session": in_session,
             "calendar": session["calendar"], "gamma_contexts": gamma_contexts, "budget": budget}
 
 
@@ -588,6 +593,7 @@ def digest_message(result: dict[str, Any], now: datetime, only: tuple[str, ...] 
     from options_radar.budget_screen import quote_age_s
     from options_radar.tg_message import Message
 
+    result = session_evidence.recheck(result, now)
     fresh = result["freshness"]
     age_s = quote_age_s({"quote_time": fresh["newest_quote"]}, now) if fresh.get("newest_quote") else fresh["age_s"]
     b = result.get("budget") or {}
@@ -641,6 +647,7 @@ def render(result: dict[str, Any], now: datetime, only: tuple[str, ...] | None =
         from options_radar.tg_message import to_html
 
         return to_html(digest_message(result, now, only))
+    result = session_evidence.recheck(result, now)
     fresh, cover = result["freshness"], result["coverage"]
     from options_radar.budget_screen import quote_age_s
 

@@ -216,6 +216,20 @@ ACCOUNT_STOP = {"HTTP_401", "HTTP_429"}
 TRANSIENT = {"HTTP_502", "HTTP_503", "HTTP_504", "UNAVAILABLE"}
 
 
+def no_data_reason(private):
+    """Use allowlisted provider codes only, never a permission success or a raw exception."""
+    if not private.get("enabled"):
+        return private.get("reason") or "PRIVATE_DISABLED"
+    if private.get("account_stop") in ACCOUNT_STOP:
+        return private["account_stop"]
+    codes = {x.get("daily") for x in (private.get("fetch_status") or {}).values()}
+    if len(codes) == 1:
+        code = next(iter(codes))
+        if code in TRANSIENT | {"HTTP_403", "HTTP_422", "NO_CLEAN_BARS", "MALFORMED", "TRUNCATED"}:
+            return code
+    return "NO_USABLE_PLAN"
+
+
 def _series(provider, symbol, frame, start, end):
     # Retry only idempotent reads, once. Never retry a refusal or quota error.
     from tenacity import Retrying, retry_if_result, stop_after_attempt, wait_random
@@ -604,7 +618,7 @@ def run_report_slot(private: dict[str, Any], facts: dict[str, Any], now: datetim
     if previous.get("optional_items"):  # kept by every run, so a delivered levels message is never resent
         marker["optional_items"] = dict(previous["optional_items"])
     if not private.get("enabled") or not any(p.get("available") for p in (private.get("plans") or {}).values()):
-        marker.update(status="NO_PRIVATE_DATA", reason=private.get("reason"))
+        marker.update(status="NO_PRIVATE_DATA", reason=no_data_reason(private))
         path.write_text(json.dumps(marker, indent=1), encoding="utf-8")
         return marker
     session_date = facts["today"]["date"]
