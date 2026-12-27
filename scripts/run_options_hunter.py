@@ -26,10 +26,9 @@ import requests
 from options_radar import activity_context as activity
 from options_radar import alpaca_chain as ac
 from options_radar import black76 as b76
-from options_radar import occ
+from options_radar import occ, session_evidence
 from options_radar import parity_reference as pr
 from options_radar import run_window as rw
-from options_radar import session_evidence
 from options_radar import tg_layout as ui
 from options_radar.output_policy import decide
 from options_radar.telegram_ar import LRM, rtl_line
