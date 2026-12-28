@@ -1727,6 +1727,37 @@
       body.append(s);
     }
 
+    // Quarterly SEC market-activity context (not prices or live flow).
+    const midas = macro && macro.sec_midas;
+    const md = midas && midas.data;
+    const marketActivity = md && md.schema === "ghazi.sec_midas_context.v1" && md.live === false
+      && md.scope === "HISTORICAL_EXCHANGE_AGGREGATES" && md.symbols && md.symbols[symbol];
+    if (marketActivity && Number.isInteger(marketActivity.days) && marketActivity.days >= 20 &&
+        /^\d{4}Q[1-4]$/.test(md.quarter) && Date.parse(md.last_observation) < Date.now()) {
+      const s = section("نشاط التداول التاريخي (SEC MIDAS)");
+      const kv = el("div", "gr-kv");
+      const labels = { hidden_volume_pct: "حجم التنفيذ على أوامر غير معروضة",
+        hidden_trade_pct: "عدد صفقات الأوامر غير المعروضة",
+        odd_lot_trade_pct: "عدد صفقات الكميات الصغيرة",
+        odd_lot_volume_pct: "حجم صفقات الكميات الصغيرة" };
+      for (const [key, label] of Object.entries(labels)) {
+        const m = marketActivity.metrics && marketActivity.metrics[key];
+        if (!m || !Number.isInteger(m.days) || m.days < 20 || !Number.isFinite(m.value) || m.value < 0 || m.value > 100) continue;
+        const cell = el("div");
+        cell.append(el("b", null, m.value.toFixed(1) + "%"), doc.createTextNode(label + " · " + n(m.days) + " يومًا"));
+        kv.append(cell);
+      }
+      if (kv.children.length) {
+        s.append(kv, el("p", "gr-muted", md.quarter + " · حتى " + (day(md.last_observation) || md.last_observation) +
+          (midas.status === "KEPT_HISTORICAL" ? " · آخر أرشيف متاح" : "") +
+          " · نسب تاريخية مرجّحة لإجماليات البورصات المشمولة، لا تقيس دارك بول أو نية المؤسسات ولا تصلح إشارةً لحظية."));
+        const link = el("a", null, "مصدر البيانات SEC ↗");
+        link.href = "https://www.sec.gov/data-research/sec-markets-data/marketstructuredata-security";
+        link.target = "_blank"; link.rel = "noopener noreferrer";
+        s.append(link); body.append(s);
+      }
+    }
+
     // News and disclosures for this symbol
     const news = section("الأخبار والإفصاحات");
     if (mine.length) {

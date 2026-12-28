@@ -18,6 +18,9 @@ ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location("ghazi_public_macro", ROOT / "options_radar" / "public_macro.py")
 macro = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(macro)
+_midas_spec = importlib.util.spec_from_file_location("ghazi_sec_midas", ROOT / "options_radar" / "sec_midas_context.py")
+midas = importlib.util.module_from_spec(_midas_spec)
+_midas_spec.loader.exec_module(midas)
 
 CFTC_URL = "https://publicreporting.cftc.gov/resource/gpe5-46if.json"
 TREASURY_URL = ("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/"
@@ -83,6 +86,16 @@ def main() -> int:
         return 1
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
+    # Historical SEC market-activity context is a separate, non-price field.
+    # A blocked download cannot stop the existing macro publication.
+    previous_midas = None
+    try:
+        previous = json.loads(out.read_text(encoding="utf-8"))
+        if isinstance(previous, dict):
+            previous_midas = previous.get("sec_midas")
+    except (OSError, ValueError):
+        pass
+    report["sec_midas"] = midas.refresh(now, previous_midas)
     temp = out.with_suffix(out.suffix + ".tmp")
     temp.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
     temp.replace(out)
@@ -93,6 +106,7 @@ def main() -> int:
         "cftc_contracts": {k: (v.get("positions_as_of") or v.get("reason")) for k, v in report["cftc_index_futures"].items()},
         "curve_date": report["treasury_curve"].get("curve_date"),
         "spreads_bp": report["treasury_curve"].get("spreads_bp"),
+        "sec_midas_status": report["sec_midas"]["status"],
         "errors": errors,
     }, ensure_ascii=False))
     return 0

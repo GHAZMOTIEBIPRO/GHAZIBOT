@@ -24,11 +24,12 @@ def _generated_age_minutes(payload: dict[str, Any]) -> float | None:
         return None
     try:
         generated = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except ValueError:
+    except (ValueError, OverflowError):
         return None
     if generated.tzinfo is None:
-        generated = generated.replace(tzinfo=timezone.utc)
-    return max(0.0, (datetime.now(timezone.utc) - generated.astimezone(timezone.utc)).total_seconds() / 60.0)
+        return None
+    age = (datetime.now(timezone.utc) - generated.astimezone(timezone.utc)).total_seconds() / 60.0
+    return age if age >= 0 else None
 
 
 def _is_stale_row(row: dict[str, Any]) -> bool:
@@ -55,16 +56,23 @@ def build_data_status(payload: dict[str, Any]) -> dict[str, Any]:
     )
     expiry_rows = [row for row in expiry_rows if isinstance(row, dict)]
     source_network = payload.get("source_network") if isinstance(payload.get("source_network"), dict) else {}
-    source_summary = source_network.get("summary", {}) if isinstance(source_network, dict) else {}
+    source_summary = source_network.get("summary")
+    source_summary = source_summary if isinstance(source_summary, dict) else {}
     errors = payload.get("errors") if isinstance(payload.get("errors"), dict) else {}
     omega = payload.get("omega") if isinstance(payload.get("omega"), dict) else {}
-    catalyst_intelligence = omega.get("catalyst_intelligence", {}) if isinstance(omega, dict) else {}
+    catalyst_intelligence = omega.get("catalyst_intelligence")
+    catalyst_intelligence = catalyst_intelligence if isinstance(catalyst_intelligence, dict) else {}
     sec_metrics = payload.get("sec_incremental_metrics") if isinstance(payload.get("sec_incremental_metrics"), dict) else {}
     provider_audit = payload.get("provider_audit") if isinstance(payload.get("provider_audit"), dict) else {}
     provider_readiness = (
         assess_provider_readiness(provider_audit).as_dict()
         if provider_audit
         else None
+    )
+    coverage = coverage_diagnostics(
+        source_network,
+        provider_readiness,
+        payload.get("rejected") if isinstance(payload.get("rejected"), list) else [],
     )
 
     stale_count = sum(_is_stale_row(row) for row in options)
@@ -89,6 +97,15 @@ def build_data_status(payload: dict[str, Any]) -> dict[str, Any]:
 
     status = "healthy"
     reasons: list[str] = []
+    if generated_age is None:
+        status = "degraded"
+        reasons.append("missing, invalid or future report timestamp")
+    if not coverage["stock_price_source_families_reported"]:
+        status = "degraded"
+        reasons.append("no stock price provider reported")
+    if not coverage["option_chain_source_families"]:
+        status = "degraded"
+        reasons.append("no option chain provider reported")
     if critical_errors:
         status = "degraded"
         reasons.append(f"{len(critical_errors)} critical pipeline error(s)")
@@ -130,7 +147,13 @@ def build_data_status(payload: dict[str, Any]) -> dict[str, Any]:
             ) else None
         ),
         "dataset_age_minutes": round(generated_age, 1) if generated_age is not None else None,
-        "last_successful_refresh": payload.get("generated_at") if not critical_errors else None,
+        # Timestamp is about this report; neither a recent generation time nor
+        # an empty successful job is proof of fresh market prices.
+        "report_fresh_at_generation": generated_age is not None and generated_age <= 180,
+        "last_successful_refresh": (
+            payload.get("generated_at") if status == "healthy" and stocks and options else None
+        ),
+        "market_price_freshness_verified": False,
         "option_provider": payload.get("options_provider"),
         "option_provider_readiness": provider_readiness,
         "source_status": {
@@ -153,11 +176,7 @@ def build_data_status(payload: dict[str, Any]) -> dict[str, Any]:
                 else None
             ),
         },
-        "coverage_diagnostics": coverage_diagnostics(
-            source_network,
-            provider_readiness,
-            payload.get("rejected") if isinstance(payload.get("rejected"), list) else [],
-        ),
+        "coverage_diagnostics": coverage,
         "row_counts": {
             "stocks": len(stocks),
             "options": len(options),
@@ -186,7 +205,8 @@ def build_data_status(payload: dict[str, Any]) -> dict[str, Any]:
 def build_health(payload: dict[str, Any]) -> dict[str, Any]:
     data_status = build_data_status(payload)
     omega = payload.get("omega") if isinstance(payload.get("omega"), dict) else {}
-    validation = omega.get("validation") if isinstance(omega, dict) else {}
+    validation = omega.get("validation")
+    validation = validation if isinstance(validation, dict) else {}
     readiness = data_status.get("option_provider_readiness") or {}
     critical_error_count = int(data_status["quality_counts"]["critical_errors"])
     critical_pipeline_ok = critical_error_count == 0
@@ -199,10 +219,7 @@ def build_health(payload: dict[str, Any]) -> dict[str, Any]:
         "model_version": payload.get("model_version"),
         "research_status": validation.get("edge_status", "EDGE NOT YET PROVEN"),
         "checks": {
-            "dataset_fresh": (
-                data_status["dataset_age_minutes"] is None
-                or data_status["dataset_age_minutes"] <= 180
-            ),
+            "dataset_fresh": data_status["report_fresh_at_generation"],
             "critical_pipeline_ok": critical_pipeline_ok,
             "critical_pipeline_error_count": critical_error_count,
             "critical_pipeline_errors": critical_pipeline_ok,
@@ -211,6 +228,7 @@ def build_health(payload: dict[str, Any]) -> dict[str, Any]:
             "option_flow_production_ready": readiness.get("production_flow_ready") if readiness else None,
         },
         "check_contract": {
+            "dataset_fresh": "legacy freshness of the report timestamp, not market prices",
             "critical_pipeline_ok": "true means zero critical stock/options/catalyst/export pipeline errors",
             "critical_pipeline_error_count": "integer count of critical pipeline errors",
             "critical_pipeline_errors": "deprecated compatibility alias; true also means zero critical errors",

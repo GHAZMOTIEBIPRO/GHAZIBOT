@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from datetime import date, datetime, time, timedelta, timezone
 from statistics import mean
 from typing import Any, Iterable
+from zoneinfo import ZoneInfo
 
 MIN_COVERAGE_60M_PCT = 90.0
 MIN_INDEPENDENT_SESSIONS = 10
@@ -13,6 +15,7 @@ MIN_OOS_SESSIONS = 4
 MIN_OOS_RECORDS = 40
 MAX_TOTAL_ADJUSTMENT = 8.0
 DECISIVE = frozenset({"success", "failed"})
+NY = ZoneInfo("America/New_York")
 
 
 def _number(value: Any, default: float = 0.0) -> float:
@@ -62,7 +65,60 @@ def _return_60m(row: dict[str, Any]) -> float | None:
     return result if math.isfinite(result) else None
 
 
+def _utc(value: Any) -> datetime | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        stamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return stamp.astimezone(timezone.utc) if stamp.tzinfo is not None else None
+    except (ValueError, OverflowError):
+        return None
+
+
+def _label_available_at(row: dict[str, Any]) -> datetime | None:
+    """Earliest conservative time that the frozen label and 60m return could exist.
+
+    Historical reconstruction may be audited much later; event/observation
+    times, not the later audit run, determine when market information existed.
+    Older auditors timestamped 5m bar starts, so add one complete bar to
+    unversioned records. No timestamp means no measured training/test label.
+    """
+    signal = _utc(row.get("signal_time"))
+    terminal = _utc(row.get("audit_terminal_at"))
+    audited = _utc(row.get("audited_at"))
+    points = row.get("checkpoints") if isinstance(row.get("checkpoints"), dict) else {}
+    point = points.get("60m") if isinstance(points.get("60m"), dict) else {}
+    observed = _utc(point.get("observed_at"))
+    if signal is None or terminal is None or observed is None or audited is None:
+        return None
+    if _session(row) != signal.astimezone(NY).date().isoformat():
+        return None
+    if not signal <= terminal <= signal + timedelta(hours=24, minutes=15):
+        return None
+    if not signal + timedelta(hours=1) <= observed <= signal + timedelta(minutes=75):
+        return None
+    if point.get("coverage_qualified") is not True or _return_60m(row) is None:
+        return None
+    policy = row.get("measurement_policy")
+    modern = (
+        isinstance(policy, dict) and policy.get("measurement_version") == 2
+        and policy.get("bar_completion_enforced_as_of") is True
+    )
+    evidence = max(terminal, observed) + timedelta(minutes=0 if modern else 5)
+    if evidence > audited:
+        return None
+    return evidence
+
+
+def _training_cutoff(session: str) -> datetime:
+    # Start of the New York test session's calendar day is a fixed,
+    # conservative cutoff (even before the extended session starts).
+    # It does not depend on which later test outcomes happened to mature.
+    return datetime.combine(date.fromisoformat(session), time.min, tzinfo=NY).astimezone(timezone.utc)
+
+
 def _eligible_decisive_rows(audit: dict[str, Any]) -> list[dict[str, Any]]:
+    """Descriptive event population, also used by the QuantStats shadow report."""
     records = audit.get("records") if isinstance(audit.get("records"), dict) else {}
     rows: list[dict[str, Any]] = []
     for value in records.values():
@@ -82,7 +138,23 @@ def _eligible_decisive_rows(audit: dict[str, Any]) -> list[dict[str, Any]]:
         row["_score"] = _number(score)
         row["_return_60m"] = _return_60m(value)
         rows.append(row)
-    return sorted(rows, key=lambda row: (_session(row), str(row.get("signal_time") or ""), str(row.get("signal_id") or "")))
+    return sorted(rows, key=lambda row: (
+        _session(row), str(row.get("signal_time") or ""), str(row.get("signal_id") or "")
+    ))
+
+
+def _timed_decisive_rows(audit: dict[str, Any]) -> tuple[list[dict[str, Any]], int]:
+    """Historical model fitting requires chronology in addition to event eligibility."""
+    rows = []
+    timing_rejected = 0
+    for row in _eligible_decisive_rows(audit):
+        evidence_at = _label_available_at(row)
+        if evidence_at is None:
+            timing_rejected += 1
+            continue
+        row["_label_available_at"] = evidence_at
+        rows.append(row)
+    return rows, timing_rejected
 
 
 def _rate_adjustment(rate: float, baseline: float, *, scale: float, cap: float) -> float:
@@ -317,6 +389,10 @@ def run_stock_walk_forward(audit: dict[str, Any]) -> dict[str, Any]:
             "decisive_only_for_binary_ranking_metrics": True,
             "random_split_allowed": False,
             "future_session_training_allowed": False,
+            "training_labels_must_precede_test_cutoff": True,
+            "missing_or_invalid_label_timing_excluded": True,
+            "test_cutoff": "00:00 America/New_York on test session date",
+            "legacy_timestamp_embargo_minutes": 5,
         },
         "methodology": {
             "minimum_coverage_60m_pct": MIN_COVERAGE_60M_PCT,
@@ -360,17 +436,21 @@ def run_stock_walk_forward(audit: dict[str, Any]) -> dict[str, Any]:
             "metrics": {"oos_records": 0, "oos_sessions": 0},
         }
 
-    rows = _eligible_decisive_rows(audit)
+    rows, timing_rejected = _timed_decisive_rows(audit)
     sessions = sorted({_session(row) for row in rows})
     folds: list[dict[str, Any]] = []
     oos_rows: list[dict[str, Any]] = []
 
     for test_index in range(MIN_TRAIN_SESSIONS, len(sessions)):
-        train_sessions = sessions[:test_index]
+        prior_sessions = set(sessions[:test_index])
         test_session = sessions[test_index]
-        train_rows = [row for row in rows if _session(row) in set(train_sessions)]
+        cutoff = _training_cutoff(test_session)
+        prior_rows = [row for row in rows if _session(row) in prior_sessions]
+        train_rows = [row for row in prior_rows if row["_label_available_at"] < cutoff]
+        train_sessions = sorted({_session(row) for row in train_rows})
         test_rows = [dict(row) for row in rows if _session(row) == test_session]
-        if len(train_rows) < MIN_TRAIN_RECORDS or not test_rows:
+        if (len(train_sessions) < MIN_TRAIN_SESSIONS
+                or len(train_rows) < MIN_TRAIN_RECORDS or not test_rows):
             continue
 
         model = _train_shadow_model(train_rows)
@@ -385,6 +465,11 @@ def run_stock_walk_forward(audit: dict[str, Any]) -> dict[str, Any]:
                 "test_session": test_session,
                 "train_sessions": train_sessions,
                 "train_records": len(train_rows),
+                "train_label_cutoff_at": cutoff.isoformat(),
+                "latest_train_label_available_at": max(
+                    row["_label_available_at"] for row in train_rows
+                ).isoformat(),
+                "purged_overlapping_train_records": len(prior_rows) - len(train_rows),
                 "test_records": len(test_rows),
                 "train_baseline_positive_rate": round(model["baseline"], 4),
                 "baseline_auc": _auc(test_rows, "_baseline_score"),
@@ -398,9 +483,13 @@ def run_stock_walk_forward(audit: dict[str, Any]) -> dict[str, Any]:
         return {
             **base_report,
             "status": "INSUFFICIENT_OOS",
-            "reasons": ["coverage gate opened but no eligible expanding-session fold has >=60 prior decisive records"],
+            "reasons": ["coverage gate opened but no eligible fold has >=60 prior decisive records with matured labels before test cutoff"],
             "folds": [],
-            "metrics": {"oos_records": 0, "oos_sessions": 0, "eligible_decisive_records": len(rows)},
+            "metrics": {
+                "oos_records": 0, "oos_sessions": 0,
+                "eligible_decisive_records": len(rows),
+                "excluded_missing_or_invalid_label_timing_records": timing_rejected,
+            },
         }
 
     baseline_top: list[dict[str, Any]] = []
@@ -456,6 +545,7 @@ def run_stock_walk_forward(audit: dict[str, Any]) -> dict[str, Any]:
         "folds": folds,
         "metrics": {
             "eligible_decisive_records": len(rows),
+            "excluded_missing_or_invalid_label_timing_records": timing_rejected,
             "oos_records": len(oos_rows),
             "oos_sessions": len(folds),
             "overall_oos": overall,
