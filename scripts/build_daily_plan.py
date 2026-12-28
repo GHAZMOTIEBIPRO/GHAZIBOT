@@ -627,6 +627,8 @@ def run_report_slot(private: dict[str, Any], facts: dict[str, Any], now: datetim
         # No message, prices, symbols, or additional content fingerprints are persisted.
         deferred = {**previous, "attempt": attempt, "recorded_at": now.isoformat(),
                     "retry_blocker": code}
+        if code == "PARTIAL_REPORT_DATA_UNAVAILABLE":
+            deferred.update(status="NO_PRIVATE_DATA", reason=no_data_reason(private))
         path.write_text(json.dumps(deferred, indent=1), encoding="utf-8")
         return deferred
 

@@ -235,3 +235,15 @@ def test_legacy_bar_start_requires_completion_before_cutoff() -> None:
     assert fold["train_label_cutoff_at"] == "2026-07-07T04:00:00+00:00"
     assert fold["purged_overlapping_train_records"] == 1
     assert fold["train_records"] == 71
+
+
+def test_descriptive_event_population_is_separate_from_training_labels() -> None:
+    from options_radar.stock_walk_forward import _eligible_decisive_rows, _timed_decisive_rows
+
+    audit = _audit()
+    audit["records"]["s00-00"].pop("audit_terminal_at")
+    descriptive = _eligible_decisive_rows(audit)
+    timed, rejected = _timed_decisive_rows(audit)
+    assert isinstance(descriptive, list) and len(descriptive) == 144
+    assert rejected == 1 and len(timed) == 143
+    assert all("_label_available_at" not in row for row in descriptive)

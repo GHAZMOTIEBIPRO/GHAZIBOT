@@ -117,10 +117,10 @@ def _training_cutoff(session: str) -> datetime:
     return datetime.combine(date.fromisoformat(session), time.min, tzinfo=NY).astimezone(timezone.utc)
 
 
-def _eligible_decisive_rows(audit: dict[str, Any]) -> tuple[list[dict[str, Any]], int]:
+def _eligible_decisive_rows(audit: dict[str, Any]) -> list[dict[str, Any]]:
+    """Descriptive event population, also used by the QuantStats shadow report."""
     records = audit.get("records") if isinstance(audit.get("records"), dict) else {}
     rows: list[dict[str, Any]] = []
-    timing_rejected = 0
     for value in records.values():
         if not isinstance(value, dict):
             continue
@@ -133,20 +133,28 @@ def _eligible_decisive_rows(audit: dict[str, Any]) -> tuple[list[dict[str, Any]]
         score = value.get("entry_score")
         if score is None:
             continue
-        evidence_at = _label_available_at(value)
-        if evidence_at is None:
-            timing_rejected += 1
-            continue
         row = dict(value)
-        row["_label_available_at"] = evidence_at
         row["_outcome"] = 1 if value.get("audit_status") == "success" else 0
         row["_score"] = _number(score)
         row["_return_60m"] = _return_60m(value)
         rows.append(row)
-    ordered = sorted(rows, key=lambda row: (
+    return sorted(rows, key=lambda row: (
         _session(row), str(row.get("signal_time") or ""), str(row.get("signal_id") or "")
     ))
-    return ordered, timing_rejected
+
+
+def _timed_decisive_rows(audit: dict[str, Any]) -> tuple[list[dict[str, Any]], int]:
+    """Historical model fitting requires chronology in addition to event eligibility."""
+    rows = []
+    timing_rejected = 0
+    for row in _eligible_decisive_rows(audit):
+        evidence_at = _label_available_at(row)
+        if evidence_at is None:
+            timing_rejected += 1
+            continue
+        row["_label_available_at"] = evidence_at
+        rows.append(row)
+    return rows, timing_rejected
 
 
 def _rate_adjustment(rate: float, baseline: float, *, scale: float, cap: float) -> float:
@@ -428,7 +436,7 @@ def run_stock_walk_forward(audit: dict[str, Any]) -> dict[str, Any]:
             "metrics": {"oos_records": 0, "oos_sessions": 0},
         }
 
-    rows, timing_rejected = _eligible_decisive_rows(audit)
+    rows, timing_rejected = _timed_decisive_rows(audit)
     sessions = sorted({_session(row) for row in rows})
     folds: list[dict[str, Any]] = []
     oos_rows: list[dict[str, Any]] = []

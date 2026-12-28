@@ -327,7 +327,7 @@ def test_partial_delivery_retains_receipts_across_data_outage(tmp_path):
     broken = {"enabled": False, "reason": "DATA_UNAVAILABLE"}
     deferred = _run(tmp_path, 36, deliver, private=broken)
     assert attempts == [] and deferred["retry_blocker"] == "PARTIAL_REPORT_DATA_UNAVAILABLE"
-    assert deferred["status"] == "PARTIAL" and deferred["map_versions"] == first["map_versions"]
+    assert deferred["status"] == "NO_PRIVATE_DATA" and deferred["map_versions"] == first["map_versions"]
     assert deferred["items"] == first["items"] and deferred["built_at"] == first["built_at"]
     resumed = _run(tmp_path, 41, deliver)
     assert resumed["status"] == "DELIVERED" and resumed["built_at"] == first["built_at"]
