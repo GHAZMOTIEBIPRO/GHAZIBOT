@@ -286,6 +286,55 @@ def test_partial_delivery_resends_only_the_undelivered_items(tmp_path):
     assert len(sent) == 2 * first["messages"] - 1 and delivered == [k for k in first["items"] if k.endswith(":text:0")]
 
 
+def test_partial_delivery_changed_maps_does_not_mix_reports(tmp_path):
+    sent = []
+
+    def first_only(text, chat):
+        sent.append(text)
+        if len(sent) > 1:
+            raise RuntimeError("telegram 400")
+        return _Receipt()
+
+    first = _run(tmp_path, 31, first_only)
+    assert first["status"] == "PARTIAL" and first["accepted"] == 1
+    changed = _private()
+    changed["plans"]["NVDA"]["prior_session"]["high"] = 111.0
+    attempts = []
+    replay = _run(tmp_path, 36, lambda t, c: attempts.append(t) or _Receipt(), private=changed)
+    assert attempts == []
+    assert replay["status"] == "PARTIAL" and replay["retry_blocker"] == "PARTIAL_REPORT_CHANGED"
+    assert replay["items"] == first["items"] and replay["map_versions"] == first["map_versions"]
+    assert replay["built_at"] == first["built_at"] and replay["attempt"] == first["attempt"] + 1
+    assert json.loads((tmp_path / "report_EARLY.json").read_text()) == replay
+
+
+def test_partial_delivery_retains_receipts_across_data_outage(tmp_path):
+    sent = []
+
+    def first_only(text, chat):
+        sent.append(text)
+        if len(sent) > 1:
+            raise RuntimeError("telegram 400")
+        return _Receipt()
+
+    first = _run(tmp_path, 31, first_only)
+    assert first["status"] == "PARTIAL"
+    attempts = []
+    def deliver(t, c):
+        attempts.append(t)
+        return _Receipt()
+
+    broken = {"enabled": False, "reason": "DATA_UNAVAILABLE"}
+    deferred = _run(tmp_path, 36, deliver, private=broken)
+    assert attempts == [] and deferred["retry_blocker"] == "PARTIAL_REPORT_DATA_UNAVAILABLE"
+    assert deferred["status"] == "PARTIAL" and deferred["map_versions"] == first["map_versions"]
+    assert deferred["items"] == first["items"] and deferred["built_at"] == first["built_at"]
+    resumed = _run(tmp_path, 41, deliver)
+    assert resumed["status"] == "DELIVERED" and resumed["built_at"] == first["built_at"]
+    assert resumed["accepted"] == first["messages"] and len(attempts) == first["messages"] - 1
+    assert "retry_blocker" not in resumed
+
+
 def test_unconfirmed_item_is_never_resent_automatically(tmp_path):
     import requests
 

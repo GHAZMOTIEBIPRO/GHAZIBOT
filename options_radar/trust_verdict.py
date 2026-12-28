@@ -6,12 +6,10 @@ mistaken for a verified live trading signal.
 """
 from __future__ import annotations
 
-import math
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Any
 
 SCHEMA = "ghazi.trust_verdict.v1"
-MAX_REPORT_DIFF_MINUTES = 20
 MAX_REPORT_AGE_MINUTES = 120
 
 
@@ -48,14 +46,18 @@ def assess(latest: Any, status: Any, health: Any = None, *,
         raise ValueError("now must include a timezone")
     stamp_latest = _time(latest.get("generated_at")) if isinstance(latest, dict) else None
     stamp_status = _time(status.get("generated_at")) if isinstance(status, dict) else None
-    generated = min((x for x in (stamp_latest, stamp_status) if x), default=None)
-    mismatched = bool(
-        stamp_latest and stamp_status
-        and abs((stamp_latest - stamp_status).total_seconds()) > MAX_REPORT_DIFF_MINUTES * 60)
+    stamp_health = _time(health.get("generated_at")) if isinstance(health, dict) else None
+    stamps = [x for x in (stamp_latest, stamp_status, stamp_health) if x is not None]
+    generated = min(stamps, default=None)
+    newest = max(stamps, default=None)
+    # These three documents are generated from one payload. Even a recent
+    # health file from a different run must not certify the current report.
+    consistent = bool(len(stamps) == 3 and generated == newest
+                      and newest is not None and newest <= now)
     age = ((now.astimezone(timezone.utc) - generated).total_seconds() / 60
            if generated else None)
     reports_fresh = bool(
-        age is not None and -5 <= age <= MAX_REPORT_AGE_MINUTES and not mismatched)
+        age is not None and 0 <= age <= MAX_REPORT_AGE_MINUTES and consistent)
     snapshot = latest if isinstance(latest, dict) else {}
     report = status if isinstance(status, dict) else {}
     performance = _section(snapshot, "performance")
@@ -68,6 +70,12 @@ def assess(latest: Any, status: Any, health: Any = None, *,
     network = _section(snapshot, "source_network")
     network_summary = _section(network, "summary")
     checks = _section(health, "checks")
+    healthy_pipeline = bool(
+        checks.get("critical_pipeline_ok") is True
+        and _count(checks.get("critical_pipeline_error_count")) == 0
+        and _count(quality.get("critical_errors")) == 0
+        and checks.get("dataset_fresh") is True
+    )
 
     evaluated = _count(performance.get("path_evaluated"))
     success = _count(performance.get("successful"))
@@ -88,19 +96,18 @@ def assess(latest: Any, status: Any, health: Any = None, *,
         and readiness.get("production_quote_ready") is True
         and readiness.get("production_flow_ready") is True
         and (_count(counts.get("options")) or 0) > 0
-        and (_count(quality.get("critical_errors")) or 0) == 0
-        and checks.get("critical_pipeline_ok") is True)
+        and healthy_pipeline)
     stock_families = coverage.get("stock_primary_non_yahoo_families_reported")
     stock_verified = (isinstance(stock_families, list) and len(set(
         x for x in stock_families if isinstance(x, str) and x)) >= 2
         and (_count(counts.get("stocks")) or 0) > 0
-        and checks.get("critical_pipeline_ok") is True)
+        and healthy_pipeline)
     # An option price source is independent of an exchange ownership proof
     # and a research-calibration sample is not evidence of fills.
     blockers: list[str] = []
     if not reports_fresh:
         blockers.append("REPORT_STALE_OR_INCONSISTENT_TIMESTAMPS")
-    if checks.get("critical_pipeline_ok") is not True:
+    if not healthy_pipeline:
         blockers.append("CRITICAL_PIPELINE_NOT_HEALTHY")
     if not stock_verified:
         blockers.append("NO_INDEPENDENT_LICENSED_STOCK_PRICE_CROSSCHECK")
@@ -132,7 +139,7 @@ def assess(latest: Any, status: Any, health: Any = None, *,
         "generated_at": now.astimezone(timezone.utc).isoformat(),
         "based_on_report_at": generated.isoformat() if generated else None,
         "report_age_minutes_at_verification": round(age, 1) if age is not None else None,
-        "source_timestamp_consistent": not mismatched,
+        "source_timestamp_consistent": consistent,
         "report_fresh_at_verification": reports_fresh,
         "status": "NOT_TRADE_READY" if blockers else "SOURCE_GATES_SATISFIED_RESEARCH_ONLY",
         "data_ready_for_stock_analysis": bool(reports_fresh and stock_verified),

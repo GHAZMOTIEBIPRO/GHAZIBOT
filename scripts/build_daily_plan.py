@@ -579,8 +579,10 @@ def run_report_slot(private: dict[str, Any], facts: dict[str, Any], now: datetim
     Marker per slot: state/daily_plan/<date>/report_<SLOT>.json, rewritten after each message so an
     interrupted run leaves an exact record. Item ids are `<date>:<slot>:<kind>:<n>`; a later run in
     the same window sends only items not yet DELIVERED, never one recorded UNCONFIRMED (the request
-    may have reached Telegram), up to MAX_SLOT_ATTEMPTS runs. A window that passed without delivery
-    is recorded MISSED and never sent late. FINAL repeats the summary and sends cards and charts
+    may have reached Telegram), up to MAX_SLOT_ATTEMPTS runs. Because IDs are positional,
+    partially accepted reports cannot resume against changed maps or a changed packet layout.
+    A window that passed without delivery is recorded MISSED and never sent late. FINAL repeats the
+    summary and sends cards and charts
     only for symbols whose card changed since EARLY: the EARLY maps are rebuilt at FINAL from the data
     as of EARLY's build time (early_private) and compared in memory, so nothing is stored (audit).
     """
@@ -613,11 +615,26 @@ def run_report_slot(private: dict[str, Any], facts: dict[str, Any], now: datetim
     attempt = int(previous.get("attempt") or 0) + 1
     if attempt > MAX_SLOT_ATTEMPTS:
         return previous
+    accepted_before = any(
+        item.get("status") in ("DELIVERED", "UNCONFIRMED")
+        for item in (previous.get("items") or {}).values()
+    )
     marker = {"schema": MARKER_SCHEMA, **slot, "attempt": attempt, "recorded_at": now.isoformat(),
               "telegram_acceptance_is_not_read_receipt": True, "items": dict(previous.get("items") or {})}
+
+    def defer_retry(code: str) -> dict[str, Any]:
+        # Retain the original build/receipt metadata, especially across a missing-data retry.
+        # No message, prices, symbols, or additional content fingerprints are persisted.
+        deferred = {**previous, "attempt": attempt, "recorded_at": now.isoformat(),
+                    "retry_blocker": code}
+        path.write_text(json.dumps(deferred, indent=1), encoding="utf-8")
+        return deferred
+
     if previous.get("optional_items"):  # kept by every run, so a delivered levels message is never resent
         marker["optional_items"] = dict(previous["optional_items"])
     if not private.get("enabled") or not any(p.get("available") for p in (private.get("plans") or {}).values()):
+        if accepted_before:
+            return defer_retry("PARTIAL_REPORT_DATA_UNAVAILABLE")
         marker.update(status="NO_PRIVATE_DATA", reason=no_data_reason(private))
         path.write_text(json.dumps(marker, indent=1), encoding="utf-8")
         return marker
@@ -646,8 +663,19 @@ def run_report_slot(private: dict[str, Any], facts: dict[str, Any], now: datetim
     for index, album in enumerate(albums):
         outbox.append((f"{session_date}:{slot['slot']}:charts:{index}", lambda chat, a=album: send_album(a, chat)))
     optional = _levels_items(private, slot, facts)
-    marker.update(built_at=now.isoformat(), charts=charts_status, planned_items=len(outbox), text_messages=n_text,
-                  map_versions=pm.map_id({"ids": sorted(str(m.get("map_id")) for m in maps.values())}))
+    version = pm.map_id({"ids": sorted(str(m.get("map_id")) for m in maps.values())})
+    if accepted_before and (
+        previous.get("map_versions") != version
+        or previous.get("planned_items") != len(outbox)
+        or previous.get("text_messages") != n_text
+        or previous.get("charts") != charts_status
+    ):
+        # A new card can shift every subsequent text index, even when the packet count matches.
+        # Do not mix old and regenerated reports or claim the new one was delivered.
+        return defer_retry("PARTIAL_REPORT_CHANGED")
+    marker.update(built_at=previous.get("built_at") if accepted_before else now.isoformat(),
+                  charts=charts_status, planned_items=len(outbox), text_messages=n_text,
+                  map_versions=version)
     planned = [item_id for item_id, _ in outbox]
     for item_id, action in outbox:
         if marker["items"].get(item_id, {}).get("status") in ("DELIVERED", "UNCONFIRMED"):
