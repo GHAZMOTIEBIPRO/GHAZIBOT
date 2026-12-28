@@ -1,8 +1,8 @@
 {
  "schema": "ghazi.source_log.v1",
- "generated_at": "2026-12-28T12:12:28.660779+00:00",
+ "generated_at": "2026-12-28T12:48:08.451987+00:00",
  "window_days": 14,
- "window_start": "2026-12-14T12:12:28.660779+00:00",
+ "window_start": "2026-12-14T12:48:08.451987+00:00",
  "method": "One run = one published version of the producer's file (distinct generated_at) on bot-state. NOT_ATTEMPTED (gate, key, terms) is excluded from the ratio; a run that never wrote its file is not seen here (see workflow reliability).",
  "method_ar": "كل تشغيل = نسخة منشورة من ملف المصدر على bot-state خلال النافذة. التشغيل الموقوف بسبب شرط أو مفتاح لا يُحسب فشلًا ولا نجاحًا. نجاح الجلب لا يعني صحة التحليل.",
  "sources": [
@@ -94,16 +94,16 @@
     ]
    },
    "rights_key": "cboe_delayed",
-   "runs_seen": 411,
+   "runs_seen": 412,
    "attempted": 0,
    "succeeded": 0,
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2026-12-28T12:02:22.529915+00:00",
+   "last_run_at": "2026-12-28T12:43:14.964433+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "SOURCE_TERMS_BLOCKED",
-   "last_commit": "385cf7600f"
+   "last_commit": "ae1eef02da"
   },
   {
    "key": "sec_edgar",
@@ -190,16 +190,16 @@
     "unknown": []
    },
    "rights_key": "treasury_fiscaldata",
-   "runs_seen": 20,
-   "attempted": 20,
-   "succeeded": 20,
-   "fully_ok": 20,
+   "runs_seen": 21,
+   "attempted": 21,
+   "succeeded": 21,
+   "fully_ok": 21,
    "success_ratio": 1.0,
-   "last_success_at": "2026-12-26T02:39:44.489992+00:00",
-   "last_run_at": "2026-12-26T02:39:44.489992+00:00",
+   "last_success_at": "2026-12-28T12:46:50.867468+00:00",
+   "last_run_at": "2026-12-28T12:46:50.867468+00:00",
    "last_outcome": "OK",
    "last_detail": "curve 2026-12-24",
-   "last_commit": "e346dcc2b2"
+   "last_commit": "373b3bf0f6"
   },
   {
    "key": "cftc",
@@ -222,16 +222,16 @@
     "unknown": []
    },
    "rights_key": "cftc",
-   "runs_seen": 20,
-   "attempted": 20,
-   "succeeded": 20,
-   "fully_ok": 20,
+   "runs_seen": 21,
+   "attempted": 21,
+   "succeeded": 21,
+   "fully_ok": 21,
    "success_ratio": 1.0,
-   "last_success_at": "2026-12-26T02:39:44.489992+00:00",
-   "last_run_at": "2026-12-26T02:39:44.489992+00:00",
+   "last_success_at": "2026-12-28T12:46:50.867468+00:00",
+   "last_run_at": "2026-12-28T12:46:50.867468+00:00",
    "last_outcome": "OK",
    "last_detail": "5/5 markets, positions 2026-12-21",
-   "last_commit": "e346dcc2b2"
+   "last_commit": "373b3bf0f6"
   },
   {
    "key": "dol_claims",

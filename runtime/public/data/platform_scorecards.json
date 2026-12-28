@@ -1,6 +1,6 @@
 {
  "schema": "ghazi.platform_scorecards.v1",
- "generated_at": "2026-12-28T12:12:31.974128+00:00",
+ "generated_at": "2026-12-28T12:48:11.608232+00:00",
  "scorecards": {
   "SYSTEM_RELIABILITY": {
    "status": "MEASURED",
@@ -24,7 +24,9 @@
     "stock-watch-charts.yml": {
      "success": 5
     },
-    "public-macro.yml": {},
+    "public-macro.yml": {
+     "success": 1
+    },
     "site-evidence-strength.yml": {
      "success": 21
     },
@@ -49,7 +51,7 @@
   },
   "DATA_COVERAGE": {
    "status": "MEASURED",
-   "value": 20.0,
+   "value": 30.0,
    "unit": "percent of capabilities",
    "evidence": {
     "index_prices": "LICENSE_BLOCKED",
@@ -61,7 +63,7 @@
     "classical_direction": "LICENSE_BLOCKED",
     "news_and_events": "AVAILABLE",
     "issuer_filings": "AVAILABLE",
-    "macro_positioning": "STALE"
+    "macro_positioning": "AVAILABLE"
    },
    "method": "a capability counts only when its published file is current, permitted and validated by timestamp",
    "note_ar": "التغطية تقيس توفر البيانات المسموح بها، لا جودتها التنبؤية."
@@ -454,9 +456,9 @@
    "value": null,
    "unit": "status",
    "evidence": {
-    "last_sent_at": "2026-12-27T12:16:10.823693+00:00",
+    "last_sent_at": "2026-12-28T12:12:28.396871+00:00",
     "kind": "daily",
-    "message_id": 3302,
+    "message_id": 3308,
     "log": "state/telegram/ops_digest_state.json"
    },
    "method": "Telegram accepted a message and returned its message_id (ops digest delivery log)",
@@ -574,7 +576,7 @@
   "macro": {
    "label_ar": "الخزانة وCFTC",
    "verdict_ar": "يعمل",
-   "run": "NO_RUN_24H",
+   "run": "OK",
    "source": "AVAILABLE",
    "data": "FRESH",
    "data_state": "DELAYED",
@@ -582,8 +584,8 @@
    "alerts": "NO_ALERT_PATH",
    "closed_gates": [],
    "rows": null,
-   "generated_at": "2026-12-26T02:39:44.489992+00:00",
-   "last_run_at": null
+   "generated_at": "2026-12-28T12:46:50.867468+00:00",
+   "last_run_at": "2026-12-28T12:46:09Z"
   },
   "daily_plan": {
    "label_ar": "خطة اليوم",
