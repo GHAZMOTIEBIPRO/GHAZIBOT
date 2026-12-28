@@ -1,6 +1,6 @@
 {
  "schema": "ghazi.public_macro.v1",
- "generated_at": "2026-12-26T02:39:44.489992+00:00",
+ "generated_at": "2026-12-28T12:46:50.867468+00:00",
  "cftc_index_futures": {
   "ES": {
    "available": true,
@@ -209,5 +209,688 @@
  ],
  "research_only": true,
  "decision_authority": false,
- "execution_authority": false
+ "execution_authority": false,
+ "sec_midas": {
+  "status": "VALIDATED_HISTORICAL",
+  "requested_quarter": "2026Q3",
+  "data": {
+   "schema": "ghazi.sec_midas_context.v1",
+   "source": "https://www.sec.gov/data-research/sec-markets-data/marketstructuredata-security",
+   "archive_url": "https://www.sec.gov/files/opa/data/market-structure/metrics-individual-security/individual_security_2026_q3.zip",
+   "quarter": "2026Q3",
+   "first_observation": "2026-07-01",
+   "last_observation": "2026-09-30",
+   "archive_rows": 586427,
+   "archive_unique_symbols": 9497,
+   "archive_days": 64,
+   "selected_symbols": 22,
+   "conflicting_selected_observations": 0,
+   "retrieved_at": "2026-12-28T12:46:50.867468+00:00",
+   "live": false,
+   "scope": "HISTORICAL_EXCHANGE_AGGREGATES",
+   "note": "Historical exchange aggregates only. Hidden means executions against undisplayed orders on covered exchanges, not dark-pool volume, institutional intent, or a current market signal.",
+   "symbols": {
+    "AAPL": {
+     "security": "Stock",
+     "days": 64,
+     "metrics": {
+      "hidden_trade_pct": {
+       "value": 27.32,
+       "days": 64
+      },
+      "hidden_volume_pct": {
+       "value": 35.053,
+       "days": 64
+      },
+      "odd_lot_trade_pct": {
+       "value": 56.544,
+       "days": 64
+      },
+      "odd_lot_volume_pct": {
+       "value": 15.391,
+       "days": 64
+      },
+      "lit_trade_to_order_volume_pct": {
+       "value": 3.424,
+       "days": 64
+      },
+      "cancel_to_lit_trade_ratio": {
+       "value": 27.717,
+       "days": 64
+      }
+     }
+    },
+    "AMD": {
+     "security": "Stock",
+     "days": 64,
+     "metrics": {
+      "hidden_trade_pct": {
+       "value": 35.623,
+       "days": 64
+      },
+      "hidden_volume_pct": {
+       "value": 37.86,
+       "days": 64
+      },
+      "odd_lot_trade_pct": {
+       "value": 83.658,
+       "days": 64
+      },
+      "odd_lot_volume_pct": {
+       "value": 37.488,
+       "days": 64
+      },
+      "lit_trade_to_order_volume_pct": {
+       "value": 2.645,
+       "days": 64
+      },
+      "cancel_to_lit_trade_ratio": {
+       "value": 23.288,
+       "days": 64
+      }
+     }
+    },
+    "AMZN": {
+     "security": "Stock",
+     "days": 64,
+     "metrics": {
+      "hidden_trade_pct": {
+       "value": 26.707,
+       "days": 64
+      },
+      "hidden_volume_pct": {
+       "value": 34.235,
+       "days": 64
+      },
+      "odd_lot_trade_pct": {
+       "value": 75.581,
+       "days": 64
+      },
+      "odd_lot_volume_pct": {
+       "value": 30.082,
+       "days": 64
+      },
+      "lit_trade_to_order_volume_pct": {
+       "value": 2.63,
+       "days": 64
+      },
+      "cancel_to_lit_trade_ratio": {
+       "value": 28.386,
+       "days": 64
+      }
+     }
+    },
+    "AVGO": {
+     "security": "Stock",
+     "days": 64,
+     "metrics": {
+      "hidden_trade_pct": {
+       "value": 34.63,
+       "days": 64
+      },
+      "hidden_volume_pct": {
+       "value": 40.42,
+       "days": 64
+      },
+      "odd_lot_trade_pct": {
+       "value": 66.932,
+       "days": 64
+      },
+      "odd_lot_volume_pct": {
+       "value": 21.022,
+       "days": 64
+      },
+      "lit_trade_to_order_volume_pct": {
+       "value": 4.357,
+       "days": 64
+      },
+      "cancel_to_lit_trade_ratio": {
+       "value": 16.707,
+       "days": 64
+      }
+     }
+    },
+    "COST": {
+     "security": "Stock",
+     "days": 64,
+     "metrics": {
+      "hidden_trade_pct": {
+       "value": 40.832,
+       "days": 64
+      },
+      "hidden_volume_pct": {
+       "value": 44.876,
+       "days": 64
+      },
+      "odd_lot_trade_pct": {
+       "value": 83.443,
+       "days": 64
+      },
+      "odd_lot_volume_pct": {
+       "value": 38.645,
+       "days": 64
+      },
+      "lit_trade_to_order_volume_pct": {
+       "value": 2.984,
+       "days": 64
+      },
+      "cancel_to_lit_trade_ratio": {
+       "value": 19.073,
+       "days": 64
+      }
+     }
+    },
+    "DIA": {
+     "security": "ETF",
+     "days": 64,
+     "metrics": {
+      "hidden_trade_pct": {
+       "value": 21.914,
+       "days": 64
+      },
+      "hidden_volume_pct": {
+       "value": 22.726,
+       "days": 64
+      },
+      "odd_lot_trade_pct": {
+       "value": 55.428,
+       "days": 64
+      },
+      "odd_lot_volume_pct": {
+       "value": 16.656,
+       "days": 64
+      },
+      "lit_trade_to_order_volume_pct": {
+       "value": 0.157,
+       "days": 64
+      },
+      "cancel_to_lit_trade_ratio": {
+       "value": 310.456,
+       "days": 64
+      }
+     }
+    },
+    "GOOG": {
+     "security": "Stock",
+     "days": 64,
+     "metrics": {
+      "hidden_trade_pct": {
+       "value": 33.549,
+       "days": 64
+      },
+      "hidden_volume_pct": {
+       "value": 39.384,
+       "days": 64
+      },
+      "odd_lot_trade_pct": {
+       "value": 63.027,
+       "days": 64
+      },
+      "odd_lot_volume_pct": {
+       "value": 19.186,
+       "days": 64
+      },
+      "lit_trade_to_order_volume_pct": {
+       "value": 1.785,
+       "days": 64
+      },
+      "cancel_to_lit_trade_ratio": {
+       "value": 32.302,
+       "days": 64
+      }
+     }
+    },
+    "GOOGL": {
+     "security": "Stock",
+     "days": 64,
+     "metrics": {
+      "hidden_trade_pct": {
+       "value": 30.35,
+       "days": 64
+      },
+      "hidden_volume_pct": {
+       "value": 38.827,
+       "days": 64
+      },
+      "odd_lot_trade_pct": {
+       "value": 65.55,
+       "days": 64
+      },
+      "odd_lot_volume_pct": {
+       "value": 21.044,
+       "days": 64
+      },
+      "lit_trade_to_order_volume_pct": {
+       "value": 2.084,
+       "days": 64
+      },
+      "cancel_to_lit_trade_ratio": {
+       "value": 30.767,
+       "days": 64
+      }
+     }
+    },
+    "IWM": {
+     "security": "ETF",
+     "days": 64,
+     "metrics": {
+      "hidden_trade_pct": {
+       "value": 13.285,
+       "days": 64
+      },
+      "hidden_volume_pct": {
+       "value": 21.093,
+       "days": 64
+      },
+      "odd_lot_trade_pct": {
+       "value": 35.33,
+       "days": 64
+      },
+      "odd_lot_volume_pct": {
+       "value": 7.017,
+       "days": 64
+      },
+      "lit_trade_to_order_volume_pct": {
+       "value": 0.518,
+       "days": 64
+      },
+      "cancel_to_lit_trade_ratio": {
+       "value": 110.551,
+       "days": 64
+      }
+     }
+    },
+    "JPM": {
+     "security": "Stock",
+     "days": 64,
+     "metrics": {
+      "hidden_trade_pct": {
+       "value": 37.894,
+       "days": 64
+      },
+      "hidden_volume_pct": {
+       "value": 42.893,
+       "days": 64
+      },
+      "odd_lot_trade_pct": {
+       "value": 69.726,
+       "days": 64
+      },
+      "odd_lot_volume_pct": {
+       "value": 25.808,
+       "days": 64
+      },
+      "lit_trade_to_order_volume_pct": {
+       "value": 0.676,
+       "days": 64
+      },
+      "cancel_to_lit_trade_ratio": {
+       "value": 19.871,
+       "days": 64
+      }
+     }
+    },
+    "META": {
+     "security": "Stock",
+     "days": 64,
+     "metrics": {
+      "hidden_trade_pct": {
+       "value": 36.094,
+       "days": 64
+      },
+      "hidden_volume_pct": {
+       "value": 39.526,
+       "days": 64
+      },
+      "odd_lot_trade_pct": {
+       "value": 66.549,
+       "days": 64
+      },
+      "odd_lot_volume_pct": {
+       "value": 20.139,
+       "days": 64
+      },
+      "lit_trade_to_order_volume_pct": {
+       "value": 5.867,
+       "days": 64
+      },
+      "cancel_to_lit_trade_ratio": {
+       "value": 13.522,
+       "days": 64
+      }
+     }
+    },
+    "MSFT": {
+     "security": "Stock",
+     "days": 64,
+     "metrics": {
+      "hidden_trade_pct": {
+       "value": 32.792,
+       "days": 64
+      },
+      "hidden_volume_pct": {
+       "value": 39.632,
+       "days": 64
+      },
+      "odd_lot_trade_pct": {
+       "value": 61.712,
+       "days": 64
+      },
+      "odd_lot_volume_pct": {
+       "value": 18.073,
+       "days": 64
+      },
+      "lit_trade_to_order_volume_pct": {
+       "value": 4.783,
+       "days": 64
+      },
+      "cancel_to_lit_trade_ratio": {
+       "value": 16.857,
+       "days": 64
+      }
+     }
+    },
+    "MU": {
+     "security": "Stock",
+     "days": 64,
+     "metrics": {
+      "hidden_trade_pct": {
+       "value": 35.719,
+       "days": 64
+      },
+      "hidden_volume_pct": {
+       "value": 37.509,
+       "days": 64
+      },
+      "odd_lot_trade_pct": {
+       "value": 74.747,
+       "days": 64
+      },
+      "odd_lot_volume_pct": {
+       "value": 24.773,
+       "days": 64
+      },
+      "lit_trade_to_order_volume_pct": {
+       "value": 3.592,
+       "days": 64
+      },
+      "cancel_to_lit_trade_ratio": {
+       "value": 17.749,
+       "days": 64
+      }
+     }
+    },
+    "NFLX": {
+     "security": "Stock",
+     "days": 64,
+     "metrics": {
+      "hidden_trade_pct": {
+       "value": 23.853,
+       "days": 64
+      },
+      "hidden_volume_pct": {
+       "value": 27.714,
+       "days": 64
+      },
+      "odd_lot_trade_pct": {
+       "value": 60.284,
+       "days": 64
+      },
+      "odd_lot_volume_pct": {
+       "value": 19.589,
+       "days": 64
+      },
+      "lit_trade_to_order_volume_pct": {
+       "value": 5.097,
+       "days": 64
+      },
+      "cancel_to_lit_trade_ratio": {
+       "value": 16.881,
+       "days": 64
+      }
+     }
+    },
+    "NVDA": {
+     "security": "Stock",
+     "days": 64,
+     "metrics": {
+      "hidden_trade_pct": {
+       "value": 24.376,
+       "days": 64
+      },
+      "hidden_volume_pct": {
+       "value": 28.4,
+       "days": 64
+      },
+      "odd_lot_trade_pct": {
+       "value": 77.666,
+       "days": 64
+      },
+      "odd_lot_volume_pct": {
+       "value": 29.607,
+       "days": 64
+      },
+      "lit_trade_to_order_volume_pct": {
+       "value": 3.392,
+       "days": 64
+      },
+      "cancel_to_lit_trade_ratio": {
+       "value": 23.156,
+       "days": 64
+      }
+     }
+    },
+    "ORCL": {
+     "security": "Stock",
+     "days": 64,
+     "metrics": {
+      "hidden_trade_pct": {
+       "value": 35.496,
+       "days": 64
+      },
+      "hidden_volume_pct": {
+       "value": 39.145,
+       "days": 64
+      },
+      "odd_lot_trade_pct": {
+       "value": 71.286,
+       "days": 64
+      },
+      "odd_lot_volume_pct": {
+       "value": 23.57,
+       "days": 64
+      },
+      "lit_trade_to_order_volume_pct": {
+       "value": 6.33,
+       "days": 64
+      },
+      "cancel_to_lit_trade_ratio": {
+       "value": 14.216,
+       "days": 64
+      }
+     }
+    },
+    "PLTR": {
+     "security": "Stock",
+     "days": 64,
+     "metrics": {
+      "hidden_trade_pct": {
+       "value": 27.781,
+       "days": 64
+      },
+      "hidden_volume_pct": {
+       "value": 33.016,
+       "days": 64
+      },
+      "odd_lot_trade_pct": {
+       "value": 76.652,
+       "days": 64
+      },
+      "odd_lot_volume_pct": {
+       "value": 30.066,
+       "days": 64
+      },
+      "lit_trade_to_order_volume_pct": {
+       "value": 3.416,
+       "days": 64
+      },
+      "cancel_to_lit_trade_ratio": {
+       "value": 24.85,
+       "days": 64
+      }
+     }
+    },
+    "QCOM": {
+     "security": "Stock",
+     "days": 64,
+     "metrics": {
+      "hidden_trade_pct": {
+       "value": 34.841,
+       "days": 64
+      },
+      "hidden_volume_pct": {
+       "value": 37.346,
+       "days": 64
+      },
+      "odd_lot_trade_pct": {
+       "value": 78.441,
+       "days": 64
+      },
+      "odd_lot_volume_pct": {
+       "value": 35.389,
+       "days": 64
+      },
+      "lit_trade_to_order_volume_pct": {
+       "value": 3.825,
+       "days": 64
+      },
+      "cancel_to_lit_trade_ratio": {
+       "value": 19.777,
+       "days": 64
+      }
+     }
+    },
+    "QQQ": {
+     "security": "ETF",
+     "days": 64,
+     "metrics": {
+      "hidden_trade_pct": {
+       "value": 13.848,
+       "days": 64
+      },
+      "hidden_volume_pct": {
+       "value": 22.959,
+       "days": 64
+      },
+      "odd_lot_trade_pct": {
+       "value": 46.491,
+       "days": 64
+      },
+      "odd_lot_volume_pct": {
+       "value": 9.225,
+       "days": 64
+      },
+      "lit_trade_to_order_volume_pct": {
+       "value": 0.349,
+       "days": 64
+      },
+      "cancel_to_lit_trade_ratio": {
+       "value": 162.52,
+       "days": 64
+      }
+     }
+    },
+    "SPY": {
+     "security": "ETF",
+     "days": 64,
+     "metrics": {
+      "hidden_trade_pct": {
+       "value": 15.325,
+       "days": 64
+      },
+      "hidden_volume_pct": {
+       "value": 21.931,
+       "days": 64
+      },
+      "odd_lot_trade_pct": {
+       "value": 41.01,
+       "days": 64
+      },
+      "odd_lot_volume_pct": {
+       "value": 8.627,
+       "days": 64
+      },
+      "lit_trade_to_order_volume_pct": {
+       "value": 0.763,
+       "days": 64
+      },
+      "cancel_to_lit_trade_ratio": {
+       "value": 77.567,
+       "days": 64
+      }
+     }
+    },
+    "TSLA": {
+     "security": "Stock",
+     "days": 64,
+     "metrics": {
+      "hidden_trade_pct": {
+       "value": 32.518,
+       "days": 64
+      },
+      "hidden_volume_pct": {
+       "value": 34.217,
+       "days": 64
+      },
+      "odd_lot_trade_pct": {
+       "value": 62.421,
+       "days": 64
+      },
+      "odd_lot_volume_pct": {
+       "value": 15.933,
+       "days": 64
+      },
+      "lit_trade_to_order_volume_pct": {
+       "value": 5.563,
+       "days": 64
+      },
+      "cancel_to_lit_trade_ratio": {
+       "value": 14.94,
+       "days": 64
+      }
+     }
+    },
+    "XOM": {
+     "security": "Stock",
+     "days": 63,
+     "metrics": {
+      "hidden_trade_pct": {
+       "value": 25.657,
+       "days": 63
+      },
+      "hidden_volume_pct": {
+       "value": 35.817,
+       "days": 63
+      },
+      "odd_lot_trade_pct": {
+       "value": 77.46,
+       "days": 63
+      },
+      "odd_lot_volume_pct": {
+       "value": 34.485,
+       "days": 63
+      },
+      "lit_trade_to_order_volume_pct": {
+       "value": 4.237,
+       "days": 63
+      },
+      "cancel_to_lit_trade_ratio": {
+       "value": 18.564,
+       "days": 63
+      }
+     }
+    }
+   }
+  }
+ }
 }
