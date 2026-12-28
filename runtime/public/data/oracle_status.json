@@ -1,6 +1,6 @@
 {
  "schema": "ghazi.oracle_status.v1",
- "generated_at": "2026-12-25T23:21:18.093501+00:00",
+ "generated_at": "2026-12-28T15:05:47.711453+00:00",
  "feeds": [
   {
    "name": "Alpaca SIP (تاريخي)",
@@ -33,26 +33,32 @@
  ],
  "note_ar": "حالات وعدادات فقط؛ أسعار Alpaca ومشتقاتها للمالك وحده ولا تُنشر.",
  "day": {
-  "date": "2026-12-24",
+  "date": "2026-12-28",
   "reports": {
    "EARLY": {
-    "status": "MISSED",
-    "late": true,
-    "late_minutes": null,
+    "status": "DELIVERED",
+    "late": false,
+    "late_minutes": 3,
     "sent_at": null,
-    "messages": null,
-    "accepted": null
+    "messages": 7,
+    "accepted": 7
    },
    "FINAL": {
-    "status": "MISSED",
-    "late": true,
-    "late_minutes": null,
+    "status": "DELIVERED",
+    "late": false,
+    "late_minutes": 4,
     "sent_at": null,
-    "messages": null,
-    "accepted": null
+    "messages": 7,
+    "accepted": 7
    }
   },
-  "session": {}
+  "session": {
+   "OPENING": {
+    "status": "DELIVERED",
+    "sent_at": "2026-12-28T15:05:08.469361+00:00",
+    "messages": 1
+   }
+  }
  },
  "event_engines": "NO_STORED_STATE",
  "sec_registry": {
