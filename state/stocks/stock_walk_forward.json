@@ -10,7 +10,11 @@
     "requires_qualified_60m": true,
     "decisive_only_for_binary_ranking_metrics": true,
     "random_split_allowed": false,
-    "future_session_training_allowed": false
+    "future_session_training_allowed": false,
+    "training_labels_must_precede_test_cutoff": true,
+    "missing_or_invalid_label_timing_excluded": true,
+    "test_cutoff": "00:00 America/New_York on test session date",
+    "legacy_timestamp_embargo_minutes": 5
   },
   "methodology": {
     "minimum_coverage_60m_pct": 90.0,
@@ -222,9 +226,12 @@
         "2026-08-19",
         "2026-08-20"
       ],
-      "train_records": 224,
+      "train_records": 221,
+      "train_label_cutoff_at": "2026-08-21T04:00:00+00:00",
+      "latest_train_label_available_at": "2026-08-20T20:00:00+00:00",
+      "purged_overlapping_train_records": 3,
       "test_records": 15,
-      "train_baseline_positive_rate": 0.4643,
+      "train_baseline_positive_rate": 0.457,
       "baseline_auc": 0.4286,
       "adjusted_auc": 0.4286,
       "baseline_top_quartile": {
@@ -250,6 +257,9 @@
         "2026-08-21"
       ],
       "train_records": 239,
+      "train_label_cutoff_at": "2026-08-24T04:00:00+00:00",
+      "latest_train_label_available_at": "2026-08-21T19:25:00+00:00",
+      "purged_overlapping_train_records": 0,
       "test_records": 22,
       "train_baseline_positive_rate": 0.4644,
       "baseline_auc": 0.4833,
@@ -277,9 +287,12 @@
         "2026-08-21",
         "2026-08-24"
       ],
-      "train_records": 261,
+      "train_records": 254,
+      "train_label_cutoff_at": "2026-08-25T04:00:00+00:00",
+      "latest_train_label_available_at": "2026-08-24T19:10:00+00:00",
+      "purged_overlapping_train_records": 7,
       "test_records": 24,
-      "train_baseline_positive_rate": 0.4636,
+      "train_baseline_positive_rate": 0.4606,
       "baseline_auc": 0.6875,
       "adjusted_auc": 0.6875,
       "baseline_top_quartile": {
@@ -306,9 +319,12 @@
         "2026-08-24",
         "2026-08-25"
       ],
-      "train_records": 285,
+      "train_records": 281,
+      "train_label_cutoff_at": "2026-08-26T04:00:00+00:00",
+      "latest_train_label_available_at": "2026-08-25T19:55:00+00:00",
+      "purged_overlapping_train_records": 4,
       "test_records": 14,
-      "train_baseline_positive_rate": 0.4386,
+      "train_baseline_positive_rate": 0.4448,
       "baseline_auc": 0.5222,
       "adjusted_auc": 0.5222,
       "baseline_top_quartile": {
@@ -337,6 +353,9 @@
         "2026-08-26"
       ],
       "train_records": 299,
+      "train_label_cutoff_at": "2026-08-31T04:00:00+00:00",
+      "latest_train_label_available_at": "2026-08-27T13:35:00+00:00",
+      "purged_overlapping_train_records": 0,
       "test_records": 2,
       "train_baseline_positive_rate": 0.4348,
       "baseline_auc": null,
@@ -367,9 +386,12 @@
         "2026-08-26",
         "2026-08-31"
       ],
-      "train_records": 301,
+      "train_records": 300,
+      "train_label_cutoff_at": "2026-09-01T04:00:00+00:00",
+      "latest_train_label_available_at": "2026-08-31T17:15:00+00:00",
+      "purged_overlapping_train_records": 1,
       "test_records": 5,
-      "train_baseline_positive_rate": 0.4319,
+      "train_baseline_positive_rate": 0.4333,
       "baseline_auc": null,
       "adjusted_auc": null,
       "baseline_top_quartile": {
@@ -399,9 +421,12 @@
         "2026-08-31",
         "2026-09-01"
       ],
-      "train_records": 306,
+      "train_records": 305,
+      "train_label_cutoff_at": "2026-09-02T04:00:00+00:00",
+      "latest_train_label_available_at": "2026-09-01T18:40:00+00:00",
+      "purged_overlapping_train_records": 1,
       "test_records": 3,
-      "train_baseline_positive_rate": 0.4248,
+      "train_baseline_positive_rate": 0.4262,
       "baseline_auc": 0.75,
       "adjusted_auc": 0.75,
       "baseline_top_quartile": {
@@ -432,9 +457,12 @@
         "2026-09-01",
         "2026-09-02"
       ],
-      "train_records": 309,
+      "train_records": 308,
+      "train_label_cutoff_at": "2026-09-03T04:00:00+00:00",
+      "latest_train_label_available_at": "2026-09-02T20:00:00+00:00",
+      "purged_overlapping_train_records": 1,
       "test_records": 5,
-      "train_baseline_positive_rate": 0.4239,
+      "train_baseline_positive_rate": 0.4221,
       "baseline_auc": 0.6667,
       "adjusted_auc": 0.6667,
       "baseline_top_quartile": {
@@ -467,6 +495,9 @@
         "2026-09-03"
       ],
       "train_records": 314,
+      "train_label_cutoff_at": "2026-09-04T04:00:00+00:00",
+      "latest_train_label_available_at": "2026-09-03T18:50:00+00:00",
+      "purged_overlapping_train_records": 0,
       "test_records": 4,
       "train_baseline_positive_rate": 0.4236,
       "baseline_auc": 0.8333,
@@ -502,6 +533,9 @@
         "2026-09-04"
       ],
       "train_records": 318,
+      "train_label_cutoff_at": "2026-09-21T04:00:00+00:00",
+      "latest_train_label_available_at": "2026-09-04T17:50:00+00:00",
+      "purged_overlapping_train_records": 0,
       "test_records": 2,
       "train_baseline_positive_rate": 0.4214,
       "baseline_auc": null,
@@ -537,9 +571,12 @@
         "2026-09-04",
         "2026-09-21"
       ],
-      "train_records": 320,
+      "train_records": 319,
+      "train_label_cutoff_at": "2026-09-22T04:00:00+00:00",
+      "latest_train_label_available_at": "2026-09-21T16:10:00+00:00",
+      "purged_overlapping_train_records": 1,
       "test_records": 1,
-      "train_baseline_positive_rate": 0.4188,
+      "train_baseline_positive_rate": 0.4201,
       "baseline_auc": null,
       "adjusted_auc": null,
       "baseline_top_quartile": {
@@ -575,6 +612,9 @@
         "2026-09-22"
       ],
       "train_records": 321,
+      "train_label_cutoff_at": "2026-09-23T04:00:00+00:00",
+      "latest_train_label_available_at": "2026-09-22T14:50:00+00:00",
+      "purged_overlapping_train_records": 0,
       "test_records": 10,
       "train_baseline_positive_rate": 0.4174,
       "baseline_auc": 0.4167,
@@ -612,9 +652,12 @@
         "2026-09-22",
         "2026-09-23"
       ],
-      "train_records": 331,
+      "train_records": 330,
+      "train_label_cutoff_at": "2026-09-24T04:00:00+00:00",
+      "latest_train_label_available_at": "2026-09-23T19:25:00+00:00",
+      "purged_overlapping_train_records": 1,
       "test_records": 2,
-      "train_baseline_positive_rate": 0.4169,
+      "train_baseline_positive_rate": 0.4152,
       "baseline_auc": null,
       "adjusted_auc": null,
       "baseline_top_quartile": {
@@ -652,6 +695,9 @@
         "2026-09-24"
       ],
       "train_records": 333,
+      "train_label_cutoff_at": "2026-09-25T04:00:00+00:00",
+      "latest_train_label_available_at": "2026-09-24T14:35:00+00:00",
+      "purged_overlapping_train_records": 0,
       "test_records": 3,
       "train_baseline_positive_rate": 0.4144,
       "baseline_auc": null,
@@ -692,6 +738,9 @@
         "2026-09-25"
       ],
       "train_records": 336,
+      "train_label_cutoff_at": "2026-09-28T04:00:00+00:00",
+      "latest_train_label_available_at": "2026-09-25T14:50:00+00:00",
+      "purged_overlapping_train_records": 0,
       "test_records": 3,
       "train_baseline_positive_rate": 0.4107,
       "baseline_auc": 0.5,
@@ -732,9 +781,12 @@
         "2026-09-25",
         "2026-09-28"
       ],
-      "train_records": 339,
+      "train_records": 338,
+      "train_label_cutoff_at": "2026-09-29T04:00:00+00:00",
+      "latest_train_label_available_at": "2026-09-28T19:50:00+00:00",
+      "purged_overlapping_train_records": 1,
       "test_records": 5,
-      "train_baseline_positive_rate": 0.41,
+      "train_baseline_positive_rate": 0.4083,
       "baseline_auc": 0.6667,
       "adjusted_auc": 0.6667,
       "baseline_top_quartile": {
@@ -775,6 +827,9 @@
         "2026-09-29"
       ],
       "train_records": 344,
+      "train_label_cutoff_at": "2026-10-01T04:00:00+00:00",
+      "latest_train_label_available_at": "2026-09-30T14:00:00+00:00",
+      "purged_overlapping_train_records": 0,
       "test_records": 2,
       "train_baseline_positive_rate": 0.4128,
       "baseline_auc": null,
@@ -817,9 +872,12 @@
         "2026-09-29",
         "2026-10-01"
       ],
-      "train_records": 346,
+      "train_records": 345,
+      "train_label_cutoff_at": "2026-10-02T04:00:00+00:00",
+      "latest_train_label_available_at": "2026-10-01T16:25:00+00:00",
+      "purged_overlapping_train_records": 1,
       "test_records": 1,
-      "train_baseline_positive_rate": 0.4162,
+      "train_baseline_positive_rate": 0.4145,
       "baseline_auc": null,
       "adjusted_auc": null,
       "baseline_top_quartile": {
@@ -836,6 +894,7 @@
   ],
   "metrics": {
     "eligible_decisive_records": 347,
+    "excluded_missing_or_invalid_label_timing_records": 0,
     "oos_records": 123,
     "oos_sessions": 18,
     "overall_oos": {
