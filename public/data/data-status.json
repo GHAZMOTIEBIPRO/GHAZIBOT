@@ -1,9 +1,11 @@
 {
   "status": "degraded",
-  "generated_at": "2026-12-28T12:02:42.823628+00:00",
+  "generated_at": "2026-12-28T19:03:12.764325+00:00",
   "shared_price_blocker": "SPY_BARS_TERMS_BLOCKED",
   "dataset_age_minutes": 0.0,
+  "report_fresh_at_generation": true,
   "last_successful_refresh": null,
+  "market_price_freshness_verified": false,
   "option_provider": "unknown",
   "option_provider_readiness": null,
   "source_status": {
@@ -13,13 +15,13 @@
     "production_option_quotes": null,
     "production_option_flow": null,
     "sec_fulltext": {
-      "checked_at": "2026-12-28T12:02:10.592735+00:00",
+      "checked_at": "2026-12-28T19:01:50.591705+00:00",
       "available": true,
       "source": "SEC EDGAR Full-Text Search",
       "endpoint": "https://efts.sec.gov/LATEST/search-index",
       "start_date": "2026-12-14",
       "end_date": "2026-12-28",
-      "event_count": 187,
+      "event_count": 190,
       "message": "SEC full-text endpoint responded successfully",
       "retry_policy": "429/5xx bounded backoff; 403 opens a durable cooldown and is not repeatedly probed",
       "fallbacks_active": [],
@@ -66,7 +68,7 @@
   "quality_counts": {
     "stale_options": 0,
     "missing_expiry_family": 0,
-    "duplicate_events_collapsed": 18,
+    "duplicate_events_collapsed": 23,
     "errors": 2,
     "critical_errors": 2,
     "fallback_only_option_chains": 0,
@@ -74,21 +76,23 @@
   },
   "sec_incremental": {
     "feeds_requested": 14,
-    "feed_entries_seen": 245,
-    "eligible_entries": 96,
-    "cache_hits": 64,
-    "index_fetches": 32,
-    "document_fetches": 30,
-    "prefilter_skips": 2,
-    "events_emitted": 68,
+    "feed_entries_seen": 263,
+    "eligible_entries": 110,
+    "cache_hits": 73,
+    "index_fetches": 37,
+    "document_fetches": 37,
+    "prefilter_skips": 3,
+    "events_emitted": 70,
     "access_blocked": 0,
     "request_failures": 0,
-    "processed_accessions": 1407,
-    "updated_at": "2026-12-28T12:02:38.294822+00:00",
+    "processed_accessions": 1441,
+    "updated_at": "2026-12-28T19:02:50.317243+00:00",
     "outcome": "FILINGS_SCANNED"
   },
   "run_duration_seconds": null,
   "reasons": [
+    "no stock price provider reported",
+    "no option chain provider reported",
     "2 critical pipeline error(s)"
   ]
 }

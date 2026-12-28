@@ -1,7 +1,7 @@
 {
   "service": "GHAZIBOT",
   "status": "degraded",
-  "generated_at": "2026-12-28T12:02:42.823628+00:00",
+  "generated_at": "2026-12-28T19:03:12.764325+00:00",
   "schema_version": 6,
   "health_schema_version": 2,
   "model_version": "2026.07-phase6.2-evidence-tiers",
@@ -16,6 +16,7 @@
     "option_flow_production_ready": null
   },
   "check_contract": {
+    "dataset_fresh": "legacy freshness of the report timestamp, not market prices",
     "critical_pipeline_ok": "true means zero critical stock/options/catalyst/export pipeline errors",
     "critical_pipeline_error_count": "integer count of critical pipeline errors",
     "critical_pipeline_errors": "deprecated compatibility alias; true also means zero critical errors"
