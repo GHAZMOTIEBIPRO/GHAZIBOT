@@ -1,8 +1,8 @@
 {
  "schema": "ghazi.source_log.v1",
- "generated_at": "2026-12-28T13:23:58.786574+00:00",
+ "generated_at": "2026-12-28T14:15:00.556972+00:00",
  "window_days": 14,
- "window_start": "2026-12-14T13:23:58.786574+00:00",
+ "window_start": "2026-12-14T14:15:00.556972+00:00",
  "method": "One run = one published version of the producer's file (distinct generated_at) on bot-state. NOT_ATTEMPTED (gate, key, terms) is excluded from the ratio; a run that never wrote its file is not seen here (see workflow reliability).",
  "method_ar": "كل تشغيل = نسخة منشورة من ملف المصدر على bot-state خلال النافذة. التشغيل الموقوف بسبب شرط أو مفتاح لا يُحسب فشلًا ولا نجاحًا. نجاح الجلب لا يعني صحة التحليل.",
  "sources": [
@@ -33,11 +33,11 @@
    "succeeded": 31,
    "fully_ok": 31,
    "success_ratio": 0.554,
-   "last_success_at": "2026-12-28T12:47:20.166441+00:00",
-   "last_run_at": "2026-12-28T12:47:20.166441+00:00",
+   "last_success_at": "2026-12-28T14:04:36.813798+00:00",
+   "last_run_at": "2026-12-28T14:04:36.813798+00:00",
    "last_outcome": "OK",
    "last_detail": "35/35 symbols with daily bars",
-   "last_commit": "c18fb18c04"
+   "last_commit": "6b7c9b0254"
   },
   {
    "key": "tradier_options",
@@ -94,16 +94,16 @@
     ]
    },
    "rights_key": "cboe_delayed",
-   "runs_seen": 411,
+   "runs_seen": 412,
    "attempted": 0,
    "succeeded": 0,
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2026-12-28T13:03:29.961462+00:00",
+   "last_run_at": "2026-12-28T14:05:06.451579+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "SOURCE_TERMS_BLOCKED",
-   "last_commit": "87ecd2755d"
+   "last_commit": "e2ce6a7db1"
   },
   {
    "key": "sec_edgar",
@@ -516,10 +516,10 @@
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2026-12-27T21:31:59.000630+00:00",
+   "last_run_at": "2026-12-28T14:04:50.799097+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "SOURCE_TERMS_BLOCKED",
-   "last_commit": "0621c0d7d8"
+   "last_commit": "a236ff57c6"
   }
  ],
  "research_only": true
