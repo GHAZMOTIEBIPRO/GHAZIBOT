@@ -48,6 +48,14 @@ def main() -> int:
     print("Independent IEX access:",
           "AVAILABLE_INTERNAL_ONLY" if bars.get("bars") else "NOT_VERIFIED",
           "completed_day_count=", len(bars.get("bars", [])))
+    if bars.get("bars"):
+        import requests
+
+        from basic_archive import coverage
+
+        day = date.fromisoformat(bars["bars"][-1]["date"])
+        print("Private historical coverage [5m, 15m] SIP and option bars only:",
+              coverage(day, now=now, key=key, secret=secret, authorized=permission, client=requests))
     if args.option_contract:
         try:
             entry_date = date.fromisoformat(args.entry_date)
