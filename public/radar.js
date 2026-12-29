@@ -51,6 +51,7 @@
     const s = String(iso || "").slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
     const d = new Date(s + "T00:00:00Z");
+    if (!Number.isFinite(d.getTime()) || d.toISOString().slice(0,10) !== s) return null;
     return DAY ? DAY.format(d) : s;
   }
   function ago(iso, now) {
@@ -154,6 +155,7 @@
     const out = [];
     for (const e of raw) {
       if (!e || !SYMBOL_RE.test(String(e.symbol || "")) || !/^\d{4}-\d{2}-\d{2}/.test(String(e.date || ""))) continue;
+      if (!day(e.date)) continue;
       const key = [e.symbol, e.kind, e.date, e.source_url, e.label].join("|");
       if (seen.has(key)) continue;
       seen.add(key);
@@ -317,17 +319,73 @@
     for (const e of events) { if (!m.has(e.symbol)) m.set(e.symbol, []); m.get(e.symbol).push(e); }
     return m;
   }
-  function indexRows(macro) {
+  function positionAge(report, now) {
+    const iso = report?.positions_as_of;
+    if (report?.available !== true || typeof iso !== "string" || iso.length !== 10 || !day(iso)) return null;
+    const days = Math.floor(now / 86400000) - Date.parse(iso) / 86400000;
+    return Number.isInteger(days) && days >= 0 ? days : null;
+  }
+
+  function disclosures(doc) {
+    const src = doc?.sources;
+    const sec = src?.sec_edgar === true && src.sec_status === "OK" ? "متاح" :
+      src?.sec_status === "PARTIAL" ? "جزئي" : "غير متحقق";
+    return "في تقرير الأحداث · SEC " + sec + " · علاقات المستثمرين " +
+      (src?.company_ir === true ? "متاحة" : "غير متحققة") +
+      (src?.clinicaltrials_status === "PARTIAL" ? " · تغطية الدراسات جزئية" : "");
+  }
+
+  function deskEvidence(report, health, now, failed) {
+    const snap = monitorSnapshot(report, health, now);
+    const v = report?.trust_verdict;
+    const stamp = Date.parse(v?.generated_at);
+    const linked = v?.schema === "ghazi.trust_verdict.v1" &&
+      v.based_on_report_at === report.generated_at && v.source_timestamp_consistent === true &&
+      stamp >= snap.stamp && stamp <= now;
+    const h = linked && v.historical_research;
+    const facts = [];
+    const count = x => Number.isSafeInteger(x) && x >= 0;
+    const valid = !failed && linked && v.report_fresh_at_verification === true &&
+      now - snap.stamp <= 900000 && health?.generated_at === report.generated_at &&
+      health?.checks?.critical_pipeline_ok === true && snap.errors === 0 &&
+      report.status !== "degraded" && !report.shared_price_blocker &&
+      report.market_price_freshness_verified === true && Array.isArray(v.blockers) &&
+      !v.blockers.length && v.status === "SOURCE_GATES_SATISFIED_RESEARCH_ONLY";
+    const label = failed ? "تعذّر التحديث" : !report ? "لا تقرير" :
+      !Number.isFinite(snap.stamp) || snap.stamp > now ? "توقيت غير موثوق" :
+      now - snap.stamp > 900000 ? "تقرير سابق" :
+      snap.stocks === 0 && snap.options === 0 ? "لا مصادر أسعار عامة نشطة" :
+      valid && snap.stocks > 0 && snap.options > 0 && v.data_ready_for_stock_analysis === true &&
+      v.option_execution_quotes_verified === true ? "بيانات للبحث فقط" : "الأسعار غير متحققة";
+    if (Number.isFinite(snap.stamp) && snap.stamp <= now)
+      facts.push("تقرير التشغيل " + new Date(snap.stamp).toLocaleString("ar-SA-u-ca-gregory-nu-latn",
+        {timeZone:"Asia/Riyadh",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}) + " الرياض");
+    facts.push("مصادر عامة · الأسهم " + (snap.stocks ?? "—") + " · العقود " + (snap.options ?? "—") +
+      " · أخطاء حرجة " + (snap.errors ?? "—"));
+    if (report?.shared_price_blocker === "SPY_BARS_TERMS_BLOCKED") facts.push("جلب شموع SPY موقوف بسبب شروط الاستخدام.");
+    if (h?.outcome_counters_valid === true && h.option_contract_basis === 0 && h.underlying_proxy_basis === h.path_evaluated &&
+        count(h.path_evaluated) && h.path_evaluated > 0) {
+      const parts = [h.target_first, h.stop_first, h.ambiguous, h.unclassified_within_evaluated];
+      if (parts.every(count) && parts.reduce((a,b)=>a+b,0) === h.path_evaluated)
+        facts.push("تاريخ الأصل فقط · " + h.path_evaluated + " حالة · الهدف أولًا " + parts[0] +
+          " · الوقف أولًا " + parts[1] + " · ملتبسة " + parts[2] + " · غير مصنفة " + parts[3]);
+    }
+    facts.push("لا توجد هنا نسبة نجاح مثبتة للعقود. راجع سعر الطلب والعرض ووقت التسعير لدى وسيطك.");
+    return {label, facts};
+  }
+
+  function indexRows(macro, now = Date.now()) {
     const cftc = (macro && macro.cftc_index_futures) || {};
     return INDEX_ROWS.map((r) => {
       const c = cftc[r.cftc];
-      const am = c && c.available && c.categories ? c.categories.asset_manager : null;
+      const age = positionAge(c, now);
+      const am = age !== null && c.categories ? c.categories.asset_manager : null;
       const why = am && Number.isFinite(am.net)
         ? `مديرو الأصول في العقود الآجلة: صافي ${am.net >= 0 ? "شراء" : "بيع"} ${compact(Math.abs(am.net))} عقد` +
-          (Number.isFinite(am.weekly_change) ? ` (${am.weekly_change >= 0 ? "▲" : "▼"} ${signed(am.weekly_change, compact(Math.abs(am.weekly_change)))} أسبوعيًا)` : "")
+          (Number.isFinite(am.weekly_change) ? ` (${am.weekly_change >= 0 ? "▲" : "▼"} ${signed(am.weekly_change, compact(Math.abs(am.weekly_change)))} منذ التقرير السابق)` : "")
         : "مراكز العقود الآجلة غير منشورة في آخر تقرير";
-      return { symbol: r.symbol, name: r.name, why, time: c && c.positions_as_of ? `مراكز ${day(c.positions_as_of)}` : "",
-        tags: [{ text: "CFTC", kind: "results" }], cftc: c || null };
+      return { symbol: r.symbol, name: r.name, why, time: age !== null ? `مراكز ${day(c.positions_as_of)}` : "",
+        tags: [{ text: age === null ? "CFTC · تاريخ غير متحقق" : "CFTC · تاريخي · عمر البيانات " + age + " يوم", kind: "admin" }], cftc: c || null };
     });
   }
   // Large issuers the catalyst list knows that are not in the S&P 500 directory.
@@ -357,7 +415,8 @@
       const sizeTag = meta ? null : foreign.has(s) ? { text: known ? "شركة كبيرة خارج S&P 500" : "شركة كبيرة", kind: "admin" } : null;
       return { symbol: s, name: meta ? meta.name : FALLBACK_NAMES[s] || (top && top.issuer) || "",
         why: top ? eventText(top) : quietWhy,
-        quiet: !notable, time: top ? day(top.date) : "", latest: notable ? top.date : "", order,
+        quiet: !notable, time: top ? day(top.date) : "",
+        times: top?.scheduled_for && day(top.scheduled_for) ? "الموعد المعلن " + top.scheduled_for.slice(0,10) : "", latest: notable ? top.date : "", order,
         tags: [top && meta ? { text: meta.sector_ar, kind: "admin" } : null, sizeTag, top ? kindTag(top) : null].filter(Boolean) };
     });
     const core = (r) => (CORE_LEADERS.includes(r.symbol) ? 0 : 1);
@@ -484,7 +543,7 @@
     ["IV", "التقلب الضمني: ما يتوقعه السوق لتحرك السهم مستقبلًا، مستنتج من أسعار العقود، وليس اتجاهًا."],
     ["Open Interest", "عدد العقود المفتوحة؛ يُنشر يوميًا وليس لحظيًا، ولا يكشف وحده من اشترى أو باع."],
     ["Delta · Gamma · Theta · Vega", "حساسيات سعر العقد: للسعر، ولتغير الدلتا، وللوقت، وللتقلب. تُحسب بنموذج وافتراضات."],
-    ["CFTC COT", "تقرير أسبوعي رسمي لمراكز العقود الآجلة حسب فئة المتداول؛ المراكز بتاريخ الثلاثاء وتُنشر الجمعة."],
+    ["CFTC COT", "تقرير دوري لمراكز العقود الآجلة حسب فئة المتداول. تاريخ المراكز يختلف عن تاريخ النشر."],
     ["8-K", "إفصاح رسمي لدى SEC عن حدث جوهري في الشركة، مثل عقد أو استحواذ أو تغيير في الإدارة."],
     ["Airworthiness Directive", "توجيه إلزامي من FAA لإصلاح أو فحص في طراز طائرة أو محرك؛ أثره على السهم يحتاج تقييمًا."],
   ];
@@ -772,7 +831,7 @@
     });
   }
 
-  const api = { contractEvidence, matchScan, eventWeek, displayStudies, sessionState, eventRows, liquidityFacts, liquidityReading, attentionTop, filterEvents, headline, eventText, timesLine, indexRows, leaderRows, smallRows,
+  const api = { deskEvidence, disclosures, positionAge, contractEvidence, matchScan, eventWeek, displayStudies, sessionState, eventRows, liquidityFacts, liquidityReading, attentionTop, filterEvents, headline, eventText, timesLine, indexRows, leaderRows, smallRows,
     searchIndex, suggest, optionMath, positionMath, kindInfo, day, FILTERS, INDEX_ROWS, CORE_LEADERS, generalRows, newsDistribution,
     foldAr, nasdaqMap, flagRows, flagSummary, readingLine, agendaGroups, companyCounts, OPTION_DATA_KINDS, GAP_AR, funnelLine, GLOSSARY,
     platformState, sourceState, monitorSnapshot, selectCoverage, ownerFeedLine };
@@ -1041,6 +1100,9 @@
     const snap = monitorSnapshot(state.published, state.health, Date.now());
     const time = Number.isFinite(snap.stamp) ? new Date(snap.stamp).toLocaleString("ar-SA-u-ca-gregory-nu-latn",
       { timeZone: "Asia/Riyadh", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : "";
+    const evidence = deskEvidence(state.published, state.health, Date.now(), state.failedCheck);
+    $("trust-state").textContent = evidence.label;
+    $("trust-facts").replaceChildren(...evidence.facts.map(text => el("p", null, text)));
     const grid = el("div", "gm-grid");
     for (const [label, value] of [["مصادر الأسهم العامة",snap.stocks], ["العقود",snap.options], ["أخطاء حرجة",snap.errors]]) {
       const cell = el("div"); cell.append(el("span", null, label), el("strong", null, value ?? "—")); grid.append(cell);
@@ -1398,7 +1460,7 @@
     if (state.tab === "watch") { renderWatchView(list, note); return autoSelect(); }
     if (state.tab === "indices") {
       rows = indexRows(macro);
-      note.textContent = "صناديق متداولة تتتبع المؤشرات؛ المؤشر النقدي نفسه لا يظهر في أدوات TradingView المجانية.";
+      note.textContent = "الصناديق تتتبع المؤشرات. الأرقام أدناه مراكز آجلة تاريخية ولا تحدد اتجاه اليوم.";
       for (const cash of ["SPX", "NDX"]) {
         const url = root.GhaziTV?.resolve(cash)?.cash_url;
         if (url) note.append(" · ", externalLink(cash + " النقدي", url));
@@ -1419,7 +1481,7 @@
       note.textContent = (directory
         ? `من قائمة أعضاء S&P 500 الحالية: ${n(c.companies)} شركة و${n(c.securities)} ورقة مالية (بعض الشركات لها أكثر من فئة أسهم)، تحديث ${day(directory.source && directory.source.data_commit_date) || "—"}.`
         : "قائمة مختصرة؛ دليل أعضاء S&P 500 لم يُنشر بعد.") +
-        " S&P 500 قائمة الشركات الكبرى، وليس رادار أسهم صغيرة. الأحداث من FDA وClinicalTrials وFederal Register؛ إفصاحات SEC متوقفة حاليًا.";
+        " " + disclosures(catalysts);
       extra.append(lazyEmbed("خريطة قطاعات S&P 500 (TradingView)", "stock-heatmap", { dataSource: "SPX500", grouping: "sector",
         blockSize: "market_cap_basic", blockColor: "change", locale: "ar_AE", colorTheme: currentTheme(), hasTopBar: false,
         isZoomEnabled: true, hasSymbolTooltip: true, isTransparent: false, width: "100%", height: 420 },
@@ -1511,7 +1573,7 @@
       }
       const shown = filterEvents(state.events, state.newsFilter);
       note.textContent = `أحداث رسمية مرتبطة برموز: FDA${src.clinicaltrials ? " وClinicalTrials" : ""}${src.federal_register ? " وFederal Register" : ""}. ` +
-        "ليس كل حدث إيجابيًا؛ تحديث السجل الإداري لا يعني نتيجة. إفصاحات SEC وأخبار علاقات المستثمرين متوقفة حتى يتوفر مصدر مسموح." +
+        "تحديث السجل الإداري لا يعني نتيجة. " + disclosures(catalysts) +
         (catalysts ? ` آخر تحديث ${ago(catalysts.generated_at, Date.now())}.` : "");
       if (shown.length) {
         const members = directoryMap(directory);
@@ -1726,16 +1788,16 @@
     if (index) {
       const c = macro && macro.cftc_index_futures && macro.cftc_index_futures[index.cftc];
       const s = section("مراكز العقود الآجلة (CFTC)");
-      if (c && c.available && c.categories) {
+      if (positionAge(c, Date.now()) !== null && c.categories) {
         const kv = el("div", "gr-kv");
         const labels = { asset_manager: "مديرو الأصول", leveraged_funds: "الصناديق ذات الرافعة", dealer: "الوسطاء" };
         for (const [k, label] of Object.entries(labels)) {
           const v = c.categories[k]; if (!v || !Number.isFinite(v.net)) continue;
           const d = el("div"); d.append(el("b", null, `${v.net >= 0 ? "صافي شراء" : "صافي بيع"} ${compact(Math.abs(v.net))}`));
-          d.append(doc.createTextNode(label + (Number.isFinite(v.weekly_change) ? ` · أسبوعيًا ${v.weekly_change >= 0 ? "▲" : "▼"} ${signed(v.weekly_change, compact(Math.abs(v.weekly_change)))}` : "")));
+          d.append(doc.createTextNode(label + (Number.isFinite(v.weekly_change) ? ` · منذ التقرير السابق ${v.weekly_change >= 0 ? "▲" : "▼"} ${signed(v.weekly_change, compact(Math.abs(v.weekly_change)))}` : "")));
           kv.append(d);
         }
-        s.append(kv, el("p", "gr-muted", `${c.label_ar || c.market} · مراكز ${day(c.positions_as_of)} · تقرير أسبوعي، وليس تدفقًا لحظيًا ولا اتجاهًا.`));
+        s.append(kv, el("p", "gr-muted", `${c.label_ar || c.market} · مراكز ${day(c.positions_as_of)} · مراكز تاريخية لا تدل على اتجاه الجلسة.`));
       } else s.append(el("p", null, "غير منشورة في آخر تقرير."));
       body.append(s);
     }
@@ -1787,14 +1849,14 @@
       }
       news.append(ul);
     } else news.append(el("p", null, !state.loaded ? "جارٍ التحميل…" : catalysts
-      ? "لا أحداث رسمية لهذا الرمز في مصادرنا خلال 30 يومًا (FDA وClinicalTrials وFederal Register)." : "تعذّر تحميل الأحداث الرسمية."));
+      ? "لا أحداث رسمية لهذا الرمز في تقريرنا خلال 30 يومًا." : "تعذّر تحميل الأحداث الرسمية."));
     if (!index) {
       const sec = el("p", "gr-muted");
       const a = el("a", null, "إفصاحات الشركة على SEC EDGAR ↗");
       a.href = "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&owner=include&count=40&CIK=" +
         encodeURIComponent(member ? member.cik : symbol);
       a.target = "_blank"; a.rel = "noopener";
-      sec.append(a, doc.createTextNode(" · جلبنا الآلي من SEC متوقف (يرفض المزود الطلب حتى نضيف هوية تعريف)."));
+      sec.append(a, doc.createTextNode(" · " + disclosures(catalysts)));
       news.append(sec);
     }
     body.append(news);

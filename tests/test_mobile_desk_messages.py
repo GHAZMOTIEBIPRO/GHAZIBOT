@@ -8,10 +8,9 @@ from scripts.send_news_flash_24x7 import format_message
 
 def test_watch_card_separates_cost_status_and_evidence():
     now = datetime(2026, 12, 28, 18, tzinfo=timezone.utc)
-    row = dict(root="MU", underlying="MU", type="PUT", strike=745, cost_usd=204,
-               dte=0, quote_time=now.isoformat(), peer_multiple=133.2, spread_pct=.055,
-               underlying_change_pct=-2.14)
-    row["class"] = "CONFIRMED_BY_AVAILABLE_DATA"
+    row = {"root": "MU", "underlying": "MU", "type": "PUT", "strike": 745, "cost_usd": 204,
+           "dte": 0, "quote_time": now.isoformat(), "peer_multiple": 133.2, "spread_pct": .055,
+           "underlying_change_pct": -2.14, "class": "CONFIRMED_BY_AVAILABLE_DATA"}
     card = budget_card(row, now)
     assert "MU · PUT 745" in card.subject
     assert "204" in card.rows[0][0] and "0DTE" in card.rows[0][1]
@@ -23,8 +22,8 @@ def test_watch_card_separates_cost_status_and_evidence():
 
 
 def test_news_symbol_first_no_duplicate_reason_and_safe_source():
-    record = dict(symbol="A&B", headline="ABC <X> إفصاح", material_reasons=["إفصاح"],
-                  source="SEC", url='https://example.org/?a=1&b=2')
+    record = {"symbol": "A&B", "headline": "ABC <X> إفصاح", "material_reasons": ["إفصاح"],
+              "source": "SEC", "url": "https://example.org/?a=1&b=2"}
     text = format_message(record)
     check_html(text)
     assert f"{LRM}A&amp;B{LRM}" in text.splitlines()[0]

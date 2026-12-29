@@ -15,13 +15,13 @@
   <script>try{var t=localStorage.getItem("ghazi.theme.v1");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches)document.documentElement.dataset.theme="light";}catch(e){}</script>
   <meta property="og:title" content="GHAZI MASTER Ω">
   <meta property="og:description" content="الأسهم الأمريكية والأخبار الرسمية مع وقت كل معلومة ومصدرها.">
-  <meta name="ghazi-ui-build" content="2026-12-28.midas">
+  <meta name="ghazi-ui-build" content="2026-12-29.trust">
   <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
   <title>GHAZI MASTER Ω | رادار السوق الأمريكي</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="./radar.css?v=20261229-desk">
+  <link rel="stylesheet" href="./radar.css?v=20261229-trust">
 </head>
 <body>
   <a class="gr-skip" href="#gr-main">تجاوز إلى المحتوى</a>
@@ -50,6 +50,10 @@
   </nav>
   <p id="gr-offline" class="gr-offline" role="status" hidden></p>
 
+  <details class="trust-panel">
+    <summary><strong>للمراقبة فقط</strong><span id="trust-state">جارٍ التحقق من البيانات…</span></summary>
+    <div id="trust-facts"></div>
+  </details>
   <section class="gr-summary" aria-label="ملخص السوق">
     <section class="gm-board" aria-label="متابعة السوق">
       <div class="gm-focus">
@@ -133,6 +137,6 @@
   </footer>
 
   <script src="./tv-intelligence.js?v=20261026-3" defer></script>
-  <script src="./radar.js?v=20261229-desk" defer></script>
+  <script src="./radar.js?v=20261229-trust" defer></script>
 </body>
 </html>

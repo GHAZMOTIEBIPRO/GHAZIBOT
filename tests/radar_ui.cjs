@@ -342,3 +342,27 @@ for (const [input, shown] of [["SPX","AMEX:SPY"],["NDX","NASDAQ:QQQ"],["AAPL","N
 }
 for (const input of ["VIX", "<bad>"]) assert.deepStrictEqual(R.displayStudies(tvDisplay, input), []);
 assert.deepStrictEqual(R.displayStudies(undefined, "SPY"), []);
+
+{
+  const generated_at = "2026-12-29T05:50:00Z", now = Date.parse(generated_at);
+  const history = {outcome_counters_valid:true, path_evaluated:128, underlying_proxy_basis:128, option_contract_basis:0,
+    target_first:28, stop_first:84, ambiguous:0, unclassified_within_evaluated:16};
+  const report = {generated_at, source_status:{active_stock_sources:0, active_option_sources:0},
+    trust_verdict:{schema:"ghazi.trust_verdict.v1", generated_at, based_on_report_at:generated_at,
+      source_timestamp_consistent:true, historical_research:history}};
+  const facts = () => R.deskEvidence(report,null,now,false).facts.join(" ");
+  assert.ok(facts().includes("الهدف أولًا 28") && facts().includes("الوقف أولًا 84"));
+  assert.ok(R.deskEvidence(report,null,now,false).label.includes("لا مصادر"));
+  assert.ok(R.deskEvidence(report,null,now+901000,false).label.includes("سابق"));
+  assert.ok(R.deskEvidence(report,null,now,true).label.includes("تعذّر"));
+  history.stop_first = 85;
+  assert.ok(!facts().includes("الهدف أولًا"));
+  history.stop_first = 84;
+  report.trust_verdict.based_on_report_at = "other";
+  assert.ok(!facts().includes("الهدف أولًا"));
+  assert.strictEqual(R.positionAge({available:true,positions_as_of:"2026-12-21"},now),8);
+  for (const date of ["2026-12-30", "2026-02-30", null])
+    assert.strictEqual(R.positionAge({available:true,positions_as_of:date},now),null);
+  assert.ok(R.disclosures({sources:{sec_edgar:true,sec_status:"OK"}}).includes("SEC متاح"));
+  assert.ok(R.disclosures({}).includes("غير متحقق"));
+}
