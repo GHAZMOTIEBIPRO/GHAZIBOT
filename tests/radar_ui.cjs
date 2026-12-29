@@ -366,3 +366,8 @@ assert.deepStrictEqual(R.displayStudies(undefined, "SPY"), []);
   assert.ok(R.disclosures({sources:{sec_edgar:true,sec_status:"OK"}}).includes("SEC متاح"));
   assert.ok(R.disclosures({}).includes("غير متحقق"));
 }
+
+assert.equal(R.optionMath({type:"PUT",strike:100,premium:2,contracts:2,fee:.65,slip:2}).max_loss,405.30);
+assert.equal(R.optionMath({type:"CALL",strike:100,premium:""}),null);
+assert.equal(R.optionMath({type:"CALL",strike:100,premium:2,contracts:1.5}),null);
+assert.equal(R.positionMath({capital:10000,risk_pct:1,entry:50,stop:49,fee:.05,slip:.075}).shares,80);

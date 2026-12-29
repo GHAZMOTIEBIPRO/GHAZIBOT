@@ -381,11 +381,11 @@
       const age = positionAge(c, now);
       const am = age !== null && c.categories ? c.categories.asset_manager : null;
       const why = am && Number.isFinite(am.net)
-        ? `مديرو الأصول في العقود الآجلة: صافي ${am.net >= 0 ? "شراء" : "بيع"} ${compact(Math.abs(am.net))} عقد` +
-          (Number.isFinite(am.weekly_change) ? ` (${am.weekly_change >= 0 ? "▲" : "▼"} ${signed(am.weekly_change, compact(Math.abs(am.weekly_change)))} منذ التقرير السابق)` : "")
+        ? `مديرو الأصول في العقود الآجلة: صافي ${am.net === 0 ? "محايد" : am.net > 0 ? "شراء" : "بيع"} ${compact(Math.abs(am.net))} عقد` +
+          (Number.isFinite(am.weekly_change) ? ` (${am.weekly_change === 0 ? "ثابت" : am.weekly_change > 0 ? "▲" : "▼"} ${compact(Math.abs(am.weekly_change))} منذ التقرير السابق)` : "")
         : "مراكز العقود الآجلة غير منشورة في آخر تقرير";
       return { symbol: r.symbol, name: r.name, why, time: age !== null ? `مراكز ${day(c.positions_as_of)}` : "",
-        tags: [{ text: age === null ? "CFTC · تاريخ غير متحقق" : "CFTC · تاريخي · عمر البيانات " + age + " يوم", kind: "admin" }], cftc: c || null };
+        tags: [{ text: age === null ? "CFTC · تاريخ غير متحقق" : "CFTC · تاريخي · عمر البيانات " + age + (age >= 3 && age <= 10 ? " أيام" : " يومًا"), kind: "admin" }], cftc: c || null };
     });
   }
   // Large issuers the catalyst list knows that are not in the S&P 500 directory.
@@ -474,33 +474,38 @@
   }
 
   // ---------- options calculator (no market data) ----------
-  function optionMath({ type, strike, premium, contracts, spot }) {
-    const k = Number(strike), p = Number(premium), c = Math.max(1, Math.floor(Number(contracts) || 1));
-    if (!(k > 0) || !(p >= 0)) return null;
-    const breakeven = type === "PUT" ? k - p : k + p;
-    const out = { breakeven: +breakeven.toFixed(2), max_loss: +(p * 100 * c).toFixed(2) };
+  function optionMath({ type, strike, premium, contracts, spot, fee = 0, slip = 0 }) {
+    const k = Number(strike), p = Number(premium), c = contracts === "" || contracts == null ? 1 : Number(contracts);
+    if (!["CALL","PUT"].includes(type) || !Number.isSafeInteger(c) || c < 1) return null;
+    if (![k,p,+fee,+slip].every(x => Number.isFinite(x) && x >= 0)) return null;
+    const debit = p + (+fee + +slip) / 100;
+    if (!(k > 0) || !(p > 0)) return null;
+    const breakeven = type === "PUT" ? k - debit : k + debit;
+    const out = { breakeven: +breakeven.toFixed(2), max_loss: +(debit * 100 * c).toFixed(2) };
     const s = Number(spot);
     if (s > 0) out.move_pct = +(((breakeven - s) / s) * 100).toFixed(2);
     return out;
   }
   // Position size from the user's own numbers: the loss at the stop stays within the chosen share of capital.
   // No market data; gaps, slippage and commissions can make the real loss larger.
-  function positionMath({ capital, risk_pct, entry, stop, target }) {
+  function positionMath({ capital, risk_pct, entry, stop, target, fee = 0, slip = 0 }) {
     const cap = Number(capital), rp = Number(risk_pct), e = Number(entry), s = Number(stop);
     if (!(cap > 0) || !(rp > 0 && rp <= 100) || !(e > 0) || !(s > 0) || s === e) return null;
     const side = s < e ? "LONG" : "SHORT";
-    const perShare = Math.abs(e - s);
+    if (![cap,rp,e,s,+fee,+slip].every(x => Number.isFinite(x) && x >= 0)) return null;
+    const cost = +fee + +slip;
+    const perShare = Math.abs(e - s) + 2 * cost;
     const byRisk = Math.floor((cap * rp) / 100 / perShare);
-    const byCash = Math.floor(cap / e);
+    const byCash = Math.floor(cap / (e + cost));
     const shares = Math.min(byRisk, byCash);
     const out = { side, shares, capped_by_cash: byCash < byRisk, risk_per_share: +perShare.toFixed(4),
-      stop_pct: +((perShare / e) * 100).toFixed(2), max_loss: +(shares * perShare).toFixed(2),
+      stop_pct: +((Math.abs(e - s) / e) * 100).toFixed(2), max_loss: +(shares * perShare).toFixed(2),
       position_value: +(shares * e).toFixed(2) };
     const t = Number(target);
     if (target !== "" && target != null && t > 0) {
       const ok = side === "LONG" ? t > e : t < e;
       if (!ok) out.target_invalid = true;
-      else { const reward = Math.abs(t - e); out.r_multiple = +(reward / perShare).toFixed(2); out.gain_at_target = +(shares * reward).toFixed(2); }
+      else { const reward = Math.abs(t - e) - 2 * cost; out.r_multiple = +(reward / perShare).toFixed(2); out.gain_at_target = +(shares * reward).toFixed(2); }
     }
     return out;
   }
@@ -1529,7 +1534,7 @@
       extra.append(optionsDesk());
       const reason = options && options.reason_ar ? options.reason_ar : null;
       extra.append(compactState("سلاسل الخيارات غير معروضة حاليًا",
-        GAP_AR + ": جلب أسعار العقود آليًا ونشرها للعموم. لذلك لا نعرض نشاط العقود أو مستويات Gamma.",
+        "لا يوجد ترخيص نشر عام متحقق للسلسلة أو غاما. الفحص الخاص للبوت منفصل وقد يستخدم أسعارًا إرشادية.",
         [...OPTION_DATA_KINDS.map(([k, v]) => `${k}: ${v}`), ...(reason ? [reason] : []),
           "يعتمد أمر /options الخاص على توفر المصدر وصلاحية الوصول إليه.",
           "التفاصيل الكاملة في مركز البيانات."]));
@@ -1622,22 +1627,25 @@
   function calculatorCard() {
     const card = el("section", "gr-card");
     card.append(el("h2", null, "حاسبة العقد عند الانتهاء"),
-      el("p", null, "أدخل أرقام العقد من منصتك. لا تستخدم بيانات سوق، ولا تشمل القيمة الزمنية قبل الانتهاء أو العمولات."));
+      el("p", null, "شراء عقد قياسي من 100 سهم حتى الانتهاء. أدخل تكاليف الفتح بالدولار لكل عقد. الحقل الفارغ يعني صفرًا. لا يشمل رسوم الممارسة أو الإغلاق."));
     const form = el("form", "gr-form");
     const field = (label, input) => { const l = el("label", null, label); l.append(input); form.append(l); return input; };
     // short option text: a half-width select on a 360px phone cannot hold «CALL (حق الشراء)»
-    const type = field("نوع العقد (شراء/بيع)", select([["CALL", "CALL شراء"], ["PUT", "PUT بيع"]], "CALL", "نوع العقد", () => calc()));
+    const type = field("الحق المشتَرى", select([["CALL", "CALL شراء"], ["PUT", "PUT بيع"]], "CALL", "نوع العقد", () => calc()));
     const num = (ph) => { const i = el("input"); i.type = "number"; i.step = "any"; i.min = "0"; i.inputMode = "decimal"; i.placeholder = ph; i.dir = "ltr"; return i; };
     const strike = field("سعر التنفيذ", num("مثال 200")), premium = field("سعر العقد للسهم", num("مثال 3.5"));
     const contracts = field("عدد العقود", num("1")), spot = field("سعر السهم الآن (اختياري)", num("مثال 195"));
+    const fee = field("عمولة الفتح للعقد", num("0")), slip = field("انزلاق الفتح للعقد", num("0"));
+    contracts.step = "1"; contracts.min = "1";
     const out = el("p", "gr-result", "النتيجة تظهر هنا."); out.setAttribute("role", "status");
     function calc() {
-      const r = optionMath({ type: type.value, strike: strike.value, premium: premium.value, contracts: contracts.value, spot: spot.value });
-      if (!r) { out.textContent = "أدخل سعر التنفيذ وسعر العقد."; return; }
+      const r = optionMath({ type: type.value, strike: strike.value, premium: premium.value, contracts: contracts.value, spot: spot.value, fee: fee.value, slip: slip.value });
+      if (!r) { out.textContent = "تحقق من السعرين والتكاليف وعدد العقود الصحيح."; return; }
+      if (r.breakeven < 0) { out.textContent = "لا يمكن التعادل عند سعر غير سالب بهذه التكلفة."; return; }
       out.textContent = `نقطة التعادل عند الانتهاء: ${n(r.breakeven)} · أقصى خسارة: ${n(r.max_loss)} دولار` +
         (r.move_pct != null ? ` · يحتاج السهم حركة ${r.move_pct >= 0 ? "▲" : "▼"} ${signed(r.move_pct, n(Math.abs(r.move_pct)) + "%")} حتى التعادل` : "");
     }
-    for (const i of [strike, premium, contracts, spot]) i.addEventListener("input", calc);
+    for (const i of [strike, premium, contracts, spot, fee, slip]) i.addEventListener("input", calc);
     form.addEventListener("submit", (e) => { e.preventDefault(); calc(); });
     card.append(form, out);
     return card;
@@ -1646,16 +1654,17 @@
   function positionCard() {
     const card = el("section", "gr-card");
     card.append(el("h2", null, "حجم المركز من مخاطرتك"),
-      el("p", null, "حساب من أرقامك فقط، دون بيانات سوق: كم سهمًا تبقى خسارتها عند الوقف ضمن النسبة التي تختارها من رأس المال. " +
+      el("p", null, "أدخل التكلفة بالدولار لسهم واحد في كل جهة. تُحسب عند الدخول والخروج، والفراغ يعني صفرًا. " +
         "الفجوات السعرية والانزلاق والعمولات قد تجعل الخسارة الفعلية أكبر. ليست توصية بالشراء أو البيع."));
     const form = el("form", "gr-form");
     const field = (label, ph) => { const l = el("label", null, label); const i = el("input"); i.type = "number"; i.step = "any"; i.min = "0";
       i.inputMode = "decimal"; i.placeholder = ph; i.dir = "ltr"; l.append(i); form.append(l); return i; };
     const capital = field("رأس المال (دولار)", "مثال 10000"), risk = field("أقصى مخاطرة من رأس المال (%)", "مثال 1");
     const entry = field("سعر الدخول", "مثال 50"), stop = field("سعر الوقف", "مثال 47.5"), target = field("الهدف (اختياري)", "مثال 56");
+    const fee = field("عمولة السهم لكل جهة", "0"), slip = field("انزلاق السهم لكل جهة", "0");
     const out = el("p", "gr-result", "النتيجة تظهر هنا."); out.setAttribute("role", "status");
     function calc() {
-      const r = positionMath({ capital: capital.value, risk_pct: risk.value, entry: entry.value, stop: stop.value, target: target.value });
+      const r = positionMath({ capital: capital.value, risk_pct: risk.value, entry: entry.value, stop: stop.value, target: target.value, fee: fee.value, slip: slip.value });
       if (!r) { out.textContent = "أدخل رأس المال والنسبة (حتى 100%) وسعري الدخول والوقف، على أن يختلف الوقف عن الدخول."; return; }
       if (!r.shares) { out.textContent = "لا يتسع رأس المال أو المخاطرة المسموحة لسهم واحد بهذه الأرقام."; return; }
       const side = r.side === "LONG" ? "شراء (الوقف تحت الدخول)" : "بيع على المكشوف (الوقف فوق الدخول)";
@@ -1666,7 +1675,7 @@
       else if (r.r_multiple != null) text += ` · عند الهدف: ${n(r.gain_at_target)} دولار، أي ${n(r.r_multiple)} ضعف المخاطرة`;
       out.textContent = text;
     }
-    for (const i of [capital, risk, entry, stop, target]) i.addEventListener("input", calc);
+    for (const i of [capital, risk, entry, stop, target, fee, slip]) i.addEventListener("input", calc);
     form.addEventListener("submit", (e) => { e.preventDefault(); calc(); });
     card.append(form, out);
     return card;
@@ -1789,12 +1798,15 @@
       const c = macro && macro.cftc_index_futures && macro.cftc_index_futures[index.cftc];
       const s = section("مراكز العقود الآجلة (CFTC)");
       if (positionAge(c, Date.now()) !== null && c.categories) {
-        const kv = el("div", "gr-kv");
+        const kv = el("div", "gr-positions");
         const labels = { asset_manager: "مديرو الأصول", leveraged_funds: "الصناديق ذات الرافعة", dealer: "الوسطاء" };
         for (const [k, label] of Object.entries(labels)) {
           const v = c.categories[k]; if (!v || !Number.isFinite(v.net)) continue;
-          const d = el("div"); d.append(el("b", null, `${v.net >= 0 ? "صافي شراء" : "صافي بيع"} ${compact(Math.abs(v.net))}`));
-          d.append(doc.createTextNode(label + (Number.isFinite(v.weekly_change) ? ` · منذ التقرير السابق ${v.weekly_change >= 0 ? "▲" : "▼"} ${signed(v.weekly_change, compact(Math.abs(v.weekly_change)))}` : "")));
+          const d = el("div"), delta = v.weekly_change;
+          d.append(el("span", null, label), el("bdi", null, v.net === 0 ? "محايد" :
+            `${v.net > 0 ? "صافي شراء" : "صافي بيع"} ${compact(Math.abs(v.net))}`));
+          if (Number.isFinite(delta)) d.append(el("small", "gr-muted", delta === 0 ? "دون تغير" :
+            `${delta > 0 ? "زاد الصافي" : "انخفض الصافي"} بمقدار ${compact(Math.abs(delta))} عقد منذ التقرير السابق`));
           kv.append(d);
         }
         s.append(kv, el("p", "gr-muted", `${c.label_ar || c.market} · مراكز ${day(c.positions_as_of)} · مراكز تاريخية لا تدل على اتجاه الجلسة.`));
@@ -1819,11 +1831,11 @@
         const m = marketActivity.metrics && marketActivity.metrics[key];
         if (!m || !Number.isInteger(m.days) || m.days < 20 || !Number.isFinite(m.value) || m.value < 0 || m.value > 100) continue;
         const cell = el("div");
-        cell.append(el("b", null, m.value.toFixed(1) + "%"), doc.createTextNode(label + " · " + n(m.days) + " يومًا"));
+        cell.append(el("b", null, m.value.toFixed(1) + "%"), doc.createTextNode(label + (m.days === marketActivity.days ? "" : " · " + n(m.days) + " يومًا")));
         kv.append(cell);
       }
       if (kv.children.length) {
-        s.append(kv, el("p", "gr-muted", md.quarter + " · حتى " + (day(md.last_observation) || md.last_observation) +
+        s.append(kv, el("p", "gr-muted", md.quarter + " · " + n(marketActivity.days) + " يومًا · حتى " + (day(md.last_observation) || md.last_observation) +
           (midas.status === "KEPT_HISTORICAL" ? " · آخر أرشيف متاح" : "") +
           " · نسب تاريخية مرجّحة لإجماليات البورصات المشمولة، لا تقيس دارك بول أو نية المؤسسات ولا تصلح إشارةً لحظية."));
         const link = el("a", null, "مصدر البيانات SEC ↗");

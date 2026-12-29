@@ -374,6 +374,80 @@ def coverage_gap_diagnostics(audit: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def cost_replay(audit: dict[str, Any]) -> dict[str, Any]:
+    """Fixed 60m hold. Freeze cutoffs on earlier sessions, before seeing test outcomes.
+
+    All scored signals enter the test population, including unresolved barriers.
+    Missing exits stay in the denominator for coverage, never become zero P&L.
+    No portfolio, capacity, fill or option-premium claim.
+    """
+    rows = []
+    records = audit.get("records") if isinstance(audit.get("records"), dict) else {}
+    for row in records.values():
+        if not isinstance(row, dict) or row.get("signal_session_valid") is not True:
+            continue
+        signal = _utc(row.get("signal_time"))
+        score = row.get("entry_score")
+        if (not signal or _session(row) != signal.astimezone(NY).date().isoformat()
+                or type(score) not in (int, float) or not math.isfinite(score)):
+            continue
+        rows.append({**row, "_score": score})
+    labelled, _ = _timed_decisive_rows(audit)
+    books = {"baseline": [], "adjusted": [], "all": []}
+    test_days = []
+    for day in sorted({_session(r) for r in rows}):
+        cutoff = _training_cutoff(day)
+        train = [r for r in labelled if _session(r) < day and r["_label_available_at"] < cutoff
+                 and type(r.get("entry_score")) in (float, int) and math.isfinite(r["entry_score"])]
+        if len(train) < MIN_TRAIN_RECORDS or len({_session(r) for r in train}) < MIN_TRAIN_SESSIONS:
+            continue
+        test_days.append(day)
+        model = _train_shadow_model(train)
+        rank = math.ceil(len(train) * .75) - 1
+        raw = sorted(r["_score"] for r in train)[rank]
+        adjusted = sorted(r["_score"] + _shadow_adjustment(model, r) for r in train)[rank]
+        for row in rows:
+            if _session(row) != day:
+                continue
+            books["all"].append(row)
+            if row["_score"] >= raw:
+                books["baseline"].append(row)
+            if row["_score"] + _shadow_adjustment(model, row) >= adjusted:
+                books["adjusted"].append(row)
+
+    def summarise(selected):
+        returns, strict = [], []
+        for row in selected:
+            signal, audited = _utc(row.get("signal_time")), _utc(row.get("audited_at"))
+            points = row.get("checkpoints")
+            point = points.get("60m") if isinstance(points, dict) else None
+            if not isinstance(point, dict) or point.get("coverage_qualified") is not True:
+                continue
+            observed, value = _utc(point.get("observed_at")), _return_60m(row)
+            policy = row.get("measurement_policy")
+            verified = (isinstance(policy, dict) and policy.get("measurement_version") == 2
+                        and policy.get("bar_completion_enforced_as_of") is True)
+            if (not observed or not audited or value is None or isinstance(point.get("directional_return_pct"), bool)
+                    or not signal + timedelta(hours=1) <= observed <= signal + timedelta(minutes=75)
+                    or observed + timedelta(minutes=0 if verified else 5) > audited):
+                continue
+            returns.append(value)
+            if verified:
+                strict.append(value)
+        gross = mean(returns) if returns else None
+        return {"selected": len(selected), "measured": len(returns), "verified_close": len(strict),
+                "strict_gross_pct": round(mean(strict), 5) if strict else None,
+                "gross_pct": round(gross, 5) if gross is not None else None,
+                "net_pct": [round(gross - (2 * (1 + slip)) / 100, 5) if gross is not None else None
+                            for slip in (2, 5, 10)]}
+
+    return {"schema": "stock_cost_replay.v1", "decision_authority": False, "costs_hypothetical": True,
+            "audit_at": audit.get("updated_at"), "sessions": len(test_days),
+            "first": min(test_days, default=None), "last": max(test_days, default=None),
+            "fee_bps_per_side": 1, "slippage_bps_per_side": [2, 5, 10],
+            **{key: summarise(items) for key, items in books.items()}}
+
+
 def run_stock_walk_forward(audit: dict[str, Any]) -> dict[str, Any]:
     gate = _gate(audit)
     base_report: dict[str, Any] = {
@@ -555,6 +629,7 @@ def run_stock_walk_forward(audit: dict[str, Any]) -> dict[str, Any]:
             "adjusted_top_quartile": adjusted_top_summary,
             "session_robustness_rate": robustness_rate,
         },
+        "cost_replay": cost_replay(audit),
         "pass_criteria": criteria,
         "research_passed": passed,
         # Deliberately remains false even if research_passed becomes true.

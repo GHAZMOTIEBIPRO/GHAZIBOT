@@ -179,3 +179,19 @@ def test_uses_existing_single_writer_and_research_only_deployment():
     assert Path("public/trading-readiness.html").is_file()
     assert "trading-readiness.js" in Path("public/trading-readiness.html").read_text()
     assert 'href="./trading-readiness.html"' in Path("public/classic.html").read_text()
+
+
+def test_cost_evidence_cannot_publish_inflated_net_or_impossible_counts():
+    data = fixture()
+    row = {"selected": 2, "measured": 1, "verified_close": 0, "gross_pct": 0.1, "net_pct": [99]}
+    data["walk"] = {"mode": "EXPANDING_SESSION_WALK_FORWARD", "cost_replay": {
+        "schema": "stock_cost_replay.v1", "decision_authority": False, "costs_hypothetical": True,
+        "fee_bps_per_side": 1, "slippage_bps_per_side": [2, 5, 10], "audit_at": T,
+        "first": "2026-10-20", "last": "2026-10-21", "sessions": 2,
+        "all": row, "baseline": row, "adjusted": row,
+    }}
+    report = build(data, now=NOW)
+    assert report["historical_evidence"]["cost_replay"]["all"]["net_pct"] == [0.04, -0.02, -0.12]
+    assert report["checks"]["walk_forward_passed"] is False
+    row["verified_close"] = 2
+    assert build(data, now=NOW)["historical_evidence"]["cost_replay"] is None

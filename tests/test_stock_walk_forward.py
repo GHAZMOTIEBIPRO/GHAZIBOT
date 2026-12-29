@@ -247,3 +247,17 @@ def test_descriptive_event_population_is_separate_from_training_labels() -> None
     assert isinstance(descriptive, list) and len(descriptive) == 144
     assert rejected == 1 and len(timed) == 143
     assert all("_label_available_at" not in row for row in descriptive)
+
+
+def test_cost_selection_ignores_test_labels_and_counts_missing_exits():
+    audit = _audit()
+    result = run_stock_walk_forward(audit)["cost_replay"]
+    assert result["decision_authority"] is False
+    assert result["baseline"]["net_pct"] == [7.94, 7.88, 7.78]
+    row = audit["records"]["s11-11"]
+    row["checkpoints"] = {}
+    row["audit_status"] = "pending"
+    changed = run_stock_walk_forward(audit)["cost_replay"]
+    for key in ("baseline", "adjusted", "all"):
+        assert changed[key]["selected"] == result[key]["selected"]
+        assert changed[key]["measured"] == result[key]["measured"] - 1
