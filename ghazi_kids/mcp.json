@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "kinocut": {
+      "type": "stdio",
+      "command": "${GHAZI_KIDS_HOME}/kvenv/bin/kino",
+      "args": ["--mcp"],
+      "env": { "PATH": "${GHAZI_KIDS_HOME}/hf/node_modules/.bin:/usr/local/bin:/usr/bin:/bin", "HYPERFRAMES_TELEMETRY": "0" }
+    },
+    "youtube-studio": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["${GHAZI_KIDS_HOME}/youtube-studio-mcp/dist/index.js"],
+      "env": { "YOUTUBE_OAUTH_CLIENT_PATH": "${YOUTUBE_OAUTH_CLIENT_PATH}", "ENABLE_MONETARY": "false" }
+    },
+    "vidiq": { "type": "http", "url": "https://mcp.vidiq.com/mcp" },
+    "elevenlabs": { "type": "http", "url": "https://api.elevenlabs.io/v1/mcp" },
+    "fal": { "type": "http", "url": "https://mcp.fal.ai/mcp-relay" },
+    "higgsfield": { "type": "http", "url": "https://mcp.higgsfield.ai/mcp" },
+    "runway": { "type": "http", "url": "https://mcp.runwayml.com/mcp" },
+    "canva": { "type": "http", "url": "https://mcp.canva.com/mcp" }
+  }
+}

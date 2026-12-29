@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="assets/gsap.min.js"></script>
+    <style>
+      @font-face {
+        font-family: "Kufi";
+        src: url("assets/noto-kufi-arabic-arabic-800-normal.woff2") format("woff2");
+        font-weight: 800;
+      }
+      :root { --sky: #8fd3ff; --sun: #ffd23f; --ink: #1d2b53; --grass: #6cc551; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--sky); }
+      #root { position: relative; width: 100%; height: 100%; font-family: "Kufi", sans-serif; }
+      #grass { position: absolute; bottom: 0; width: 100%; height: 420px; background: var(--grass); border-radius: 50% 50% 0 0 / 80px 80px 0 0; }
+      #hero { position: absolute; left: 340px; top: 760px; width: 400px; height: 400px; }
+      #title, #line2 { position: absolute; width: 100%; text-align: center; color: var(--ink); font-weight: 800; }
+      #title { top: 260px; font-size: 120px; }
+      #line2 { top: 1350px; font-size: 76px; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="6" data-width="1080" data-height="1920">
+      <div id="grass" class="clip" data-start="0" data-duration="6" data-track-index="0"></div>
+      <!-- Original test character "Nojoom": a round star friend drawn here, not taken from any existing show. -->
+      <svg id="hero" class="clip" data-start="0" data-duration="6" data-track-index="1" viewBox="0 0 200 200">
+        <polygon points="100,8 124,72 192,72 137,112 158,180 100,140 42,180 63,112 8,72 76,72" fill="#ffd23f" stroke="#e09f00" stroke-width="6" stroke-linejoin="round"/>
+        <circle cx="80" cy="96" r="9" fill="#1d2b53"/><circle cx="120" cy="96" r="9" fill="#1d2b53"/>
+        <path d="M80 120 Q100 140 120 120" stroke="#1d2b53" stroke-width="6" fill="none" stroke-linecap="round"/>
+      </svg>
+      <h1 id="title" class="clip" data-start="0" data-duration="6" data-track-index="2">مرحبًا يا أصدقاء!</h1>
+      <p id="line2" class="clip" data-start="0" data-duration="6" data-track-index="3">نَتَعَلَّمُ الأَرْقَامَ: ١ ٢ ٣</p>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#title", { opacity: 0, y: -60 }, { opacity: 1, y: 0, duration: 0.6, ease: "back.out(2)" }, 0.2);
+      tl.fromTo("#hero", { scale: 0, rotation: -90 }, { scale: 1, rotation: 0, duration: 0.8, ease: "back.out(1.7)" }, 0.6);
+      tl.to("#hero", { y: -60, duration: 0.5, yoyo: true, repeat: 5, ease: "sine.inOut" }, 1.5);
+      tl.fromTo("#line2", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 2.0);
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
