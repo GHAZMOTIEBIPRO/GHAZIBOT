@@ -417,7 +417,7 @@ SOURCE_CLASS_AR = {"OFFICIAL": "إفصاح رسمي", "WIRE": "وكالة", "MED
 
 def format_message(record: dict[str, Any]) -> str:
     from options_radar import tg_layout as ui
-    from options_radar.telegram_ar import clock_ar
+    from options_radar.telegram_ar import LRM, clock_ar
 
     bias = str(record.get("bias") or "NEUTRAL")
     bias_icon = "🟢" if bias == "POSITIVE" else "🔴" if bias == "NEGATIVE" else "🟡"
@@ -432,27 +432,37 @@ def format_message(record: dict[str, Any]) -> str:
     klass = str(record.get("source_class") or "")
     reasons = [html.escape(str(x)) for x in (record.get("material_reasons") or [])[:3]] \
         if isinstance(record.get("material_reasons"), list) else []
+    symbol = html.escape(str(record.get("symbol") or "—"))
+    headline = html.escape(str(record.get("headline") or "")[:300])
+    labels = [reason for reason in reasons if reason and reason not in headline]
     lines = [
-        f"📰 <b>BLACK BOX Ω | خبر جوهري • {html.escape(str(record.get('symbol') or ''))}</b>",
-        f"{bias_icon} {bias_ar}{ui.DOT}{status_icon} {html.escape(status_text)}",
+        f"📰 <b>{LRM}{symbol}{LRM} · خبر جوهري</b> · {bias_icon} {bias_ar}",
+        f"{status_icon} {html.escape(status_text)}",
         "",
-        f"<b>{html.escape(str(record.get('headline') or '')[:300])}</b>",
-        "",
-        f"🏷 النوع: {'، '.join(reasons) or 'غير مصنف'}",
-        f"📡 {source}" + (f" ({SOURCE_CLASS_AR.get(klass, html.escape(klass))})" if klass else ""),
-        f"🕒 {when}{ui.DOT}وصل بعد {age:.0f}د",
+        f"<b>{headline}</b>",
     ]
+    if labels:
+        lines.append("النوع: " + "، ".join(labels))
+    lines.append(f"{when}{ui.DOT}وصل بعد {age:.0f}د" if record.get("age_minutes") is not None else when)
     reaction = record.get("reaction")
     if isinstance(reaction, dict):
         lines.append(f"💵 الأثر: {_number(reaction.get('baseline')):.2f} ← {_number(reaction.get('current')):.2f} "
                      f"({_number(reaction.get('signed_move_pct')):+.2f}%)")
         lines.append(f"📈 أقصى حركة مع الخبر: {_number(reaction.get('peak_aligned_pct')):.2f}%"
                      f"{ui.DOT}تراجع: {_number(reaction.get('fade_pct')):.0f}%")
-    lines.append(f"🧭 {html.escape(SHORT_ACTION_AR.get(status, _action_ar(status)))}")
+    if status != "UNPRICED":
+        lines.append(f"🧭 {html.escape(SHORT_ACTION_AR.get(status, _action_ar(status)))}")
+    else:
+        lines.append("نتابع التسعير في نفس الرسالة.")
     url = str(record.get("url") or "").strip()
+    attribution = source or ("فتح المصدر" if url.startswith("https://") else "غير محدد")
     if url.startswith("https://"):
-        lines.append(f'🔗 <a href="{html.escape(url, quote=True)}">فتح المصدر</a>')
-    lines += ["", "ℹ️ <i>خبر للمتابعة، ليس إثباتاً رسمياً ولا أمر شراء/بيع.</i>"]
+        attribution = f'<a href="{html.escape(url, quote=True)}">{attribution}</a>'
+    if klass:
+        attribution += f" · {SOURCE_CLASS_AR.get(klass, html.escape(klass))}"
+    if source or url.startswith("https://") or klass:
+        lines.append("المصدر · " + attribution)
+    lines.append("<i>للمتابعة فقط، ليس إثباتاً رسمياً ولا أمر شراء/بيع.</i>")
     return "\n".join(lines)
 
 

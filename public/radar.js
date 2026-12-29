@@ -1143,7 +1143,7 @@
       const chart=el("span","gm-bars"); chart.dir="ltr";
       for (const d of week) {
         const bar=el("span");
-        const line=el("i"); line.style.height=(d.count/max*34)+"px";
+        const line=el("i"); line.style.height=(d.count/max*48)+"px";
         bar.append(el("b",null,d.count),line,el("span",null,d.date.slice(-2)));
         bar.title=day(d.date)+" · "+d.count+" حدث";
         chart.append(bar);
@@ -1154,11 +1154,14 @@
       panel.onclick=()=>setTab("news",true);
       box.append(panel);
     }
+    const audit = el("details", "desk-audit");
+    audit.append(el("summary", null, "نتائج الفحص الخاص"));
     const ownerStatus = ownerFeedLine(plan, Date.now());
-    if (ownerStatus) box.append(el("div","gm-history",ownerStatus));
+    if (ownerStatus) audit.append(el("div","gm-history",ownerStatus));
     const a=funnel?.analysed?.count, total=funnel?.bars_fetched?.attempted;
     if (Number.isInteger(a) && Number.isInteger(total) && total>=a && total>0)
-      box.append(el("div","gm-history","التحليل الخاص · "+day(plan.generated_at)+" · "+a+" من "+total+" رمزًا"));
+      audit.append(el("div","gm-history","التحليل الخاص · "+day(plan.generated_at)+" · "+a+" من "+total+" رمزًا"));
+    if (audit.children.length > 1) box.append(audit);
   }
 
   function optionsDesk() {
@@ -1613,10 +1616,11 @@
     const tv = info && info.tv ? info.tv.replace(":", "-") : symbol;
     return "https://www.tradingview.com/symbols/" + encodeURIComponent(tv) + "/";
   }
-  let chartTimer = null, chartObserver = null;
+  let chartTimer = null, chartObserver = null, chartGeneration = 0;
   function mountChart(symbol, interval) {
     const box = doc.querySelector("[data-gr-chart]");
     const slot = box.querySelector(".gr-chart-slot"), stateBox = box.querySelector(".gr-chart-state"), note = box.querySelector(".gr-chart-note");
+    const generation = ++chartGeneration;
     clearTimeout(chartTimer); if (chartObserver) chartObserver.disconnect();
     const TV = root.GhaziTV;
     const info = TV ? TV.resolve(symbol) : null;
@@ -1626,7 +1630,7 @@
     const setState = (s, text, withRetry) => {
       box.dataset.state = s; stateBox.replaceChildren();
       if (text) stateBox.append(el("span", null, text + " "));
-      if (withRetry) { const b = el("button", null, "إعادة المحاولة"); b.type = "button"; b.addEventListener("click", () => mountChart(symbol, interval)); stateBox.append(b, doc.createTextNode(" ")); }
+      if (withRetry) { const b = el("button", null, s === "ready" ? "تحديث الرسم" : "إعادة المحاولة"); b.type = "button"; b.addEventListener("click", () => mountChart(symbol, interval)); stateBox.append(b, doc.createTextNode(" ")); }
       if (s !== "loading") stateBox.append(external());
     };
     note.textContent = info ? info.note_ar + " نرصد تحميل إطار الشارت فقط؛ المتصفح لا يسمح بقراءة محتواه، فرسائل مثل «الرمز غير موجود» تأتي من TradingView." : "";
@@ -1644,10 +1648,19 @@
     const inner = el("div", "tradingview-widget-container__widget"); inner.style.height = "100%";
     const script = doc.createElement("script"); script.async = true; script.src = TV.widgetSrc("advanced-chart");
     script.textContent = JSON.stringify(cfg);
-    script.onerror = () => { clearTimeout(chartTimer); setState("failed", "تعذّر تحميل أداة TradingView (حجب شبكة أو إضافة متصفح)."); };
+    script.onerror = () => {
+      if (generation !== chartGeneration) return;
+      clearTimeout(chartTimer);
+      chartObserver?.disconnect();
+      setState("failed", "تعذّر تحميل TradingView.", true);
+    };
     holder.append(inner, script); slot.append(holder);
     // What can be observed from outside a cross-origin frame: that it was created and that it loaded.
-    const watchFrame = (frame) => frame.addEventListener("load", () => { clearTimeout(chartTimer); setState("ready", ""); }, { once: true });
+    const watchFrame = (frame) => frame.addEventListener("load", () => {
+      if (generation !== chartGeneration || !slot.contains(frame)) return;
+      clearTimeout(chartTimer);
+      setState("ready", "", true);
+    }, { once: true });
     chartObserver = new MutationObserver(() => { const f = slot.querySelector("iframe"); if (f) { chartObserver.disconnect(); watchFrame(f); } });
     chartObserver.observe(slot, { childList: true, subtree: true });
     chartTimer = setTimeout(() => { if (box.dataset.state === "loading") setState("timeout", `لم يكتمل تحميل الشارت خلال ${CHART_TIMEOUT_MS / 1000} ثانية.`, true); }, CHART_TIMEOUT_MS);
@@ -1790,11 +1803,38 @@
     const price = section("التحليل السعري");
     price.append(el("p", null, `غير متاح: ${GAP_AR} (شموع أسعار تسمح بحساب المستويات ونشرها). الشارت أعلاه عرض من TradingView ولا يدخل في أي حساب.`));
     body.append(price);
+
+    // Keep each view mounted so changing tabs does not reset a chart.
+    const chart = doc.querySelector("[data-gr-chart]");
+    chart.hidden = false;
+    const groups = [
+      ["الرسم", [chart, ...body.querySelectorAll(".gr-embed")]],
+      ["الأخبار", [news]],
+      ["البيانات", [...body.children].filter(n => n !== news && !n.matches(".gr-embed"))]
+    ];
+    const switcher = el("div", "desk-switch");
+    switcher.setAttribute("role", "group");
+    switcher.setAttribute("aria-label", "تفاصيل الأصل");
+    chart.parentNode.querySelector(".desk-switch")?.remove();
+    chart.before(switcher);
+    function select(i) {
+      groups.forEach(([, nodes], j) => {
+        switcher.children[j].setAttribute("aria-pressed", String(i === j));
+        nodes.forEach(n => { n.hidden = i !== j; });
+      });
+    }
+    groups.forEach(([label], i) => {
+      const button = el("button", null, label);
+      button.onclick = () => { state.detailView = i; select(i); };
+      switcher.append(button);
+    });
+    select(state.detailView || 0);
   }
   let returnFocus = null, anchor = null;
   function openSymbol(symbol, opts = {}) {
     const s = String(symbol || "").trim().toUpperCase();
     if (!SYMBOL_RE.test(s)) return;
+    state.detailView = 0;
     state.symbol = s;
     const from = doc.activeElement;
     if (from && from !== doc.body && !$("gr-detail").contains(from)) returnFocus = from;
@@ -1945,6 +1985,7 @@
       for (const item of doc.querySelectorAll("[data-frame]")) item.setAttribute("aria-pressed",String(item===b));
       if (wide() && state.symbol) { chartBar(state.symbol); mountChart(state.symbol,state.frame); }
     };
+    $("desk-watch").onclick = () => { setTab("watch", true); $("gr-tabs").scrollIntoView({block:"start"}); };
     for (const symbol of CORE_LEADERS) {
       const b=el("button",null,symbol); b.onclick=()=>openSymbol(symbol); $("gm-core").append(b);
     }

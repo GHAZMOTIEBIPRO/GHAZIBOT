@@ -450,6 +450,8 @@ def owner_message(day: str, perf: dict[str, dict[str, Any]], public: dict[str, A
     A session that stopped early, or left positions unvalued, says so first: its figures are partial."""
     from html import escape
 
+    from options_radar.telegram_ar import LRM
+
     lines = [f"🧪 <b>جلسة ورقية — {escape(day)}</b>", "محاكاة داخلية فقط: لا أوامر ولا وسيط.", ""]
     still_open = sum(s.get("open", 0) for s in (public.get("strategies") or {}).values())
     if stopped or still_open:
@@ -463,11 +465,16 @@ def owner_message(day: str, perf: dict[str, dict[str, Any]], public: dict[str, A
             continue
         pf = "—" if p["profit_factor"] is None else f"{p['profit_factor']:.2f}"
         exits = "، ".join(f"{EXIT_AR.get(k, k)} {v}" for k, v in p["exits"].items())
-        lines.append(f"• {label}: {p['closed']} صفقة · ربح {p['wins']} / خسارة {p['losses']} · "
-                     f"متوسط {p['expectancy_r']:+.2f}R · PF {pf} · ({escape(exits)})")
+        lines.extend([
+            f"<b>{label}</b> · المغلقة {p['closed']}",
+            f"ربح {p['wins']} / خسارة {p['losses']} · {escape(exits)}",
+            f"متوسط {LRM}{p['expectancy_r']:+.2f}R{LRM} · {LRM}PF {pf}{LRM}",
+            "",
+        ])
     ages = public.get("entry_quote_age") or {}
-    lines += ["", "عمر عرض الدخول: " + (escape(", ".join(f"{k}: {v}" for k, v in ages.items())) or "—"),
-              ("التنفيذ مفترض: شراء عند الطلب وبيع عند العرض، عمولة 0.65$ للعقد لكل جهة، أسعار Alpaca إرشادية "
-               "وليست OPRA."),
-              "جلسة واحدة لا تثبت شيئاً: لا استنتاج قبل 30 صفقة مغلقة لكل استراتيجية."]
+    age_text = escape(", ".join(f"{k}: {v}" for k, v in ages.items())) or "—"
+    lines += [f"عمر عرض الدخول: {LRM}{age_text}{LRM}",
+              "محاكاة بأسعار Alpaca الإرشادية وليست OPRA.",
+              "شراء عند الطلب وبيع عند العرض · عمولة 0.65$ للعقد لكل جهة.",
+              "لا استنتاج قبل 30 صفقة مغلقة لكل استراتيجية."]
     return "\n".join(lines)

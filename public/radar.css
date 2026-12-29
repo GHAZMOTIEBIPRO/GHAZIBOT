@@ -460,3 +460,79 @@ body:is([data-section="leaders"],[data-section="watch"],[data-section="small"]) 
 .gm-fields input { width:100%; height:40px; border:1px solid var(--line); border-radius:10px; padding:8px; background:var(--bg); color:var(--text); font-size:1rem }
 .gm-metric { display:flex; justify-content:space-between; padding-block:6px; border-bottom:1px solid var(--line) }
 .gm-metric bdi { color:var(--accent); font-weight:700 }
+
+/* Mobile market desk */
+:root:not([data-theme="light"]) {
+  --bg:#0e0e13; --surface:#19191f; --surface-2:#23232c; --line:#32323c;
+  --text:#faf9ff; --text-2:#c5c4d2; --text-3:#aaa9b9;
+  --accent:#c5b5ff; --accent-bg:#302945; --on-accent:#19122d;
+}
+:root[data-theme="light"] {
+  --bg:#f6f5fa; --surface:#fff; --surface-2:#f0eef6; --line:#dfdee8;
+  --accent:#5737ad; --accent-bg:#ece6ff; --on-accent:#fff;
+}
+body { font-variant-numeric:tabular-nums }
+.gr-top-row { gap:8px }
+#gm-time { color:var(--text-2); font-size:.875rem }
+.gr-brand { letter-spacing:.015em }
+.gr-search input { border-radius:14px }
+.gm-title h2,.desk-heading h2 { margin:0; font-size:1.12rem; font-weight:700 }
+.gm-title { margin-bottom:8px }
+#gm-frames { background:var(--surface); border:1px solid var(--line); border-radius:12px }
+#gm-frames button { min-height:36px }
+.gm-pairs article,.gm-pairs article+article {
+  background:#ccbeff; border:0; border-radius:20px; padding:14px 14px 6px; color:#211641
+}
+.gm-pairs article+article { background:#9ce5d6; color:#0b3630 }
+.gm-pairs article:before {
+  inset:-50px auto auto -66px; width:154px; height:160px; border:0; box-shadow:none;
+  background:repeating-radial-gradient(ellipse,currentColor 0 1px,transparent 1.5px 7px);
+  transform:skew(-20deg) scaleY(1.45); opacity:.19; mask-image:linear-gradient(105deg,black 50%,transparent 90%)
+}
+.gm-pairs article div { flex-direction:column; gap:3px }
+.gm-pairs article b { color:inherit; font:750 1.72rem/1.1 system-ui; letter-spacing:-.03em }
+.gm-pairs article span,.gm-pairs article a,.gm-pairs article button,.gm-pairs article+article button { color:inherit }
+.gm-pairs article a { font-weight:500; padding:7px 0 }
+.gm-pairs article button { border-color:#14112433; padding:4px 0; min-height:42px }
+.desk-heading { display:flex; justify-content:space-between; align-items:center; margin-top:10px }
+#gm-core { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); padding:4px 0; gap:6px }
+#gm-core button { padding:0; min-height:42px; font:600 .875rem system-ui; letter-spacing:.02em }
+.gm-brief { align-content:center; gap:12px; padding:14px; border-radius:20px }
+.gm-bars { margin:12px 0 0; gap:4px }
+.gm-bars i { width:65%; background:var(--accent); border-radius:5px 5px 1px 1px }
+.gm-bars span { font-size:.875rem }
+.gm-week strong { align-items:center; flex-wrap:wrap }
+.gm-week small { font-size:.875rem }
+.gm-actions button { background:var(--accent-bg); border:none; min-height:44px; font-weight:600 }
+.desk-sources,.desk-audit,.desk-note,#gm-facts { font-size:.875rem; color:var(--text-2); border-top:1px solid var(--line) }
+.desk-sources,.desk-audit { margin-top:12px }
+.desk-sources summary,.desk-audit summary,.desk-note summary,#gm-facts summary { padding:10px 0; cursor:pointer; min-height:42px }
+.desk-audit summary { padding-bottom:0 }
+.gm-history { text-align:start; line-height:1.65 }
+.gr-detail [hidden] { display:none!important }
+.desk-switch { display:flex; gap:6px; margin:12px 0; background:var(--surface); border-radius:14px; padding:4px }
+.desk-switch button { flex:1; color:var(--text-2); border:none; background:none; border-radius:10px; min-height:42px; font-weight:600 }
+.desk-switch button[aria-pressed=true],.gr-chart-bar button[aria-pressed=true] { color:var(--on-accent); background:var(--accent) }
+.gr-chart-bar { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:3px }
+.gr-chart-bar button { font-size:.875rem; padding:0; min-height:40px; border:0 }
+.gr-chart-bar button:last-child { grid-column:1/-1; background:transparent; color:var(--text-2); text-align:start }
+.gr-chart-bar button:last-child:before { content:"＋ "; color:var(--accent) }
+.gr-chart-bar button:last-child[aria-pressed=true]:before { content:"✓ " }
+.gr-chart-slot { height:clamp(310px,43dvh,490px); border-radius:14px }
+.gr-chart[data-state=loading] .gr-chart-state { top:100px }
+.gr-chart-state { padding:8px 0; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px }
+.gr-chart-state button { margin:0; min-height:40px }
+.gr-d-title { text-align:center }
+.gr-d-title h2 { font:750 1.4rem system-ui }
+.gr-d-name,#gr-d-name { font-size:.875rem }
+@media(min-width:900px) {
+  #gm-core { grid-template-columns:repeat(6,minmax(0,1fr)) }
+  .gm-brief { align-self:stretch; padding:22px }
+  .gm-pairs article { padding:20px 20px 8px }
+}
+@media(max-width:360px) {
+  .gm-title h2 { font-size:1rem }
+  .gm-pairs article,.gm-pairs article+article { padding:12px 10px 4px }
+  .gr-chart-bar button { font-size:.875rem }
+  .gm-actions button { font-size:.875rem }
+}
