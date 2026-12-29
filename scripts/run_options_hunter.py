@@ -174,16 +174,20 @@ def fresh_moves(body: dict[str, Any], at: datetime, *, context=None) -> dict[str
     return out
 
 
-def activity_evidence(row: dict[str, Any]) -> str:
+def activity_fields(row: dict[str, Any]) -> tuple[str, ...]:
     """Private context only. Ratios compare contracts in this snapshot, never historical flow."""
     if "peer_multiple" not in row:
-        return ""
+        return ()
     ratio = row["peer_multiple"]
     change = row.get("underlying_change_pct")
     origin = "الصندوق" if row["underlying"] in ("SPY", "QQQ", "IWM") else "السهم"
     move = f"{origin} IEX {change:+.2f}%" if change is not None else "حركة الأصل غير موثقة"
     volume = f"الحجم {ratio:.1f}× وسيط الفئة" if ratio is not None else "لا وسيط للحجم"
-    return f"{move} • {volume} • الفرق {row['spread_pct'] * 100:.1f}%"
+    return move, volume, f"الفرق {row['spread_pct'] * 100:.1f}%"
+
+
+def activity_evidence(row: dict[str, Any]) -> str:
+    return " • ".join(activity_fields(row))
 
 
 def model_greeks(rows: list[dict[str, Any]], snaps_by: dict[str, dict], now: datetime) -> dict[str, str]:
@@ -532,11 +536,11 @@ def budget_blocks(b: dict[str, Any], now: datetime, compact: bool = False) -> li
 
 
 # The digest's activity word is about this snapshot only (cross-sectional), never a claim about timing.
-ACTIVITY_AR = {"CONFIRMED_BY_AVAILABLE_DATA": "مؤكد إرشادياً", "UNUSUAL_ACTIVITY": "غير اعتيادي",
+ACTIVITY_AR = {"CONFIRMED_BY_AVAILABLE_DATA": "نشاط إرشادي", "UNUSUAL_ACTIVITY": "غير اعتيادي",
                "EARLY_WATCH": "مرتفع في اللقطة", "EXTENDED": "ممتد"}
 STATUS_AR = {"WAIT": "انتظار — لا عقد اجتاز حد العمر والفرق والميزانية",
              "HISTORICAL": "خارج الجلسة — لقطة تاريخية، لا مرشح راهن",
-             "CANDIDATES": "مراقبة فقط — مرشحون ضمن الميزانية، ليس تأكيد دخول"}
+             "CANDIDATES": "مراقبة فقط — ضمن الميزانية، ليس تأكيد دخول"}
 DIGEST_NOTE = ("رصد لا توصية؛ أسعار Alpaca إرشادية غير تنفيذية وليست OPRA؛ OI من الجلسة السابقة؛ "
                "اتجاه الصفقة غير معروف.")
 
@@ -563,7 +567,7 @@ def card_status(r: dict[str, Any], now: datetime | None) -> str:
     return f"عرض قديم ({age_ar(age)}) · {word}" if age is not None and age > STALE_QUOTE_S else word
 
 
-def card_lines(r: dict[str, Any], now: datetime | None, short: bool = False) -> tuple[str, str]:
+def card_fields(r: dict[str, Any], now: datetime | None, short: bool = False) -> tuple[str, tuple[str, str, str]]:
     """The two-line contract card: who (type mark, symbol, type, strike), then cost • expiry • status.
     short drops the words "التكلفة" and "ينتهي" for the one-line overflow list under labelled cards."""
     cost = r.get("cost_usd") if r.get("cost_usd") is not None else indicative_cost(r)
@@ -573,17 +577,24 @@ def card_lines(r: dict[str, Any], now: datetime | None, short: bool = False) -> 
         second = (price, expiry_short(r).removeprefix("ينتهي "), card_status(r, now))
     else:
         second = (f"التكلفة {ui.usd(cost) if cost is not None else 'غير متاحة'}", expiry_short(r), card_status(r, now))
+    return first, second
+
+
+def card_lines(r: dict[str, Any], now: datetime | None, short: bool = False) -> tuple[str, str]:
+    first, second = card_fields(r, now, short)
     return first, " • ".join(second)
 
 
 def budget_card(r: dict[str, Any], now: datetime):
-    """Two lines per contract; bid, ask, spread, quote age, Greeks and the reason are on /options."""
+    """Separate watch status from cost, expiry and optional evidence."""
     from options_radar.tg_message import Card
 
-    first, second = card_lines(r, now)
-    evidence = activity_evidence(r)
-    rows = ((second,), (evidence,)) if evidence else ((second,),)
-    return Card(subject=first, rows=rows)
+    first, (cost, expiry, status) = card_fields(r, now)
+    rows = [(cost, expiry, status)]
+    if evidence := activity_fields(r):
+        move, volume, spread = evidence
+        rows.extend([(f"{LRM}{move}{LRM}", spread), (volume,)])
+    return Card(subject=f"{LRM}{first}{LRM}", rows=tuple(rows))
 
 
 def digest_message(result: dict[str, Any], now: datetime, only: tuple[str, ...] | None = ALERT_CLASSES):
@@ -628,7 +639,7 @@ def digest_message(result: dict[str, Any], now: datetime, only: tuple[str, ...] 
         sections.append(("نشاط لافت خارج فرز الميزانية", tuple(lines)))
     if b.get("funnel"):
         f = b["funnel"]
-        sections.append(("قمع الفرز", tuple(" • ".join(f"{STAGE_AR[s]} {f[s]:,}" for s in part)
+        sections.append(("مراحل الفرز", tuple(" • ".join(f"{STAGE_AR[s]} {f[s]:,}" for s in part)
                                             for part in (STAGES[:3], STAGES[3:]))))
     extra: tuple[str, ...] = ()
     if result.get("gamma_contexts"):
