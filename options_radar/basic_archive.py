@@ -64,8 +64,6 @@ def massive_csv(raw, day):
     try:
         for item in csv.DictReader(io.StringIO(raw), strict=True):
             stamp = datetime.fromtimestamp(int(item["t"]) / 1000, UTC)
-            if stamp.astimezone(NY).date() != day:
-                return {}
             if start <= stamp < end:
                 rows.append(dict(t=stamp.isoformat(), **{k: float(item[k]) for k in "ohlcv"}))
     except (KeyError, TypeError, ValueError, OverflowError, OSError, csv.Error):

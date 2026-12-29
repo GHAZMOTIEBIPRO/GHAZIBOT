@@ -56,3 +56,5 @@ def test_gaps_and_bad_bars():
     assert not parse_rows([sample(78)], DAY)
     csv_text = f"t,o,h,l,c,v\n{int(START.timestamp()*1000)},71,74,70,72,10"
     assert compare_closes(massive_csv(csv_text, DAY), parse_rows([sample(0)], DAY))["equal_closes"] == 1
+    overnight = int((START - 12 * STEP * 12).timestamp() * 1000)
+    assert len(massive_csv(csv_text + f"\n{overnight},71,74,70,72,10", DAY)) == 1
