@@ -704,6 +704,32 @@ def digest_window(now: datetime) -> datetime | None:
     return None
 
 
+def scheduled_watch(result, at):
+    """A single short, gated digest. Full research remains available on demand."""
+    from options_radar import watch_quality as wq
+    from options_radar.tg_message import Card, Message, to_html
+
+    cards = []
+    for row in wq.shortlist(result, at):
+        first, (cost, expiry, status) = card_fields(row, at)
+        move = row.get("underlying_change_pct")
+        underlying = f"الأصل IEX {LRM}{move:+.2f}%{LRM}" if move is not None else "حركة الأصل غير متحققة"
+        cards.append(Card(subject=f"{LRM}{first}{LRM}", rows=(
+            (cost, expiry),
+            (f"عمر العرض {age_ar(row['quote_age_s'])}", f"الفرق {row['spread_pct']:.1%}"),
+            (underlying, status),
+        )))
+    if not cards:
+        return []
+    message = Message(icon="🔎", kind="رادار العقود", at=at, data_kind="أسعار إرشادية غير تنفيذية",
+                      status=STATUS_AR["CANDIDATES"],
+                      status_facts=(f"الميزانية {BUDGET_USD[0]:.0f}–{BUDGET_USD[1]:.0f}$",
+                                    "صفقات العقود متأخرة 15 دقيقة"),
+                      cards=tuple(cards), actions=("/options", "/gamma"),
+                      disclaimer="رصد لا توصية. عروض Alpaca إرشادية وليست OPRA. راجع التسعير لدى الوسيط.")
+    return to_html(message)
+
+
 def main() -> int:
     from options_radar.output_policy import deliver_private
     from scripts.telegram_transport import get_chat, send_html_message
@@ -740,15 +766,16 @@ def main() -> int:
                                          **public_diagnostics(result)}))
     # quote ages and the message time are measured when the digest is rendered for sending, not at run start
     sent_at = datetime.now(timezone.utc)
+    messages = scheduled_watch(result, sent_at)
     if dry:
-        render(result, sent_at, only=ALERT_CLASSES, compact=True)  # validate HTML, never print private values
+        render(result, sent_at, only=ALERT_CLASSES, compact=True)  # also check the research view
         print("options hunter: private render validated (dry run)")
         print("options hunter: run complete (dry run)")
         return 0
-    statuses = rw.send_in_order(render(result, sent_at, only=ALERT_CLASSES, compact=True), lambda text: deliver_private(
+    statuses = rw.send_in_order(messages, lambda text: deliver_private(
         text, sources=["alpaca_iex", "alpaca_indicative_options"], env=env, get_chat=get_chat,
         send=lambda t, chat: send_html_message(t, chat_id=chat)))
-    print("options hunter: digest statuses", ",".join(sorted(set(statuses))))  # always sent: says nothing about the chain
+    print("options hunter: digest cycle complete")
     return rw.exit_code(statuses)
 
 
