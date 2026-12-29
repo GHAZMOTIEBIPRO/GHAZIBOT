@@ -2,6 +2,7 @@
 import json
 from datetime import datetime, timezone
 from email.message import Message
+from pathlib import Path
 from urllib.error import HTTPError, URLError
 
 from scripts.check_production_access import (
@@ -55,7 +56,7 @@ def good(request, **kwargs):
         return Response(url, body=b'<title>50 projects</title>')
     if "catalyst-desk" in url:
         return Response(url, body='<title>GHAZI RADAR — Official Catalyst Desk</title>'.encode())
-    return Response(url, body=b'<h1>GHAZI RADAR</h1>')
+    return Response(url, body=Path('public/index.html').read_bytes())
 
 
 def test_external_pages_and_bot_auth_can_succeed_without_price_claims():
@@ -149,3 +150,13 @@ def test_probe_workflow_single_writer_and_explicit_failure():
     assert "site_http_accessible" in text
     assert "bot_api_authenticated" in text
     assert "contents: write" in text
+
+
+def test_both_homepages_require_application_markup():
+    def stub(request, **kwargs):
+        if request.full_url.endswith("/"):
+            return Response(request.full_url, body=b"<title>GHAZI MASTER</title>")
+        return good(request, **kwargs)
+
+    failures = {r["key"] for r in check_site(fetch=stub) if r["result"] == "CONTENT_MISMATCH"}
+    assert failures == {"homepage", "secondary_alias"}
