@@ -590,7 +590,7 @@ def budget_card(r: dict[str, Any], now: datetime):
     from options_radar.tg_message import Card
 
     first, (cost, expiry, status) = card_fields(r, now)
-    rows = [(cost, expiry), (status,)]
+    rows = [(cost, expiry, status)]
     if evidence := activity_fields(r):
         move, volume, spread = evidence
         rows.extend([(f"{LRM}{move}{LRM}", spread), (volume,)])
@@ -611,7 +611,7 @@ def digest_message(result: dict[str, Any], now: datetime, only: tuple[str, ...] 
     decision = b.get("decision") or ("CANDIDATES" if result.get("in_session", True) else "HISTORICAL")
     if not result.get("in_session", True):
         decision = "HISTORICAL"
-    facts = [f"الميزانية {LRM}{lo:,.0f}–{hi:,.0f}${LRM}", f"أحدث عرض: {'غير متاح' if age_s is None else 'قبل ' + age_ar(age_s)}"]
+    facts = [f"الميزانية {lo:,.0f}–{hi:,.0f}$", f"أحدث عرض: {'غير متاح' if age_s is None else 'قبل ' + age_ar(age_s)}"]
     if decision == "WAIT" and b.get("stopped_at"):
         facts.append(f"توقف عند: {STAGE_AR[b['stopped_at']]}")
     if result.get("in_session", True) and (age_s is None or age_s > 900):

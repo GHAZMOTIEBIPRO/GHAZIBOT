@@ -436,7 +436,7 @@ def format_message(record: dict[str, Any]) -> str:
     headline = html.escape(str(record.get("headline") or "")[:300])
     labels = [reason for reason in reasons if reason and reason not in headline]
     lines = [
-        f"📰 <b>{LRM}{symbol}{LRM} · خبر جوهري</b> · {bias_icon} {bias_ar}",
+        f"📰 <b>{LRM}{symbol}{LRM} · BLACK BOX Ω | خبر جوهري</b> · {bias_icon} {bias_ar}",
         f"{status_icon} {html.escape(status_text)}",
         "",
         f"<b>{headline}</b>",
@@ -462,7 +462,7 @@ def format_message(record: dict[str, Any]) -> str:
         attribution += f" · {SOURCE_CLASS_AR.get(klass, html.escape(klass))}"
     if source or url.startswith("https://") or klass:
         lines.append("المصدر · " + attribution)
-    lines.append("<i>للمتابعة فقط، ليس إثباتاً رسمياً ولا أمر شراء/بيع.</i>")
+    lines.append("ℹ️ <i>للمتابعة فقط، ليس إثباتاً رسمياً ولا أمر شراء/بيع.</i>")
     return "\n".join(lines)
 
 

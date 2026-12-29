@@ -15,11 +15,11 @@ def test_watch_card_separates_cost_status_and_evidence():
     card = budget_card(row, now)
     assert "MU · PUT 745" in card.subject
     assert "204" in card.rows[0][0] and "0DTE" in card.rows[0][1]
-    assert card.rows[1] == ("نشاط إرشادي",)
-    assert "-2.14%" in card.rows[2][0] and "5.5%" in card.rows[2][1]
-    assert "133.2" in card.rows[3][0]
+    assert card.rows[0][2] == "نشاط إرشادي"
+    assert "-2.14%" in card.rows[1][0] and "5.5%" in card.rows[1][1]
+    assert "133.2" in card.rows[2][0]
     row["quote_time"] = "2026-12-28T17:20:00Z"
-    assert "قديم" in budget_card(row, now).rows[1][0]
+    assert "قديم" in budget_card(row, now).rows[0][2]
 
 
 def test_news_symbol_first_no_duplicate_reason_and_safe_source():
