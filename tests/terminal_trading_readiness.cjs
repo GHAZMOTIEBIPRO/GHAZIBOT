@@ -43,3 +43,11 @@ assert.match(page,/id="trust-t1"/);
 assert.match(page,/trading-readiness\.js/);
 assert.ok(!page.includes("100% success"));
 console.log("Trading-readiness UI: fail-closed, dated and no execution/probability upgrade.");
+
+const {costLines}=require("../public/trading-readiness.js");
+const empty={selected:0,measured:0,verified_close:0};
+const example={sessions:1,first:"2026-10-01",last:"2026-10-01",baseline:empty,adjusted:empty,
+  all:{selected:9,measured:4,verified_close:2,gross_pct:.1,strict_gross_pct:-1}};
+assert.match(costLines(example).join(" "),/-1\.220%/);
+assert.match(costLines(example).join(" "),/لم تتأهل/);
+assert.deepEqual(costLines({...example,all:{...empty,measured:1}}),costLines(null));

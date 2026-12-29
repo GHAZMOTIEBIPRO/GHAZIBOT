@@ -58,6 +58,43 @@ def number(value: Any) -> float | None:
     return n if math.isfinite(n) else None
 
 
+def cost_summary(walk: dict, now: datetime) -> dict | None:
+    replay = walk.get("cost_replay")
+    if (walk.get("mode") != "EXPANDING_SESSION_WALK_FORWARD"
+            or not isinstance(replay, dict) or replay.get("schema") != "stock_cost_replay.v1"
+            or replay.get("decision_authority") is not False or replay.get("costs_hypothetical") is not True
+            or replay.get("fee_bps_per_side") != 1 or replay.get("slippage_bps_per_side") != [2, 5, 10]
+            or not recent(replay, "audit_at", now, maximum=timedelta(days=HISTORICAL_DAYS))
+            or not integer(replay.get("sessions"))):
+        return None
+    try:
+        first, last = [datetime.strptime(replay[k], "%Y-%m-%d").date() for k in ("first", "last")]
+    except (ValueError, KeyError, TypeError):
+        return None
+    if not first <= last <= now.date():
+        return None
+    summary = {"first": first.isoformat(), "last": last.isoformat(), "sessions": replay["sessions"]}
+    for key in ("all", "baseline", "adjusted"):
+        row = replay.get(key)
+        if not isinstance(row, dict):
+            return None
+        counts = {k: integer(row.get(k)) for k in ("selected", "measured", "verified_close")}
+        if None in counts.values() or not counts["verified_close"] <= counts["measured"] <= counts["selected"]:
+            return None
+        if key != "all" and any(counts[k] > summary["all"][k] for k in counts):
+            return None
+        summary[key] = counts
+        for field, size in (("gross_pct", "measured"), ("strict_gross_pct", "verified_close")):
+            gross = number(row.get(field))
+            if (gross is not None) != bool(counts[size]):
+                return None
+            counts[field] = gross
+            counts[field.replace("gross", "net")] = [
+                round(gross - cost, 5) for cost in (0.06, 0.12, 0.22)
+            ] if gross is not None else []
+    return summary
+
+
 def build(data: dict[str, dict], *, now: datetime) -> dict[str, Any]:
     if now.tzinfo is None:
         raise ValueError("UTC-aware timestamp required")
@@ -240,6 +277,7 @@ def build(data: dict[str, dict], *, now: datetime) -> dict[str, Any]:
         },
         "blockers": blockers,
         "historical_evidence": {
+            "cost_replay": cost_summary(walk, now),
             "stock_audit_records": total,
             "individually_close_time_verified_records": checked,
             "walk_forward_research_passed": walk.get("research_passed") is True,

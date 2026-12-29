@@ -8,7 +8,7 @@
 })(typeof window!=="undefined"?window:null,function(){
   const FEED="https://raw.githubusercontent.com/GHAZMOTIEBIPRO/GHAZIBOT/bot-state/runtime/public/data/trading_readiness.json";
   const CHECKS={
-    website_and_bot:"الموقع والبوت",
+    website_and_bot:"فتح الموقع ومصادقة البوت",
     independent_licensed_prices:"أسعار مستقلة مرخصة",
     market_operations:"صحة محركات السوق",
     options_execution_sources:"سعر وتنفيذ عقود الأوبشن",
@@ -19,7 +19,7 @@
   const BLOCKERS={
     NO_LICENSED_INDEPENDENT_EXECUTION_PRICE:"لا توجد أسعار مستقلة مؤهلة وقابلة للتحقق.",
     NO_EXECUTION_GRADE_OPTION_CHAIN_AND_FLOW:"عروض العقود وتدفقها لم يتأهلا.",
-    OUT_OF_SAMPLE_WALK_FORWARD_NOT_PASSED:"اختبار المشي الزمني لم يجتز شروطه.",
+    OUT_OF_SAMPLE_WALK_FORWARD_NOT_PASSED:"الاختبار الزمني لم يجتز شروطه.",
     NO_VERIFIED_STOCK_TRADABLE_EDGE:"لا توجد أفضلية تداول مثبتة للأسهم.",
     NO_QUALIFIED_OPTION_PREMIUM_OUTCOMES:"لا توجد عينة كافية من نتائج العقود المؤهلة.",
     MARKET_OPERATIONS_NOT_HEALTHY:"صحة مصادر السوق دون مستوى الجاهزية.",
@@ -54,7 +54,7 @@
     };
     return {
       ready:false,verified:true,title:"غير مؤهل لاتخاذ قرارات تداول منفردة",
-      reason:"هذه بوابة أدلة بحثية فقط. حتى إن تحققت بعض الشروط، يجب التحقق من كل عقد/سعر على حدة.",
+      reason:"للمتابعة والبحث فقط. مصادقة البوت لا تثبت وصول الرسائل أو دقة الأسعار.",
       rows:Object.entries(CHECKS).map(([key,name])=>({
         key,name,pass:report.checks[key]===true
       })),
@@ -63,13 +63,31 @@
       generated:report.generated_at
     };
   }
+  function costLines(r){
+    const missing=["لا توجد إعادة اختبار صالحة حتى الآن."];
+    if(!r||!Number.isInteger(r.sessions)||r.sessions<1||![r.first,r.last].every(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)))return missing;
+    const lines=[r.sessions+" جلسة من ⁦"+r.first+"⁩ إلى ⁦"+r.last+"⁩\nعتبة الربع الأعلى من الجلسات السابقة فقط."];
+    const pct=x=>"⁦"+x.toFixed(3)+"%⁩";
+    for(const [k,name] of [["baseline","الأصلي"],["adjusted","المعدّل"],["all","كل الإشارات قبل التصفية"]]){
+      const row=r[k];
+      if(!row||![row.selected,row.measured,row.verified_close].every(n=>Number.isSafeInteger(n)&&n>=0)
+        ||row.selected<row.measured||row.measured<row.verified_close||row.selected>r.all?.selected)return missing;
+      lines.push(name+" · "+(row.selected?row.measured+" مقاسة من "+row.selected+"، تعذّر قياس "+(row.selected-row.measured):"لم تتأهل أي إشارة"));
+      for(const [n,g,label] of [[row.measured,row.gross_pct,"المقاسة"],[row.verified_close,row.strict_gross_pct,"بإغلاق متحقق"]]){
+        if(!n)continue;
+        if(!fin(g))return missing;
+        lines.push(label+" ("+n+") · قبل التكلفة "+pct(g)+"\nبعدها بالترتيب "+[.06,.12,.22].map(c=>pct(g-c)).join("  /  "));
+      }
+    }
+    return lines;
+  }
   function render(view){
     const heading=document.getElementById("trust-heading");
     if(!heading)return;
     heading.textContent=view.title;
     document.getElementById("trust-reason").textContent=view.reason;
     document.getElementById("trust-stamp").textContent=view.generated?
-      "وقت إنتاج التقرير: "+view.generated+" UTC":"لا يوجد تقرير تحقق حديث";
+      "توقيت الرياض · "+new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Riyadh"}).format(new Date(view.generated)):"لا يوجد تقرير تحقق حديث";
     const rows=document.getElementById("trust-checks");
     rows.replaceChildren();
     for(const item of view.rows){
@@ -86,26 +104,29 @@
       const li=document.createElement("li");li.textContent=reason;blockers.append(li);
     }
     const h=view.historical||{};
-    const pct=fin(h.target_t1_historical_hit_rate_pct)?
-      h.target_t1_historical_hit_rate_pct.toFixed(2)+"%":"غير متوفر";
-    const sample=Number.isInteger(h.target_t1_intraday_matured)?
-      h.target_t1_intraday_matured:"—";
-    const hits=Number.isInteger(h.target_t1_intraday_hits)?
-      h.target_t1_intraday_hits:"—";
-    document.getElementById("trust-t1").textContent=hits+" / "+sample+" · "+pct;
+    const cost=document.getElementById("trust-cost");
+    cost.replaceChildren();
+    for(const line of costLines(h.cost_replay)){
+      const p=document.createElement("p");p.textContent=line;cost.append(p);
+    }
+    const sample=h.target_t1_intraday_matured,hits=h.target_t1_intraday_hits;
+    document.getElementById("trust-t1").textContent=Number.isSafeInteger(sample)&&sample>0&&
+      Number.isSafeInteger(hits)&&hits>=0&&hits<=sample ?
+      hits+" من "+sample+" · "+(100*hits/sample).toFixed(2)+"%" : "بانتظار قياس مكتمل للجلسة";
     const legacy=h.target_t1_legacy_v1;
     const legacyNote=legacy&&legacy.valid_evidence===false&&Number.isInteger(legacy.matured)&&
       Number.isInteger(legacy.hits)?
-      " القياس السابق ("+legacy.hits+" / "+legacy.matured+") أُبطل: كان يُغلق هدف الجلسة الواحدة قبل انتهاء الجلسة، فلا يُعرض دليلاً.":"";
+      " القياس السابق ("+legacy.hits+" من "+legacy.matured+") أُبطل: كان يُغلق هدف الجلسة الواحدة قبل انتهاء الجلسة، فلا يُعرض دليلاً.":"";
     document.getElementById("trust-t1-note").textContent=
       "تحقق هدف T1 وفق قياس تاريخي لشموع السهم نفسه؛ لا يعني ربح صفقة أو احتمال نجاح مستقبلي."+legacyNote;
     const win=document.getElementById("trust-stock");
     const tracked=Number.isInteger(h.stock_audit_records)?h.stock_audit_records:"—";
     const proof=Number.isInteger(h.individually_close_time_verified_records)?
       h.individually_close_time_verified_records:"—";
-    win.textContent=proof+" حالات تحقق إغلاق فردي من "+tracked+" حالة مدونة";
+    win.textContent=Number.isInteger(proof)&&Number.isInteger(tracked)&&proof>=0&&tracked>=proof?
+      proof+" من "+tracked+" بإغلاق متحقق · "+(tracked-proof)+" دون تحقق فردي":"لا يوجد سجل صالح";
     const options=document.getElementById("trust-options");
-    options.textContent=Number.isInteger(h.qualified_option_closed_samples)?
+    options.textContent=Number.isInteger(h.qualified_option_closed_samples)&&h.qualified_option_closed_samples>=0?
       String(h.qualified_option_closed_samples)+" حالة مؤهلة مغلقة":"غير متوفر";
     const score=document.getElementById("trust-score");
     score.textContent=fin(h.research_data_strength_score)?
@@ -116,7 +137,7 @@
           h.stage_cost_model_expectancy:[]){
       if(!["PRESSURE_BUILDING","IGNITION","EXPLOSION"].includes(row.name))continue;
       const li=document.createElement("li");
-      li.textContent=row.name+" · "+(fin(row.modelled_net_expectancy_pct)?
+      li.textContent=({PRESSURE_BUILDING:"تراكم الضغط",IGNITION:"بداية الحركة",EXPLOSION:"تسارع الحركة"})[row.name]+" · "+(fin(row.modelled_net_expectancy_pct)?
         row.modelled_net_expectancy_pct.toFixed(2)+"% صافي متوقع بنموذج تكاليف":
         "لا يوجد تقدير صالح")+" · ليست أرباحًا منفذة";
       stages.append(li);
@@ -132,5 +153,5 @@
       render(assess(data));
     });
   }
-  return {validate,assess,CHECKS,BLOCKERS,FEED};
+  return {validate,assess,costLines,CHECKS,BLOCKERS,FEED};
 });

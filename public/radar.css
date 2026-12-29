@@ -541,3 +541,12 @@ body { font-variant-numeric:tabular-nums }
 .trust-panel summary { cursor:pointer; background:var(--surface); padding:11px 14px; border:1px solid var(--line); border-radius:14px }
 .trust-panel strong { color:var(--warn); margin-inline-end:10px }
 .trust-panel p { margin:8px 4px; line-height:1.65 }
+
+html {scroll-padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+.gr-form label {align-content:end}
+.gr-form input {scroll-margin-block:90px 135px}
+.gr-positions > div {display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:3px 8px;padding:12px 0;border-bottom:1px solid var(--surface-2)}
+.gr-positions small {grid-column:1/-1;font-size:.875rem}
+.gr-positions bdi {font-weight:700;font-variant-numeric:tabular-nums}
+.gr-why {unicode-bidi:plaintext;overflow-wrap:anywhere}
+@media(max-width:355px){.gr-positions > div {grid-template-columns:1fr}}
