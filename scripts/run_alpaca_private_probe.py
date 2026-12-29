@@ -50,7 +50,6 @@ def main() -> int:
           "completed_day_count=", len(bars.get("bars", [])))
     if bars.get("bars"):
         import requests
-
         from basic_archive import coverage
 
         day = date.fromisoformat(bars["bars"][-1]["date"])
