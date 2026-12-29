@@ -816,6 +816,26 @@
       Number(a.risk)-Number(b.risk) || Number(!!b.event)-Number(!!a.event) || b.volume-a.volume)};
   }
 
+  // One long standard 100-share contract. Money is held in integer cents.
+  function ticketCost(values) {
+    if (!Array.isArray(values) || values.length !== 5) return null;
+    const numbers = values.map(value => {
+      const raw = String(value).trim().replace(/[٠-٩]/g, d=>String(d.charCodeAt(0)-1632))
+        .replace(/[۰-۹]/g,d=>String(d.charCodeAt(0)-1776)).replace("٫",".");
+      return /^(?:\d{1,7}(?:\.\d{0,2})?|\.\d{1,2})$/.test(raw) ? Math.round(Number(raw)*100) : NaN;
+    });
+    if (!numbers.every(Number.isSafeInteger)) return null;
+    const [bid,ask,budget,fee,slip] = numbers;
+    if (!ask || !budget || bid>ask) return null;
+    const entry = (ask+slip)*100+fee;
+    const exit = bid>slip ? (bid-slip)*100-fee : null;
+    const loss = exit===null ? null : entry-exit;
+    // Minimum bid rounded UP to one cent, before any venue tick constraints.
+    const required = percent => Math.ceil((entry*(100+percent)+fee*100)/10000)+slip;
+    return {bid:bid/100, ask:ask/100, entry, remaining:budget-entry, loss, lossPct:loss===null?null:100*loss/entry,
+      flat:required(0), half:required(50), double:required(100)};
+  }
+
   function contractEvidence(side, values) {
     if (!["CALL","PUT"].includes(side) || values.length !== 5 || values.some(x => !Number.isFinite(x))) return null;
     const [move, volume, oi, bid, ask] = values;
@@ -836,7 +856,7 @@
     });
   }
 
-  const api = { deskEvidence, disclosures, positionAge, contractEvidence, matchScan, eventWeek, displayStudies, sessionState, eventRows, liquidityFacts, liquidityReading, attentionTop, filterEvents, headline, eventText, timesLine, indexRows, leaderRows, smallRows,
+  const api = { deskEvidence, disclosures, positionAge, ticketCost, contractEvidence, matchScan, eventWeek, displayStudies, sessionState, eventRows, liquidityFacts, liquidityReading, attentionTop, filterEvents, headline, eventText, timesLine, indexRows, leaderRows, smallRows,
     searchIndex, suggest, optionMath, positionMath, kindInfo, day, FILTERS, INDEX_ROWS, CORE_LEADERS, generalRows, newsDistribution,
     foldAr, nasdaqMap, flagRows, flagSummary, readingLine, agendaGroups, companyCounts, OPTION_DATA_KINDS, GAP_AR, funnelLine, GLOSSARY,
     platformState, sourceState, monitorSnapshot, selectCoverage, ownerFeedLine };
@@ -1232,41 +1252,83 @@
   }
 
   function optionsDesk() {
-    const box = section("مقارنة نشاط العقد بحركة الأصل");
-    box.append(el("p","gr-muted","لقطة يدوية محلية لعقد واحد. استخدم بيانات من الوقت نفسه، والفائدة المفتوحة لآخر جلسة متاحة."));
-    const side = el("div","gm-side");
-    const fields = el("div","gm-fields");
-    const outcome = el("div","gm-result"); outcome.setAttribute("aria-live","polite");
-    const inputs=[];
+    const box=section("قبل شراء العقد");
+    box.append(el("p","gr-muted","لعقد قياسي واحد من 100 سهم. أدخل سعري الوسيط في اللحظة نفسها. الحساب على جهازك فقط."));
+    const fields=el("div","gm-fields gm-ticket"), result=el("div","gm-result");
+    result.setAttribute("aria-live","polite");
+    const inputs=[], activity=[], side=el("div","gm-side"), outcome=el("div","gm-result");
+    const extra=el("details","gm-check"), stats=el("div","gm-fields");
+    extra.append(el("summary",null,"مقارنة نشاط العقد بحركة الأصل"),side,stats,outcome);
     let selected="CALL";
-    const update=()=>{
-      const vals=inputs.map(x=>x.value.trim());
-      outcome.replaceChildren();
-      if (vals.some(x=>!x)) return;
-      const data=contractEvidence(selected, vals.map(Number));
-      if (!data) {outcome.append(el("p",null,"راجع الأرقام. يجب ألا يقل سعر البيع المعروض عن سعر الشراء.")); return;}
-      for (const [title,value] of [
-        ["الحجم ÷ الفائدة المفتوحة",data.ratio===null?"غير محسوب":data.ratio.toFixed(2)+"×"],
-        ["الفارق من منتصف السعر",data.spread===null?"لا طلب شراء":data.spread.toFixed(2)+"%"],
-        ["حركة الأصل",data.aligned===null?"ثابتة":data.aligned?"توافق نوع العقد":"تعاكس نوع العقد"]]){
-        const row=el("div","gm-metric"); row.append(el("span",null,title),el("bdi",null,value)); outcome.append(row);
-      }
-      outcome.append(el("p","gr-muted","هذه المقارنة لا تحدد اتجاه تنفيذ الصفقات أو احتمال ربح العقد."));
+    const metric=(panel,label,value)=>{
+      const line=el("div","gm-metric"), amount=el("bdi",null,value);
+      amount.dir="ltr";line.append(el("span",null,label),amount);panel.append(line);
     };
-    for (const [value,label] of [["CALL","كول ↑"],["PUT","بوت ↓"]]){
-      const button=el("button",null,label); button.dataset.side=value;
+    const money=c=>"$"+(c/100).toFixed(2);
+    const update=()=>{
+      result.replaceChildren(); outcome.replaceChildren();
+      const values=inputs.map(x=>x.value.trim());
+      const t=ticketCost(values);
+      if (values[0] && values[1]) {
+        const pair=ticketCost([...values.slice(0,2),"1","0","0"]);
+        if (pair && activity.every(x=>x.value!=="")) {
+          const data=contractEvidence(selected,[...activity.map(x=>Number(x.value)),
+            pair.bid,pair.ask]);
+          if (!data) outcome.append(el("p",null,"تحقق من حجم العقد والفائدة المفتوحة وحركة الأصل."));
+          else {
+            metric(outcome,"الحجم ÷ الفائدة المفتوحة",data.ratio===null?"غير محسوب":data.ratio.toFixed(2)+"×");
+            metric(outcome,"الفارق من منتصف السعر",data.spread===null?"لا طلب شراء":data.spread.toFixed(2)+"%");
+            metric(outcome,"حركة الأصل",data.aligned===null?"ثابتة":data.aligned?"توافق نوع العقد":"تعاكس نوع العقد");
+            outcome.append(el("p","gr-muted","هذه المقارنة لا تحدد اتجاه تنفيذ الصفقات أو احتمال ربح العقد."));
+          }
+        }
+      }
+      if (!t) {
+        result.append(el("p","gr-muted",values.some(x=>!x) ?
+          "أكمل الحقول الخمسة. اكتب صفرًا إذا افترضت عدم وجود عمولة أو انزلاق." :
+          "راجع الأرقام. الطلب لا يتجاوز العرض والميزانية موجبة. استخدم منزلتين عشريتين كحد أقصى."));
+        return;
+      }
+      const summary=el("div","gm-balance");
+      summary.dataset.over=String(t.remaining<0);
+      const figure=el("bdi",null,money(t.entry));figure.dir="ltr";
+      const delta=el("bdi",null,money(Math.abs(t.remaining)));delta.dir="ltr";
+      summary.append(el("span",null,"تكلفة الدخول"),figure,el("span",null,t.remaining<0?"تجاوز الميزانية":"المتبقي من الميزانية"),delta);
+      result.append(summary);
+      if(t.loss===null){
+        result.append(el("p","gr-muted","لا يوجد طلب شراء موجب بعد الانزلاق المفترض. تعذّر تقدير الخروج الفوري."));
+      } else {
+        metric(result,"خسارة الخروج الفوري",money(t.loss)+" · "+t.lossPct.toFixed(2)+"%");
+      }
+      metric(result,"طلب الشراء للتعادل",money(t.flat));
+      const targets=el("details","gm-check");
+      targets.append(el("summary",null,"أسعار الخروج لسيناريوهات الربح"));
+      metric(targets,"لصافي ربح 50٪",money(t.half));
+      metric(targets,"لصافي ربح 100٪",money(t.double));
+      targets.append(el("p","gr-muted","أسعار افتراضية للعقد قبل الانتهاء، مقربة لأعلى إلى سنت. تحقق من خطوة التسعير لدى وسيطك."));
+      result.append(targets,el("p","gr-muted","نفترض الشراء بسعر العرض والبيع بسعر الطلب مع التكاليف لكل جهة. قد تفقد تكلفة الدخول كاملة. التنفيذ غير مضمون."));
+    };
+    const specs=[["طلب الشراء · Bid","2.35"],["عرض البيع · Ask","2.50"],["ميزانيتي بالدولار","300"],
+      ["عمولة العقد لكل جهة ($)","0.65"],["انزلاق للسهم لكل جهة ($)","0.02"]];
+    for(const [title,hint] of specs){
+      const label=el("label",null,title),input=el("input");input.dir="ltr";input.inputMode="decimal";
+      input.autocomplete="off"; input.maxLength=11;input.placeholder=hint;input.oninput=update;
+      if(inputs.length===2)input.value="300";
+      inputs.push(input);label.append(input);fields.append(label);
+    }
+    for(const [value,label] of [["CALL","كول ↑"],["PUT","بوت ↓"]]){
+      const button=el("button",null,label);button.dataset.side=value;
       button.setAttribute("aria-pressed",String(value===selected));
       button.onclick=()=>{selected=value;for(const item of side.children)item.setAttribute("aria-pressed",String(item===button));update();};
       side.append(button);
     }
-    for(const title of ["تغيّر الأصل %","حجم العقد","الفائدة المفتوحة","طلب الشراء","عرض البيع"]){
-      const label=el("label",null,title);
-      const input=el("input"); input.type="number"; input.step="any"; input.dir="ltr";input.autocomplete="off";
-      input.oninput=update; inputs.push(input); label.append(input); fields.append(label);
+    for(const title of ["تغيّر الأصل %","حجم العقد","الفائدة المفتوحة"]){
+      const label=el("label",null,title),input=el("input");input.type="number";input.step="any";input.dir="ltr";input.autocomplete="off";
+      input.oninput=update;activity.push(input);label.append(input);stats.append(label);
     }
     const reset=el("button","gr-chip","مسح اللقطة");
-    reset.onclick=()=>{inputs.forEach(x=>x.value="");update();};
-    box.append(side,fields,outcome,reset);return box;
+    reset.onclick=()=>{[...inputs,...activity].forEach(x=>x.value="");inputs[2].value="300";update();};
+    box.append(fields,result,reset,extra);update();return box;
   }
 
   function scanDesk() {
@@ -1531,7 +1593,8 @@
       }
     } else if (state.tab === "options") {
       list.hidden = true;
-      extra.append(optionsDesk());
+      if (!state.ticketDesk) state.ticketDesk=optionsDesk();
+      extra.append(state.ticketDesk);
       const reason = options && options.reason_ar ? options.reason_ar : null;
       extra.append(compactState("سلاسل الخيارات غير معروضة حاليًا",
         "لا يوجد ترخيص نشر عام متحقق للسلسلة أو غاما. الفحص الخاص للبوت منفصل وقد يستخدم أسعارًا إرشادية.",

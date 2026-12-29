@@ -550,3 +550,13 @@ html {scroll-padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 .gr-positions bdi {font-weight:700;font-variant-numeric:tabular-nums}
 .gr-why {unicode-bidi:plaintext;overflow-wrap:anywhere}
 @media(max-width:355px){.gr-positions > div {grid-template-columns:1fr}}
+.gm-fields.gm-ticket label:first-child{grid-column:auto}
+.gm-ticket label:nth-child(3){grid-column:1/-1}
+.gm-ticket label{display:grid;align-content:end;gap:4px}
+.gm-ticket input{min-width:0;height:46px;scroll-margin-block:90px 160px}
+.gm-balance{background:var(--surface-2);border-radius:14px;padding:14px;display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;margin-block:12px}
+.gm-balance bdi{font-weight:700;font-size:1.16rem;color:var(--accent)}
+.gm-balance[data-over=true] :nth-last-child(-n+2){color:var(--risk)}
+.gm-check{margin-block:12px;border-top:1px solid var(--line);padding-top:10px}
+.gm-check summary{cursor:pointer;color:var(--accent);font-weight:600}
+.gm-metric{gap:8px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
