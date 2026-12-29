@@ -65,11 +65,9 @@ def check_site(*, fetch: Any = urlopen) -> list[dict[str, Any]]:
                 evidence["result"] = "INVALID_RESPONSE_SIZE"
             elif actual != mime:
                 evidence["result"] = "WRONG_CONTENT_TYPE"
-            elif key in {"homepage", "secondary_alias"} and not all(
+            elif (key in {"homepage", "secondary_alias"} and not all(
                 part in payload for part in (marker, b'id="gr-main"', b'src="./radar.js')
-            ):
-                evidence["result"] = "CONTENT_MISMATCH"
-            elif marker and marker not in payload:
+            )) or (marker and marker not in payload):
                 evidence["result"] = "CONTENT_MISMATCH"
             elif mime == "application/json":
                 data = json.loads(payload)
