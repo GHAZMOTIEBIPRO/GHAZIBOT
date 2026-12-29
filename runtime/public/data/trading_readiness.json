@@ -1,6 +1,6 @@
 {
   "schema": "ghazi.trading_readiness.v1",
-  "generated_at": "2026-12-29T06:25:58.694638+00:00",
+  "generated_at": "2026-12-29T06:27:13.487757+00:00",
   "status": "NOT_TRADE_READY",
   "trade_recommendations_authorized": false,
   "automated_execution_allowed": false,
@@ -24,7 +24,46 @@
     "MARKET_OPERATIONS_NOT_HEALTHY"
   ],
   "historical_evidence": {
-    "cost_replay": null,
+    "cost_replay": {
+      "first": "2026-08-21",
+      "last": "2026-10-20",
+      "sessions": 24,
+      "all": {
+        "selected": 277,
+        "measured": 169,
+        "verified_close": 19,
+        "gross_pct": 0.18739,
+        "net_pct": [
+          0.12739,
+          0.06739,
+          -0.03261
+        ],
+        "strict_gross_pct": -1.62214,
+        "strict_net_pct": [
+          -1.68214,
+          -1.74214,
+          -1.84214
+        ]
+      },
+      "baseline": {
+        "selected": 0,
+        "measured": 0,
+        "verified_close": 0,
+        "gross_pct": null,
+        "net_pct": [],
+        "strict_gross_pct": null,
+        "strict_net_pct": []
+      },
+      "adjusted": {
+        "selected": 0,
+        "measured": 0,
+        "verified_close": 0,
+        "gross_pct": null,
+        "net_pct": [],
+        "strict_gross_pct": null,
+        "strict_net_pct": []
+      }
+    },
     "stock_audit_records": 714,
     "individually_close_time_verified_records": 58,
     "walk_forward_research_passed": false,
