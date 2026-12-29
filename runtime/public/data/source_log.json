@@ -1,8 +1,8 @@
 {
  "schema": "ghazi.source_log.v1",
- "generated_at": "2026-12-29T21:58:05.036882+00:00",
+ "generated_at": "2026-12-29T23:09:38.158406+00:00",
  "window_days": 14,
- "window_start": "2026-12-15T21:58:05.036882+00:00",
+ "window_start": "2026-12-15T23:09:38.158406+00:00",
  "method": "One run = one published version of the producer's file (distinct generated_at) on bot-state. NOT_ATTEMPTED (gate, key, terms) is excluded from the ratio; a run that never wrote its file is not seen here (see workflow reliability).",
  "method_ar": "كل تشغيل = نسخة منشورة من ملف المصدر على bot-state خلال النافذة. التشغيل الموقوف بسبب شرط أو مفتاح لا يُحسب فشلًا ولا نجاحًا. نجاح الجلب لا يعني صحة التحليل.",
  "sources": [
@@ -28,16 +28,16 @@
     ]
    },
    "rights_key": "alpaca",
-   "runs_seen": 58,
-   "attempted": 58,
-   "succeeded": 33,
-   "fully_ok": 33,
-   "success_ratio": 0.569,
-   "last_success_at": "2026-12-29T20:30:38.339881+00:00",
-   "last_run_at": "2026-12-29T20:30:38.339881+00:00",
+   "runs_seen": 59,
+   "attempted": 59,
+   "succeeded": 34,
+   "fully_ok": 34,
+   "success_ratio": 0.576,
+   "last_success_at": "2026-12-29T22:42:33.807709+00:00",
+   "last_run_at": "2026-12-29T22:42:33.807709+00:00",
    "last_outcome": "OK",
    "last_detail": "35/35 symbols with daily bars",
-   "last_commit": "f4ada8ae14"
+   "last_commit": "38c94763fa"
   },
   {
    "key": "tradier_options",
@@ -100,10 +100,10 @@
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2026-12-29T21:43:06.348197+00:00",
+   "last_run_at": "2026-12-29T22:43:49.005433+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "SOURCE_TERMS_BLOCKED",
-   "last_commit": "dcbfee1063"
+   "last_commit": "c77a3707ee"
   },
   {
    "key": "sec_edgar",
@@ -126,10 +126,10 @@
     ]
    },
    "rights_key": "sec_edgar",
-   "runs_seen": 59,
-   "attempted": 59,
-   "succeeded": 59,
-   "fully_ok": 59,
+   "runs_seen": 58,
+   "attempted": 58,
+   "succeeded": 58,
+   "fully_ok": 58,
    "success_ratio": 1.0,
    "last_success_at": "2026-12-29T19:58:26.054398+00:00",
    "last_run_at": "2026-12-29T19:58:26.054398+00:00",
