@@ -1,8 +1,8 @@
 {
  "schema": "ghazi.source_log.v1",
- "generated_at": "2026-12-29T17:58:15.521230+00:00",
+ "generated_at": "2026-12-29T18:13:11.588298+00:00",
  "window_days": 14,
- "window_start": "2026-12-15T17:58:15.521230+00:00",
+ "window_start": "2026-12-15T18:13:11.588298+00:00",
  "method": "One run = one published version of the producer's file (distinct generated_at) on bot-state. NOT_ATTEMPTED (gate, key, terms) is excluded from the ratio; a run that never wrote its file is not seen here (see workflow reliability).",
  "method_ar": "كل تشغيل = نسخة منشورة من ملف المصدر على bot-state خلال النافذة. التشغيل الموقوف بسبب شرط أو مفتاح لا يُحسب فشلًا ولا نجاحًا. نجاح الجلب لا يعني صحة التحليل.",
  "sources": [
@@ -62,16 +62,16 @@
     ]
    },
    "rights_key": "tradier",
-   "runs_seen": 38,
+   "runs_seen": 39,
    "attempted": 0,
    "succeeded": 0,
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2026-12-29T12:04:51.493219+00:00",
+   "last_run_at": "2026-12-29T18:07:38.683476+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "ACCOUNT_ENTITLEMENT_NOT_ASSERTED",
-   "last_commit": "3b15dcc26d"
+   "last_commit": "5305270562"
   },
   {
    "key": "cboe_delayed",
@@ -94,16 +94,16 @@
     ]
    },
    "rights_key": "cboe_delayed",
-   "runs_seen": 418,
+   "runs_seen": 419,
    "attempted": 0,
    "succeeded": 0,
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2026-12-29T17:37:40.706293+00:00",
+   "last_run_at": "2026-12-29T17:58:10.669143+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "SOURCE_TERMS_BLOCKED",
-   "last_commit": "514c99c30b"
+   "last_commit": "81c63192b5"
   },
   {
    "key": "sec_edgar",
@@ -126,10 +126,10 @@
     ]
    },
    "rights_key": "sec_edgar",
-   "runs_seen": 59,
-   "attempted": 59,
-   "succeeded": 59,
-   "fully_ok": 59,
+   "runs_seen": 58,
+   "attempted": 58,
+   "succeeded": 58,
+   "fully_ok": 58,
    "success_ratio": 1.0,
    "last_success_at": "2026-12-29T16:10:14.887120+00:00",
    "last_run_at": "2026-12-29T16:10:14.887120+00:00",
