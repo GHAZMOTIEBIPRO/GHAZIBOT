@@ -53,3 +53,12 @@ assert.equal(statusFor({...privateCheck,recent_indicative:1}),"");
 assert.equal(statusFor({...privateCheck,checked_at:new Date(now+1).toISOString()}),"");
 assert.match(statusFor({...privateCheck,historical_only:0,option_probes:0}),/لم تُفحص/);
 assert.equal(statusFor(null),"");
+
+const {ticketCost}=require("../public/radar.js");
+const ticket=ticketCost(["٢٫٣٥","٢٫٥٠","250",".65",".02"]);
+assert.deepEqual([ticket.entry,ticket.loss,ticket.remaining,ticket.flat,ticket.half,ticket.double],
+                 [25265,2030,-265,256,382,508]);
+assert.equal(ticket.lossPct.toFixed(2),"8.03");
+assert.equal(ticketCost([0,2,300,0,0]).loss,null);
+assert.equal(ticketCost([1,1,100,0,0]).remaining,0);
+for (const v of [[3,2,300,0,0],[1,2,300,"",0],[1,2,300,0,-1],[1,2,0,0,0],[1,2.001,300,0,0]]) assert.equal(ticketCost(v),null);
