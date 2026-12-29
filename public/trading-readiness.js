@@ -81,6 +81,20 @@
     }
     return lines;
   }
+  function ownerView(data,now=Date.now()){
+    const o=data?.owner_evidence, n=o?.requested, f=o?.counts;
+    const unavailable=["لا يوجد فحص خاص حديث","يتوقف العرض عند نقص الدليل أو تقادمه."];
+    const age=now-Date.parse(o?.generated_at);
+    if(data?.schema!=="ghazi.evidence_strength.v1"||data.execution_authority!==false||
+       data.research_only!==true||o?.scope!=="OWNER_RESEARCH_ONLY"||o.execution_eligible!==false||
+       !fin(age)||age<0||age>36*3600000||!Number.isInteger(n)||n<1||n>100||
+       !Number.isInteger(o.strength_score)||o.strength_score<0||o.strength_score>100||
+       !/^\d{4}-\d{2}-\d{2}$/.test(o.last_closed_session)||!Number.isInteger(o.all_four)||o.all_four<0||
+       !["5m","15m","1h","daily"].every(k=>Number.isInteger(f?.[k])&&f[k]>=o.all_four&&f[k]<=n))return unavailable;
+    return [o.strength_score+" من 100 · للاستخدام الخاص",
+      "اكتملت الأطر الأربعة لـ "+o.all_four+" من "+n+" رمزًا. آخر جلسة مغلقة ⁦"+o.last_closed_session+
+      "⁩. عدد الرموز لكل إطار · 5 دقائق ("+f["5m"]+")، 15 دقيقة ("+f["15m"]+")، ساعة ("+f["1h"]+")، يومي ("+f.daily+")."];
+  }
   function render(view){
     const heading=document.getElementById("trust-heading");
     if(!heading)return;
@@ -151,7 +165,15 @@
         if(response.ok)data=await response.json();
       }catch(_error){ /* Fail closed and show the unavailable report. */ }
       render(assess(data));
+      let proof=null;
+      try{
+        const response=await fetch(FEED.replace("trading_readiness.json","site_strength.json"),{cache:"no-store"});
+        if(response.ok)proof=await response.json();
+      }catch(_error){ /* private coverage may be unavailable */ }
+      const [title,detail]=ownerView(proof);
+      document.getElementById("own-score").textContent=title;
+      document.getElementById("own-frames").textContent=detail;
     });
   }
-  return {validate,assess,costLines,CHECKS,BLOCKERS,FEED};
+  return {validate,assess,ownerView,costLines,CHECKS,BLOCKERS,FEED};
 });

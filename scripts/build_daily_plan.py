@@ -240,6 +240,62 @@ def _series(provider, symbol, frame, start, end):
     return read(provider.bars, symbol, frame, start, end)
 
 
+def closed_frame_audit(daily, minute, sessions, now):
+    """Require every scheduled observation in the last 22 buckets. No forward fills."""
+    cutoff = now - timedelta(minutes=16)
+    result = []
+    if daily.get("status") != "OK" or daily.get("feed") not in {"sip", "iex"}:
+        return result
+    expected = [o.astimezone(NY).date() for o, c in sessions if c <= cutoff][-22:]
+    observed = [b["t"].astimezone(NY).date() for b in daily["clean"]]
+    if len(expected) != 22 or expected != observed[-22:]:
+        return result
+    result.append("daily")
+    if minute.get("status") != "OK" or minute.get("feed") != daily["feed"]:
+        return result
+    stamps = {row["t"] for row in minute["clean"]}
+    for key, minutes in (("5m", 5), ("15m", 15), ("1h", 60)):
+        remaining = 22
+        for opening, close in reversed(sessions):
+            span = int((close - opening).total_seconds() // 60)
+            for offset in reversed(range(0, span, minutes)):
+                start = opening + timedelta(minutes=offset)
+                end = min(close, start + timedelta(minutes=minutes))
+                if end > cutoff:
+                    continue
+                if any(start + timedelta(minutes=m) not in stamps
+                       for m in range(0, min(minutes, span - offset), 5)):
+                    remaining = -1
+                    break
+                remaining -= 1
+                if not remaining:
+                    break
+            if remaining <= 0:
+                break
+        if remaining == 0:
+            result.append(key)
+    return result
+
+
+def private_frame_counts(private, facts):
+    if private.get("enabled") is not True or private.get("reason") != "OWNER_AUTHORIZED_INTERNAL_USE":
+        return None
+    plans = private.get("plans") or {}
+    counts = dict.fromkeys(("daily", "1h", "15m", "5m"), 0)
+    full = 0
+    for symbol in PLAN_SYMBOLS:
+        plan = plans.get(symbol) or {}
+        if (plan.get("available") is not True or plan.get("provider") not in {"alpaca_sip", "alpaca_iex"}
+                or plan.get("last_closed_session") != facts.get("last_closed_session")):
+            continue
+        confirmed = set(plan.get("frames_available") or []) & set(plan.get("verified_windows") or [])
+        for name in counts.keys() & confirmed:
+            counts[name] += 1
+        full += int(counts.keys() <= confirmed)
+    return {"schema": "ghazi.closed_frames.v1", "requested": len(PLAN_SYMBOLS), "counts": counts,
+            "all_four": full, "required_bars": 22, "delay_minutes": 16, "execution_eligible": False}
+
+
 def plan_from_provider(provider: Any, symbol: str, facts: dict[str, Any], sessions: list[tuple[datetime, datetime]],
                        now: datetime, closes: dict[str, datetime] | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
     """One symbol: ~2 years of daily bars (a real weekly frame) and 30 sessions of 5-minute bars.
@@ -267,9 +323,13 @@ def plan_from_provider(provider: Any, symbol: str, facts: dict[str, Any], sessio
                 if minute["status"] == "OK" and minute.get("feed") == daily.get("feed") else {})
     if minute["status"] == "OK" and minute.get("feed") != daily.get("feed"):
         status["note"] = "intraday dropped: its feed differs from the daily history"
+    # Sparse single-venue bars must not masquerade as complete 15m/1h candles.
+    intraday = {name: [bar for bar in rows if bar["bars_5m"] * 5 == bar["minutes"]]
+                for name, rows in intraday.items()}
     plan = dp.plan_for_symbol(symbol, _daily_rows(daily["bars"]), last_closed_session=facts["last_closed_session"],
                               last_closed_week_end=facts["last_closed_week_end"] or "", provider=meta,
                               intraday=intraday)
+    plan["verified_windows"] = closed_frame_audit(daily_q, minute_q, sessions, now)
     plan["quality_checks"] = {"daily": quality.summary(daily_q), "5m": quality.summary(minute_q)}
     plan["liquidity_context"] = _private_volume_context(daily_q, minute_q, intraday, now)
     plan["owner_flow"] = owner_flow.summarize(intraday, sessions, now - timedelta(minutes=16))
@@ -781,6 +841,7 @@ def build(now: datetime, watch: Any, macro: Any, regimes: Any, private: dict[str
         # without public frames this is a session brief, not a technical plan
         "title_ar": "خطة اليوم" if full_public else "موجز الجلسة والمحركات",
         "readiness": ready,
+        "closed_frame_counts": private_frame_counts(private, facts),
         "analysis_funnel": funnel(universe[0], universe[1], watch, private),
         "session": facts, "frames": frames_status(private),
         "catalysts": catalysts, "macro": macro_ctx,

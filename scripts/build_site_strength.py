@@ -254,11 +254,52 @@ def score(
     }
 
 
+def owner_evidence(plan: dict, public: dict, now: datetime) -> dict | None:
+    """Separate scope, same weights. Do not credit private bars to public readiness."""
+    frame = plan.get("closed_frame_counts")
+    mode = plan.get("private_mode")
+    session = plan.get("session")
+    if (plan.get("schema") != "ghazi.daily_plan_sheet.v1" or not _fresh(plan, now, 36)
+            or plan.get("research_only") is not True or plan.get("execution_authority") is not False
+            or plan.get("decision_authority") is not False or plan.get("public_price_plans") != {}
+            or not isinstance(mode, dict) or mode.get("enabled") is not True
+            or mode.get("published") is not False or mode.get("reason") != "OWNER_AUTHORIZED_INTERNAL_USE"
+            or not isinstance(frame, dict) or frame.get("schema") != "ghazi.closed_frames.v1"
+            or frame.get("required_bars") != 22 or frame.get("delay_minutes") != 16
+            or frame.get("execution_eligible") is not False or not isinstance(session, dict)):
+        return None
+    try:
+        last = date.fromisoformat(session["last_closed_session"])
+        stamp = datetime.fromisoformat(plan["generated_at"].replace("Z", "+00:00"))
+        if stamp > now or last > stamp.date() or not 0 <= (now.date() - last).days <= 4:
+            return None
+    except (KeyError, ValueError, TypeError):
+        return None
+    requested = _int(frame.get("requested"), cap=100)
+    counts = frame.get("counts")
+    if not requested or not isinstance(counts, dict) or set(counts) != {"5m", "15m", "1h", "daily"}:
+        return None
+    full = _int(frame.get("all_four"), cap=requested)
+    if (full is None or any(_int(v, cap=requested) is None for v in counts.values())
+            or not max(0, sum(counts.values()) - 3 * requested) <= full <= min(counts.values())
+            or not counts["daily"]):
+        return None
+    # Replace only the chart component and its freshness credit, never stack feeds.
+    same = sum(i["earned"] for i in public["components"] if i["id"] != "charts")
+    if public["data_freshness"]["chart_report_recent"]:
+        same -= 4
+    charts = round(6.25 * sum(counts.values()) / requested, 2)
+    return {"scope": "OWNER_RESEARCH_ONLY", "execution_eligible": False, "generated_at": plan["generated_at"],
+            "last_closed_session": last.isoformat(), "counts": counts, "requested": requested,
+            "all_four": full, "chart_points": charts, "strength_score": round(same + charts + 4)}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     for name in ("charts", "agreement", "sec", "free-options", "walk-forward"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--daily-plan", type=Path)
     args = parser.parse_args()
     report = score(
         charts=_read(args.charts), agreement=_read(args.agreement),
@@ -266,6 +307,8 @@ def main() -> int:
         walk_forward=_read(args.walk_forward),
         now=datetime.now(timezone.utc),
     )
+    if args.daily_plan:
+        report["owner_evidence"] = owner_evidence(_read(args.daily_plan), report, datetime.now(timezone.utc))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     tmp = args.output.with_suffix(args.output.suffix + ".tmp")
     tmp.write_text(
