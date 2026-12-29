@@ -16,7 +16,11 @@ OPTION = re.compile(r"(SPY|QQQ)([0-9]{6})[CP][0-9]{8}")
 
 def window(day):
     start = datetime.combine(day, time(9, 30), NY).astimezone(UTC)
-    return start, start + 78 * STEP
+    # Common equity window only. Exclude the extra 15 minutes on eligible options.
+    # A window is a filter, not a claim that the exchange opened that day.
+    short = ((day.month, day.day) in {(7, 3), (12, 24)}
+             or (day.month == 11 and day.weekday() == 4 and 23 <= day.day <= 29))
+    return start, start + (42 if short else 78) * STEP
 
 
 def parse_rows(rows, day):

@@ -58,3 +58,10 @@ def test_gaps_and_bad_bars():
     assert compare_closes(massive_csv(csv_text, DAY), parse_rows([sample(0)], DAY))["equal_closes"] == 1
     overnight = int((START - 12 * STEP * 12).timestamp() * 1000)
     assert len(massive_csv(csv_text + f"\n{overnight},71,74,70,72,10", DAY)) == 1
+
+
+def test_short_equity_sessions():
+    for day in (date(2026, 12, 24), date(2026, 11, 27), date(2028, 7, 3)):
+        start, end = window(day)
+        assert end - start == 42 * STEP
+        assert not parse_rows([dict(sample(0), t=end.isoformat())], day)
