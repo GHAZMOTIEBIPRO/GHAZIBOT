@@ -17,6 +17,7 @@ from alpaca_delayed_research import (
     fetch_completed_daily,
     historical_option_response,
     policy_state,
+    probe_feeds,
 )
 
 
@@ -34,6 +35,8 @@ def main() -> int:
     print("Alpaca private data health:", state["reason"])
     if not state["enabled"]:
         return 0
+    print("Feed checks (no freshness or execution claim):",
+          probe_feeds(api_key=key, secret=secret, internal_use_allowed=permission))
     now = datetime.now(timezone.utc)
     last = now.date() - timedelta(days=1)
     bars = fetch_completed_daily(

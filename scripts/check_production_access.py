@@ -21,11 +21,11 @@ SECONDARY = "https://ghazir.vercel.app"
 MAX_HTML_BYTES = 400_000
 SCHEMA = "ghazi.production_access.v1"
 PAGES = (
-    ("homepage", MAIN + "/", "text/html", b"GHAZI RADAR"),
+    ("homepage", MAIN + "/", "text/html", b"<title>GHAZI MASTER"),
     ("catalyst_desk", MAIN + "/catalyst-desk.html", "text/html", b"Official Catalyst Desk"),
     ("github_50", MAIN + "/github-projects.html", "text/html", b"50"),
     ("trading_readiness", MAIN + "/trading-readiness.html", "text/html", b"trading-readiness.js"),
-    ("secondary_alias", SECONDARY + "/", "text/html", b"GHAZI RADAR"),
+    ("secondary_alias", SECONDARY + "/", "text/html", b"<title>GHAZI MASTER"),
     ("site_health", MAIN + "/health", "application/json", b""),
     ("site_data_status", MAIN + "/data-status", "application/json", b""),
 )
@@ -65,6 +65,10 @@ def check_site(*, fetch: Any = urlopen) -> list[dict[str, Any]]:
                 evidence["result"] = "INVALID_RESPONSE_SIZE"
             elif actual != mime:
                 evidence["result"] = "WRONG_CONTENT_TYPE"
+            elif key in {"homepage", "secondary_alias"} and not all(
+                part in payload for part in (marker, b'id="gr-main"', b'src="./radar.js')
+            ):
+                evidence["result"] = "CONTENT_MISMATCH"
             elif marker and marker not in payload:
                 evidence["result"] = "CONTENT_MISMATCH"
             elif mime == "application/json":

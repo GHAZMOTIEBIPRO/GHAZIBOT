@@ -182,3 +182,46 @@ def historical_option_response(
         "internal_only": True, "execution_eligible": False,
         "public_redistribution_allowed": False,
     }
+
+
+def probe_feeds(*, api_key: str, secret: str, internal_use_allowed: bool,
+                session: Any = requests) -> dict[str, str]:
+    """Explicit feed requests. Return fixed access codes only, never quotes or trade authority."""
+    policy = policy_state(api_key=api_key, secret=secret, internal_use_allowed=internal_use_allowed)
+    if not policy["enabled"]:
+        return {"status": policy["reason"]}
+    results = {}
+    headers = {"APCA-API-KEY-ID": api_key, "APCA-API-SECRET-KEY": secret}
+    for feed in ("iex", "sip", "indicative", "opra"):
+        equity = feed in ("iex", "sip")
+        route = "/v2/stocks/quotes/latest" if equity else "/v1beta1/options/snapshots/SPY"
+        params = {"symbols": "SPY,QQQ"} if equity else {"limit": 10}
+        try:
+            response = session.get(BASE + route, params={**params, "feed": feed},
+                                   headers=headers, allow_redirects=False, timeout=8)
+            if response.status_code == 429:
+                results[feed] = "RATE_LIMITED"
+                break
+            if response.status_code != 200:
+                results[feed] = {401: "AUTH_REFUSED", 403: "ACCESS_DENIED"}.get(response.status_code, "HTTP_ERROR")
+                if response.status_code == 401:
+                    break
+                continue
+            if len(response.content) > MAX_RESPONSE_BYTES:
+                results[feed] = "OVERSIZED"
+                continue
+            data = response.json()
+            items = data.get("quotes" if equity else "snapshots") if isinstance(data, dict) else None
+            if not isinstance(items, dict) or not items:
+                results[feed] = "EMPTY"
+                continue
+            quotes = ([items.get(s) for s in ("SPY", "QQQ")] if equity else
+                      [v.get("latestQuote") for k, v in items.items()
+                       if isinstance(v, dict) and OCC.fullmatch(k) and k.startswith("SPY")])
+            seen = sum(isinstance(q, dict) and isinstance(q.get("t"), str)
+                       and type(q.get("bp")) in (float, int) and type(q.get("ap")) in (float, int)
+                       and 0 < q["bp"] <= q["ap"] < math.inf for q in quotes)
+            results[feed] = "QUOTE_RESPONSE_ONLY" if seen >= (2 if equity else 1) else "INCOMPLETE"
+        except (requests.RequestException, ValueError, TypeError, OverflowError):
+            results[feed] = "UNAVAILABLE"
+    return results
