@@ -784,3 +784,104 @@ class TechnologyLabTests(unittest.TestCase):
             r = discover("pypi", "numpy", "2.4.4", transport=fail)
             self.assertEqual(r["reason"], reason)
             self.assertFalse(r["security_verified"])
+
+
+class AdoptionLabTests(unittest.TestCase):
+    def test_scoped_sources_and_no_redirect_input(self):
+        from ghazi_global_discovery.v9 import request
+        from urllib.parse import urlsplit,parse_qs
+        r=urlsplit(request("datacite","option pricing").full_url)
+        self.assertEqual(r.hostname,"api.datacite.org")
+        self.assertEqual(parse_qs(r.query)["page[size]"],["5"])
+        self.assertEqual(urlsplit(request("ecosystems","NumPy").full_url).hostname,"packages.ecosyste.ms")
+        for source,q in (("datacite","https://evil.example"),("ecosystems","../bad")):
+            with self.assertRaises(ValueError):
+                request(source,q)
+
+    def test_metadata_no_adoption(self):
+        from ghazi_global_discovery.v9 import lookup
+        r=lookup("datacite","option pricing",transport=lambda req:b'{"data":[{"attributes":{"doi":"10.1234/example","titles":[{"title":"Research"}]}}]}')
+        self.assertEqual(r["records"][0]["license"],"unknown")
+        self.assertFalse(r["promotion_allowed"])
+        self.assertFalse(r["rights_verified"])
+
+    def test_ecosystems_exact_identity(self):
+        from ghazi_global_discovery.v9 import lookup
+        r=lookup("ecosystems","numpy",transport=lambda req:b'[{"name":"numpy","ecosystem":"cargo"},{"name":"numpy","ecosystem":"pypi"},{"name":"other","ecosystem":"pypi"}]')
+        self.assertEqual(len(r["records"]),1)
+        self.assertFalse(r["records"][0]["independent_security_clearance"])
+
+    def test_package_advisories_block(self):
+        from ghazi_global_discovery.v9 import audit_package
+        def fixture(req):
+            if "pypi.org" in req.full_url:
+                return b'{"info":{"name":"numpy","version":"2.4.4"}}'
+            if "osv.dev" in req.full_url:
+                return b'{"vulns":[{"id":"TEST-1"}]}'
+            return b'[]'
+        r=audit_package("numpy","2.4.4",transport=fixture)
+        self.assertTrue(r["identity_metadata_match"])
+        self.assertEqual(r["disposition"],"reported_advisories_require_review")
+        self.assertFalse(r["promotion_allowed"])
+        self.assertTrue(r["no_auto_install"])
+
+    def test_package_mismatch_block(self):
+        from ghazi_global_discovery.v9 import audit_package
+        def fixture(req):
+            if "pypi.org" in req.full_url:
+                return b'{"info":{"name":"numpy","version":"1.0"}}'
+            if "osv.dev" in req.full_url:
+                return b'{}'
+            return b'[]'
+        r=audit_package("numpy","2.4.4",transport=fixture)
+        self.assertEqual(r["disposition"],"identity_unverified")
+
+    def test_stdlib_fit_chronological_and_brier(self):
+        from ghazi_global_discovery.v9 import baseline
+        from ghazi_global_discovery.v8 import synthetic_groups
+        r=baseline(synthetic_groups(),5)
+        self.assertGreater(r["holdout_observations"],0)
+        self.assertTrue(0<=r["brier_model"]<=1)
+        seen=set()
+        for f in r["folds"]:
+            self.assertLess(max(f["train_days"]),min(f["test_days"]))
+            self.assertFalse(seen.intersection(f["test_days"]))
+            seen.update(f["test_days"])
+        self.assertFalse(r["promotion_allowed"])
+
+    def test_vol_roundtrip_and_invalid_inputs(self):
+        from ghazi_global_discovery.v9 import price,implied_vol
+        self.assertAlmostEqual(implied_vol(100,105,.25,.04,price(100,105,.25,.04,.3)),.3,places=8)
+        for target in (-1,1000,float("nan")):
+            with self.assertRaises(ValueError):
+                implied_vol(100,105,.25,.04,target)
+
+    def test_missing_package_is_not_compatibility(self):
+        from ghazi_global_discovery.v9 import wheel_evidence
+        from unittest.mock import patch
+        import importlib.metadata
+        with patch("ghazi_global_discovery.v9.md.distribution",side_effect=importlib.metadata.PackageNotFoundError):
+            self.assertEqual(wheel_evidence("numpy"),{"status":"not_installed"})
+
+    def test_rate_limit_never_retries(self):
+        from ghazi_global_discovery.v9 import lookup
+        import urllib.error
+        seen=[]
+        def transport(req):
+            seen.append(req)
+            raise urllib.error.HTTPError(req.full_url,429,"limited",{},None)
+        r=lookup("ecosystems","numpy",transport=transport)
+        self.assertEqual(len(seen),1)
+        self.assertFalse(r["automatic_retry"])
+
+    def test_snapshot_research_only_and_historical_failure(self):
+        from ghazi_global_discovery.v9 import SNAPSHOT
+        import json
+        r=json.loads(SNAPSHOT.read_text())
+        self.assertFalse(r["promotion_allowed"])
+        self.assertEqual(r["market_pilot"]["bars"],1170)
+        for key in ("stdlib","sklearn"):
+            p=r["market_pilot"][key]
+            self.assertEqual(p["holdout_observations"],750)
+            self.assertGreater(p["brier_model"],p["brier_train_prior"])
+            self.assertFalse(p["empirically_validated"])

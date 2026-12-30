@@ -1,0 +1,355 @@
+{
+  "research_only": true,
+  "promotion_allowed": false,
+  "execution_grade": false,
+  "security_verified": false,
+  "rights_verified": false,
+  "termux_user_screenshot": {
+    "observed_date": "2026-12-30",
+    "arxiv": "ok_metadata: 5",
+    "osv": "ok_metadata: zero reported results for numpy 2.4.4",
+    "pypi": "ok_metadata: numpy 2.4.4",
+    "semantic-scholar": "HTTP 429",
+    "numpy": "synthetic pass, pip check unsupported platform",
+    "tests": 87,
+    "independent_verification": false
+  },
+  "local": {
+    "research_only": true,
+    "promotion_allowed": false,
+    "execution_grade": false,
+    "security_verified": false,
+    "rights_verified": false,
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.12.16",
+    "packages": {
+      "numpy": {
+        "version": "2.3.5",
+        "status": "installed_metadata_only",
+        "native_abi_verified": false,
+        "wheel_tags": [
+          "cp312-cp312-manylinux_2_27_x86_64",
+          "cp312-cp312-manylinux_2_28_x86_64"
+        ],
+        "tag_status": "tag_match_only"
+      },
+      "scipy": {
+        "version": "1.17.0",
+        "status": "installed_metadata_only",
+        "native_abi_verified": false,
+        "wheel_tags": [
+          "cp312-cp312-manylinux_2_27_x86_64",
+          "cp312-cp312-manylinux_2_28_x86_64"
+        ],
+        "tag_status": "tag_match_only"
+      },
+      "pandas": {
+        "version": "2.2.3",
+        "status": "installed_metadata_only",
+        "native_abi_verified": false,
+        "wheel_tags": [
+          "cp312-cp312-manylinux_2_17_x86_64",
+          "cp312-cp312-manylinux2014_x86_64"
+        ],
+        "tag_status": "tag_match_only"
+      },
+      "scikit-learn": {
+        "version": "1.8.0",
+        "status": "installed_metadata_only",
+        "native_abi_verified": false,
+        "wheel_tags": [
+          "cp312-cp312-manylinux_2_27_x86_64",
+          "cp312-cp312-manylinux_2_28_x86_64"
+        ],
+        "tag_status": "tag_match_only"
+      },
+      "QuantLib": {
+        "status": "not_installed"
+      },
+      "river": {
+        "status": "not_installed"
+      },
+      "optuna": {
+        "status": "not_installed"
+      }
+    },
+    "numerical": {
+      "research_only": true,
+      "promotion_allowed": false,
+      "execution_grade": false,
+      "security_verified": false,
+      "rights_verified": false,
+      "volatility_roundtrip_error": 2.7755575615628914e-16,
+      "stdlib_synthetic_holdout": 108,
+      "synthetic_model_brier": 0.22415399806937264,
+      "pricing_scope": "European model synthetic only; no option quote or fill validation"
+    },
+    "optional_lab": {
+      "inventory": {
+        "numpy": {
+          "version": "2.3.5",
+          "license_expression": null,
+          "license_classifiers": [
+            "License :: OSI Approved :: BSD License"
+          ],
+          "declared_requirements": 0,
+          "status": "installed_metadata_only"
+        },
+        "scipy": {
+          "version": "1.17.0",
+          "license_expression": null,
+          "license_classifiers": [
+            "License :: OSI Approved :: BSD License"
+          ],
+          "declared_requirements": 38,
+          "status": "installed_metadata_only"
+        },
+        "pandas": {
+          "version": "2.2.3",
+          "license_expression": null,
+          "license_classifiers": [
+            "License :: OSI Approved :: BSD License"
+          ],
+          "declared_requirements": 85,
+          "status": "installed_metadata_only"
+        },
+        "scikit-learn": {
+          "version": "1.8.0",
+          "license_expression": "BSD-3-Clause",
+          "license_classifiers": [],
+          "declared_requirements": 53,
+          "status": "installed_metadata_only"
+        },
+        "QuantLib": {
+          "status": "not_installed"
+        },
+        "river": {
+          "status": "not_installed"
+        },
+        "optuna": {
+          "status": "not_installed"
+        }
+      },
+      "checks": {
+        "numpy": "synthetic_pass",
+        "scipy": "synthetic_pass",
+        "pandas": "synthetic_pass",
+        "scikit-learn": "synthetic_pass"
+      },
+      "research_only": true,
+      "promotion_allowed": false,
+      "execution_grade": false,
+      "security_verified": false,
+      "rights_verified": false
+    },
+    "extension_checks": {
+      "QuantLib": "not_installed",
+      "river": "not_installed",
+      "optuna": "not_installed"
+    }
+  },
+  "new_source_probes": [
+    {
+      "research_only": true,
+      "promotion_allowed": false,
+      "execution_grade": false,
+      "security_verified": false,
+      "rights_verified": false,
+      "source": "datacite",
+      "status": "unavailable_or_invalid",
+      "reason": "transport_error",
+      "records": []
+    },
+    {
+      "research_only": true,
+      "promotion_allowed": false,
+      "execution_grade": false,
+      "security_verified": false,
+      "rights_verified": false,
+      "source": "ecosystems",
+      "status": "unavailable_or_invalid",
+      "reason": "transport_error",
+      "records": []
+    }
+  ],
+  "market_pilot": {
+    "provider": "Alpaca IEX",
+    "symbol": "SPY",
+    "resolution_minutes": 5,
+    "sessions": 15,
+    "bars": 1170,
+    "missing_bars": 0,
+    "start": "2025-09-02",
+    "end": "2025-09-22",
+    "stdlib": {
+      "research_only": true,
+      "promotion_allowed": false,
+      "execution_grade": false,
+      "security_verified": false,
+      "rights_verified": false,
+      "method": "stdlib_logistic_l2",
+      "folds": [
+        {
+          "train_days": [
+            "2025-09-02",
+            "2025-09-03",
+            "2025-09-04",
+            "2025-09-05",
+            "2025-09-08"
+          ],
+          "test_days": [
+            "2025-09-09",
+            "2025-09-10"
+          ],
+          "observations": 150
+        },
+        {
+          "train_days": [
+            "2025-09-04",
+            "2025-09-05",
+            "2025-09-08",
+            "2025-09-09",
+            "2025-09-10"
+          ],
+          "test_days": [
+            "2025-09-11",
+            "2025-09-12"
+          ],
+          "observations": 150
+        },
+        {
+          "train_days": [
+            "2025-09-08",
+            "2025-09-09",
+            "2025-09-10",
+            "2025-09-11",
+            "2025-09-12"
+          ],
+          "test_days": [
+            "2025-09-15",
+            "2025-09-16"
+          ],
+          "observations": 150
+        },
+        {
+          "train_days": [
+            "2025-09-10",
+            "2025-09-11",
+            "2025-09-12",
+            "2025-09-15",
+            "2025-09-16"
+          ],
+          "test_days": [
+            "2025-09-17",
+            "2025-09-18"
+          ],
+          "observations": 150
+        },
+        {
+          "train_days": [
+            "2025-09-12",
+            "2025-09-15",
+            "2025-09-16",
+            "2025-09-17",
+            "2025-09-18"
+          ],
+          "test_days": [
+            "2025-09-19",
+            "2025-09-22"
+          ],
+          "observations": 150
+        }
+      ],
+      "holdout_observations": 750,
+      "brier_model": 0.25867765935733533,
+      "brier_train_prior": 0.2510919111111111,
+      "empirically_validated": false,
+      "profitability_validated": false
+    },
+    "sklearn": {
+      "research_only": true,
+      "promotion_allowed": false,
+      "execution_grade": false,
+      "security_verified": false,
+      "rights_verified": false,
+      "folds": [
+        {
+          "train_days": [
+            "2025-09-02",
+            "2025-09-03",
+            "2025-09-04",
+            "2025-09-05",
+            "2025-09-08"
+          ],
+          "test_days": [
+            "2025-09-09",
+            "2025-09-10"
+          ],
+          "observations": 150
+        },
+        {
+          "train_days": [
+            "2025-09-04",
+            "2025-09-05",
+            "2025-09-08",
+            "2025-09-09",
+            "2025-09-10"
+          ],
+          "test_days": [
+            "2025-09-11",
+            "2025-09-12"
+          ],
+          "observations": 150
+        },
+        {
+          "train_days": [
+            "2025-09-08",
+            "2025-09-09",
+            "2025-09-10",
+            "2025-09-11",
+            "2025-09-12"
+          ],
+          "test_days": [
+            "2025-09-15",
+            "2025-09-16"
+          ],
+          "observations": 150
+        },
+        {
+          "train_days": [
+            "2025-09-10",
+            "2025-09-11",
+            "2025-09-12",
+            "2025-09-15",
+            "2025-09-16"
+          ],
+          "test_days": [
+            "2025-09-17",
+            "2025-09-18"
+          ],
+          "observations": 150
+        },
+        {
+          "train_days": [
+            "2025-09-12",
+            "2025-09-15",
+            "2025-09-16",
+            "2025-09-17",
+            "2025-09-18"
+          ],
+          "test_days": [
+            "2025-09-19",
+            "2025-09-22"
+          ],
+          "observations": 150
+        }
+      ],
+      "holdout_observations": 750,
+      "brier_model": 0.2589690423119812,
+      "brier_train_prior": 0.2510919111111111,
+      "empirically_validated": false,
+      "profitability_validated": false
+    }
+  }
+}

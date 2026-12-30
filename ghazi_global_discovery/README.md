@@ -466,3 +466,40 @@ The 512 KiB cap remains unchanged; transport errors, invalid payloads, oversized
 responses and HTTP 429 are distinguished without exposing raw exception bodies.
 A numeric Retry-After is surfaced when present; no automatic retry or bypass.
 PyPI failure cause remains unconfirmed until an actual device re-test.
+
+### V9 — portable adoption lab
+
+Two additional opt-in official metadata endpoints: DataCite DOI search and
+Ecosyste.ms exact PyPI ecosystem package lookup. No returned links are followed.
+Both local transport probes were unavailable; no live success claimed. The
+Termux screenshot for V8.1 separately reports successful arXiv, PyPI exact
+NumPy 2.4.4 release and OSV lookup; Semantic Scholar 429, no retry/bypass.
+The displayed NumPy compatibility warning remains unresolved.
+
+```sh
+python -m ghazi_global_discovery.v9 --snapshot
+python -m ghazi_global_discovery.v9 --report
+python -m ghazi_global_discovery.v9 --source datacite --query "option pricing"
+python -m ghazi_global_discovery.v9 --source ecosystems --query numpy
+python -m ghazi_global_discovery.v9 --package numpy --version 2.4.4
+python -m ghazi_global_discovery.v9 --db /private/archive.sqlite --source alpaca --feed iex --symbol SPY
+```
+
+The package dossier joins release-scoped PyPI metadata, exact OSV advisory lookup
+and ecosystem metadata. It never clears security, license, compatibility or
+adoption gates. An optional installed packaging library compares advertised
+wheel tags to interpreter tags; matching tags do not establish native ABI
+compatibility. There is no installation, download, signature verification,
+or platform tag override. Optional lab tests only preinstalled libraries;
+QuantLib, River and Optuna have bounded synthetic probes but were not installed
+in this execution environment. The dependency-free numerical lab uses standard
+Python for Black–Scholes European synthetic pricing, implied-volatility
+bisection and a chronological L2 logistic model.
+
+New actual historical test: Alpaca IEX SPY, September 2–22 2025, 15 trading
+sessions, 1,170 structurally valid provider 5m bars and zero missing 5m
+intervals. Both models evaluated the same 750 held-out rows: stdlib Brier
+0.258678, scikit-learn 0.258969, prior 0.251092 (lower better). Neither
+beat the prior; no promotion. European synthetic IV roundtrip passed;
+no options fills, economic returns, quote or rights validation. Raw
+prices not stored in the repository. CI runs offline snapshot/tests only.
