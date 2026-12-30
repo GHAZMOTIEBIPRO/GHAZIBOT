@@ -1,0 +1,55 @@
+name: Radar research adapters
+on:
+  pull_request:
+    paths: ['scripts/research_adapters.py', 'research/**', 'options_radar/paper_session.py', '.github/workflows/research-adapters.yml']
+  push:
+    branches: [main]
+    paths: ['scripts/research_adapters.py', 'research/**', 'options_radar/paper_session.py', '.github/workflows/research-adapters.yml']
+  workflow_dispatch:
+  workflow_run:
+    workflows: ['BLACK BOX Omega Stock Walk Forward']
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Install isolated research dependencies
+        run: |
+          python -m pip install -r research/adapters.txt
+          python -m pip check
+          python -m pip list
+          mkdir -p /tmp/radar-tools
+          mkdir /tmp/radar-tools/tool1
+          curl -fsSL --retry 2 --max-time 90 https://codeload.github.com/JIE-Yang-618/TickCheck/tar.gz/749dd1006d479167b0c6429601893505810f9b2f | tar xz --strip-components=1 -C /tmp/radar-tools/tool1
+          mkdir /tmp/radar-tools/tool2
+          curl -fsSL --retry 2 --max-time 90 https://codeload.github.com/vivek-v-rao/price-check/tar.gz/5d97654895302d21a77a9c9ccf4fc3c5dd8a47b4 | tar xz --strip-components=1 -C /tmp/radar-tools/tool2
+          mkdir /tmp/radar-tools/tool3
+          curl -fsSL --retry 2 --max-time 90 https://codeload.github.com/lambdaclass/options_portfolio_backtester/tar.gz/77cb03b24714ae7fa85a7cc1032869e5fb5abdf2 | tar xz --strip-components=1 -C /tmp/radar-tools/tool3
+          cmake -S /tmp/radar-tools/tool1 -B /tmp/radar-tools/build
+          cmake --build /tmp/radar-tools/build --target marketlint -j 2
+      - name: Read only the stock audit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: bot-state
+          path: audit-input
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /state/stocks/stock_outcome_audit.json
+      - name: Verify adapters and evaluate existing evidence
+        env:
+          PYTHONPATH: /tmp/radar-tools/tool2:/tmp/radar-tools/tool3
+          MARKETLINT: /tmp/radar-tools/build/marketlint
+        run: python -m scripts.research_adapters --audit audit-input/state/stocks/stock_outcome_audit.json
