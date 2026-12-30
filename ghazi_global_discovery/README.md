@@ -142,3 +142,71 @@ metadata صحيحة وليس صلاحية الأصل. المصادر الأخر�
 يستخدم ملف التداول مرشحًا نصيًا إضافيًا ويستبعد رابطَي أرشيف Dubach المعروفين من قائمة الاكتشاف الجديد.
 تطابق ملف التعريف الأصلي في نسخة SKS مع نسخة الأرشيف المثبتة لدينا، ولم يُثبت اختلاف مصدر البيانات.
 نتائج البحث قد تفوت بعض الأدوات العامة. لا تعني قلة النتائج غياب أدوات أخرى.
+
+## الإصدار الثاني V2 — 2026-12-30
+
+يغطي CLI جديد 18 وصلة (الثماني السابقة وعشر إضافية؛ Codeberg موجود سابقًا).
+جميع المنصات الإحدى عشرة المطلوبة مدرجة في الوصلات، لكن الاتصال الفعلي ليس
+ناجحًا لكل منصة. يظل المسار الأسبوعي السابق دون تغيير، وتوجد خطوة V2 عامة
+في التشغيل اليدوي لـ GitHub Actions بعد اعتماد workflow على الفرع الرئيسي.
+
+```bash
+python -m ghazi_global_discovery.v2 --list-sources
+python -m ghazi_global_discovery.v2 --query "stock market data" --limit 5 --format markdown
+python -m ghazi_global_discovery.v2 --query "options data SPY" --source github --source gitea --source forgejo --format markdown
+python -m ghazi_global_discovery.v2 --query "python" --source sourceforge --target sourceforge=forge --source bitbucket --target bitbucket=atlassian --source azure-devops --target azure-devops=dnceng/public
+```
+
+في Termux: Python 3.10+ وGit، ثم من مستودعك شغّل CLI. يمكن حفظ JSON محليًا
+وإرفاقه في ChatGPT، أو قراءة ملخص GitHub Actions من خلال اتصال GitHub.
+لا يوجد MCP مستضاف أو ربط تلقائي جديد بحساب ChatGPT؛ هذا واجهة CLI/JSON
+قابلة لإعادة الاستخدام. لا ترسل مفاتيح إلى المحادثة أو المستودع؛ استخدم متغيرات
+بيئة محلية لمفاتيح محددة للقراءة فقط.
+
+| المنصة | نوع الربط | التحقق الفعلي |
+|---|---|---|
+| Gitee | بحث REST | محاولة: timeout؛ لا تجاوز |
+| GitCode | REST search | token مطلوب بحسب وثائق API؛ لم يتوفر |
+| SourceForge | REST مشروع معروف | 200؛ مرشح واحد من مشروع forge |
+| Codeberg | REST search الموجود | 429؛ لا إعادة محاولة |
+| Bitbucket | REST workspace | 200؛ نتيجتان من atlassian |
+| Gitea | REST public instance gitea.com | 200؛ نتيجتان |
+| Forgejo | REST public instance code.forgejo.org | 200؛ نتيجتان |
+| SourceHut | GraphQL قراءة owner | token واسم مستخدم مطلوبان؛ لم يتوفر |
+| Launchpad | REST project search | 200؛ نتيجتان في اختبار Python |
+| Radicle | public seed listing | iris.radicle.network: 302؛ رفض التحويل، schema غير مؤكدة حيًا |
+| Azure DevOps | REST organization/project | 200؛ نتيجة وصفية واحدة؛ لا مرشح نهائي بعد التصفية |
+
+اختبار V2 عبر المصادر الستة المستجيبة: 9 مرشحين بعد التصفية، 0 اعتماد.
+استعلام إضافي stock market عبر Gitea/Forgejo/Launchpad أعاد 0/0/3؛
+ليس إثباتًا لفائدة بيانات السوق. النتائج في الاختبارات الوصفية المذكورة ليست
+توصيات. جميع التراخيص لم تظهر في عينة المرشحين الأولى. لا تنزيل ولا تشغيل.
+GitCode وSourceHut لم تُجرب وصلاتهما الموثقة بمفاتيح حقيقية؛ مخططات الاختبار محاكاة.
+Radicle نقطة اتصال تجريبية لم تستجب؛ لا تدّعي توافق مخططها مع البيانات الحية.
+Gitea وForgejo مثيلان عامان محددان وليسا بحثًا في كل الخوادم، ولا يدعمان عناوين
+مخصصة غير مدرجة؛ يسمح بذلك فقط بتغيير مدروس لقائمة المضيفين.
+Bitbucket وAzure وSourceForge وSourceHut وRadicle عينات ذات نطاق محدد، ليست بحثًا عالميًا.
+matched_terms ترتيب نصي محض؛ ترخيص معلن من API لا يثبت حقوق البيانات.
+
+```bash
+# إدخال محلي مخفي، لا تحفظ المفتاح في Git.
+read -rs GHAZI_GITCODE_TOKEN; export GHAZI_GITCODE_TOKEN
+python -m ghazi_global_discovery.v2 --source gitcode --query "stock market" --limit 3
+unset GHAZI_GITCODE_TOKEN
+read -rs GHAZI_SOURCEHUT_TOKEN; export GHAZI_SOURCEHUT_TOKEN
+python -m ghazi_global_discovery.v2 --source sourcehut --target sourcehut=USERNAME --query "market"
+unset GHAZI_SOURCEHUT_TOKEN
+```
+
+Token GitCode: تصريح قراءة فقط، في Authorization header طبقًا لدليل REST العام؛
+تأكيد هل يسمح endpoint الخاص بالبحث بهذه الطريقة ينتظر الاختبار المصرح.
+SourceHut: صلاحيات READ PROFILE وREPOSITORIES؛ GraphQL query ثابت، لا mutations،
+تصفية PUBLIC فقط. لا إرسال مفاتيح لأي مصدر آخر. لا طلبات مصادق عليها ضمن CI.
+لا إعادة محاولة تلقائية أو متابعة redirects، والتحقق من المضيف والمسار وGET
+(باستثناء استعلام GraphQL الثابت). حجم الاستجابة 4 MiB ومهلة 8 ثوان للوصلة الجديدة.
+النتائج المعادة سجلات وصفية غير موثوقة؛ لا تنفيذ أي محتوى فيها.
+37 اختبار unittest محلي ناجح (26 سابقًا +11 إضافي) وcompileall ناجح.
+المراجعة اليدوية لحقوق الأصل وإصداره وفحص التبعيات والأمن والفائدة لازمة قبل الدمج الخارجي.
+الروابط المرجعية للمزودين تعرض عبر --list-sources. لا تضف أسرار تداول أو تغير حالة السوق.
+
+V2 عند اختيار ملف master دون استعلام صريح يحافظ على مرشح الصلة والنشاط واستبعاد المرايا المعروف في weekly؛ الاستعلام الصريح بحث عام.
