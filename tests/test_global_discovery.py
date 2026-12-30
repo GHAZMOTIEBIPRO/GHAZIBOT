@@ -752,3 +752,35 @@ class TechnologyLabTests(unittest.TestCase):
         self.assertEqual(r["historical_pilot"]["bars"],1170)
         self.assertGreater(r["historical_pilot"]["benchmark"]["brier_model"],
                            r["historical_pilot"]["benchmark"]["brier_train_prior"])
+
+    def test_pypi_release_scope_and_malformed_version(self):
+        from ghazi_global_discovery.v8 import request
+        self.assertEqual(request("pypi", "numpy", "2.4.4").full_url,
+                         "https://pypi.org/pypi/numpy/2.4.4/json")
+        for v in ("../2", "2/3", "2?x=3", ""):
+            with self.assertRaises(ValueError):
+                request("pypi", "numpy", v)
+
+    def test_rate_limit_one_request_and_retry_after(self):
+        import urllib.error
+        from ghazi_global_discovery.v8 import discover
+        calls = []
+        def blocked(req):
+            calls.append(req.full_url)
+            raise urllib.error.HTTPError(req.full_url, 429, "limit", {"Retry-After": "60"}, None)
+        r = discover("semantic-scholar", "option pricing", transport=blocked)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(r["retry_after_seconds"], 60)
+        self.assertFalse(r["automatic_retry"])
+        self.assertFalse(r["promotion_allowed"])
+
+    def test_bounded_failure_diagnostics(self):
+        from ghazi_global_discovery.v8 import discover, ResponseTooLarge
+        for err, reason in ((OSError(), "transport_error"),
+                            (ResponseTooLarge(), "response_too_large"),
+                            (ValueError(), "invalid_payload")):
+            def fail(req):
+                raise err
+            r = discover("pypi", "numpy", "2.4.4", transport=fail)
+            self.assertEqual(r["reason"], reason)
+            self.assertFalse(r["security_verified"])

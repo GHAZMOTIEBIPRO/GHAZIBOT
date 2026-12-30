@@ -445,3 +445,24 @@ options or profitability claims. Raw data not committed or persisted.
 Data redistribution and production use rights remain unverified. No adoption
 until the existing V3 review desks have substantive evidence, independent
 security/license/compatibility checks and out-of-sample utility.
+
+#### V8.1 — Termux live evidence and bounded error diagnosis
+
+User-supplied Termux screenshot (2026-12-30): arXiv returned five research
+metadata records, OSV returned zero reported findings for NumPy 2.4.4,
+Semantic Scholar returned HTTP 429, and PyPI returned unavailable_or_invalid.
+NumPy synthetic smoke passed, but `pip check` reported unsupported platform;
+the native wheel compatibility/provenance is unresolved, and no package
+installation or platform-tag override is authorized by this evidence.
+
+PyPI supports release-scoped metadata (omitting the complete release history),
+so query the actual installed version rather than the large project response:
+
+```sh
+python -m ghazi_global_discovery.v8 --source pypi --query numpy --version 2.4.4
+```
+
+The 512 KiB cap remains unchanged; transport errors, invalid payloads, oversized
+responses and HTTP 429 are distinguished without exposing raw exception bodies.
+A numeric Retry-After is surfaced when present; no automatic retry or bypass.
+PyPI failure cause remains unconfirmed until an actual device re-test.

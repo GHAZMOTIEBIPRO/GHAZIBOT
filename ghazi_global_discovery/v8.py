@@ -33,6 +33,10 @@ GUARD = {"research_only": True, "promotion_allowed": False, "execution_grade": F
          "security_verified": False, "rights_verified": False}
 
 
+class ResponseTooLarge(ValueError):
+    """Bounded metadata response exceeded the configured cap."""
+
+
 def request(source, query, version=None):
     if not isinstance(query, str) or not 1 <= len(query.strip()) <= 160 or not query.isprintable():
         raise ValueError("invalid query")
@@ -51,11 +55,13 @@ def request(source, query, version=None):
     elif source in ("pypi", "osv"):
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,79}", query):
             raise ValueError("exact package required")
-        if source == "pypi":
-            url = "https://pypi.org/pypi/" + query + "/json"
-        else:
+        if source == "osv" or version is not None:
             if not isinstance(version, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.+!_-]{0,79}", version):
                 raise ValueError("exact version required")
+        if source == "pypi":
+            release = "/" + urllib.parse.quote(version, safe="") if version is not None else ""
+            url = "https://pypi.org/pypi/" + query + release + "/json"
+        else:
             url = "https://api.osv.dev/v1/query"
             data = json.dumps({"package": {"name": query, "ecosystem": "PyPI"}, "version": version}).encode()
             headers["Content-Type"] = "application/json"
@@ -70,7 +76,7 @@ def fetch(req):
     with opener.open(req, timeout=12) as response:
         raw = response.read(LIMIT + 1)
     if len(raw) > LIMIT:
-        raise ValueError("response too large")
+        raise ResponseTooLarge("response too large")
     return raw
 
 
@@ -121,9 +127,23 @@ def discover(source, query, version=None, transport=fetch):
         return {**GUARD, "source": source, "status": "ok_metadata", "records": records,
                 "no_findings_is_not_security_clearance": True}
     except urllib.error.HTTPError as exc:
-        return {**GUARD, "source": source, "status": "http_error", "http": exc.code, "records": []}
-    except (OSError, ValueError, TypeError, AttributeError, KeyError, ET.ParseError):
-        return {**GUARD, "source": source, "status": "unavailable_or_invalid", "records": []}
+        result = {**GUARD, "source": source, "status": "http_error", "http": exc.code, "records": []}
+        if exc.code == 429:
+            result["reason"] = "rate_limited"
+            result["automatic_retry"] = False
+            retry = exc.headers.get("Retry-After", "") if exc.headers else ""
+            if isinstance(retry, str) and re.fullmatch(r"[0-9]{1,9}", retry):
+                result["retry_after_seconds"] = int(retry)
+        return result
+    except ResponseTooLarge:
+        return {**GUARD, "source": source, "status": "unavailable_or_invalid",
+                "reason": "response_too_large", "records": []}
+    except OSError:
+        return {**GUARD, "source": source, "status": "unavailable_or_invalid",
+                "reason": "transport_error", "records": []}
+    except (ValueError, TypeError, AttributeError, KeyError, ET.ParseError, RecursionError):
+        return {**GUARD, "source": source, "status": "unavailable_or_invalid",
+                "reason": "invalid_payload", "records": []}
 
 
 def inventory():
