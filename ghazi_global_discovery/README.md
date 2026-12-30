@@ -225,3 +225,32 @@ SourceHut: صلاحيات READ PROFILE وREPOSITORIES؛ GraphQL query ثابت،
 ```bash
 python -m ghazi_global_discovery.v2 --profile master --query "SPY options historical data" --source github --source openalex --source crossref --source zenodo --limit 10 --format markdown
 ```
+
+### V3 — القوة العاشرة: سجل أدلة وعزل المرشحين
+
+عشر نقاط مراجعة برمجية (ليست عشرة وكلاء مستقلين): الاكتشاف، البيانات، الترخيص،
+الأمن، التوافق، البحث، الذكاء، المعارضة، الاختبار والاعتماد. تظهر الحالة observed
+عند وجود ملاحظة أو مرجع فقط، وpending عند عدم التحقق، وblocked عند منع الاعتماد.
+لا تتحول نتيجة أو ملف JSON أو ترخيص MIT أو بصمة إصدار إلى موافقة.
+يبقى review_gate السابق للمراجعة البشرية المستقلة، ولا يمنح سلطة دمج تلقائي.
+
+سجل master_audit_20261230.json يحفظ 17 مرشحًا من تقرير Termux السابق. فُحصت
+مستودعات GitHub السبعة مجددًا عبر GitHub، وثبتت بصمات الإصدارات وREADME، وملفات
+MIT الخمسة. ملف LICENSE لم يُسترجع في اثنين؛ لا يعني ذلك إثبات عدم وجود رخصة.
+الملاحظات من README وليست نتائج اختبار المرشحين. السجلات البحثية العشرة
+من التقرير السابق، لم تُراجع النصوص أو حقوقها مستقلاً. لا بيانات سوق منزلّة،
+لا اختبارات خارج العينة، لا حسابات وساطة، لا أكواد خارجية ولا صلاحية تنفيذ.
+لا تُعامل العينة المعلنة كبيانات مستقلة أو مرخصة حتى يتم التحقق.
+
+```bash
+# يعيد عرض سجل الأدلة التاريخي دون شبكة
+python -m ghazi_global_discovery.v3 --snapshot
+# بحث حي بمصادر V2 ثم فرز الأدلة (قد تظهر مصادر غير متاحة)
+python -m ghazi_global_discovery.v3 --profile master --query "SPY options historical data" --source github --source openalex --limit 10
+# JSON للقراءة في ChatGPT أو الأدوات المحلية
+python -m ghazi_global_discovery.v3 --snapshot --format json
+# إعادة تقييم تقرير V2 محلي محفوظ (غير موثوق، لا يمنح اعتمادًا)
+python -m ghazi_global_discovery.v3 --report discovery.json
+```
+
+لا تغيير لجداول التشغيل أو منطق إشارات السوق؛ خطوة CI جديدة محلية بلا شبكة.

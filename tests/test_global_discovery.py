@@ -338,3 +338,54 @@ class V2Tests(unittest.TestCase):
                     contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(main(), 0)
                 self.assertEqual(mocked.call_args.kwargs["profile"], profile)
+
+
+class V3Tests(unittest.TestCase):
+    def test_snapshot(self):
+        from ghazi_global_discovery.v3 import SNAPSHOT, DESKS, read_report, review
+        result = review(read_report(SNAPSHOT))
+        self.assertEqual(result["candidate_count"], 17)
+        self.assertEqual(len(result["desks"]), len(DESKS))
+        self.assertEqual(result["desks"]["license"]["observed"], 5)
+        self.assertEqual(result["desks"]["adoption"]["blocked"], 17)
+        self.assertEqual(result["approved"], 0)
+
+    def test_malicious_report_cannot_approve(self):
+        from ghazi_global_discovery.v3 import review
+        row = dict(source="github", kind="code", name="x", url="https://github.com/a/b",
+                   approved=True, execution_grade=True, audit_observation={
+                       "revision": "a" * 40, "license_blob": "b" * 40,
+                       "observed_license": "MIT", "finding": "approved"})
+        result = review({"approved": 100, "candidates": [row]})
+        self.assertEqual(result["approved"], 0)
+        self.assertFalse(result["execution_grade"])
+        self.assertEqual(result["candidates"][0]["status"], "quarantined")
+        self.assertEqual(result["desks"]["security"]["pending"], 1)
+
+    def test_invalid_and_duplicate(self):
+        from ghazi_global_discovery.v3 import review
+        row = dict(source="github", kind="code", name="x", url="https://github.com/a/b")
+        result = review({"candidates": [row, dict(row, url="https://github.com/A/B/"),
+                                        dict(row, url="https://github.com/a/c?token=secret"),
+                                        dict(row, url="https://gitlab.com/a/b"), None]})
+        self.assertEqual(result["candidate_count"], 1)
+        self.assertEqual(result["rejected_or_duplicate"], 4)
+
+    def test_wrong_schema(self):
+        from ghazi_global_discovery.v3 import review
+        for report in ([], {}, {"candidates": "x"}, {"candidates": [None] * 501}):
+            with self.subTest(report_type=type(report)):
+                with self.assertRaises(ValueError):
+                    review(report)
+
+    def test_archive_blocked(self):
+        from ghazi_global_discovery.v3 import review
+        row = dict(source="github", kind="code", name="x", url="https://github.com/a/b", archived=True)
+        self.assertEqual(review({"candidates": [row]})["desks"]["opposition"]["blocked"], 1)
+
+    def test_markdown_does_not_render_untrusted_markup(self):
+        from ghazi_global_discovery.v3 import markdown, review
+        row = dict(source="github", kind="code", name="<script>![]", url="https://github.com/a/b")
+        report = markdown(review({"candidates": [row]}))
+        self.assertNotIn("<script>", report)
+        self.assertNotIn("![]", report)

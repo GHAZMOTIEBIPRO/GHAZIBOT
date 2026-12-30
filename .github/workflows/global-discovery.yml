@@ -36,6 +36,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s tests -p test_global_discovery.py
+      - name: V3 offline evidence gate
+        run: python -m ghazi_global_discovery.v3 --snapshot --format markdown
       - name: Metadata only without secrets
         env:
           PROFILE: ${{ inputs.profile || 'master' }}
