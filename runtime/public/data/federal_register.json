@@ -1,33 +1,105 @@
 {
  "schema": "ghazi.federal_register_feed.v1",
- "generated_at": "2026-12-30T02:00:14.067103+00:00",
+ "generated_at": "2026-12-30T02:44:23.006413+00:00",
  "window_days": 30,
  "source": "Federal Register API (federalregister.gov), U.S. government publication",
  "rights": "U.S. government works are not subject to copyright (17 U.S.C. 105); no API key",
  "documents_by_agency": {
-  "FDA": 68,
-  "FAA": 63,
+  "FDA": 71,
+  "FAA": 71,
   "FTC": 8,
-  "FERC": 116,
-  "NRC": 53,
+  "FERC": 125,
+  "NRC": 54,
   "NHTSA": 9
  },
  "counts": {
-  "after_noise_filter": 243,
-  "linked": 12,
-  "company_unlinked": 98,
-  "general": 133,
+  "after_noise_filter": 259,
+  "linked": 14,
+  "company_unlinked": 104,
+  "general": 141,
   "by_kind": {
-   "FR_AIRWORTHINESS_DIRECTIVE": 17,
-   "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE": 15,
+   "FR_AIRWORTHINESS_DIRECTIVE": 20,
+   "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE": 16,
    "FR_SPECIAL_CONDITIONS": 2,
-   "FR_ENERGY_REGULATORY_FILING": 56,
+   "FR_ENERGY_REGULATORY_FILING": 60,
    "FR_APPROVAL_WITHDRAWN": 2,
    "FR_NUCLEAR_LICENSE_ACTION": 18
   }
  },
  "link_policy": "exact normalised name in data/issuer_links.json or data/fda_sponsor_aliases.json; no similarity matching; joint ventures, partly owned and private companies excluded",
  "linked": [
+  {
+   "document_number": "2026-26393",
+   "date": "2026-12-29",
+   "agency": "FAA",
+   "type": "Rule",
+   "title": "Airworthiness Directives; The Boeing Company Airplanes",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/29/2026-26393/airworthiness-directives-the-boeing-company-airplanes",
+   "effective_on": "2027-02-02",
+   "comments_close_on": null,
+   "status": "LINKED",
+   "kind": "FR_AIRWORTHINESS_DIRECTIVE",
+   "label_ar": "⚠ توجيه صلاحية طيران إلزامي (FAA)",
+   "document_type": "FR_AIRWORTHINESS_DIRECTIVE",
+   "importance": "MEDIUM",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "risk",
+   "companies": [
+    "The Boeing Company"
+   ],
+   "links": [
+    {
+     "name": "The Boeing Company",
+     "ticker": "BA",
+     "legal_entity": "The Boeing Company",
+     "relation": "SAME_ENTITY",
+     "listed_company": "The Boeing Company",
+     "exposure": "DIRECT",
+     "name_basis": "LEGAL_NAME",
+     "interpretation_confidence": "HIGH",
+     "confidence_basis": "company read from the title with the document type's fixed pattern; runner-verified reviewed row"
+    }
+   ],
+   "unmatched": []
+  },
+  {
+   "document_number": "2026-26392",
+   "date": "2026-12-29",
+   "agency": "FAA",
+   "type": "Rule",
+   "title": "Airworthiness Directives; The Boeing Company Airplanes",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/29/2026-26392/airworthiness-directives-the-boeing-company-airplanes",
+   "effective_on": "2027-01-13",
+   "comments_close_on": null,
+   "status": "LINKED",
+   "kind": "FR_AIRWORTHINESS_DIRECTIVE",
+   "label_ar": "⚠ توجيه صلاحية طيران إلزامي (FAA)",
+   "document_type": "FR_AIRWORTHINESS_DIRECTIVE",
+   "importance": "MEDIUM",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "risk",
+   "companies": [
+    "The Boeing Company"
+   ],
+   "links": [
+    {
+     "name": "The Boeing Company",
+     "ticker": "BA",
+     "legal_entity": "The Boeing Company",
+     "relation": "SAME_ENTITY",
+     "listed_company": "The Boeing Company",
+     "exposure": "DIRECT",
+     "name_basis": "LEGAL_NAME",
+     "interpretation_confidence": "HIGH",
+     "confidence_basis": "company read from the title with the document type's fixed pattern; runner-verified reviewed row"
+    }
+   ],
+   "unmatched": []
+  },
   {
    "document_number": "2026-26287",
    "date": "2026-12-28",
@@ -558,6 +630,64 @@
     {
      "name": "Global Blood Therapeutics",
      "reason": "NOT_IN_REVIEWED_TABLE"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-26449",
+   "date": "2026-12-29",
+   "agency": "FAA",
+   "type": "Rule",
+   "title": "Airworthiness Directives; Bell Textron Canada Limited Helicopters",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/29/2026-26449/airworthiness-directives-bell-textron-canada-limited-helicopters",
+   "effective_on": "2027-01-13",
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_AIRWORTHINESS_DIRECTIVE",
+   "label_ar": "⚠ توجيه صلاحية طيران إلزامي (FAA)",
+   "document_type": "FR_AIRWORTHINESS_DIRECTIVE",
+   "importance": "MEDIUM",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "risk",
+   "companies": [
+    "Bell Textron Canada Limited"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Bell Textron Canada Limited",
+     "reason": "OWNERSHIP_NOT_VERIFIED"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-26394",
+   "date": "2026-12-29",
+   "agency": "FAA",
+   "type": "Proposed Rule",
+   "title": "Airworthiness Directives; Airbus SAS Airplanes",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/29/2026-26394/airworthiness-directives-airbus-sas-airplanes",
+   "effective_on": null,
+   "comments_close_on": "2027-02-12",
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE",
+   "label_ar": "مقترح توجيه صلاحية طيران (FAA)",
+   "document_type": "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE",
+   "importance": "LOW",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "status",
+   "companies": [
+    "Airbus SAS"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Airbus SAS",
+     "reason": "LISTED_OUTSIDE_US"
     }
    ]
   },
@@ -1311,6 +1441,122 @@
    "unmatched": [
     {
      "name": "GROB Aircraft AG",
+     "reason": "NOT_IN_REVIEWED_TABLE"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-26488",
+   "date": "2026-12-29",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Columbia Gas Transmission, LLC; Notice of Scoping Period Requesting Comments on Environmental Issues for the Proposed Central Virginia Capacity Project",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/29/2026-26488/columbia-gas-transmission-llc-notice-of-scoping-period-requesting-comments-on-environmental-issues",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_ENERGY_REGULATORY_FILING",
+   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
+   "document_type": "FR_ENERGY_REGULATORY_FILING",
+   "importance": "LOW",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "status",
+   "companies": [
+    "Columbia Gas Transmission, LLC"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Columbia Gas Transmission, LLC",
+     "reason": "EVIDENCE_PENDING"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-26485",
+   "date": "2026-12-29",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Dominion Energy South Carolina, Inc.; Notice of Reasonable Period of Time for Water Quality Certification Application",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/29/2026-26485/dominion-energy-south-carolina-inc-notice-of-reasonable-period-of-time-for-water-quality",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_ENERGY_REGULATORY_FILING",
+   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
+   "document_type": "FR_ENERGY_REGULATORY_FILING",
+   "importance": "LOW",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "status",
+   "companies": [
+    "Dominion Energy South Carolina, Inc."
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Dominion Energy South Carolina, Inc.",
+     "reason": "EVIDENCE_PENDING"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-26482",
+   "date": "2026-12-29",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "KTZ Hydro, LLC; Notice of Intent To File License Application, Filing of Pre-Application Document, and Approving Use of the Traditional Licensing Process",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/29/2026-26482/ktz-hydro-llc-notice-of-intent-to-file-license-application-filing-of-pre-application-document-and",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_ENERGY_REGULATORY_FILING",
+   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
+   "document_type": "FR_ENERGY_REGULATORY_FILING",
+   "importance": "LOW",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "status",
+   "companies": [
+    "KTZ Hydro, LLC"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "KTZ Hydro, LLC",
+     "reason": "NOT_IN_REVIEWED_TABLE"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-26481",
+   "date": "2026-12-29",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Green Mountain Power Corporation; Notice of Settlement Agreement and Soliciting Comments",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/29/2026-26481/green-mountain-power-corporation-notice-of-settlement-agreement-and-soliciting-comments",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_ENERGY_REGULATORY_FILING",
+   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
+   "document_type": "FR_ENERGY_REGULATORY_FILING",
+   "importance": "LOW",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "status",
+   "companies": [
+    "Green Mountain Power Corporation"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Green Mountain Power Corporation",
      "reason": "NOT_IN_REVIEWED_TABLE"
     }
    ]
@@ -3373,6 +3619,39 @@
  ],
  "general": [
   {
+   "document_number": "2026-26386",
+   "date": "2026-12-29",
+   "agency": "FDA",
+   "type": "Notice",
+   "title": "Determination That URSO 250 (Ursodiol) Tablet, 250 Milligrams, and URSO FORTE (Ursodiol) Tablet, 500 Milligrams, Were Not Withdrawn From Sale for Reasons of Safety or Effectiveness",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/29/2026-26386/determination-that-urso-250-ursodiol-tablet-250-milligrams-and-urso-forte-ursodiol-tablet-500",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-26383",
+   "date": "2026-12-29",
+   "agency": "FDA",
+   "type": "Notice",
+   "title": "Chemistry, Manufacturing, and Controls Requirements for Investigational Allergenic Products Used To Diagnose or Treat Food Allergy; Draft Guidance for Industry; Availability",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/29/2026-26383/chemistry-manufacturing-and-controls-requirements-for-investigational-allergenic-products-used-to",
+   "effective_on": null,
+   "comments_close_on": "2027-03-01",
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-26377",
+   "date": "2026-12-29",
+   "agency": "FDA",
+   "type": "Notice",
+   "title": "Determination That GLUMETZA (Metformin Hydrochloride Extended-Release) Oral Tablets, 500 Milligrams and 1000 Milligrams Have Not Been Withdrawn From Sale for Reasons of Safety or Effectiveness",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/29/2026-26377/determination-that-glumetza-metformin-hydrochloride-extended-release-oral-tablets-500-milligrams-and",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
    "document_number": "2026-26324",
    "date": "2026-12-28",
    "agency": "FDA",
@@ -3978,6 +4257,28 @@
    "status": "GENERAL"
   },
   {
+   "document_number": "2026-26455",
+   "date": "2026-12-29",
+   "agency": "FAA",
+   "type": "Rule",
+   "title": "Standard Instrument Approach Procedures, and Takeoff Minimums and Obstacle Departure Procedures; Miscellaneous Amendments",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/29/2026-26455/standard-instrument-approach-procedures-and-takeoff-minimums-and-obstacle-departure-procedures",
+   "effective_on": "2026-12-29",
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-26391",
+   "date": "2026-12-29",
+   "agency": "FAA",
+   "type": "Rule",
+   "title": "Airworthiness Directives; Acro Aircraft Seating Limited Seats",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/29/2026-26391/airworthiness-directives-acro-aircraft-seating-limited-seats",
+   "effective_on": "2027-01-13",
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
    "document_number": "2026-26084",
    "date": "2026-12-22",
    "agency": "FAA",
@@ -4143,6 +4444,39 @@
    "status": "GENERAL"
   },
   {
+   "document_number": "2026-26484",
+   "date": "2026-12-29",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "General Index; Notice of Filing",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/29/2026-26484/general-index-notice-of-filing",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-26483",
+   "date": "2026-12-29",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "City of Oswego, New York; Notice of Intent To File License Application, Filing of Pre-Application Document, Approving Use of the Traditional Licensing Process",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/29/2026-26483/city-of-oswego-new-york-notice-of-intent-to-file-license-application-filing-of-pre-application",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-26480",
+   "date": "2026-12-29",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Bonneville Power Administration; Notice of Filing",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/29/2026-26480/bonneville-power-administration-notice-of-filing",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
    "document_number": "2026-26310",
    "date": "2026-12-28",
    "agency": "FERC",
@@ -4160,94 +4494,6 @@
    "type": "Notice",
    "title": "Freeport LNG Development, L.P.; FLNG Liquefaction, LLC; FLNG Liquefaction 2, LLC; FLNG Liquefaction 3, LLC; FLNG Liquefaction 4, LLC; Notice of Scoping Period Requesting Comments on Environmental Issues for the Proposed PTF Flaring Reduction Project",
    "source_url": "https://www.federalregister.gov/documents/2026/12/23/2026-26212/freeport-lng-development-lp-flng-liquefaction-llc-flng-liquefaction-2-llc-flng-liquefaction-3-llc",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-26211",
-   "date": "2026-12-23",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "WBI Energy Transmission, Inc.",
-   "source_url": "https://www.federalregister.gov/documents/2026/12/23/2026-26211/wbi-energy-transmission-inc",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-26209",
-   "date": "2026-12-23",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Notice of Availability of the Environmental Assessment for the Proposed Revisions to the Blanket Certificate Program for Interstate Natural Gas Pipelines",
-   "source_url": "https://www.federalregister.gov/documents/2026/12/23/2026-26209/notice-of-availability-of-the-environmental-assessment-for-the-proposed-revisions-to-the-blanket",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-26067",
-   "date": "2026-12-22",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Market Barriers to Hydropower; Notice of Technical Conference",
-   "source_url": "https://www.federalregister.gov/documents/2026/12/22/2026-26067/market-barriers-to-hydropower-notice-of-technical-conference",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-25942",
-   "date": "2026-12-21",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Calaveras County Water District; Notice of Intent To File License Application, Filing of Pre-Application Document, Approving Use of the Traditional Licensing Process",
-   "source_url": "https://www.federalregister.gov/documents/2026/12/21/2026-25942/calaveras-county-water-district-notice-of-intent-to-file-license-application-filing-of",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-25851",
-   "date": "2026-12-21",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Records Governing Off-the-Record Communications; Public Notice",
-   "source_url": "https://www.federalregister.gov/documents/2026/12/21/2026-25851/records-governing-off-the-record-communications-public-notice",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-25535",
-   "date": "2026-12-15",
-   "agency": "FERC",
-   "type": "Rule",
-   "title": "Implementation of the Executive Order Entitled “Zero-Based Regulatory Budgeting to Unleash American Energy”",
-   "source_url": "https://www.federalregister.gov/documents/2026/12/15/2026-25535/implementation-of-the-executive-order-entitled-zero-based-regulatory-budgeting-to-unleash-american",
-   "effective_on": "2027-01-29",
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-25461",
-   "date": "2026-12-15",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Bonneville Power Administration; Notice of Filing",
-   "source_url": "https://www.federalregister.gov/documents/2026/12/15/2026-25461/bonneville-power-administration-notice-of-filing",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-25458",
-   "date": "2026-12-15",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Erie Boulevard Hydropower, L.P.; Notice of Authorization for Continued Project Operation",
-   "source_url": "https://www.federalregister.gov/documents/2026/12/15/2026-25458/erie-boulevard-hydropower-lp-notice-of-authorization-for-continued-project-operation",
    "effective_on": null,
    "comments_close_on": null,
    "status": "GENERAL"
