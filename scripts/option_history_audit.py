@@ -33,6 +33,18 @@ def inspect_year(db, path, symbol, year):
     """, [str(path), symbol, year]).fetchone()
 
 
+def regression(db, path):
+    db.execute("""COPY (SELECT * FROM (VALUES
+        ('valid','2025-01-02','2025-01-03','SPY',100,1,2,1,1),
+        ('crossed','2025-01-02','2025-01-03','SPY',100,3,2,1,1),
+        ('dup','2025-01-02','2025-01-03','SPY',100,1,2,1,1),
+        ('dup','2025-01-02','2025-01-03','SPY',100,1,2,1,1))
+        t(contract_id,date,expiration,symbol,strike,bid,ask,volume,open_interest))
+        TO ? (FORMAT PARQUET)""", [str(path)])
+    assert inspect_year(db, path, "SPY", 2025) == (4, 1, 1, 2, 1)
+    path.unlink()
+
+
 def run():
     import duckdb
 
@@ -44,6 +56,7 @@ def run():
         db.execute("SET autoinstall_known_extensions=false")
         db.execute("SET autoload_known_extensions=false")
         path = Path(folder) / "year.parquet"
+        regression(db, path)
         for symbol, (start, expected) in UNIVERSE.items():
             counts = [0] * 5
             failures = []
