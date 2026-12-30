@@ -1,0 +1,38 @@
+name: GHAZI Global Discovery
+on:
+  schedule:
+    - cron: "21 3 * * 6"
+  workflow_dispatch:
+    inputs:
+      profile:
+        type: choice
+        options: [master, assistant, deals, legal]
+        default: master
+  pull_request:
+    paths: ['ghazi_global_discovery/**', 'tests/test_global_discovery.py', '.github/workflows/global-discovery.yml']
+  push:
+    branches: [main]
+    paths: ['ghazi_global_discovery/**', '.github/workflows/global-discovery.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            ghazi_global_discovery
+            tests
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p test_global_discovery.py
+      - name: Metadata only without secrets
+        env:
+          PROFILE: ${{ inputs.profile || 'master' }}
+        run: python -m ghazi_global_discovery.weekly --profile "$PROFILE"
