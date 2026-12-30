@@ -32,16 +32,39 @@ KNOWN_ARCHIVES = {("github.com", "/waterscep/sks-options-dataset-hist"),
                   ("github.com", "/anahatsingh-ui/options-dataset-hist")}
 
 
+# Metadata classification is intentionally conservative, not proof of US coverage.
+FOREIGN = {"india", "indian", "nse", "nifty", "sensex", "bse", "shanghai", "shenzhen",
+           "nikkei", "hangseng", "kospi", "korean", "pakistan", "pakistani",
+           "brazilian", "bovespa", "saudi", "tadawul"}
+NONFINANCE = {"espionage", "satellite", "satellites", "telescope", "telescopes",
+              "hubble", "fiction", "spyware", "robot", "robots", "covert",
+              "gravity", "ligo", "glitch", "glitches", "coldwar", "nasa"}
+TICKERS = {"spy", "qqq", "ndx", "spx", "nvda", "tsla", "amd", "iwm"}
+FINANCE = {"stock", "stocks", "equity", "equities", "etf", "etfs", "market",
+           "markets", "trading", "finance", "financial", "option", "options",
+           "volatility", "greeks", "hedging", "ohlcv", "opra", "0dte",
+           "backtest", "backtesting", "futures", "portfolio", "nasdaq", "nyse"}
+TECHNICAL = {"tick", "minute", "intraday", "volatility", "slippage", "liquidity",
+             "quotes", "quote", "ohlcv", "spread", "microstructure", "backtest",
+             "backtesting", "execution", "bid", "greeks", "trading", "transaction",
+             "historical", "data", "dataset", "pricing", "hedging", "market", "markets"}
+
+
 def relevant(text):
-    words = set(re.findall("[a-z0-9]+", text))
-    if words & {"spy", "qqq", "ndx", "spx", "0dte", "opra", "nvda", "tsla", "amd", "iwm"}:
-        return True
-    if words & {"bitcoin", "crypto", "housing", "forex"}:
+    words = set(re.findall("[a-z0-9]+", text.casefold()))
+    # Negative evidence takes precedence even when a ticker appears.
+    if words & (FOREIGN | {"bitcoin", "crypto", "housing", "forex"}):
         return False
-    return bool(words & {"equity", "equities", "option", "options", "stock", "stocks", "etf"}
-                and words & {"tick", "minute", "intraday", "volatility", "slippage", "liquidity",
-                             "quotes", "quote", "ohlcv", "spread", "microstructure", "backtest",
-                             "backtesting", "execution", "bid", "greeks", "trading", "transaction"})
+    if words & NONFINANCE or {"cold", "war"} <= words or {"spy", "vs"} <= words:
+        return False
+    # SPY alone is ambiguous. Demand independent financial context.
+    if words & TICKERS and words & FINANCE:
+        return True
+    if words & {"0dte", "opra"} and words & (FINANCE - {"0dte", "opra"}):
+        return True
+    # General financial tools are retained as unverified research candidates.
+    return bool(words & {"equity", "equities", "option", "options", "stock", "stocks", "etf", "etfs"}
+                and words & TECHNICAL and words & FINANCE)
 
 
 def collect(profile="master", sources=SOURCES, transport=read_json):
