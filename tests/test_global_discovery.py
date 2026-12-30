@@ -605,3 +605,74 @@ class V6Tests(unittest.TestCase):
             c = connect(path)
             self.assertEqual(summary(c)["minute_bars"], 90)
             c.close()
+
+
+class V7Tests(unittest.TestCase):
+    def groups(self, count=15):
+        import datetime
+        base = datetime.datetime(2025, 7, 1, 13, 30, tzinfo=datetime.timezone.utc)
+        out = []
+        for day in range(count):
+            bars = []
+            for i in range(30):
+                t = base + datetime.timedelta(days=day, minutes=5*i)
+                o = 100 + i/10
+                bars.append((t, o, o+1, o-1, o+0.05, 20))
+            out.append((bars[0][0].date().isoformat(), "stock", bars))
+        return out
+
+    def test_rolling_no_overlap(self):
+        from ghazi_global_discovery.v7 import tournament
+        r = tournament(self.groups(), 5, cost=0)
+        seen = set()
+        for fold in r["folds"]:
+            self.assertLess(max(fold["training_days"]), min(fold["test_days"]))
+            self.assertFalse(seen.intersection(fold["test_days"]))
+            seen.update(fold["test_days"])
+        self.assertEqual(len(seen), 10)
+        self.assertFalse(r["promotion_allowed"])
+
+    def test_future_does_not_change_signal(self):
+        from ghazi_global_discovery.v7 import opportunities
+        groups = self.groups(1)
+        a = opportunities(groups, 5)
+        day, _, bars = groups[0]
+        t,o,h,l,c,v = bars[4]
+        bars[4] = (t,o,h,l,c+0.1,v)
+        b = opportunities(groups, 5)
+        self.assertEqual(a[day][0][0], b[day][0][0])
+        self.assertNotEqual(a[day][0][1], b[day][0][1])
+
+    def test_gap_no_fabrication(self):
+        from ghazi_global_discovery.v7 import opportunities
+        groups = self.groups(1)
+        day, _, bars = groups[0]
+        self.assertEqual(len(opportunities(groups, 5)[day]), 26)
+        bars.pop(10)
+        self.assertEqual(len(opportunities(groups, 5)[day]), 21)
+
+    def test_flat_when_training_negative(self):
+        from ghazi_global_discovery.v7 import tournament
+        r = tournament(self.groups(), 5, cost=1000)
+        self.assertTrue(all(f["selected_rule"] == "flat" for f in r["folds"]))
+        self.assertEqual(r["selected_policy"]["active"], 0)
+        self.assertIsNone(r["selected_policy"]["directional_accuracy"])
+
+    def test_cost_applied_once(self):
+        from ghazi_global_discovery.v7 import stats
+        result = stats([(1, 20), (0, 20), (-1, -20)], 10)
+        self.assertAlmostEqual(result["net_proxy_bps_per_opportunity"], 20/3)
+        self.assertEqual(result["directional_accuracy"], 1)
+
+    def test_cost_sensitivity_same_predictions(self):
+        from ghazi_global_discovery.v7 import tournament
+        result = tournament(self.groups(), 5, cost=0)
+        counts = {r["active"] for r in result["cost_sensitivity_same_predictions"].values()}
+        self.assertEqual(len(counts), 1)
+
+    def test_insufficient_and_options_refusal(self):
+        from ghazi_global_discovery.v7 import tournament, opportunities
+        self.assertEqual(tournament(self.groups(5), 5)["status"], "insufficient_sessions")
+        day, _, bars = self.groups(1)[0]
+        with self.assertRaises(ValueError):
+            opportunities([(day, "option", bars)], 5)

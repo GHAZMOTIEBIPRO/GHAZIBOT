@@ -1,0 +1,253 @@
+{
+  "version": 7,
+  "date": "2026-12-30",
+  "source": "Alpaca connected MCP / IEX historical stock bars",
+  "scope": "Ephemeral QA, no raw data saved, fixed candidate diagnostics not for selection",
+  "dates": [
+    "2025-07-07",
+    "2025-07-08",
+    "2025-07-09",
+    "2025-07-10",
+    "2025-07-11",
+    "2025-07-14",
+    "2025-07-15",
+    "2025-07-16",
+    "2025-07-17",
+    "2025-07-18",
+    "2025-07-21",
+    "2025-07-22",
+    "2025-07-23",
+    "2025-07-24",
+    "2025-07-25"
+  ],
+  "symbol_count": 5,
+  "unique_market_sessions": 15,
+  "archive_qc": {
+    "sessions": 75,
+    "minute_bars": 28651,
+    "series": [
+      {
+        "source": "alpaca",
+        "feed": "iex",
+        "symbol": "AMD",
+        "sessions": 15,
+        "missing_minutes": 47,
+        "complete_5m": 1125,
+        "complete_15m": 353
+      },
+      {
+        "source": "alpaca",
+        "feed": "iex",
+        "symbol": "NVDA",
+        "sessions": 15,
+        "missing_minutes": 17,
+        "complete_5m": 1153,
+        "complete_15m": 373
+      },
+      {
+        "source": "alpaca",
+        "feed": "iex",
+        "symbol": "QQQ",
+        "sessions": 15,
+        "missing_minutes": 374,
+        "complete_5m": 885,
+        "complete_15m": 200
+      },
+      {
+        "source": "alpaca",
+        "feed": "iex",
+        "symbol": "SPY",
+        "sessions": 15,
+        "missing_minutes": 36,
+        "complete_5m": 1136,
+        "complete_15m": 359
+      },
+      {
+        "source": "alpaca",
+        "feed": "iex",
+        "symbol": "TSLA",
+        "sessions": 15,
+        "missing_minutes": 125,
+        "complete_5m": 1063,
+        "complete_15m": 298
+      }
+    ],
+    "research_only": true,
+    "execution_grade": false,
+    "rights_verified": false
+  },
+  "requested_minutes": 29250,
+  "rejected_sessions": 0,
+  "method": {
+    "rolling_train_sessions": 5,
+    "next_test_sessions": 2,
+    "selection": "positive mean proxy net per opportunity, minimum 20 active train",
+    "rules": [
+      "momentum",
+      "reversal",
+      "breakout",
+      "volume_momentum"
+    ],
+    "references": [
+      "flat",
+      "always_long"
+    ],
+    "cost_bps_assumed": 10,
+    "cost_sensitivity": [
+      0,
+      5,
+      10,
+      20
+    ],
+    "fill_proxy": "next complete bar open to close; no executable fill evidence"
+  },
+  "frames": [
+    {
+      "symbol": "SPY",
+      "width_minutes": 5,
+      "test_days_with_opportunities": 10,
+      "folds": 5,
+      "opportunities": 629,
+      "selected_active": 0,
+      "flat_folds": 5,
+      "positive_fixed_rules_at_10bps": [],
+      "positive_fixed_rules_at_0bps": [
+        "reversal"
+      ]
+    },
+    {
+      "symbol": "SPY",
+      "width_minutes": 15,
+      "test_days_with_opportunities": 10,
+      "folds": 5,
+      "opportunities": 130,
+      "selected_active": 0,
+      "flat_folds": 5,
+      "positive_fixed_rules_at_10bps": [],
+      "positive_fixed_rules_at_0bps": [
+        "reversal",
+        "breakout"
+      ]
+    },
+    {
+      "symbol": "QQQ",
+      "width_minutes": 5,
+      "test_days_with_opportunities": 10,
+      "folds": 5,
+      "opportunities": 226,
+      "selected_active": 0,
+      "flat_folds": 5,
+      "positive_fixed_rules_at_10bps": [],
+      "positive_fixed_rules_at_0bps": [
+        "reversal"
+      ]
+    },
+    {
+      "symbol": "QQQ",
+      "width_minutes": 15,
+      "test_days_with_opportunities": 2,
+      "folds": 2,
+      "opportunities": 6,
+      "selected_active": 0,
+      "flat_folds": 2,
+      "positive_fixed_rules_at_10bps": [],
+      "positive_fixed_rules_at_0bps": [
+        "momentum"
+      ]
+    },
+    {
+      "symbol": "NVDA",
+      "width_minutes": 5,
+      "test_days_with_opportunities": 10,
+      "folds": 5,
+      "opportunities": 662,
+      "selected_active": 0,
+      "flat_folds": 5,
+      "positive_fixed_rules_at_10bps": [],
+      "positive_fixed_rules_at_0bps": [
+        "momentum"
+      ]
+    },
+    {
+      "symbol": "NVDA",
+      "width_minutes": 15,
+      "test_days_with_opportunities": 10,
+      "folds": 5,
+      "opportunities": 157,
+      "selected_active": 0,
+      "flat_folds": 5,
+      "positive_fixed_rules_at_10bps": [],
+      "positive_fixed_rules_at_0bps": [
+        "reversal"
+      ]
+    },
+    {
+      "symbol": "TSLA",
+      "width_minutes": 5,
+      "test_days_with_opportunities": 10,
+      "folds": 5,
+      "opportunities": 486,
+      "selected_active": 0,
+      "flat_folds": 5,
+      "positive_fixed_rules_at_10bps": [],
+      "positive_fixed_rules_at_0bps": [
+        "momentum"
+      ]
+    },
+    {
+      "symbol": "TSLA",
+      "width_minutes": 15,
+      "test_days_with_opportunities": 9,
+      "folds": 5,
+      "opportunities": 90,
+      "selected_active": 0,
+      "flat_folds": 5,
+      "positive_fixed_rules_at_10bps": [],
+      "positive_fixed_rules_at_0bps": [
+        "momentum",
+        "breakout",
+        "volume_momentum"
+      ]
+    },
+    {
+      "symbol": "AMD",
+      "width_minutes": 5,
+      "test_days_with_opportunities": 10,
+      "folds": 5,
+      "opportunities": 636,
+      "selected_active": 0,
+      "flat_folds": 5,
+      "positive_fixed_rules_at_10bps": [],
+      "positive_fixed_rules_at_0bps": [
+        "momentum",
+        "breakout",
+        "volume_momentum"
+      ]
+    },
+    {
+      "symbol": "AMD",
+      "width_minutes": 15,
+      "test_days_with_opportunities": 10,
+      "folds": 5,
+      "opportunities": 146,
+      "selected_active": 0,
+      "flat_folds": 5,
+      "positive_fixed_rules_at_10bps": [],
+      "positive_fixed_rules_at_0bps": [
+        "momentum",
+        "breakout",
+        "volume_momentum"
+      ]
+    }
+  ],
+  "total_test_opportunities": 3168,
+  "folds": 47,
+  "selected_active": 0,
+  "note": "No rule selected at assumed cost; no positive fixed-rule diagnostic at cost, some zero-cost diagnostics positive. QQQ 15m only two test dates with observations; TSLA 15m nine. No option-level claims.",
+  "research_only": true,
+  "rights_verified": false,
+  "execution_grade": false,
+  "promotion_allowed": false,
+  "profitability_validated": false,
+  "raw_data_persisted": false
+}
