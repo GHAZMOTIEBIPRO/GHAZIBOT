@@ -51,3 +51,12 @@ const example={sessions:1,first:"2026-10-01",last:"2026-10-01",baseline:empty,ad
 assert.match(costLines(example).join(" "),/-1\.220%/);
 assert.match(costLines(example).join(" "),/لم تتأهل/);
 assert.deepEqual(costLines({...example,all:{...empty,measured:1}}),costLines(null));
+
+const {ownerView}=require("../public/trading-readiness.js");
+const proof={schema:"ghazi.evidence_strength.v1",execution_authority:false,research_only:true,
+  owner_evidence:{generated_at:base().generated_at,scope:"OWNER_RESEARCH_ONLY",execution_eligible:false,
+    requested:35,all_four:29,strength_score:51,last_closed_session:"2026-10-21",counts:{"5m":34,"15m":29,"1h":30,daily:35}}};
+assert.match(ownerView(proof,now)[0],/51/);
+assert.deepEqual(ownerView(proof,now+37*3600000),ownerView(null));
+proof.owner_evidence.counts.daily=36;
+assert.deepEqual(ownerView(proof,now),ownerView(null));

@@ -197,3 +197,25 @@ def test_clock_anomaly_and_negative_values_cannot_increase_readiness():
     abnormal = charts()
     abnormal["coverage"]["with_daily"] = -3
     assert group(run(charts=abnormal))["charts"] == 0
+
+
+def test_owner_frame_points_never_change_public_reports():
+    from scripts.build_site_strength import owner_evidence
+
+    report = run(charts={})
+    base = report["strength_score"]
+    frame = {"schema": "ghazi.closed_frames.v1", "counts": dict.fromkeys(["5m", "15m", "1h", "daily"], 35),
+             "requested": 35, "required_bars": 22, "delay_minutes": 16, "execution_eligible": False, "all_four": 35}
+    plan = {"schema": "ghazi.daily_plan_sheet.v1", "generated_at": NOW.isoformat(),
+            "private_mode": {"enabled": True, "published": False, "reason": "OWNER_AUTHORIZED_INTERNAL_USE"},
+            "session": {"last_closed_session": "2026-10-16"}, "closed_frame_counts": frame,
+            "public_price_plans": {}, "execution_authority": False, "decision_authority": False, "research_only": True}
+    assert owner_evidence(plan, report, NOW)["strength_score"] == base + 29
+    assert report["strength_score"] == base
+    assert owner_evidence(plan, report, NOW + timedelta(days=2)) is None
+    frame["counts"]["daily"] = 33
+    assert owner_evidence(plan, report, NOW) is None
+    frame["all_four"] = 33
+    assert owner_evidence(plan, report, NOW)["chart_points"] < 25
+    frame["execution_eligible"] = True
+    assert owner_evidence(plan, report, NOW) is None

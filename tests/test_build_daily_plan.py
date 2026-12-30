@@ -239,3 +239,19 @@ def test_transient_failure_recovers_and_empty_is_not_success():
     _, state = bdp.plan_from_provider(provider, "SPY", bdp.calendar_facts(now), [], now, {})
     assert provider.bars.call_count == 3
     assert state["daily"] == "NO_CLEAN_BARS"
+
+
+def test_private_frame_proof_rejects_missing_slots_and_partial_coverage():
+    from datetime import timedelta
+
+    now = datetime(2026, 10, 26, 12, tzinfo=timezone.utc)
+    sessions = bdp._sessions(now, 60)
+    daily = {"status": "OK", "feed": "sip", "clean": [{"t": o} for o, _ in sessions]}
+    minute = {"status": "OK", "feed": "sip", "clean": [
+        {"t": o + timedelta(minutes=m)} for o, c in sessions[-5:]
+        for m in range(0, int((c-o).total_seconds()/60), 5)]}
+    assert set(bdp.closed_frame_audit(daily, minute, sessions, now)) == {"5m", "15m", "1h", "daily"}
+    minute["clean"].pop(-2)
+    assert bdp.closed_frame_audit(daily, minute, sessions, now) == ["daily"]
+    daily["clean"].pop()
+    assert not bdp.closed_frame_audit(daily, minute, sessions, now)

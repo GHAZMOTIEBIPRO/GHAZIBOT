@@ -17,6 +17,7 @@ on:
       - ".github/workflows/site-evidence-strength.yml"
   workflow_run:
     workflows:
+      - GHAZI RADAR Daily Plan (pre-open)
       - GHAZI Stock Watch OHLC Charts
       - GHAZI Free Options and SEC Alternative Sources
       - GHAZI RADAR Official SEC Issuer Filings
@@ -68,6 +69,7 @@ jobs:
         run: |
           set -euo pipefail
           python app/scripts/build_site_strength.py \
+            --daily-plan state/runtime/public/data/daily_plan.json \
             --charts state/runtime/public/data/stock_watch_charts.json \
             --agreement state/runtime/public/data/source_agreement.json \
             --sec state/runtime/public/data/sec_filing_pulse.json \
