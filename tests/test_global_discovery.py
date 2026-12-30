@@ -519,3 +519,89 @@ class V5Tests(unittest.TestCase):
                             self.trade("2025-06-16T13:30:10Z")]))
         self.assertEqual(result["valid_trades"], 0)
         self.assertEqual(result["trade_issues"], {"invalid_trade": 1, "outside_window": 1})
+
+
+class V6Tests(unittest.TestCase):
+    def session(self, day="2025-06-16", gap=None):
+        import datetime
+        start = datetime.datetime.fromisoformat(day + "T13:30:00+00:00")
+        rows = [dict(t=(start + datetime.timedelta(minutes=i)).isoformat(),
+                     o=100+i/100, h=101+i/100, l=99+i/100, c=100.1+i/100, v=10)
+                for i in range(90) if i != gap]
+        return dict(source="test", feed="sample", symbol="SPY", kind="stock",
+                    start=start.isoformat(), end=(start+datetime.timedelta(minutes=89)).isoformat(), bars=rows)
+
+    def test_import_idempotent_and_gaps(self):
+        from ghazi_global_discovery.v6 import connect, ingest, summary
+        c = connect()
+        data = self.session(gap=0)
+        self.assertFalse(ingest(c, data, "synthetic fixture")["idempotent"])
+        self.assertTrue(ingest(c, data, "synthetic fixture")["idempotent"])
+        s = summary(c)
+        self.assertEqual(s["minute_bars"], 89)
+        self.assertEqual(s["series"][0]["complete_5m"], 17)
+        self.assertEqual(s["series"][0]["complete_15m"], 5)
+        c.close()
+
+    def test_conflict_rolls_back(self):
+        from ghazi_global_discovery.v6 import connect, ingest, summary
+        c = connect()
+        data = self.session()
+        ingest(c, data, "synthetic")
+        data["bars"][0]["c"] = 100.2
+        with self.assertRaises(ValueError):
+            ingest(c, data, "synthetic")
+        self.assertEqual(summary(c)["minute_bars"], 90)
+        c.close()
+
+    def test_bad_input_rejected(self):
+        from ghazi_global_discovery.v6 import connect, ingest, summary
+        c = connect()
+        data = self.session()
+        data["bars"].insert(1, data["bars"][0])
+        with self.assertRaises(ValueError):
+            ingest(c, data, "synthetic")
+        self.assertEqual(summary(c)["sessions"], 0)
+        c.close()
+
+    def test_no_cross_session_or_gap_benchmark(self):
+        from ghazi_global_discovery.v6 import baseline_rows, resample
+        data = self.session(gap=6)
+        rows = [tuple([r["t"]] + [r[k] for k in ("o","h","l","c","v")]) for r in data["bars"]]
+        bars = resample(rows, 5)
+        observations = baseline_rows([("test", "stock", bars)], 5)
+        self.assertEqual(len(observations), 14)
+
+    def test_chronological_holdout(self):
+        from ghazi_global_discovery.v6 import connect, ingest, benchmark
+        c = connect()
+        for date in ("2025-06-16", "2025-06-17", "2025-06-18"):
+            ingest(c, self.session(date), "synthetic")
+        r = benchmark(c, "test", "sample", "SPY", 5)
+        self.assertEqual(r["status"], "pilot_only")
+        self.assertEqual(r["training_days"], ["2025-06-16", "2025-06-17"])
+        self.assertEqual(r["holdout_day"], "2025-06-18")
+        self.assertFalse(r["profitability_validated"])
+        self.assertFalse(r["execution_grade"])
+        c.close()
+
+    def test_insufficient_sessions(self):
+        from ghazi_global_discovery.v6 import connect, ingest, benchmark
+        c = connect()
+        ingest(c, self.session(), "synthetic")
+        self.assertEqual(benchmark(c, "test", "sample", "SPY", 5)["status"], "insufficient_sessions")
+        c.close()
+
+    def test_private_persistence(self):
+        import tempfile
+        from pathlib import Path
+        from ghazi_global_discovery.v6 import connect, ingest, summary
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "archive.sqlite"
+            c = connect(path)
+            ingest(c, self.session(), "synthetic fixture")
+            c.close()
+            self.assertEqual(path.stat().st_mode & 0o077, 0)
+            c = connect(path)
+            self.assertEqual(summary(c)["minute_bars"], 90)
+            c.close()
