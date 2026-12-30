@@ -1,6 +1,6 @@
 {
  "schema": "ghazi.catalyst_watchlist.v1",
- "generated_at": "2026-12-30T16:10:07.162039+00:00",
+ "generated_at": "2026-12-30T19:40:37.749346+00:00",
  "status": "AVAILABLE",
  "window_days": 30,
  "sources": {
@@ -335,6 +335,80 @@
     ],
     "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=12927"
    },
+   "candidate_status": "PRICE_VERIFICATION_NEEDED"
+  },
+  {
+   "symbol": "BNAI",
+   "highest_importance": "HIGH",
+   "latest_date": "2026-12-30",
+   "catalyst_count": 2,
+   "dilution_risk": true,
+   "charter_or_reverse_split_review": false,
+   "catalysts": [
+    {
+     "symbol": "BNAI",
+     "kind": "DILUTION_RISK",
+     "date": "2026-12-30",
+     "importance": "HIGH",
+     "label": "8-K: بيع أسهم غير مسجلة: خطر تخفيف",
+     "reason": "UNREGISTERED_EQUITY_SALE_REVIEW",
+     "source": "SEC EDGAR",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1838163/000149315226058700/form8-k.htm",
+     "match_method": "issuer_cik",
+     "impact": "RISK",
+     "first_seen_at": "2026-12-30T19:40:37.749346+00:00",
+     "first_seen_basis": "THIS_RUN",
+     "event_at": "2026-12-30",
+     "source_published_at": null,
+     "first_observed_at": null,
+     "first_observed_basis": "UNKNOWN",
+     "first_published_at": "2026-12-30T19:40:37.749346+00:00",
+     "first_published_basis": "THIS_LIST_RUN",
+     "timestamp_basis": "observed:UNKNOWN;published:THIS_LIST_RUN"
+    },
+    {
+     "symbol": "BNAI",
+     "kind": "MATERIAL_AGREEMENT",
+     "date": "2026-12-30",
+     "importance": "MEDIUM",
+     "label": "8-K: اتفاقية جوهرية (عقد)",
+     "reason": "MATERIAL_AGREEMENT_REVIEW",
+     "source": "SEC EDGAR",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1838163/000149315226058700/form8-k.htm",
+     "match_method": "issuer_cik",
+     "impact": "OTHER",
+     "first_seen_at": "2026-12-30T19:40:37.749346+00:00",
+     "first_seen_basis": "THIS_RUN",
+     "event_at": "2026-12-30",
+     "source_published_at": null,
+     "first_observed_at": null,
+     "first_observed_basis": "UNKNOWN",
+     "first_published_at": "2026-12-30T19:40:37.749346+00:00",
+     "first_published_basis": "THIS_LIST_RUN",
+     "timestamp_basis": "observed:UNKNOWN;published:THIS_LIST_RUN"
+    }
+   ],
+   "catalyst_score": 57.0,
+   "days_since_latest": 0,
+   "risk_flags": [
+    "خطر تخفيف"
+   ],
+   "risk_level": "HIGH",
+   "price_band": "UNVERIFIED",
+   "sub10_confirmed": false,
+   "reason": "NO_PERMITTED_CURRENT_QUOTE",
+   "price_confirmed_signal": false,
+   "universe": "MARKET_CAP_UNVERIFIED",
+   "market_cap": {
+    "status": "UNVERIFIED",
+    "reason": "no permitted current price"
+   },
+   "float_shares": {
+    "status": "UNAVAILABLE"
+   },
+   "public_float_value": null,
+   "shares_outstanding": null,
+   "sec_filer_status": null,
    "candidate_status": "PRICE_VERIFICATION_NEEDED"
   },
   {
@@ -1129,7 +1203,7 @@
      "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
      "impact": "COMPANY_NEWS_IMPACT_UNASSESSED",
      "first_seen_at": "2026-12-30T16:10:07.162039+00:00",
-     "first_seen_basis": "THIS_RUN",
+     "first_seen_basis": "CARRIED",
      "event_at": "2026-12-30",
      "source_published_at": "2026-12-30",
      "first_observed_at": null,
@@ -2004,7 +2078,7 @@
      "issuer": "GENERAL DYNAMICS CORP",
      "match_method": "reviewed_parent_uei",
      "action_obligation": 20812024.0,
-     "award_total_obligation": 116828113.0,
+     "award_total_obligation": 137640137.0,
      "award_ceiling": 137926167.0,
      "award_id": "75FCMC19F0113",
      "modification": "P00025",
@@ -3273,104 +3347,6 @@
    "candidate_status": "PRICE_VERIFICATION_NEEDED"
   },
   {
-   "symbol": "NFLX",
-   "highest_importance": "LOW",
-   "latest_date": "2026-12-14",
-   "catalyst_count": 2,
-   "dilution_risk": false,
-   "charter_or_reverse_split_review": false,
-   "catalysts": [
-    {
-     "symbol": "NFLX",
-     "kind": "IR_SCHEDULE",
-     "date": "2026-12-14",
-     "importance": "LOW",
-     "label": "موعد معلن (نتائج أو مؤتمر أو عرض)",
-     "reason": "Netflix to Announce Fourth Quarter 2026 Financial Results",
-     "source": "Company IR",
-     "source_url": "https://ir.netflix.net/investor-news-and-events/financial-releases/press-release-details/2026/Netflix-to-Announce-Fourth-Quarter-2026-Financial-Results/default.aspx",
-     "scheduled_for": null,
-     "source_updated": "2026-12-14",
-     "issuer": "Netflix, Inc.",
-     "match_method": "official_ir_feed",
-     "category_basis": "HEADLINE_KEYWORDS",
-     "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-     "impact": "COMPANY_NEWS_IMPACT_UNASSESSED",
-     "first_seen_at": "2026-12-14T22:49:58.787418+00:00",
-     "first_seen_basis": "CARRIED",
-     "event_at": "2026-12-14",
-     "source_published_at": "2026-12-14",
-     "first_observed_at": null,
-     "first_observed_basis": "UNKNOWN",
-     "first_published_at": "2026-12-14T22:49:58.787418+00:00",
-     "first_published_basis": "THIS_LIST_RUN",
-     "timestamp_basis": "observed:UNKNOWN;published:THIS_LIST_RUN"
-    },
-    {
-     "symbol": "NFLX",
-     "kind": "IR_SCHEDULE",
-     "date": "2026-11-30",
-     "importance": "LOW",
-     "label": "موعد معلن (نتائج أو مؤتمر أو عرض)",
-     "reason": "Netflix Co-CEO Ted Sarandos to Participate in the UBS Global TMT Conference",
-     "source": "Company IR",
-     "source_url": "https://ir.netflix.net/investor-news-and-events/financial-releases/press-release-details/2026/Netflix-Co-CEO-Ted-Sarandos-to-Participate-in-the-UBS-Global-TMT-Conference/default.aspx",
-     "scheduled_for": null,
-     "source_updated": "2026-11-30",
-     "issuer": "Netflix, Inc.",
-     "match_method": "official_ir_feed",
-     "category_basis": "HEADLINE_KEYWORDS",
-     "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-     "impact": "COMPANY_NEWS_IMPACT_UNASSESSED",
-     "first_seen_at": "2026-11-30T21:24:08.011412+00:00",
-     "first_seen_basis": "CARRIED",
-     "event_at": "2026-11-30",
-     "source_published_at": "2026-11-30",
-     "first_observed_at": null,
-     "first_observed_basis": "UNKNOWN",
-     "first_published_at": "2026-11-30T21:24:08.011412+00:00",
-     "first_published_basis": "THIS_LIST_RUN",
-     "timestamp_basis": "observed:UNKNOWN;published:THIS_LIST_RUN"
-    }
-   ],
-   "catalyst_score": 8.6,
-   "days_since_latest": 16,
-   "risk_flags": [],
-   "risk_level": "NORMAL",
-   "price_band": "UNVERIFIED",
-   "sub10_confirmed": false,
-   "reason": "NO_PERMITTED_CURRENT_QUOTE",
-   "price_confirmed_signal": false,
-   "universe": "MARKET_CAP_UNVERIFIED",
-   "market_cap": {
-    "status": "UNVERIFIED",
-    "reason": "no permitted current price"
-   },
-   "float_shares": {
-    "status": "UNAVAILABLE"
-   },
-   "public_float_value": {
-    "usd": 565657747980.0,
-    "as_of": "2025-06-30",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/1065280/000106528026000034/",
-    "stale": true
-   },
-   "shares_outstanding": {
-    "shares": 4106325903,
-    "as_of": "2026-09-30",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/1065280/000106528026000291/"
-   },
-   "sec_filer_status": {
-    "category": "Large accelerated filer",
-    "smaller_reporting_company": false,
-    "exchanges": [
-     "Nasdaq"
-    ],
-    "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=1065280"
-   },
-   "candidate_status": "PRICE_VERIFICATION_NEEDED"
-  },
-  {
    "symbol": "SNY",
    "highest_importance": "LOW",
    "latest_date": "2026-12-18",
@@ -3949,6 +3925,78 @@
    "candidate_status": "PRICE_VERIFICATION_NEEDED"
   },
   {
+   "symbol": "NFLX",
+   "highest_importance": "LOW",
+   "latest_date": "2026-12-14",
+   "catalyst_count": 1,
+   "dilution_risk": false,
+   "charter_or_reverse_split_review": false,
+   "catalysts": [
+    {
+     "symbol": "NFLX",
+     "kind": "IR_SCHEDULE",
+     "date": "2026-12-14",
+     "importance": "LOW",
+     "label": "موعد معلن (نتائج أو مؤتمر أو عرض)",
+     "reason": "Netflix to Announce Fourth Quarter 2026 Financial Results",
+     "source": "Company IR",
+     "source_url": "https://ir.netflix.net/investor-news-and-events/financial-releases/press-release-details/2026/Netflix-to-Announce-Fourth-Quarter-2026-Financial-Results/default.aspx",
+     "scheduled_for": null,
+     "source_updated": "2026-12-14",
+     "issuer": "Netflix, Inc.",
+     "match_method": "official_ir_feed",
+     "category_basis": "HEADLINE_KEYWORDS",
+     "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+     "impact": "COMPANY_NEWS_IMPACT_UNASSESSED",
+     "first_seen_at": "2026-12-14T22:49:58.787418+00:00",
+     "first_seen_basis": "CARRIED",
+     "event_at": "2026-12-14",
+     "source_published_at": "2026-12-14",
+     "first_observed_at": null,
+     "first_observed_basis": "UNKNOWN",
+     "first_published_at": "2026-12-14T22:49:58.787418+00:00",
+     "first_published_basis": "THIS_LIST_RUN",
+     "timestamp_basis": "observed:UNKNOWN;published:THIS_LIST_RUN"
+    }
+   ],
+   "catalyst_score": 5.4,
+   "days_since_latest": 16,
+   "risk_flags": [],
+   "risk_level": "NORMAL",
+   "price_band": "UNVERIFIED",
+   "sub10_confirmed": false,
+   "reason": "NO_PERMITTED_CURRENT_QUOTE",
+   "price_confirmed_signal": false,
+   "universe": "MARKET_CAP_UNVERIFIED",
+   "market_cap": {
+    "status": "UNVERIFIED",
+    "reason": "no permitted current price"
+   },
+   "float_shares": {
+    "status": "UNAVAILABLE"
+   },
+   "public_float_value": {
+    "usd": 565657747980.0,
+    "as_of": "2025-06-30",
+    "source_url": "https://www.sec.gov/Archives/edgar/data/1065280/000106528026000034/",
+    "stale": true
+   },
+   "shares_outstanding": {
+    "shares": 4106325903,
+    "as_of": "2026-09-30",
+    "source_url": "https://www.sec.gov/Archives/edgar/data/1065280/000106528026000291/"
+   },
+   "sec_filer_status": {
+    "category": "Large accelerated filer",
+    "smaller_reporting_company": false,
+    "exchanges": [
+     "Nasdaq"
+    ],
+    "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=1065280"
+   },
+   "candidate_status": "PRICE_VERIFICATION_NEEDED"
+  },
+  {
    "symbol": "BIIB",
    "highest_importance": "LOW",
    "latest_date": "2026-12-17",
@@ -4498,83 +4546,51 @@
     "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=101829"
    },
    "candidate_status": "PRICE_VERIFICATION_NEEDED"
-  },
-  {
-   "symbol": "IMCR",
-   "highest_importance": "LOW",
-   "latest_date": "2026-12-11",
-   "catalyst_count": 1,
-   "dilution_risk": false,
-   "charter_or_reverse_split_review": false,
-   "catalysts": [
-    {
-     "symbol": "IMCR",
-     "kind": "FDA_SUPPLEMENT",
-     "date": "2026-12-11",
-     "importance": "LOW",
-     "label": "KIMMTRAK",
-     "reason": "other supplement approved",
-     "source": "openFDA",
-     "source_url": "https://www.accessdata.fda.gov/scripts/cder/daf/index.cfm?event=overview.process&ApplNo=761228",
-     "source_updated": "2026-12-28",
-     "issuer": "IMMUNOCORE LTD",
-     "match_method": "listed_issuer_name",
-     "new_molecule": false,
-     "impact": "REGULATORY_DECISION_MINOR",
-     "first_seen_at": "2026-12-16T21:53:58+00:00",
-     "first_seen_basis": "SOURCE_HISTORY",
-     "first_seen_evidence": {
-      "file": "runtime/public/data/fda_events.json",
-      "commit": "c32eeebd103b10c78577964cc243deda20a51289"
-     },
-     "event_at": "2026-12-11",
-     "source_published_at": "2026-12-28",
-     "first_observed_at": "2026-12-16T21:53:43.748510+00:00",
-     "first_observed_basis": "SOURCE_FEED_FETCH",
-     "first_published_at": "2026-12-16T21:53:58+00:00",
-     "first_published_basis": "SOURCE_FEED_COMMIT",
-     "timestamp_basis": "observed:SOURCE_FEED_FETCH;published:SOURCE_FEED_COMMIT"
-    }
-   ],
-   "catalyst_score": 4.0,
-   "days_since_latest": 19,
-   "risk_flags": [],
-   "risk_level": "NORMAL",
-   "price_band": "UNVERIFIED",
-   "sub10_confirmed": false,
-   "reason": "NO_PERMITTED_CURRENT_QUOTE",
-   "price_confirmed_signal": false,
-   "universe": "MARKET_CAP_UNVERIFIED",
-   "market_cap": {
-    "status": "UNVERIFIED",
-    "reason": "no permitted current price"
-   },
-   "float_shares": {
-    "status": "UNAVAILABLE"
-   },
-   "public_float_value": {
-    "usd": 1500000000.0,
-    "as_of": "2025-06-30",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/1671927/000167192726000005/",
-    "stale": true
-   },
-   "shares_outstanding": {
-    "shares": 51681376,
-    "as_of": "2026-10-31",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/1671927/000167192726000035/"
-   },
-   "sec_filer_status": {
-    "category": "Large accelerated filer",
-    "smaller_reporting_company": false,
-    "exchanges": [
-     "Nasdaq"
-    ],
-    "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=1671927"
-   },
-   "candidate_status": "PRICE_VERIFICATION_NEEDED"
   }
  ],
  "events": [
+  {
+   "symbol": "BNAI",
+   "kind": "DILUTION_RISK",
+   "date": "2026-12-30",
+   "importance": "HIGH",
+   "label": "8-K: بيع أسهم غير مسجلة: خطر تخفيف",
+   "reason": "UNREGISTERED_EQUITY_SALE_REVIEW",
+   "source": "SEC EDGAR",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1838163/000149315226058700/form8-k.htm",
+   "match_method": "issuer_cik",
+   "impact": "RISK",
+   "first_seen_at": "2026-12-30T19:40:37.749346+00:00",
+   "first_seen_basis": "THIS_RUN",
+   "event_at": "2026-12-30",
+   "source_published_at": null,
+   "first_observed_at": null,
+   "first_observed_basis": "UNKNOWN",
+   "first_published_at": "2026-12-30T19:40:37.749346+00:00",
+   "first_published_basis": "THIS_LIST_RUN",
+   "timestamp_basis": "observed:UNKNOWN;published:THIS_LIST_RUN"
+  },
+  {
+   "symbol": "BNAI",
+   "kind": "MATERIAL_AGREEMENT",
+   "date": "2026-12-30",
+   "importance": "MEDIUM",
+   "label": "8-K: اتفاقية جوهرية (عقد)",
+   "reason": "MATERIAL_AGREEMENT_REVIEW",
+   "source": "SEC EDGAR",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1838163/000149315226058700/form8-k.htm",
+   "match_method": "issuer_cik",
+   "impact": "OTHER",
+   "first_seen_at": "2026-12-30T19:40:37.749346+00:00",
+   "first_seen_basis": "THIS_RUN",
+   "event_at": "2026-12-30",
+   "source_published_at": null,
+   "first_observed_at": null,
+   "first_observed_basis": "UNKNOWN",
+   "first_published_at": "2026-12-30T19:40:37.749346+00:00",
+   "first_published_basis": "THIS_LIST_RUN",
+   "timestamp_basis": "observed:UNKNOWN;published:THIS_LIST_RUN"
+  },
   {
    "symbol": "NVDA",
    "kind": "IR_SCHEDULE",
@@ -4592,7 +4608,7 @@
    "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
    "impact": "COMPANY_NEWS_IMPACT_UNASSESSED",
    "first_seen_at": "2026-12-30T16:10:07.162039+00:00",
-   "first_seen_basis": "THIS_RUN",
+   "first_seen_basis": "CARRIED",
    "event_at": "2026-12-30",
    "source_published_at": "2026-12-30",
    "first_observed_at": null,
@@ -4768,7 +4784,7 @@
    "issuer": "GENERAL DYNAMICS CORP",
    "match_method": "reviewed_parent_uei",
    "action_obligation": 20812024.0,
-   "award_total_obligation": 116828113.0,
+   "award_total_obligation": 137640137.0,
    "award_ceiling": 137926167.0,
    "award_id": "75FCMC19F0113",
    "modification": "P00025",
@@ -7481,32 +7497,6 @@
    "first_published_at": "2026-12-03T16:00:55+00:00",
    "first_published_basis": "SOURCE_FEED_COMMIT",
    "timestamp_basis": "observed:SOURCE_FEED_FETCH;published:SOURCE_FEED_COMMIT"
-  },
-  {
-   "symbol": "NFLX",
-   "kind": "IR_SCHEDULE",
-   "date": "2026-11-30",
-   "importance": "LOW",
-   "label": "موعد معلن (نتائج أو مؤتمر أو عرض)",
-   "reason": "Netflix Co-CEO Ted Sarandos to Participate in the UBS Global TMT Conference",
-   "source": "Company IR",
-   "source_url": "https://ir.netflix.net/investor-news-and-events/financial-releases/press-release-details/2026/Netflix-Co-CEO-Ted-Sarandos-to-Participate-in-the-UBS-Global-TMT-Conference/default.aspx",
-   "scheduled_for": null,
-   "source_updated": "2026-11-30",
-   "issuer": "Netflix, Inc.",
-   "match_method": "official_ir_feed",
-   "category_basis": "HEADLINE_KEYWORDS",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "impact": "COMPANY_NEWS_IMPACT_UNASSESSED",
-   "first_seen_at": "2026-11-30T21:24:08.011412+00:00",
-   "first_seen_basis": "CARRIED",
-   "event_at": "2026-11-30",
-   "source_published_at": "2026-11-30",
-   "first_observed_at": null,
-   "first_observed_basis": "UNKNOWN",
-   "first_published_at": "2026-11-30T21:24:08.011412+00:00",
-   "first_published_basis": "THIS_LIST_RUN",
-   "timestamp_basis": "observed:UNKNOWN;published:THIS_LIST_RUN"
   }
  ],
  "first_seen_version": 2,
@@ -7517,11 +7507,11 @@
   "events_dated": 62,
   "observed_basis": {
    "SOURCE_FEED_FETCH": 62,
-   "UNKNOWN": 43
+   "UNKNOWN": 44
   },
   "published_basis": {
    "SOURCE_FEED_COMMIT": 62,
-   "THIS_LIST_RUN": 43
+   "THIS_LIST_RUN": 44
   }
  },
  "event_time_fields": {
@@ -7540,6 +7530,7 @@
  "market_cap_unverified_candidates": [
   "IONQ",
   "BA",
+  "BNAI",
   "LDOS",
   "RKLB",
   "MLYS",
@@ -7551,16 +7542,15 @@
   "PLTR",
   "GE",
   "KO",
-  "NFLX",
   "ET",
   "KMI",
   "CPK",
   "PRGO",
+  "NFLX",
   "OGN",
   "BBIO",
   "BRK.B",
-  "RTX",
-  "IMCR"
+  "RTX"
  ],
  "public_float_ranked": [],
  "list_review": [],
