@@ -1,6 +1,6 @@
 {
  "schema": "ghazi.catalyst_watchlist.v1",
- "generated_at": "2026-12-30T19:40:37.749346+00:00",
+ "generated_at": "2026-12-30T20:28:01.524018+00:00",
  "status": "AVAILABLE",
  "window_days": 30,
  "sources": {
@@ -357,7 +357,7 @@
      "match_method": "issuer_cik",
      "impact": "RISK",
      "first_seen_at": "2026-12-30T19:40:37.749346+00:00",
-     "first_seen_basis": "THIS_RUN",
+     "first_seen_basis": "CARRIED",
      "event_at": "2026-12-30",
      "source_published_at": null,
      "first_observed_at": null,
@@ -378,7 +378,7 @@
      "match_method": "issuer_cik",
      "impact": "OTHER",
      "first_seen_at": "2026-12-30T19:40:37.749346+00:00",
-     "first_seen_basis": "THIS_RUN",
+     "first_seen_basis": "CARRIED",
      "event_at": "2026-12-30",
      "source_published_at": null,
      "first_observed_at": null,
@@ -406,9 +406,26 @@
    "float_shares": {
     "status": "UNAVAILABLE"
    },
-   "public_float_value": null,
-   "shares_outstanding": null,
-   "sec_filer_status": null,
+   "public_float_value": {
+    "usd": 298460000.0,
+    "as_of": "2026-04-13",
+    "source_url": "https://www.sec.gov/Archives/edgar/data/1838163/000149315226016954/",
+    "stale": false
+   },
+   "shares_outstanding": {
+    "shares": 7654882,
+    "as_of": "2026-11-16",
+    "source_url": "https://www.sec.gov/Archives/edgar/data/1838163/000149315226053627/"
+   },
+   "sec_filer_status": {
+    "category": "Emerging growth company",
+    "smaller_reporting_company": false,
+    "exchanges": [
+     "Nasdaq",
+     "Nasdaq"
+    ],
+    "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=1838163"
+   },
    "candidate_status": "PRICE_VERIFICATION_NEEDED"
   },
   {
@@ -4561,7 +4578,7 @@
    "match_method": "issuer_cik",
    "impact": "RISK",
    "first_seen_at": "2026-12-30T19:40:37.749346+00:00",
-   "first_seen_basis": "THIS_RUN",
+   "first_seen_basis": "CARRIED",
    "event_at": "2026-12-30",
    "source_published_at": null,
    "first_observed_at": null,
@@ -4582,7 +4599,7 @@
    "match_method": "issuer_cik",
    "impact": "OTHER",
    "first_seen_at": "2026-12-30T19:40:37.749346+00:00",
-   "first_seen_basis": "THIS_RUN",
+   "first_seen_basis": "CARRIED",
    "event_at": "2026-12-30",
    "source_published_at": null,
    "first_observed_at": null,
@@ -7552,7 +7569,13 @@
   "BRK.B",
   "RTX"
  ],
- "public_float_ranked": [],
+ "public_float_ranked": [
+  {
+   "symbol": "BNAI",
+   "usd": 298460000.0,
+   "as_of": "2026-04-13"
+  }
+ ],
  "list_review": [],
  "size_rules": {
   "market_cap": "UNVERIFIED: shares outstanding x a current price from a permitted source (none configured)",
