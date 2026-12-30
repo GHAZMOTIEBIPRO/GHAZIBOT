@@ -389,3 +389,68 @@ class V3Tests(unittest.TestCase):
         report = markdown(review({"candidates": [row]}))
         self.assertNotIn("<script>", report)
         self.assertNotIn("![]", report)
+
+
+class V4Tests(unittest.TestCase):
+    def make_rows(self):
+        return [dict(t=f"2025-06-16T13:{i:02d}:00Z", o=1, h=2, l=1, c=2, v=3)
+                for i in range(30, 45)]
+
+    def audit(self, rows):
+        from ghazi_global_discovery.v4 import audit_bars
+        return audit_bars(rows, "2025-06-16T13:30:00Z", "2025-06-16T13:44:00Z")
+
+    def test_complete(self):
+        report, _ = self.audit(self.make_rows())
+        self.assertTrue(report["complete_window"])
+        self.assertEqual(report["complete_5m_windows"], 3)
+        self.assertEqual(report["complete_15m_windows"], 1)
+        self.assertFalse(report["execution_grade"])
+
+    def test_gap(self):
+        report, _ = self.audit(self.make_rows()[1:])
+        self.assertEqual(report["missing_minutes"], 1)
+        self.assertEqual(report["complete_5m_windows"], 2)
+        self.assertEqual(report["complete_15m_windows"], 0)
+
+    def test_duplicates_fail_closed(self):
+        rows = self.make_rows()
+        rows.insert(1, rows[0])
+        report, _ = self.audit(rows)
+        self.assertEqual(report["issues"]["duplicate_timestamp"], 1)
+        self.assertEqual(report["valid"], 14)
+        self.assertFalse(report["complete_window"])
+
+    def test_bad_bars(self):
+        rows = self.make_rows()
+        rows[0]["c"] = 3
+        rows[1]["v"] = -1
+        rows[2]["l"] = float("nan")
+        rows[3]["t"] = "2025-06-16T13:33:00"
+        report, _ = self.audit(rows)
+        self.assertEqual(report["valid"], 11)
+        self.assertEqual(report["issues"]["invalid_ohlcv"], 2)
+        self.assertEqual(report["issues"]["invalid_numbers"], 1)
+        self.assertEqual(report["issues"]["invalid_timestamp"], 1)
+
+    def test_exact_comparison_not_independence(self):
+        from ghazi_global_discovery.v4 import compare
+        _, first = self.audit(self.make_rows())
+        rows = self.make_rows()
+        rows[0]["c"] = 1.5
+        _, second = self.audit(rows)
+        result = compare(first, second)
+        self.assertEqual(result["matching_ohlcv_minutes"], 14)
+        self.assertFalse(result["independent_source_confirmation"])
+
+    def test_timestamp_ms(self):
+        from ghazi_global_discovery.v4 import timestamp
+        self.assertEqual(timestamp(1750080600000), timestamp("2025-06-16T13:30:00Z"))
+
+    def test_audit_does_not_emit_raw_bars(self):
+        from ghazi_global_discovery.v4 import audit
+        result = audit(dict(symbol="SPY", start="2025-06-16T13:30:00Z",
+                            end="2025-06-16T13:44:00Z", series={"a": self.make_rows()}))
+        self.assertFalse(result["rights_verified"])
+        self.assertFalse(result["quote_quality_verified"])
+        self.assertNotIn("bars", result["series"]["a"])

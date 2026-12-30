@@ -1,0 +1,128 @@
+{
+  "version": 4,
+  "checked_date": "2026-12-30",
+  "scope": "research_only",
+  "execution_grade": false,
+  "rights_verified": false,
+  "source_catalog": [
+    {
+      "source": "Alpaca",
+      "docs": "https://docs.alpaca.markets/us/docs/historical-option-data",
+      "availability": "IEX stock free tier; indicative options feed is derivative, not actual OPRA quotes; historical option access entitlement must be checked",
+      "resolution": "minute bars; quotes distinct",
+      "status": "connected_historical_bars_tested",
+      "restrictions": "No license or feed entitlement asserted; no redistribution."
+    },
+    {
+      "source": "Massive",
+      "docs": "https://massive.com/pricing?product=options",
+      "terms": "https://massive.com/legal/market-data-terms-of-service",
+      "availability": "Individual Options Basic advertises free REST minute aggregates; paid flat files and quotes are separate; 5 calls/min and 2 years advertised",
+      "resolution": "minute trades OHLCV, not bid/ask",
+      "status": "connected_historical_bars_tested",
+      "restrictions": "Personal plan not a business or redistribution license; actual connected plan not verified."
+    },
+    {
+      "source": "HistoricalData.net",
+      "docs": "https://historicaldata.net/samples.html",
+      "terms": "https://historicaldata.net/terms.html",
+      "availability": "Free evaluation samples, 127 trading dates in 2022 H2; stock minute bars and EOD options",
+      "resolution": "stocks minute, options daily",
+      "status": "documented_not_downloaded",
+      "restrictions": "Free evaluation permitted; no redistribution; commercial deployment not granted by sample."
+    },
+    {
+      "source": "Cboe DataShop",
+      "docs": "https://datashop.cboe.com/option-quote-intervals",
+      "availability": "Download sample advertised; full quote intervals are commercial; Greeks and OI optional",
+      "resolution": "one-minute or custom NBBO interval",
+      "status": "documented_not_downloaded",
+      "restrictions": "Sample license/usage not validated; no download or purchase."
+    },
+    {
+      "source": "Databento",
+      "docs": "https://databento.com/pricing",
+      "availability": "Promotional $125 historical credit advertised; not permanently free; account and licensing required",
+      "resolution": "OPRA historical schemas including trades and minute aggregates; confirm current quote schema",
+      "status": "documented_not_connected",
+      "restrictions": "Do not request billable data without explicit authorization."
+    }
+  ],
+  "connectivity_evidence": {
+    "test_period": "2025-06-16 13:30–13:44 UTC",
+    "checks": "Read-only connected MCP historical bars, 3 bounded requests; no quotes, no orders, no raw prices stored. Agreement verifies transport consistency only; upstream market-data overlap possible.",
+    "audits": [
+      {
+        "symbol": "SPY",
+        "start": "2025-06-16T13:30:00Z",
+        "end": "2025-06-16T13:44:00Z",
+        "series": {
+          "alpaca_iex": {
+            "received": 15,
+            "valid": 15,
+            "expected_minutes": 15,
+            "missing_minutes": 0,
+            "issues": {},
+            "complete_window": true,
+            "complete_5m_windows": 3,
+            "complete_15m_windows": 1,
+            "execution_grade": false
+          }
+        },
+        "comparison": null,
+        "research_only": true,
+        "execution_grade": false,
+        "rights_verified": false,
+        "quote_quality_verified": false
+      },
+      {
+        "symbol": "SPY250616C00600000",
+        "start": "2025-06-16T13:30:00Z",
+        "end": "2025-06-16T13:44:00Z",
+        "series": {
+          "alpaca": {
+            "received": 15,
+            "valid": 15,
+            "expected_minutes": 15,
+            "missing_minutes": 0,
+            "issues": {},
+            "complete_window": true,
+            "complete_5m_windows": 3,
+            "complete_15m_windows": 1,
+            "execution_grade": false
+          },
+          "massive": {
+            "received": 15,
+            "valid": 15,
+            "expected_minutes": 15,
+            "missing_minutes": 0,
+            "issues": {},
+            "complete_window": true,
+            "complete_5m_windows": 3,
+            "complete_15m_windows": 1,
+            "execution_grade": false
+          }
+        },
+        "comparison": {
+          "overlap_minutes": 15,
+          "matching_ohlcv_minutes": 15,
+          "mismatch_minutes": 0,
+          "only_first": 0,
+          "only_second": 0,
+          "independent_source_confirmation": false,
+          "execution_grade": false
+        },
+        "research_only": true,
+        "execution_grade": false,
+        "rights_verified": false,
+        "quote_quality_verified": false
+      }
+    ]
+  },
+  "remaining": [
+    "Check actual account plan and data-use rights before deployment",
+    "Test historical bid/ask and quote timestamps",
+    "Verify adjusted contracts, sessions, corporate actions, full-day coverage and independent source families",
+    "Evaluate strategy outside sample incl. fees/slippage; no fill inferred from OHLCV"
+  ]
+}
