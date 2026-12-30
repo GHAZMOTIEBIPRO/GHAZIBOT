@@ -1,6 +1,7 @@
 """GHAZI DATA INTELLIGENCE: ephemeral EOD archive audit. No intraday authority.
 Source: Philipp D. Dubach (2025), MIT mirror at REV. No upstream code executed.
 """
+import ast
 import json
 import os
 import subprocess
@@ -10,6 +11,17 @@ from pathlib import Path
 REV = "37f6c456fe1a4775c875673fb8ef907d5cd2fd66"
 BASE = f"https://raw.githubusercontent.com/anahatsingh-ui/options-dataset-hist/{REV}"
 UNIVERSE = {"SPY": (2008, 24681665), "QQQ": (2011, 15345882), "IWM": (2008, 13379573)}
+
+
+def paper_fee():
+    # Read the bot's constant without importing or executing any broker modules.
+    path = Path(__file__).resolve().parents[1] / "options_radar/paper_session.py"
+    fees = [ast.literal_eval(node.value) for node in ast.parse(path.read_text(encoding="utf-8")).body
+            if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)
+            and node.targets[0].id == "FEE_PER_CONTRACT_SIDE"]
+    if len(fees) != 1 or not 0 <= fees[0] < 100:
+        raise ValueError("missing paper fee")
+    return fees[0]
 
 
 def inspect_year(db, path, symbol, year):
@@ -26,29 +38,40 @@ def inspect_year(db, path, symbol, year):
                 AND isfinite(bid) AND isfinite(ask) AND ask > bid AND bid > 0
                 AND volume >= 0 AND open_interest >= 0 AS usable
             FROM samples
+        ), budget AS (
+            SELECT *, usable AND expiry > day AND volume > 0 AND open_interest > 0
+                AND round(ask * 100, 4) BETWEEN 200 AND 300
+                AND regexp_full_match(trim(contract_id), symbol || '[0-9]{6}[CP][0-9]{8}')
+                AND substr(trim(contract_id), length(symbol)+1, 6) = strftime(expiry, '%y%m%d')
+                AND abs(try_cast(right(trim(contract_id), 8) as BIGINT) - strike * 1000) < 0.01
+                AS candidate
+            FROM checked
         )
         SELECT count(*), count(*) FILTER (WHERE usable), count(DISTINCT day) FILTER (WHERE usable),
-               count(*) FILTER (WHERE copies > 1), count(*) FILTER (WHERE usable AND expiry > day)
-        FROM checked
+               count(*) FILTER (WHERE copies > 1), count(*) FILTER (WHERE usable AND expiry > day),
+               count(*) FILTER (WHERE candidate),
+               coalesce(sum(round((ask - bid) * 100, 4)) FILTER (WHERE candidate), 0)
+        FROM budget
     """, [str(path), symbol, year]).fetchone()
 
 
 def regression(db, path):
     db.execute("""COPY (SELECT * FROM (VALUES
-        ('valid','2025-01-02','2025-01-03','SPY',100,1,2,1,1),
+        ('SPY250103C00100000','2025-01-02','2025-01-03','SPY',100,1,2,1,1),
         ('crossed','2025-01-02','2025-01-03','SPY',100,3,2,1,1),
         ('dup','2025-01-02','2025-01-03','SPY',100,1,2,1,1),
         ('dup','2025-01-02','2025-01-03','SPY',100,1,2,1,1))
         t(contract_id,date,expiration,symbol,strike,bid,ask,volume,open_interest))
         TO ? (FORMAT PARQUET)""", [str(path)])
-    assert inspect_year(db, path, "SPY", 2025) == (4, 1, 1, 2, 1)
+    assert inspect_year(db, path, "SPY", 2025) == (4, 1, 1, 2, 1, 1, 100)
     path.unlink()
 
 
 def run():
     import duckdb
 
-    report = dict(revision=REV, frequency="EOD", research_only=True, execution_authority=False,
+    fee = paper_fee()
+    report = dict(fee_per_side_usd=fee, assumed_multiplier=100, revision=REV, frequency="EOD", research_only=True, execution_authority=False,
                   intraday_eligible=False, symbols={})
     with tempfile.TemporaryDirectory() as folder, duckdb.connect(":memory:") as db:
         db.execute("SET threads=2")
@@ -58,7 +81,7 @@ def run():
         path = Path(folder) / "year.parquet"
         regression(db, path)
         for symbol, (start, expected) in UNIVERSE.items():
-            counts = [0] * 5
+            counts = [0] * 7
             failures = []
             for year in range(start, 2026):
                 url = f"{BASE}/{symbol.lower()}/options_{year}.parquet"
@@ -76,6 +99,9 @@ def run():
                 finally:
                     path.unlink(missing_ok=True)
             stats = dict(zip(("rows", "two_sided", "sessions", "duplicates", "unexpired_two_sided"), counts))
+            # Every qualifying contract-day gets equal weight. No fill or future price inferred.
+            stats.update(budget_observations=counts[5], mean_spread_plus_fees_usd=(
+                round(counts[6] / counts[5] + 2 * fee, 2) if counts[5] else None))
             stats.update(expected=expected, missing_or_invalid=failures, complete=not failures and counts[0] == expected)
             report["symbols"][symbol] = stats
             print(symbol, stats, flush=True)
