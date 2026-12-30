@@ -1,6 +1,6 @@
 {
   "schema": "free_public_intelligence_v1",
-  "generated_at": "2026-12-30T18:50:34.738486+00:00",
+  "generated_at": "2026-12-30T19:10:22.945143+00:00",
   "status": "DEGRADED",
   "source_errors": {
     "gdelt_attention": "COOLDOWN_ACTIVE",
@@ -24,7 +24,7 @@
     },
     "fed_monetary": {
       "consecutive_failures": 0,
-      "last_success_at": "2026-12-30T18:50:34.738486+00:00"
+      "last_success_at": "2026-12-30T19:10:22.945143+00:00"
     },
     "bls_upcoming": {
       "consecutive_failures": 0,
@@ -57,14 +57,14 @@
       "empty_means_no_news": false
     },
     "fed_monetary": {
-      "state": "OK_EMPTY",
-      "state_ar": "يعمل، ولا عناصر جديدة في النافذة",
+      "state": "OK",
+      "state_ar": "يعمل",
       "error": null,
-      "items": 0,
+      "items": 1,
       "consecutive_failures": 0,
-      "last_success_at": "2026-12-30T18:50:34.738486+00:00",
+      "last_success_at": "2026-12-30T19:10:22.945143+00:00",
       "retry_after": null,
-      "empty_means_no_news": true
+      "empty_means_no_news": false
     },
     "bls_upcoming": {
       "state": "BLOCKED_BY_TERMS",
@@ -110,7 +110,21 @@
     "no_quote_or_freshness_fabrication": true
   },
   "gdelt_attention": [],
-  "fed_monetary": [],
+  "fed_monetary": [
+    {
+      "title": "Minutes of the Federal Open Market Committee, December 8-9, 2026",
+      "published_at": "2026-12-30T19:00:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261230a.htm",
+      "source": "federal_reserve_monetary_rss",
+      "authority": "OFFICIAL_PUBLICATION",
+      "event_type": "RELEASED_NEWS",
+      "price_direction": "UNKNOWN",
+      "impact_level": "MEDIUM",
+      "impact_rules": [
+        "R2_OFFICIAL_MACRO_MEDIUM"
+      ]
+    }
+  ],
   "bls_upcoming": [],
   "press_wire_attention": [],
   "google_news_attention": [],
