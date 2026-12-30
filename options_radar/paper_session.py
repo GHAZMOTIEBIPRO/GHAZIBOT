@@ -47,7 +47,7 @@ STRATEGIES = ("S0_random_control", "S1_production", "S2_shadow_peer_band", "S3_u
 ACTIVE = ("CONFIRMED_BY_AVAILABLE_DATA", "UNUSUAL_ACTIVITY", "EARLY_WATCH")
 EARLY_MAX_MOVE_PCT = 0.3  # the same 0.3 % the classifier uses for "underlying in the same direction"
 EARLY_MAX_PREMIUM_GAIN = 1.25
-FEE_PER_CONTRACT_SIDE = 0.65  # assumed retail schedule, not a broker quote
+FEE_PER_CONTRACT_SIDE = 2.29  # Derayah estimate incl. VAT, https://web.derayah.com/ar/fees/
 STOP_FRACTION = 0.5
 TARGET_MULTIPLE = 1.5
 FRESH_QUOTE_S = 60.0  # entry evidence
@@ -475,6 +475,6 @@ def owner_message(day: str, perf: dict[str, dict[str, Any]], public: dict[str, A
     age_text = escape(", ".join(f"{k}: {v}" for k, v in ages.items())) or "—"
     lines += [f"عمر عرض الدخول: {LRM}{age_text}{LRM}",
               "محاكاة بأسعار Alpaca الإرشادية وليست OPRA.",
-              "شراء عند الطلب وبيع عند العرض · عمولة 0.65$ للعقد لكل جهة.",
+              f"شراء بسعر البائع وبيع بسعر المشتري · عمولة دراية التقديرية مع الضريبة {FEE_PER_CONTRACT_SIDE:.2f}$ لكل جهة.",
               "لا استنتاج قبل 30 صفقة مغلقة لكل استراتيجية."]
     return "\n".join(lines)

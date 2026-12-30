@@ -1,0 +1,13 @@
+# Read-only radar diagnostics
+
+Run **Radar research adapters** from Actions. It also follows a successful stock walk-forward workflow on main. This job has no write permissions and requires no brokerage credentials. It publishes aggregate diagnostics in the run summary only. Production services do not install these dependencies.
+
+- [SKfolio](https://github.com/skfolio/skfolio) uses ten previous observed sessions and one test session. Labels must have been available before midnight New York on the test date. Compare scores above the historical median with all eligible decisive signals on paired days only. Each day receives equal weight. Both returns use the same illustrative 0.06 percentage point round-trip cost on the underlying. Selection on decisive outcomes and missing days preclude a profitability claim.
+- [EdgarTools](https://github.com/dgunning/edgartools) compares existing official filing archive paths locally, without fetching filings or validating their contents.
+- [Alpaca Python](https://github.com/alpacahq/alpaca-py) configures an indicative-only options subscription. The job does not start the stream. Never use order clients, store private quotes or relay prices through this lane.
+- [Price Check](https://github.com/vivek-v-rao/price-check) compares two aligned adjusted daily OHLC frames supplied by the caller. Check source independence, instrument and adjustment basis first. Missing dates are reported separately. The fixture injects a discrepancy without calling any provider.
+- [Pandera](https://github.com/unionai-oss/pandera) and [MarketLint / TickCheck](https://github.com/JIE-Yang-618/TickCheck) validate single-contract quote frames in memory and via transient CSV respectively. Only supply synthetic or appropriately authorized inputs. MarketLint warnings require review.
+- [Options Portfolio Backtester](https://github.com/lambdaclass/options_portfolio_backtester) uses the pinned Python implementation of bid/ask fills and per-contract costs. [NautilusTrader](https://github.com/nautechsystems/nautilus_trader) supplies the one-tick slippage model. The smoke test uses two synthetic snapshots and a standard multiplier of 100. No measured fills, market depth, or contract history are inferred.
+- The separate in-memory paper session estimates $2.29 per side including VAT using [Derayah](https://web.derayah.com/ar/fees/). Other fees are excluded. Existing risk limits still apply to premium plus both fees.
+
+For local use follow the workflow installation steps in a fresh Python 3.12 environment. The optional projects stay separate from core. Respect their upstream licenses and separate market-data terms.

@@ -39,7 +39,7 @@ def test_fill_at_fresh_ask_then_target_and_stop_at_bid():
     reasons = sorted(t["reason"] for t in book.closed)
     assert reasons == ["STOP", "TARGET"] and not book.open
     a = next(t for t in book.closed if t["reason"] == "TARGET")
-    assert abs(a["r"] - ((3.7 - 2.45) * 100 - 1.3) / (2.45 * 100 + 1.3)) < 1e-9
+    assert abs(a["r"] - ((3.7 - 2.45) * 100 - 4.58) / (2.45 * 100 + 4.58)) < 1e-9
 
 
 def test_data_guard_and_skeptic_reject_without_filling():
