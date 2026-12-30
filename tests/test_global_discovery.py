@@ -282,3 +282,59 @@ class V2Tests(unittest.TestCase):
             {"name": "b", "html_url": "https://gitea.com/a/b"},
             {"name": "stock", "html_url": "https://gitea.com/a/stock"}]})
         self.assertEqual(report["candidates"][0]["matched_terms"], ["stock"])
+
+    def test_master_rejects_spy_ambiguity_and_non_us_markets(self):
+        from ghazi_global_discovery.weekly import relevant
+        rejected = [
+            "Machine learning for Gravity Spy: Glitch classification and dataset",
+            "The potential of historical spy-satellite imagery to support research",
+            "NASA mulls options for Hubble-grade spy telescopes",
+            "Historical Dictionary of British Spy Fiction",
+            "Remote Operated Spy Robot Vehicle",
+            "SPYvsSPY Spy vs. Spy Data",
+            "Cold War spy satellite images",
+            "Indian Stock Market Minute Data",
+            "NSE BSE stock market data MCP",
+            "SPY historical data",  # ambiguous without financial terms
+        ]
+        accepted = [
+            "Historical US options data in Python for a single SPY expiration",
+            "Empirical Evidence of the Volatility Smile in SPY Options Markets",
+            "Forecastable but Priced: Intraday Volatility Forecasts in SPY 0DTE Options",
+            "Financial stock market OHLCV data",
+            "Tastytrade research MCP options trading",
+            "SPX and SPY options",
+        ]
+        for title in rejected:
+            with self.subTest(title=title):
+                self.assertFalse(relevant(title))
+        for title in accepted:
+            with self.subTest(title=title):
+                self.assertTrue(relevant(title))
+
+    def test_master_filter_counts_and_generic_opt_out(self):
+        from ghazi_global_discovery.v2 import search, markdown
+        payload = {"data": [
+            {"name": "Gravity Spy dataset", "html_url": "https://gitea.com/a/b"},
+            {"name": "SPY options data", "html_url": "https://gitea.com/a/c"},
+            {"name": "Indian stock minute data", "html_url": "https://gitea.com/a/d"},
+        ]}
+        report = search("SPY options historical data", ["gitea"], fetch=lambda _: payload, profile="master")
+        self.assertEqual([r["name"] for r in report["candidates"]], ["SPY options data"])
+        self.assertEqual((report["runs"][0]["count"], report["runs"][0]["kept"], report["excluded"]), (3, 1, 2))
+        self.assertIn("Returned | Kept", markdown(report))
+        self.assertEqual(len(search("test", ["gitea"], fetch=lambda _: payload)["candidates"]), 3)
+
+    def test_cli_explicit_query_retains_master_filter(self):
+        from unittest.mock import patch
+        from ghazi_global_discovery.v2 import main
+        import contextlib
+        import io
+        expected = {"runs": [{"status": "ok"}], "candidates": []}
+        for flag, profile in [([], "master"), (["--unfiltered"], None),
+                              (["--profile", "legal"], "legal")]:
+            with patch("sys.argv", ["v2", "--query", "SPY options data"] + flag), \
+                    patch("ghazi_global_discovery.v2.search", return_value=expected) as mocked, \
+                    contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(main(), 0)
+                self.assertEqual(mocked.call_args.kwargs["profile"], profile)
