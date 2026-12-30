@@ -81,6 +81,22 @@
     }
     return lines;
   }
+  function minuteView(sheet,now=Date.now()){
+    const m=sheet?.minute_audit, c=m?.counts;
+    const unavailable=["الفحص غير متاح","لا يوجد تقرير صالح وحديث لهذه النافذة."];
+    const stamp=Date.parse(sheet?.generated_at), end=Date.parse(m?.end);
+    if(sheet?.schema!=="ghazi.daily_plan_sheet.v1"||sheet?.research_only!==true||
+       sheet.execution_authority!==false||sheet.decision_authority!==false||
+       m?.schema!=="ghazi.minute_audit.v1"||m.family!=="alpaca"||m.requested!==6||
+       m.execution_eligible!==false||m.delay_minutes!==16||!fin(stamp)||!fin(end)||
+       now<stamp||now-stamp>36*3600000||stamp-end<16*60000||now-end>4*86400000||
+       ![c?.MATCH,c?.INCOMPLETE,c?.CONFLICT].every(x=>Number.isInteger(x)&&x>=0)||
+       c.MATCH+c.INCOMPLETE+c.CONFLICT!==6)return unavailable;
+    const date=new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn",
+      {dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Riyadh"}).format(new Date(end));
+    return ["تطابق "+c.MATCH+" من 6",
+      "اختلاف "+c.CONFLICT+" · غير مكتمل "+c.INCOMPLETE+" · نهاية النافذة بتوقيت الرياض "+date];
+  }
   function ownerView(data,now=Date.now()){
     const o=data?.owner_evidence, n=o?.requested, f=o?.counts;
     const unavailable=["لا يوجد فحص خاص حديث","يتوقف العرض عند نقص الدليل أو تقادمه."];
@@ -165,6 +181,14 @@
         if(response.ok)data=await response.json();
       }catch(_error){ /* Fail closed and show the unavailable report. */ }
       render(assess(data));
+      let sheet=null;
+      try{
+        const response=await fetch(FEED.replace("trading_readiness.json","daily_plan.json"),{cache:"no-store"});
+        if(response.ok)sheet=await response.json();
+      }catch(_error){ /* keep unavailable */ }
+      const [result,note]=minuteView(sheet);
+      document.getElementById("minute-result").textContent=result;
+      document.getElementById("minute-detail").textContent=note;
       let proof=null;
       try{
         const response=await fetch(FEED.replace("trading_readiness.json","site_strength.json"),{cache:"no-store"});
@@ -175,5 +199,5 @@
       document.getElementById("own-frames").textContent=detail;
     });
   }
-  return {validate,assess,ownerView,costLines,CHECKS,BLOCKERS,FEED};
+  return {validate,assess,minuteView,ownerView,costLines,CHECKS,BLOCKERS,FEED};
 });

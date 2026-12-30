@@ -60,3 +60,13 @@ assert.match(ownerView(proof,now)[0],/51/);
 assert.deepEqual(ownerView(proof,now+37*3600000),ownerView(null));
 proof.owner_evidence.counts.daily=36;
 assert.deepEqual(ownerView(proof,now),ownerView(null));
+
+const {minuteView}=require("../public/trading-readiness.js");
+const sheet={schema:"ghazi.daily_plan_sheet.v1",research_only:true,execution_authority:false,
+  decision_authority:false,generated_at:new Date(now).toISOString(),
+  minute_audit:{schema:"ghazi.minute_audit.v1",requested:6,family:"alpaca",delay_minutes:16,
+  end:new Date(now-16*60000).toISOString(),execution_eligible:false,counts:{MATCH:4,CONFLICT:1,INCOMPLETE:1}}};
+assert.match(minuteView(sheet,now)[0],/4/);
+assert.deepEqual(minuteView(sheet,now+37*3600000),minuteView(null));
+sheet.minute_audit.counts.MATCH=6;
+assert.deepEqual(minuteView(sheet,now),minuteView(null));
