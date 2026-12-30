@@ -1,8 +1,8 @@
 {
  "schema": "ghazi.source_log.v1",
- "generated_at": "2026-12-30T18:20:14.833799+00:00",
+ "generated_at": "2026-12-30T18:47:04.988854+00:00",
  "window_days": 14,
- "window_start": "2026-12-16T18:20:14.833799+00:00",
+ "window_start": "2026-12-16T18:47:04.988854+00:00",
  "method": "One run = one published version of the producer's file (distinct generated_at) on bot-state. NOT_ATTEMPTED (gate, key, terms) is excluded from the ratio; a run that never wrote its file is not seen here (see workflow reliability).",
  "method_ar": "كل تشغيل = نسخة منشورة من ملف المصدر على bot-state خلال النافذة. التشغيل الموقوف بسبب شرط أو مفتاح لا يُحسب فشلًا ولا نجاحًا. نجاح الجلب لا يعني صحة التحليل.",
  "sources": [
@@ -28,16 +28,16 @@
     ]
    },
    "rights_key": "alpaca",
-   "runs_seen": 58,
-   "attempted": 58,
-   "succeeded": 33,
-   "fully_ok": 33,
-   "success_ratio": 0.569,
-   "last_success_at": "2026-12-30T14:03:35.050236+00:00",
-   "last_run_at": "2026-12-30T14:03:35.050236+00:00",
+   "runs_seen": 59,
+   "attempted": 59,
+   "succeeded": 34,
+   "fully_ok": 34,
+   "success_ratio": 0.576,
+   "last_success_at": "2026-12-30T18:44:36.164929+00:00",
+   "last_run_at": "2026-12-30T18:44:36.164929+00:00",
    "last_outcome": "OK",
    "last_detail": "35/35 symbols with daily bars",
-   "last_commit": "1cabc95c68"
+   "last_commit": "c1f68708b6"
   },
   {
    "key": "tradier_options",
@@ -100,10 +100,10 @@
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2026-12-30T18:09:45.439947+00:00",
+   "last_run_at": "2026-12-30T18:29:49.708413+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "SOURCE_TERMS_BLOCKED",
-   "last_commit": "ef37c6defb"
+   "last_commit": "88e1760d74"
   },
   {
    "key": "sec_edgar",
