@@ -40,6 +40,8 @@ jobs:
         run: python -m ghazi_global_discovery.v3 --snapshot --format markdown
       - name: V4 offline market-source evidence
         run: python -m ghazi_global_discovery.v4
+      - name: V5 offline liquidity-source evidence
+        run: python -m ghazi_global_discovery.v5
       - name: Metadata only without secrets
         env:
           PROFILE: ${{ inputs.profile || 'master' }}

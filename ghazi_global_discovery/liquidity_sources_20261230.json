@@ -1,0 +1,253 @@
+{
+  "version": 5,
+  "date": "2026-12-30",
+  "research_only": true,
+  "approved": 0,
+  "execution_grade": false,
+  "leads_count": 21,
+  "platform_count": 13,
+  "leads": [
+    {
+      "platform": "OCC",
+      "name": "Daily open interest reports",
+      "kind": "data_reference",
+      "url": "https://www.theocc.com/market-data/market-data-reports/other-market-data-info/batch-processing/daily-open-interest",
+      "finding": "Daily OI download documented",
+      "status": "manual_reference_only",
+      "restriction": "Site terms restrict automated access and commercial exploitation; obtain permission for integration."
+    },
+    {
+      "platform": "OCC",
+      "name": "Volume by account type",
+      "kind": "data_reference",
+      "url": "https://www.theocc.com/market-data/market-data-reports/volume-and-open-interest/volume-query",
+      "finding": "Daily/weekly/monthly volume, customer/firm/market maker categories",
+      "status": "manual_reference_only",
+      "restriction": "No intraday or individual institutional intent; same terms."
+    },
+    {
+      "platform": "ORATS",
+      "name": "Historical one-minute options",
+      "kind": "vendor",
+      "url": "https://orats.com/one-minute-data",
+      "finding": "One-minute strikes, Greeks and IV; sample AAPL day advertised",
+      "status": "sample_advertised",
+      "restriction": "License and sample usability pending; paid archive not free; no download."
+    },
+    {
+      "platform": "ORATS",
+      "name": "Time and Sales API",
+      "kind": "vendor",
+      "url": "https://orats.com/docs/time-and-sales-api",
+      "finding": "Prints with quote context and inferred aggressor; corrections matter",
+      "status": "documented_only",
+      "restriction": "Paid access/rights unresolved; derived stock reference not actual equity quote."
+    },
+    {
+      "platform": "ThetaData",
+      "name": "Free EOD options",
+      "kind": "vendor",
+      "url": "https://www.thetadata.net/docs/Articles/Getting-Started/Subscriptions.html",
+      "finding": "Free EOD; minute quotes, OI and prints require higher tier",
+      "status": "documented_only",
+      "restriction": "No login or entitlement tested."
+    },
+    {
+      "platform": "Tradier",
+      "name": "Brokerage and sandbox market data",
+      "kind": "vendor",
+      "url": "https://docs.tradier.com/brokerage-api/market-data",
+      "finding": "Sandbox delayed; brokerage Greeks hourly; expired option history unavailable",
+      "status": "documented_only",
+      "restriction": "Not a full historical 0DTE source."
+    },
+    {
+      "platform": "Cboe DataShop",
+      "name": "Option quote intervals",
+      "kind": "vendor",
+      "url": "https://datashop.cboe.com/option-quote-intervals",
+      "finding": "Sample advertised; 1-minute NBBO; optional Greeks/OI",
+      "status": "sample_advertised",
+      "restriction": "Sample rights not checked; no purchase or download."
+    },
+    {
+      "platform": "Tick Data",
+      "name": "Historical options",
+      "kind": "vendor",
+      "url": "https://www.tickdata.com/product/historical-options-data/",
+      "finding": "SPY/SPX historical NBBO plus trades, minute bars",
+      "status": "documented_only",
+      "restriction": "Commercial terms, no free entitlement established."
+    },
+    {
+      "platform": "Hugging Face",
+      "name": "Syncster US Market 1-Minute Data",
+      "kind": "dataset",
+      "url": "https://huggingface.co/datasets/syncster-data/us-market-1m-data",
+      "finding": "Advertised free gated multi-billion-row minute OHLCV",
+      "status": "gated",
+      "restriction": "License other; uploader asks info; source rights unknown; no bid/ask."
+    },
+    {
+      "platform": "Hugging Face",
+      "name": "Options-Daily-Price",
+      "kind": "dataset",
+      "url": "https://huggingface.co/datasets/paperswithbacktest/Options-Daily-Price",
+      "finding": "Daily option history and computed Greeks",
+      "status": "gated_paid",
+      "restriction": "Subscription tied to access; not free download."
+    },
+    {
+      "platform": "Hugging Face",
+      "name": "OpenMedallion",
+      "kind": "dataset",
+      "url": "https://huggingface.co/datasets/oyi77/OpenMedallion",
+      "finding": "SPY chain snapshot file advertised with MIT dataset label",
+      "status": "quarantined",
+      "restriction": "Upstream asset rights unverified; snapshot not continuous history."
+    },
+    {
+      "platform": "Hugging Face",
+      "name": "stocks-options",
+      "kind": "dataset",
+      "url": "https://huggingface.co/datasets/siddharthmb/stocks-options",
+      "finding": "Option chain CSV listed",
+      "status": "quarantined",
+      "restriction": "Coverage, licensing and source unknown."
+    },
+    {
+      "platform": "Kaggle",
+      "name": "SPY daily EOD quotes 2020–2022",
+      "kind": "dataset",
+      "url": "https://www.kaggle.com/datasets/kylegraupe/spy-daily-eod-options-quotes-2020-2022",
+      "finding": "Author public listing claims daily close snapshots",
+      "status": "quarantined",
+      "restriction": "Underlying source rights and download license unverified; EOD not minute."
+    },
+    {
+      "platform": "SourceForge",
+      "name": "QuantLib",
+      "kind": "code",
+      "url": "https://sourceforge.net/projects/quantlib/",
+      "finding": "BSD-listed pricing and risk library",
+      "status": "reference_only",
+      "restriction": "No source copied or dependency tested; not a price feed."
+    },
+    {
+      "platform": "SourceForge",
+      "name": "OptionMatrix",
+      "kind": "code",
+      "url": "https://sourceforge.net/projects/optionmatrix/",
+      "finding": "Option-pricing calculator with many models",
+      "status": "reference_only",
+      "restriction": "No binaries/code downloaded; license and dependency audit pending."
+    },
+    {
+      "platform": "SourceForge",
+      "name": "JQuantLib",
+      "kind": "code",
+      "url": "https://sourceforge.net/projects/jquant/",
+      "finding": "Java pricing library, QuantLib-related",
+      "status": "reference_only",
+      "restriction": "Not independent market data; license audit pending."
+    },
+    {
+      "platform": "Gitee",
+      "name": "vn.py option-master documented fork",
+      "kind": "code",
+      "url": "https://gitee.com/trowsoft/vnpy/blob/master/README.md",
+      "finding": "Pricing, IV surface and Greeks for Chinese options",
+      "status": "reference_only",
+      "restriction": "Domestic Chinese market; no US data evidence; transaction code excluded."
+    },
+    {
+      "platform": "GitCode",
+      "name": "Fincept Terminal technical article",
+      "kind": "article",
+      "url": "https://blog.gitcode.com/0d9621e72f932fbb78a4525057d8b7d2.html",
+      "finding": "Analytics and derivatives project description",
+      "status": "reference_only",
+      "restriction": "Article only; repo/license not verified."
+    },
+    {
+      "platform": "GitLab",
+      "name": "PETSc Black-Scholes example",
+      "kind": "code",
+      "url": "https://gitlab.com/petsc/petsc/-/blob/183cd29ee28cacc3ee84c625478d276606b77b2c/src/tao/complementarity/tutorials/blackscholes.c",
+      "finding": "Numerical American put pricing example",
+      "status": "reference_only",
+      "restriction": "Numerical benchmark only, no data; license/compatibility pending."
+    },
+    {
+      "platform": "SSRN",
+      "name": "The Market for 0DTE: The Role of Liquidity Providers in Volatility Attenuation",
+      "kind": "research",
+      "url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4881008",
+      "finding": "Empirical market maker intermediation study",
+      "status": "abstract_only",
+      "restriction": "No raw data or strategy effect validated."
+    },
+    {
+      "platform": "SSRN",
+      "name": "0DTEs: Trading, Gamma Risk and Volatility Propagation",
+      "kind": "research",
+      "url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4692190",
+      "finding": "Gamma inventory research",
+      "status": "abstract_only",
+      "restriction": "Cannot infer dealer position from public OI alone."
+    }
+  ],
+  "search_limits": {
+    "indexed_search_blocked": [
+      "Codeberg",
+      "SourceHut",
+      "Gitea",
+      "Launchpad"
+    ],
+    "no_relevant_verified_result": [
+      "Bitbucket",
+      "Forgejo",
+      "Radicle",
+      "Zenodo (new lead not independently verified in this cycle)"
+    ],
+    "note": "Indexed web search, not a fresh live API sweep. V2 existing availability and token limits unchanged."
+  },
+  "actual_connected": {
+    "alpaca_trade_audit": {
+      "symbol": "SPY250616C00600000",
+      "received_trades": 48,
+      "valid_trades": 48,
+      "received_quotes": 0,
+      "valid_quotes": 0,
+      "trade_issues": {
+        "identical_print_unresolved": 1
+      },
+      "quote_issues": {},
+      "price_location_counts": {
+        "no_usable_prior_quote": 48
+      },
+      "max_quote_age_ms": 1000,
+      "pagination_complete_claimed": true,
+      "pagination_independently_verified": false,
+      "trade_conditions_reconciled": false,
+      "buyer_seller_initiation_verified": false,
+      "institutional_flow_verified": false,
+      "dealer_gamma_verified": false,
+      "gamma_flip": null,
+      "open_interest_verified": false,
+      "rights_verified": false,
+      "execution_grade": false,
+      "research_only": true
+    },
+    "test_window": "2025-06-16T13:30:00Z–13:30:10Z",
+    "massive_quotes": "NOT_ENTITLED (prior test)",
+    "massive_trades": "NOT_ENTITLED (current test)",
+    "raw_data_saved": false
+  },
+  "next": [
+    "Seek explicitly licensed quote archive or sample",
+    "OCC manual reports only unless automated use authorized",
+    "Reconcile trade corrections and conditions before volume aggregation",
+    "Do not infer dealer gamma or institution identity from trade prints or OI"
+  ]
+}

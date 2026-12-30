@@ -454,3 +454,68 @@ class V4Tests(unittest.TestCase):
         self.assertFalse(result["rights_verified"])
         self.assertFalse(result["quote_quality_verified"])
         self.assertNotIn("bars", result["series"]["a"])
+
+
+class V5Tests(unittest.TestCase):
+    def base(self):
+        return dict(symbol="SPY250616C00600000", start="2025-06-16T13:30:00Z",
+                    end="2025-06-16T13:30:10Z")
+
+    def trade(self, t="2025-06-16T13:30:00.500000001Z", price=2.0):
+        return dict(t=t, p=price, s=1)
+
+    def quote(self, t="2025-06-16T13:30:00.100000001Z", bid=1.9, ask=2):
+        return dict(t=t, bid=bid, ask=ask, bid_size=1, ask_size=1)
+
+    def test_nanos_preserved(self):
+        from ghazi_global_discovery.v5 import ns
+        self.assertEqual(ns("2025-06-16T13:30:00.000000001Z"), 1750080600000000001)
+        self.assertEqual(ns("2025-06-16T09:30:00.000000001-04:00"), 1750080600000000001)
+
+    def test_no_quotes_no_inference(self):
+        from ghazi_global_discovery.v5 import audit
+        result = audit(dict(self.base(), trades=[self.trade()]))
+        self.assertEqual(result["price_location_counts"], {"no_usable_prior_quote": 1})
+        self.assertFalse(result["institutional_flow_verified"])
+        self.assertIsNone(result["gamma_flip"])
+
+    def test_price_location_not_aggressor(self):
+        from ghazi_global_discovery.v5 import audit
+        result = audit(dict(self.base(), trades=[self.trade()], quotes=[self.quote()]))
+        self.assertEqual(result["price_location_counts"], {"at_or_above_ask": 1})
+        self.assertFalse(result["buyer_seller_initiation_verified"])
+
+    def test_no_lookahead_or_same_timestamp(self):
+        from ghazi_global_discovery.v5 import audit
+        for qt in ("2025-06-16T13:30:00.500000001Z", "2025-06-16T13:30:00.600000001Z"):
+            result = audit(dict(self.base(), trades=[self.trade()], quotes=[self.quote(qt)]))
+            self.assertEqual(result["price_location_counts"], {"no_usable_prior_quote": 1})
+
+    def test_same_timestamp_update_blocks_earlier_quote(self):
+        from ghazi_global_discovery.v5 import audit
+        result = audit(dict(self.base(), trades=[self.trade()],
+                            quotes=[self.quote(), self.quote("2025-06-16T13:30:00.500000001Z")]))
+        self.assertEqual(result["price_location_counts"], {"no_usable_prior_quote": 1})
+
+    def test_stale_crossed_and_ambiguous_quotes(self):
+        from ghazi_global_discovery.v5 import audit
+        t = "2025-06-16T13:30:00.300000001Z"
+        for quotes in ([self.quote()], [self.quote(), self.quote(t, 3, 2)],
+                       [self.quote(), self.quote(t), self.quote(t)]):
+            max_age = 10 if len(quotes) == 1 else 1000
+            result = audit(dict(self.base(), trades=[self.trade()], quotes=quotes, max_quote_age_ms=max_age))
+            self.assertEqual(result["price_location_counts"], {"no_usable_prior_quote": 1})
+
+    def test_identical_print_not_silently_deleted(self):
+        from ghazi_global_discovery.v5 import audit
+        row = self.trade()
+        result = audit(dict(self.base(), trades=[row, row]))
+        self.assertEqual(result["valid_trades"], 2)
+        self.assertEqual(result["trade_issues"]["identical_print_unresolved"], 1)
+
+    def test_bad_trade(self):
+        from ghazi_global_discovery.v5 import audit
+        result = audit(dict(self.base(), trades=[self.trade(price=-1),
+                            self.trade("2025-06-16T13:30:10Z")]))
+        self.assertEqual(result["valid_trades"], 0)
+        self.assertEqual(result["trade_issues"], {"invalid_trade": 1, "outside_window": 1})
