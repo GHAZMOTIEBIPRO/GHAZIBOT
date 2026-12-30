@@ -400,3 +400,48 @@ python -m ghazi_global_discovery.v7 --pilot
 python -m ghazi_global_discovery.v7 --db "$HOME/.ghazi-discovery/research.sqlite" \
  --source alpaca --feed iex --symbol SPY --symbol QQQ --symbol NVDA --symbol TSLA --symbol AMD --cost-bps 10
 ```
+
+### V8 — global technology lab (optional, research only)
+
+V8 retains all 18 V2 discovery adapters, and adds four explicit bounded public
+metadata endpoints: arXiv, Semantic Scholar, PyPI exact package lookup, and OSV
+exact package/version advisory lookup. Six further services are catalogued as
+references, scoped/authorization-review or metadata via V2; not live connectors.
+No auto-install, no external code copying, no automatic approval, no provider
+credentials used, no automatic external queries by CI. Metadata/license claims
+are not license or security clearance. Live endpoint calls from this execution
+environment returned unavailable; retry only from an authorized network, obey
+each provider's rate limits and terms, and never loop on HTTP 429.
+
+```sh
+python -m ghazi_global_discovery.v8 --snapshot
+python -m ghazi_global_discovery.v8 --catalog
+python -m ghazi_global_discovery.v8 --lab
+python -m ghazi_global_discovery.v8 --source arxiv --query "option pricing"
+python -m ghazi_global_discovery.v8 --source semantic-scholar --query "option pricing"
+python -m ghazi_global_discovery.v8 --source pypi --query numpy
+python -m ghazi_global_discovery.v8 --source osv --query numpy --version 2.3.5
+python -m ghazi_global_discovery.v8 --db /private/archive.sqlite --source alpaca --feed iex --symbol SPY
+```
+
+The lab runs only explicitly invoked, already installed NumPy, SciPy, pandas
+and scikit-learn; unavailable packages are recorded, not installed. Native
+Termux package compatibility is not established. Installed metadata is not an
+audit of upstream release provenance. Local synthetic numerical checks passed
+for all four libraries; `pip check` found no broken requirements, not a
+vulnerability scan. QuantLib, River, Optuna were unavailable. No foreign project
+or code added to production. Optional archive benchmark predicts next completed
+bar's positive open-to-close label, using only previous contiguous bars, with
+five sessions of training and two held-out sessions per fold. Preprocessing is
+fitted only on training. A training-label prior is the comparison baseline.
+Brier score is a research diagnostic, not an externally calibrated probability
+or trading returns.
+
+Snapshot: fresh Alpaca IEX SPY 5-minute bars, 2025-08-04 through 2025-08-22,
+15 sessions, 1,170 structurally valid bars, zero missing at provider 5m resolution,
+5 chronological folds / 750 holdout rows. Logistic regression Brier 0.255397
+versus prior 0.250108 (lower better); **failed to outperform**. No trade, quote,
+options or profitability claims. Raw data not committed or persisted.
+Data redistribution and production use rights remain unverified. No adoption
+until the existing V3 review desks have substantive evidence, independent
+security/license/compatibility checks and out-of-sample utility.

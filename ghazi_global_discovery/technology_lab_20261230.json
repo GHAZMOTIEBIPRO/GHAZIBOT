@@ -1,0 +1,209 @@
+{
+  "lab": {
+    "inventory": {
+      "numpy": {
+        "version": "2.3.5",
+        "license_expression": null,
+        "license_classifiers": [
+          "License :: OSI Approved :: BSD License"
+        ],
+        "declared_requirements": 0,
+        "status": "installed_metadata_only"
+      },
+      "scipy": {
+        "version": "1.17.0",
+        "license_expression": null,
+        "license_classifiers": [
+          "License :: OSI Approved :: BSD License"
+        ],
+        "declared_requirements": 38,
+        "status": "installed_metadata_only"
+      },
+      "pandas": {
+        "version": "2.2.3",
+        "license_expression": null,
+        "license_classifiers": [
+          "License :: OSI Approved :: BSD License"
+        ],
+        "declared_requirements": 85,
+        "status": "installed_metadata_only"
+      },
+      "scikit-learn": {
+        "version": "1.8.0",
+        "license_expression": "BSD-3-Clause",
+        "license_classifiers": [],
+        "declared_requirements": 53,
+        "status": "installed_metadata_only"
+      },
+      "QuantLib": {
+        "status": "not_installed"
+      },
+      "river": {
+        "status": "not_installed"
+      },
+      "optuna": {
+        "status": "not_installed"
+      }
+    },
+    "checks": {
+      "numpy": "synthetic_pass",
+      "scipy": "synthetic_pass",
+      "pandas": "synthetic_pass",
+      "scikit-learn": "synthetic_pass"
+    },
+    "research_only": true,
+    "promotion_allowed": false,
+    "execution_grade": false,
+    "security_verified": false,
+    "rights_verified": false
+  },
+  "catalog": {
+    "arxiv": [
+      "public_query",
+      "https://info.arxiv.org/help/api/user-manual.html"
+    ],
+    "semantic-scholar": [
+      "public_query",
+      "https://www.semanticscholar.org/product/api"
+    ],
+    "pypi": [
+      "exact_package",
+      "https://docs.pypi.org/api/json/"
+    ],
+    "osv": [
+      "exact_package_version",
+      "https://google.github.io/osv.dev/post-v1-query/"
+    ],
+    "ecosystems": [
+      "documented_reference",
+      "https://docs.ecosyste.ms/docs/services/data-services/packages/"
+    ],
+    "libraries.io": [
+      "authorization_review",
+      "https://libraries.io/api"
+    ],
+    "product-hunt": [
+      "authorization_review",
+      "https://api.producthunt.com/v2/docs"
+    ],
+    "alternativeto": [
+      "manual_reference",
+      "https://alternativeto.net/"
+    ],
+    "researchgate": [
+      "manual_reference",
+      "https://www.researchgate.net/"
+    ],
+    "ssrn": [
+      "metadata_via_v2",
+      "https://www.ssrn.com/"
+    ]
+  },
+  "historical_pilot": {
+    "provider": "Alpaca",
+    "feed": "iex",
+    "symbol": "SPY",
+    "timeframe_minutes": 5,
+    "sessions": 15,
+    "bars": 1170,
+    "missing_bars": 0,
+    "first_day": "2025-08-04",
+    "last_day": "2025-08-22",
+    "benchmark": {
+      "research_only": true,
+      "promotion_allowed": false,
+      "execution_grade": false,
+      "security_verified": false,
+      "rights_verified": false,
+      "folds": [
+        {
+          "train_days": [
+            "2025-08-04",
+            "2025-08-05",
+            "2025-08-06",
+            "2025-08-07",
+            "2025-08-08"
+          ],
+          "test_days": [
+            "2025-08-11",
+            "2025-08-12"
+          ],
+          "observations": 150
+        },
+        {
+          "train_days": [
+            "2025-08-06",
+            "2025-08-07",
+            "2025-08-08",
+            "2025-08-11",
+            "2025-08-12"
+          ],
+          "test_days": [
+            "2025-08-13",
+            "2025-08-14"
+          ],
+          "observations": 150
+        },
+        {
+          "train_days": [
+            "2025-08-08",
+            "2025-08-11",
+            "2025-08-12",
+            "2025-08-13",
+            "2025-08-14"
+          ],
+          "test_days": [
+            "2025-08-15",
+            "2025-08-18"
+          ],
+          "observations": 150
+        },
+        {
+          "train_days": [
+            "2025-08-12",
+            "2025-08-13",
+            "2025-08-14",
+            "2025-08-15",
+            "2025-08-18"
+          ],
+          "test_days": [
+            "2025-08-19",
+            "2025-08-20"
+          ],
+          "observations": 150
+        },
+        {
+          "train_days": [
+            "2025-08-14",
+            "2025-08-15",
+            "2025-08-18",
+            "2025-08-19",
+            "2025-08-20"
+          ],
+          "test_days": [
+            "2025-08-21",
+            "2025-08-22"
+          ],
+          "observations": 150
+        }
+      ],
+      "holdout_observations": 750,
+      "brier_model": 0.25539715077472613,
+      "brier_train_prior": 0.25010844444444447,
+      "empirically_validated": false,
+      "profitability_validated": false
+    }
+  },
+  "dependency_check": "pip check: no broken requirements found; not security scan",
+  "live_new_api_status": {
+    "arxiv": "unavailable_or_invalid in restricted shell; official docs reviewed, live response not verified",
+    "semantic-scholar": "unavailable_or_invalid in restricted shell; official docs reviewed, live response not verified",
+    "pypi": "unavailable_or_invalid in restricted shell; official docs reviewed, live response not verified",
+    "osv": "unavailable_or_invalid in restricted shell; official docs reviewed, live response not verified"
+  },
+  "research_only": true,
+  "promotion_allowed": false,
+  "execution_grade": false,
+  "security_verified": false,
+  "rights_verified": false
+}

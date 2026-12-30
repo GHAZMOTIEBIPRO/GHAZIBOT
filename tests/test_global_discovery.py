@@ -676,3 +676,79 @@ class V7Tests(unittest.TestCase):
         day, _, bars = self.groups(1)[0]
         with self.assertRaises(ValueError):
             opportunities([(day, "option", bars)], 5)
+
+
+class TechnologyLabTests(unittest.TestCase):
+    def test_fixed_endpoints_and_package_scope(self):
+        from ghazi_global_discovery.v8 import request
+        import urllib.parse
+        self.assertEqual(urllib.parse.urlsplit(request("arxiv", "options pricing").full_url).hostname, "export.arxiv.org")
+        self.assertEqual(request("pypi", "scipy").full_url, "https://pypi.org/pypi/scipy/json")
+        self.assertEqual(request("osv", "scipy", "1.17.0").get_method(), "POST")
+        for name in ("../x", "https://evil.example", "a/b"):
+            with self.assertRaises(ValueError):
+                request("pypi", name)
+        with self.assertRaises(ValueError):
+            request("osv", "scipy")
+
+    def test_metadata_not_approval(self):
+        from ghazi_global_discovery.v8 import discover
+        r = discover("semantic-scholar", "options", transport=lambda req: b'{"data":[{"title":"Options","paperId":"id"}]}')
+        self.assertEqual(r["status"], "ok_metadata")
+        self.assertEqual(r["records"][0]["license"], "unknown")
+        self.assertFalse(r["promotion_allowed"])
+
+    def test_xml_rejection_and_size(self):
+        from ghazi_global_discovery.v8 import parse, LIMIT
+        for raw in (b'<!DOCTYPE x [<!ENTITY a "x">]><x/>', b'x'*(LIMIT+1), b'\xff'):
+            with self.assertRaises(ValueError):
+                parse("arxiv", raw)
+
+    def test_atom_parsing(self):
+        from ghazi_global_discovery.v8 import parse
+        r = parse("arxiv", b'<feed xmlns="http://www.w3.org/2005/Atom"><entry><title> A paper </title><id>123</id></entry></feed>')
+        self.assertEqual(r, [{"title":"A paper","id":"123","license":"unknown"}])
+
+    def test_osv_errors_fail_closed(self):
+        from ghazi_global_discovery.v8 import discover
+        for raw in (b'{"error":"denied"}', b'{"vulns":[],"next_page_token":"x"}', b'{"vulns":[{}]}'):
+            r = discover("osv","numpy","2.3.5",transport=lambda req: raw)
+            self.assertEqual(r["status"],"unavailable_or_invalid")
+        r = discover("osv","numpy","2.3.5",transport=lambda req: b'{}')
+        self.assertTrue(r["no_findings_is_not_security_clearance"])
+        self.assertFalse(r["security_verified"])
+
+    def test_holdout_feature_no_future_leakage(self):
+        from ghazi_global_discovery.v8 import feature_rows, synthetic_groups
+        groups = synthetic_groups()
+        day, _, bars = groups[0]
+        a = feature_rows(groups,5)[day][0]
+        t,o,h,l,c,v = bars[3]
+        bars[3] = (t,o,max(h,o+1),min(l,o-1),o+1 if a[1] == 0 else o-1,v)
+        b = feature_rows(groups,5)[day][0]
+        self.assertEqual(a[0],b[0])
+        self.assertNotEqual(a[1],b[1])
+
+    def test_gap_and_option_refusal(self):
+        from ghazi_global_discovery.v8 import feature_rows, synthetic_groups
+        day, _, bars = synthetic_groups()[0]
+        self.assertEqual(len(feature_rows([(day,"stock",bars)],5)[day]),27)
+        bars.pop(10)
+        self.assertEqual(len(feature_rows([(day,"stock",bars)],5)[day]),23)
+        with self.assertRaises(ValueError):
+            feature_rows([(day,"option",bars)],5)
+
+    def test_black_scholes_reference(self):
+        import math
+        from ghazi_global_discovery.v8 import black_scholes
+        self.assertAlmostEqual(black_scholes(lambda x: .5*math.erfc(-x/math.sqrt(2)),100,100,1,.05,.2),10.450583572,places=8)
+
+    def test_saved_snapshot_is_not_promotion(self):
+        from ghazi_global_discovery.v8 import SNAPSHOT
+        import json
+        r = json.loads(SNAPSHOT.read_text())
+        self.assertFalse(r["promotion_allowed"])
+        self.assertFalse(r["historical_pilot"]["benchmark"]["profitability_validated"])
+        self.assertEqual(r["historical_pilot"]["bars"],1170)
+        self.assertGreater(r["historical_pilot"]["benchmark"]["brier_model"],
+                           r["historical_pilot"]["benchmark"]["brier_train_prior"])
