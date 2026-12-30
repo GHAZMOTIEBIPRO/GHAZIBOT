@@ -43,7 +43,7 @@ import pandas as pd
 from options_radar import analysis_card as card
 from options_radar import daily_plan as dp
 from options_radar import ohlcv_quality as quality
-from options_radar import owner_flow
+from options_radar import owner_flow, data_intelligence
 from options_radar import premarket_map as pm
 from options_radar import premarket_report as report
 from options_radar import telegram_market_digest as digest
@@ -356,6 +356,10 @@ def plan_from_provider(provider: Any, symbol: str, facts: dict[str, Any], sessio
         # extended-hours bars after the prior close, completed before the provider's delay boundary
         plan["premarket"] = pm.premarket_reference(minute["bars"], session_open=opening, prior_close_at=sessions[-1][1],
                                                    usable_until=now - timedelta(minutes=16))
+    if symbol in data_intelligence.PRIORITY and minute_q["status"] == "OK":
+        span = data_intelligence.window(sessions, now)
+        if span:
+            plan["_minute_reference"] = [b for b in minute_q["clean"] if span[0] <= b["t"] < span[1]]
     status["quality"] = {"daily": daily_q["status"], "5m": minute_q["status"]}
     return plan, status
 
@@ -873,6 +877,10 @@ def main() -> int:
     sheet = build(now, watch, _load(args.data_dir / "public_macro.json"),
                   _load(args.data_dir / "macro_regimes.json"), private,
                   (_load(args.data_dir / "nasdaq_listed.json"), _load(args.data_dir / "symbol_directory.json")))
+    try:
+        sheet["minute_audit"] = data_intelligence.audit(private, _sessions(now, 10), now, os.environ)
+    except (ValueError, KeyError, TypeError, OverflowError, AttributeError):
+        sheet["minute_audit"] = None
     sheet["owner_feed_checks"] = owner_feed_counts(private, checks)
     sheet["owner_feed_checks"]["checked_at"] = datetime.now(timezone.utc).isoformat()
     args.output.parent.mkdir(parents=True, exist_ok=True)
