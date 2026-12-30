@@ -244,6 +244,7 @@ def search(query, sources=None, limit=5, targets=None, env=None, fetch=bounded_f
                 runs.append({"source": source, "status": "error", "count": 0,
                              "error_type": type(exc).__name__, "http_status": getattr(exc, "code", None)})
                 rows = []
+        kept = 0
         for row in rows:
             parsed = urlparse.urlsplit(row["url"])
             if (row.get("archived") or not row["url"] or not parsed.path.strip("/")
@@ -256,22 +257,28 @@ def search(query, sources=None, limit=5, targets=None, env=None, fetch=bounded_f
                 continue
             if key not in seen:
                 seen.add(key)
+                kept += 1
                 words = set(re.findall(r"\w+", query.casefold()))
                 candidates.append(dict(row, discovery_mode=CATALOG.get(source, ("search", ""))[0],
                                        matched_terms=sorted(w for w in words if w in body)))
+        runs[-1]["kept"] = kept
+        runs[-1]["excluded"] = max(0, runs[-1].get("count", 0) - kept)
     candidates.sort(key=lambda item: -len(item["matched_terms"]))
     return {"query": query, "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
-            "runs": runs, "candidates": candidates, "approved": 0, "execution_grade": False}
+            "runs": runs, "candidates": candidates, "profile": profile or "general",
+            "excluded": sum(run["excluded"] for run in runs), "approved": 0, "execution_grade": False}
 
 
 
 def markdown(report):
     lines = ["# GHAZI GLOBAL DISCOVERY Ω V2", "Metadata only | No approval or execution", "",
-             "| Source | Mode | Status | Count |", "|---|---|---|---|"]
+             "| Source | Mode | Status | Returned | Kept |", "|---|---|---|---|---|"]
     for run in report["runs"]:
         lines.append(f'| {safe(run["source"])} | {safe(run.get("mode", "search"))} | '
-                     f'{safe(run["status"])} {safe(run.get("http_status") or "")} | {run.get("count", 0)} |')
-    lines += ["", "## Quarantined candidates"]
+                     f'{safe(run["status"])} {safe(run.get("http_status") or run.get("error_type") or "")} | '
+                     f'{run.get("count", 0)} | {run.get("kept", 0)} |')
+    lines += ["", f'Excluded: {report.get("excluded", 0)} | profile: {safe(report.get("profile", "general"))}',
+              "## Quarantined candidates"]
     for row in report["candidates"]:
         url = urlparse.urlsplit(row["url"])
         lines.append(f'- {safe(row["source"])} | {safe(row["name"])} | '
@@ -289,6 +296,8 @@ def main():
     parser.add_argument("--limit", type=int, choices=range(1, 21), default=5)
     parser.add_argument("--format", choices=["json", "markdown"], default="json")
     parser.add_argument("--list-sources", action="store_true")
+    parser.add_argument("--unfiltered", action="store_true",
+                        help="General discovery without the master topic filter")
     args = parser.parse_args()
     if args.list_sources:
         print(json.dumps({s: CATALOG.get(s, ("search", "")) for s in ALL_SOURCES}, indent=2))
@@ -300,7 +309,7 @@ def main():
             parser.error("invalid or duplicate target")
         targets[source] = scope
     report = search(args.query or PROFILES[args.profile][0], args.source, args.limit, targets,
-                    profile=args.profile if not args.query else None)
+                    profile=None if args.unfiltered else args.profile)
     print(markdown(report) if args.format == "markdown" else json.dumps(report, ensure_ascii=False, indent=2))
     return 0 if any(run["status"] == "ok" for run in report["runs"]) else 2
 
