@@ -1,8 +1,8 @@
 {
  "schema": "ghazi.source_log.v1",
- "generated_at": "2026-12-30T19:52:18.573592+00:00",
+ "generated_at": "2026-12-30T19:58:44.371556+00:00",
  "window_days": 14,
- "window_start": "2026-12-16T19:52:18.573592+00:00",
+ "window_start": "2026-12-16T19:58:44.371556+00:00",
  "method": "One run = one published version of the producer's file (distinct generated_at) on bot-state. NOT_ATTEMPTED (gate, key, terms) is excluded from the ratio; a run that never wrote its file is not seen here (see workflow reliability).",
  "method_ar": "كل تشغيل = نسخة منشورة من ملف المصدر على bot-state خلال النافذة. التشغيل الموقوف بسبب شرط أو مفتاح لا يُحسب فشلًا ولا نجاحًا. نجاح الجلب لا يعني صحة التحليل.",
  "sources": [
@@ -28,16 +28,16 @@
     ]
    },
    "rights_key": "alpaca",
-   "runs_seen": 59,
-   "attempted": 59,
-   "succeeded": 34,
-   "fully_ok": 34,
-   "success_ratio": 0.576,
-   "last_success_at": "2026-12-30T18:44:36.164929+00:00",
-   "last_run_at": "2026-12-30T18:44:36.164929+00:00",
+   "runs_seen": 60,
+   "attempted": 60,
+   "succeeded": 35,
+   "fully_ok": 35,
+   "success_ratio": 0.583,
+   "last_success_at": "2026-12-30T19:56:18.523265+00:00",
+   "last_run_at": "2026-12-30T19:56:18.523265+00:00",
    "last_outcome": "OK",
    "last_detail": "35/35 symbols with daily bars",
-   "last_commit": "c1f68708b6"
+   "last_commit": "d4ac42e94f"
   },
   {
    "key": "tradier_options",
@@ -100,10 +100,10 @@
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2026-12-30T19:31:24.972244+00:00",
+   "last_run_at": "2026-12-30T19:52:01.762114+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "SOURCE_TERMS_BLOCKED",
-   "last_commit": "6df57e8eef"
+   "last_commit": "ce036f1a6b"
   },
   {
    "key": "sec_edgar",
@@ -190,16 +190,16 @@
     "unknown": []
    },
    "rights_key": "treasury_fiscaldata",
-   "runs_seen": 21,
-   "attempted": 21,
-   "succeeded": 21,
-   "fully_ok": 21,
+   "runs_seen": 22,
+   "attempted": 22,
+   "succeeded": 22,
+   "fully_ok": 22,
    "success_ratio": 1.0,
-   "last_success_at": "2026-12-30T03:02:14.232542+00:00",
-   "last_run_at": "2026-12-30T03:02:14.232542+00:00",
+   "last_success_at": "2026-12-30T19:55:21.453299+00:00",
+   "last_run_at": "2026-12-30T19:55:21.453299+00:00",
    "last_outcome": "OK",
    "last_detail": "curve 2026-12-29",
-   "last_commit": "6f10d05381"
+   "last_commit": "3064697160"
   },
   {
    "key": "cftc",
@@ -222,16 +222,16 @@
     "unknown": []
    },
    "rights_key": "cftc",
-   "runs_seen": 21,
-   "attempted": 21,
-   "succeeded": 21,
-   "fully_ok": 21,
+   "runs_seen": 22,
+   "attempted": 22,
+   "succeeded": 22,
+   "fully_ok": 22,
    "success_ratio": 1.0,
-   "last_success_at": "2026-12-30T03:02:14.232542+00:00",
-   "last_run_at": "2026-12-30T03:02:14.232542+00:00",
+   "last_success_at": "2026-12-30T19:55:21.453299+00:00",
+   "last_run_at": "2026-12-30T19:55:21.453299+00:00",
    "last_outcome": "OK",
    "last_detail": "5/5 markets, positions 2026-12-21",
-   "last_commit": "6f10d05381"
+   "last_commit": "3064697160"
   },
   {
    "key": "dol_claims",
