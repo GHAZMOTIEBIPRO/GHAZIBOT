@@ -125,6 +125,47 @@ def compare(audit, train_size=10, cost_pct=0.06):
     return result
 
 
+def filing_audit(payload):
+    """Compare existing SEC links against the archive path built by EdgarTools."""
+    from urllib.parse import urlsplit
+
+    filings = payload.get("filings")
+    if payload.get("schema") != "ghazi.sec_issuer_pulse.v1" or not isinstance(filings, list):
+        raise ValueError("invalid SEC report")
+    matched = 0
+    for row in filings:
+        try:
+            index = filing_link(row["cik"], row["issuer"], row["form"], row["filing_date"],
+                                row["accession_number"])
+            actual = urlsplit(row["source_url"])
+            parent = "/Archives/edgar/data/{}/{}/".format(int(row["cik"]), row["accession_number"].replace("-", ""))
+            if (row.get("original_filing_confirmed") is True and actual.scheme == "https"
+                    and actual.netloc == "www.sec.gov" and actual.path.startswith(parent)
+                    and "/" not in actual.path[len(parent):] and actual.path[len(parent):] not in ("", ".", "..")
+                    and index.startswith("https://www.sec.gov" + parent)):
+                matched += 1
+        except (TypeError, ValueError, KeyError, AttributeError):
+            continue
+    return {"links": len(filings), "matching_archive_path": matched}
+
+
+def check_splits():
+    import pandas as pd
+    records = {}
+    for day in pd.bdate_range("2025-03-03", periods=12).strftime("%Y-%m-%d"):
+        for score, ret in [(20, -1), (80, 1)]:
+            records[day + str(score)] = {
+                "signal_session_date": day, "signal_session_valid": True, "entry_score": score,
+                "signal_time": day + "T15:00:00Z", "audit_terminal_at": day + "T16:00:00Z",
+                "audited_at": day + "T17:00:00Z", "audit_status": "success" if ret > 0 else "failed",
+                "checkpoints": {"60m": {"observed_at": day + "T16:00:00Z", "coverage_qualified": True,
+                                        "directional_return_pct": ret}}}
+    report = compare({"records": records})
+    assert report["paired_sessions"] == 2 and report["selected_net_pct"] == 0.94
+    assert report["baseline_net_pct"] == -0.06
+    assert compare({"records": {}})["status"] == "insufficient"
+
+
 def smoke():
     import pandas as pd
     import pandera.pandas as pa
@@ -157,10 +198,15 @@ def smoke():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--audit", type=Path, required=True)
+    parser.add_argument("--sec", type=Path, required=True)
     args = parser.parse_args()
+    check_splits()
+    print("SKfolio chronology fixture OK")
+    sec = filing_audit(json.loads(args.sec.read_text()))
+    print("EdgarTools", sec)
     smoke()
     result = compare(json.loads(args.audit.read_text()))
-    line = "SKfolio | بحث تاريخي فقط · " + json.dumps(result, allow_nan=False)
+    line = f"SEC {sec} | SKfolio | بحث تاريخي فقط · " + json.dumps(result, allow_nan=False)
     print(line)
     if os.getenv("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:

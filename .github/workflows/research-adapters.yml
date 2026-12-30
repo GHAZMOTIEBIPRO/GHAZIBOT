@@ -47,9 +47,11 @@ jobs:
           path: audit-input
           persist-credentials: false
           sparse-checkout-cone-mode: false
-          sparse-checkout: /state/stocks/stock_outcome_audit.json
+          sparse-checkout: |
+            /state/stocks/stock_outcome_audit.json
+            /runtime/public/data/sec_filing_pulse.json
       - name: Verify adapters and evaluate existing evidence
         env:
           PYTHONPATH: /tmp/radar-tools/tool2:/tmp/radar-tools/tool3
           MARKETLINT: /tmp/radar-tools/build/marketlint
-        run: python -m scripts.research_adapters --audit audit-input/state/stocks/stock_outcome_audit.json
+        run: python -m scripts.research_adapters --sec audit-input/runtime/public/data/sec_filing_pulse.json --audit audit-input/state/stocks/stock_outcome_audit.json
