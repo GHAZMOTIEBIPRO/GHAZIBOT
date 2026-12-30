@@ -184,12 +184,19 @@ def smoke():
     now = 1760000000000000000
     q = pd.DataFrame({"timestamp": [now - 1000000000, now], "bid": [2.41, 2.41],
                       "ask": [2.43, 2.43], "bid_size": [3, 5], "ask_size": [2, 4]})
-    for bad in (q.assign(bid=2.5), q.assign(ask_size=0), q.iloc[::-1], q.assign(timestamp=now)):
+    for bad in (q.assign(bid=2.5), q.assign(ask_size=0), q.iloc[::-1], q.assign(timestamp=now),
+                q.assign(timestamp=[now - 10, now - 1])):
         try:
             checked_quotes(bad, asof_ns=now, max_age_ns=0)
         except (ValueError, pa.errors.SchemaError):
             continue
         raise AssertionError("bad quote accepted")
+    with tempfile.TemporaryDirectory() as folder:
+        crossed = Path(folder) / "crossed.csv"
+        q.assign(bid=3.0).to_csv(crossed, index=False)
+        failure = subprocess.run([os.environ["MARKETLINT"], "validate", str(crossed), "--kind", "quotes",
+                                  "--timestamp-unit", "ns"], timeout=20, capture_output=True)
+        assert failure.returncode != 0 and b"crossed_quote" in failure.stdout + failure.stderr
     assert replay(q, asof_ns=now, slip_probability=0.0) == -6.58
     assert replay(q, asof_ns=now, slip_probability=1.0) == -8.58
     print("Pandera, MarketLint, NautilusTrader and Options Portfolio Backtester OK")
