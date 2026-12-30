@@ -39,6 +39,17 @@ HOSTS = {"github": {"github.com"}, "gitlab": {"gitlab.com"}, "codeberg": {"codeb
          "openalex": {"openalex.org", "doi.org", "dx.doi.org"}, "crossref": {"doi.org", "dx.doi.org"}}
 
 
+# V2 origins: exact hosts only, never arbitrary private network targets.
+HOSTS.update({
+    "gitee": {"gitee.com"}, "gitcode": {"gitcode.com", "atomgit.com"},
+    "sourceforge": {"sourceforge.net"}, "bitbucket": {"bitbucket.org"},
+    "gitea": {"gitea.com"}, "forgejo": {"code.forgejo.org"},
+    "sourcehut": {"git.sr.ht"}, "launchpad": {"launchpad.net"},
+    "radicle": {"radicle.network"}, "azure-devops": {"dev.azure.com"},
+})
+ORIGIN_HOSTS.update(host for hosts in HOSTS.values() for host in hosts)
+
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     """Reject all redirects instead of following unexpected network targets."""
 
@@ -125,7 +136,7 @@ def normalize(source, item):
         "source": source, "kind": kind, "name": _clean(name), "url": _link(url),
         "description": _clean(description), "declared_license": _clean(license_value),
         "archived": item.get("archived") is True or item.get("disabled") is True,
-        "last_activity": _clean(item.get("pushed_at") or item.get("last_activity_at") or item.get("lastModified")),
+        "last_activity": _clean(item.get("pushed_at") or item.get("last_activity_at") or item.get("lastModified") or item.get("updated_at") or item.get("updated_on")),
         "asset_scope": "unknown", "status": "quarantined", "execution_grade": False,
     }
 
