@@ -170,3 +170,115 @@ class WeeklyTests(unittest.TestCase):
         report = collect("master", ["github"], transport=fake)
         self.assertEqual([r["name"] for r in report["candidates"]], ["SPY options quotes"])
         self.assertEqual(report["excluded"], 2)
+
+
+class V2Tests(unittest.TestCase):
+    def test_catalog(self):
+        from ghazi_global_discovery.v2 import CATALOG, ALL_SOURCES
+        self.assertEqual(len(CATALOG), 11)
+        self.assertEqual(len(ALL_SOURCES), 18)
+
+    def test_scope_rejects_path_injection(self):
+        from ghazi_global_discovery.v2 import plan, ConfigurationRequired
+        for source, target in [("bitbucket", "../x"), ("sourceforge", "https://localhost"), ("azure-devops", "org/../root")]:
+            with self.subTest(source=source), self.assertRaises(ConfigurationRequired):
+                plan(source, "test", 2, target, {})
+
+    def test_token_never_in_url(self):
+        from ghazi_global_discovery.v2 import plan
+        req = plan("gitcode", "stocks&q=x", 2, env={"GHAZI_GITCODE_TOKEN": "secret-test"})
+        self.assertNotIn("secret-test", req.full_url)
+        self.assertIn("q=stocks%26q%3Dx", req.full_url)
+        self.assertEqual(req.get_header("Authorization"), "Bearer secret-test")
+
+    def test_missing_auth_and_scope_no_network(self):
+        from ghazi_global_discovery.v2 import search
+        def deny(_):
+            self.fail("network called without credentials or scope")
+        report = search("test", ["gitcode", "sourcehut", "azure-devops", "sourceforge", "bitbucket"], env={}, fetch=deny)
+        self.assertEqual({r["status"] for r in report["runs"]}, {"configuration_required"})
+
+    def test_extra_parsers(self):
+        from ghazi_global_discovery.v2 import search
+        fixtures = {
+            "gitee": [{"full_name": "a/b", "html_url": "https://gitee.com/a/b"}],
+            "gitcode": [{"full_name": "a/b", "html_url": "https://gitcode.com/a/b", "public": 1}],
+            "sourceforge": {"name": "Project", "shortname": "test", "private": False},
+            "bitbucket": {"values": [{"name": "repo", "is_private": False,
+                                     "links": {"html": {"href": "https://bitbucket.org/a/b"}}}]},
+            "gitea": {"data": [{"name": "repo", "html_url": "https://gitea.com/a/b", "private": False}]},
+            "forgejo": {"data": [{"name": "repo", "html_url": "https://code.forgejo.org/a/b", "private": False}]},
+            "launchpad": {"entries": [{"display_name": "repo", "web_link": "https://launchpad.net/abc", "private": False}]},
+            "azure-devops": {"value": [{"name": "repo", "webUrl": "https://dev.azure.com/org/proj/_git/repo",
+                                        "project": {"visibility": "public"}}]},
+            "sourcehut": {"data": {"user": {"canonicalName": "~a", "repositories": {"results": [
+                {"name": "b", "visibility": "PUBLIC"}]}}}},
+            "radicle": [{"rid": "rad:z123456789abcdefgh", "name": "repo"}],
+        }
+        targets = {"sourceforge": "test", "bitbucket": "a", "azure-devops": "org/proj", "sourcehut": "a"}
+        for source, payload in fixtures.items():
+            with self.subTest(source=source):
+                report = search("test", [source], targets=targets, fetch=lambda _: payload,
+                                env={"GHAZI_GITCODE_TOKEN": "secret-test", "GHAZI_SOURCEHUT_TOKEN": "secret-test"})
+                self.assertEqual(report["runs"][0]["status"], "ok")
+                self.assertEqual(len(report["candidates"]), 1)
+                self.assertEqual(report["candidates"][0]["status"], "quarantined")
+                self.assertFalse(report["candidates"][0]["execution_grade"])
+
+    def test_private_and_forged_origin_excluded(self):
+        from ghazi_global_discovery.v2 import search
+        report = search("test", ["gitea"], fetch=lambda _: {"data": [
+            {"name": "private", "html_url": "https://gitea.com/a/p", "private": True},
+            {"name": "forged", "html_url": "https://github.com/a/b"},
+            {"name": "local", "html_url": "https://localhost/a/b"}]})
+        self.assertEqual(report["candidates"], [])
+
+    def test_sourcehut_fixed_read_only_query_and_public_filter(self):
+        from ghazi_global_discovery.v2 import search
+        def fake(req):
+            import json
+            self.assertEqual(req.get_method(), "POST")
+            self.assertIn("query PublicRepos", json.loads(req.data)["query"])
+            return {"data": {"user": {"canonicalName": "~a", "repositories": {"results": [
+                {"name": "x", "visibility": "PRIVATE"}, {"name": "y", "visibility": "PUBLIC"}]}}}}
+        report = search("test", ["sourcehut"], targets={"sourcehut": "a"}, env={"GHAZI_SOURCEHUT_TOKEN": "test"}, fetch=fake)
+        self.assertEqual([r["name"] for r in report["candidates"]], ["~a/y"])
+
+    def test_http_429_not_retried(self):
+        from ghazi_global_discovery.v2 import search
+        calls = []
+        def fake(req):
+            calls.append(req.full_url)
+            raise urllib.error.HTTPError(req.full_url, 429, "rate limited", {}, None)
+        report = search("test", ["gitee", "gitee"], fetch=fake)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(report["runs"][0]["http_status"], 429)
+
+    def test_scope_does_not_become_search_or_approval(self):
+        from ghazi_global_discovery.v2 import search
+        report = search("stocks", ["sourceforge"], targets={"sourceforge": "test"},
+                        fetch=lambda _: {"name": "Different", "shortname": "test", "private": False})
+        self.assertEqual(report["runs"][0]["mode"], "project")
+        self.assertEqual(report["approved"], 0)
+
+    def test_transport_rejects_unlisted_host_and_mutating_request(self):
+        import urllib.request
+        from ghazi_global_discovery.v2 import validate_request, plan
+        for url in ("https://localhost/api/v1/repos/search", "https://gitea.com/api/v1/admin/users",
+                    "https://gitea.com:8443/api/v1/repos/search"):
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                validate_request(urllib.request.Request(url))
+        with self.assertRaises(ValueError):
+            validate_request(urllib.request.Request("https://gitea.com/api/v1/repos/search", data=b"x"))
+        validate_request(plan("gitea", "x", 2, env={}))
+
+    def test_relevance_and_origin_mismatch_legacy(self):
+        from ghazi_global_discovery.v2 import search
+        def legacy(query, sources, limit):
+            return {"runs": [{"source": "github", "status": "ok", "count": 1}],
+                    "candidates": [{"name": "spoof", "description": "", "url": "https://gitea.com/a/b"}]}
+        self.assertEqual(search("x", ["github"], legacy_scan=legacy)["candidates"], [])
+        report = search("stock", ["gitea"], fetch=lambda _: {"data": [
+            {"name": "b", "html_url": "https://gitea.com/a/b"},
+            {"name": "stock", "html_url": "https://gitea.com/a/stock"}]})
+        self.assertEqual(report["candidates"][0]["matched_terms"], ["stock"])
