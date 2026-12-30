@@ -66,7 +66,7 @@ class DiscoveryTests(unittest.TestCase):
 
 class GateTests(unittest.TestCase):
     def setUp(self):
-        self.candidate = {"kind": "code", "url": "https://github.com/a/b", "archived": False}
+        self.candidate = {"source": "github", "kind": "code", "asset_scope": "code_only", "url": "https://github.com/a/b", "archived": False}
         self.pin = "a" * 40
         self.evidence = {
             check: {"result": "pass", "reviewer": "reviewer", "evidence": "record",
@@ -74,7 +74,7 @@ class GateTests(unittest.TestCase):
                     "reviewed_at": dt.datetime.now(dt.timezone.utc).isoformat()}
             for check in CHECKS
         }
-        self.evidence["license"].update(verified_license="MIT", commercial_use=True)
+        self.evidence["license"].update(code_only_verified=True, verified_license="MIT", commercial_use=True)
 
     def test_complete_is_only_manual_eligibility(self):
         result = review_gate(self.candidate, self.pin, self.evidence)
@@ -118,3 +118,44 @@ class GateTests(unittest.TestCase):
     def test_security_failed(self):
         self.evidence["security"]["result"] = "fail"
         self.assertFalse(review_gate(self.candidate, self.pin, self.evidence)["eligible_for_manual_integration_review"])
+
+    def test_code_license_does_not_cover_dataset(self):
+        self.candidate["asset_scope"] = "unknown"
+        self.assertFalse(review_gate(self.candidate, self.pin, self.evidence)["eligible_for_manual_integration_review"])
+
+    def test_blank_attestation(self):
+        self.evidence["security"]["reviewer"] = "  "
+        self.assertFalse(review_gate(self.candidate, self.pin, self.evidence)["eligible_for_manual_integration_review"])
+
+    def test_cross_origin(self):
+        self.candidate.update(source="gitlab")
+        self.assertFalse(review_gate(self.candidate, self.pin, self.evidence)["eligible_for_manual_integration_review"])
+
+
+class WeeklyTests(unittest.TestCase):
+    def test_one_bad_item_preserves_valid_siblings(self):
+        rows = discover("github", "stocks", transport=lambda _: {"items": [None, {"name": "SPY"}]})
+        self.assertEqual([r["name"] for r in rows], ["SPY"])
+
+    def test_duplicate_doi_and_query(self):
+        from ghazi_global_discovery.weekly import collect
+        def fake(url):
+            if "openalex" in url:
+                return {"results": [{"display_name": "SPY options", "doi": "https://doi.org/10.1055/ABC"}]}
+            return {"message": {"items": [{"title": ["SPY options"], "URL": "https://dx.doi.org/10.1055/abc"}]}}
+        report = collect("master", ["openalex", "crossref"], transport=fake)
+        self.assertEqual(len(report["candidates"]), 1)
+        self.assertEqual(report["approved"], 0)
+
+    def test_archived_and_old_excluded(self):
+        from ghazi_global_discovery.weekly import collect
+        def fake(url):
+            return {"items": [{"name": "a", "archived": True},
+                              {"name": "b", "pushed_at": "2018-01-01T00:00:00Z"}]}
+        report = collect("master", ["github"], transport=fake)
+        self.assertEqual(report["excluded"], 2)
+        self.assertEqual(report["candidates"], [])
+
+    def test_render_never_emits_active_markup(self):
+        from ghazi_global_discovery.weekly import safe
+        self.assertEqual(safe("A\n<svg>\u202e[B]"), "A svg B")

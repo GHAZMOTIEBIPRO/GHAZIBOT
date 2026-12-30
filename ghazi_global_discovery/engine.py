@@ -1,6 +1,7 @@
 """Metadata-only cross-platform discovery, using Python's standard library."""
 import argparse
 import datetime as dt
+import http.client
 import json
 import re
 import urllib.error
@@ -30,6 +31,12 @@ PIN = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})\Z")
 MAX_TEXT = 1000
 ORIGIN_HOSTS = {"github.com", "gitlab.com", "codeberg.org", "huggingface.co",
                 "zenodo.org", "doi.org", "dx.doi.org", "openalex.org"}
+
+
+HOSTS = {"github": {"github.com"}, "gitlab": {"gitlab.com"}, "codeberg": {"codeberg.org"},
+         "huggingface-models": {"huggingface.co"}, "huggingface-datasets": {"huggingface.co"},
+         "zenodo": {"zenodo.org", "doi.org", "dx.doi.org"},
+         "openalex": {"openalex.org", "doi.org", "dx.doi.org"}, "crossref": {"doi.org", "dx.doi.org"}}
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -63,7 +70,8 @@ def _dict(value):
 
 
 def _link(value):
-    value = _clean(value)
+    if not isinstance(value, str) or len(value) > MAX_TEXT or re.search(r"[\s\\\x00-\x1f\x7f]", value):
+        return ""
     try:
         parsed = urllib.parse.urlsplit(value)
         if (parsed.scheme == "https" and parsed.hostname in ORIGIN_HOSTS
@@ -111,13 +119,14 @@ def normalize(source, item):
         description = item.get("description")
     if isinstance(license_value, dict):
         license_value = license_value.get("spdx_id") or license_value.get("id") or license_value.get("key")
-    if not name:
+    if not isinstance(name, str) or not name.strip():
         raise ValueError("missing name")
     return {
         "source": source, "kind": kind, "name": _clean(name), "url": _link(url),
         "description": _clean(description), "declared_license": _clean(license_value),
         "archived": item.get("archived") is True or item.get("disabled") is True,
-        "status": "quarantined", "execution_grade": False,
+        "last_activity": _clean(item.get("pushed_at") or item.get("last_activity_at") or item.get("lastModified")),
+        "asset_scope": "unknown", "status": "quarantined", "execution_grade": False,
     }
 
 
@@ -143,7 +152,15 @@ def discover(source, query, limit=5, transport=read_json):
         payload = _dict(_dict(payload).get("message")).get("items")
     if not isinstance(payload, list):
         raise ValueError("unexpected response schema")
-    return [normalize(source, item) for item in payload[:limit]]
+    valid = []
+    for item in payload[:limit]:
+        try:
+            valid.append(normalize(source, item))
+        except (TypeError, ValueError):
+            continue
+    if payload and not valid:
+        raise ValueError("no valid metadata records")
+    return valid
 
 
 def scan(query, sources, limit=5, transport=read_json):
@@ -157,7 +174,7 @@ def scan(query, sources, limit=5, transport=read_json):
                     seen.add(key)
                     records.append(candidate)
             runs.append({"source": source, "status": "ok", "count": len(found)})
-        except (OSError, ValueError, TypeError, KeyError) as exc:
+        except (OSError, ValueError, TypeError, KeyError, http.client.HTTPException, RecursionError) as exc:
             runs.append({"source": source, "status": "error", "error_type": type(exc).__name__,
                          "http_status": getattr(exc, "code", None)})
     return {"generated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
@@ -168,16 +185,21 @@ def scan(query, sources, limit=5, transport=read_json):
 def review_gate(candidate, revision, evidence):
     """Review eligibility only, not a merge authority. Evidence is human-attested."""
     reasons = []
+    candidate = _dict(candidate)
+    source = candidate.get("source")
     if candidate.get("archived") or not _link(candidate.get("url")):
         reasons.append("archived_or_missing_origin")
-    if candidate.get("kind") not in {"code", "model", "dataset", "dataset_or_research", "research"}:
+    elif not isinstance(source, str) or urllib.parse.urlsplit(candidate["url"]).hostname not in HOSTS.get(source, set()):
+        reasons.append("origin_mismatch")
+    if not isinstance(candidate.get("kind"), str) or candidate.get("kind") not in {"code", "model", "dataset", "dataset_or_research", "research"}:
         reasons.append("unknown_kind")
     if not isinstance(revision, str) or not PIN.fullmatch(revision):
         reasons.append("missing_immutable_revision")
     for check in CHECKS:
         attestation = _dict(_dict(evidence).get(check))
-        if (attestation.get("result") != "pass" or not attestation.get("reviewer")
-                or not attestation.get("evidence") or attestation.get("revision") != revision
+        if (attestation.get("result") != "pass" or not all(
+                isinstance(attestation.get(k), str) and attestation[k].strip() for k in ("reviewer", "evidence"))
+                 or attestation.get("revision") != revision
                 or attestation.get("origin") != candidate.get("url")):
             reasons.append("missing_or_failed_" + check)
         try:
@@ -187,11 +209,13 @@ def review_gate(candidate, revision, evidence):
         except (ValueError, TypeError):
             reasons.append("invalid_date_" + check)
     license_review = _dict(_dict(evidence).get("license"))
-    if license_review.get("verified_license") not in PERMISSIVE:
+    if str(license_review.get("verified_license")) not in PERMISSIVE:
         reasons.append("license_needs_review")
     if license_review.get("commercial_use") is not True:
         reasons.append("commercial_rights_unverified")
-    if candidate.get("kind") != "code" and license_review.get("asset_rights_verified") is not True:
+    code_only = (candidate.get("kind") == "code" and candidate.get("asset_scope") == "code_only"
+                 and license_review.get("code_only_verified") is True)
+    if not code_only and license_review.get("asset_rights_verified") is not True:
         reasons.append("asset_rights_unverified")
     return {"eligible_for_manual_integration_review": not reasons, "reasons": reasons,
             "auto_merge": False, "execution_grade": False}
