@@ -126,3 +126,5 @@ metadata صحيحة وليس صلاحية الأصل. المصادر الأخر�
   صفر اعتماد. لم يتم تجاوز القيود أو تنزيل الأصول.
 - مثال مرشح: https://github.com/irachex/open-stock-data؛ الترخيص لم يظهر في استجابة
   البحث، ولذلك لا يعتمد. الأمثلة نتائج بحث وليست توصية أو دليل جودة.
+
+- بعد تشديد تحقق الروابط، نجحت تجربة `options historical data SPY` عبر GitHub وOpenAlex وCrossref (2 نتيجة لكل منها؛ صفر اعتماد). من المرشحين `waterscep/sks-options-dataset-hist` (MIT معلنة للكود فقط؛ حقوق البيانات غير مثبتة) و`erikmattheis/equity-minute-data` (لم تظهر الرخصة). لا تحميل أو اعتماد.
