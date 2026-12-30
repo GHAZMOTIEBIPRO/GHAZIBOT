@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 from .engine import HOSTS, PROFILES, SOURCES, read_json, scan
 
 NEEDS = ("SPY options historical", "intraday options bid ask", "US stock minute data",
-         "walk forward transaction costs")
+         "equity options transaction costs backtesting")
 
 
 def safe(value):
@@ -25,6 +25,23 @@ def stale(row, now):
         return not dt.timedelta(0) <= now - when <= dt.timedelta(days=730)
     except (TypeError, ValueError):
         return False  # unknown activity stays quarantined
+
+
+# The SKS mirror carries the identical original Dubach README used by the EOD audit.
+KNOWN_ARCHIVES = {("github.com", "/waterscep/sks-options-dataset-hist"),
+                  ("github.com", "/anahatsingh-ui/options-dataset-hist")}
+
+
+def relevant(text):
+    words = set(re.findall("[a-z0-9]+", text))
+    if words & {"spy", "qqq", "ndx", "spx", "0dte", "opra", "nvda", "tsla", "amd", "iwm"}:
+        return True
+    if words & {"bitcoin", "crypto", "housing", "forex"}:
+        return False
+    return bool(words & {"equity", "equities", "option", "options", "stock", "stocks", "etf"}
+                and words & {"tick", "minute", "intraday", "volatility", "slippage", "liquidity",
+                             "quotes", "quote", "ohlcv", "spread", "microstructure", "backtest",
+                             "backtesting", "execution", "bid", "greeks", "trading", "transaction"})
 
 
 def collect(profile="master", sources=SOURCES, transport=read_json):
@@ -45,12 +62,12 @@ def collect(profile="master", sources=SOURCES, transport=read_json):
             host = "doi.org" if url.hostname == "dx.doi.org" else url.hostname
             key = (host, url.path.rstrip("/").casefold() if host in {"doi.org", "github.com"}
                    else url.path.rstrip("/"))
-            if key in seen:
+            text = (row["name"] + " " + row["description"]).lower()
+            if key in seen or (profile == "master" and (key in KNOWN_ARCHIVES or not relevant(text))):
                 excluded += 1
                 continue
             seen.add(key)
             words = set(re.findall(r"\w+", query.lower()))
-            text = (row["name"] + " " + row["description"]).lower()
             hits = sorted(w for w in words if w in text)
             rows.append(dict(row, query=query, hits=hits))
     rows.sort(key=lambda row: -len(row["hits"]))

@@ -159,3 +159,14 @@ class WeeklyTests(unittest.TestCase):
     def test_render_never_emits_active_markup(self):
         from ghazi_global_discovery.weekly import safe
         self.assertEqual(safe("A\n<svg>\u202e[B]"), "A svg B")
+
+    def test_master_topic_and_existing_mirror(self):
+        from ghazi_global_discovery.weekly import collect
+        def fake(url):
+            return {"items": [{"name": name, "html_url": "https://github.com/"+slug}
+                              for name, slug in [("Bitcoin trading costs", "a/b"),
+                                                 ("SPY options", "waterscep/sks-options-dataset-hist"),
+                                                 ("SPY options quotes", "a/c")]]}
+        report = collect("master", ["github"], transport=fake)
+        self.assertEqual([r["name"] for r in report["candidates"]], ["SPY options quotes"])
+        self.assertEqual(report["excluded"], 2)
