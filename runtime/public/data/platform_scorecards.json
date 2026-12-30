@@ -1,6 +1,6 @@
 {
  "schema": "ghazi.platform_scorecards.v1",
- "generated_at": "2026-12-30T15:52:33.423784+00:00",
+ "generated_at": "2026-12-30T16:07:38.161013+00:00",
  "scorecards": {
   "SYSTEM_RELIABILITY": {
    "status": "MEASURED",
@@ -8,7 +8,7 @@
    "unit": "percent of completed runs (24 h)",
    "evidence": {
     "options-radar.yml": {
-     "success": 16
+     "success": 15
     },
     "stock-radar.yml": {},
     "options-contract-radar.yml": {
@@ -28,13 +28,13 @@
      "success": 2
     },
     "site-evidence-strength.yml": {
-     "success": 29
+     "success": 28
     },
     "free-gex-validation.yml": {
      "success": 33
     },
     "market-orchestrator.yml": {
-     "success": 31,
+     "success": 30,
      "cancelled": 7
     },
     "catalyst-watchlist.yml": {
@@ -47,7 +47,7 @@
      "success": 2
     },
     "official-sec-pulse.yml": {
-     "success": 4
+     "success": 5
     }
    },
    "method": "success / (success + failure + timeout) over core workflows; cancelled and skipped excluded",
@@ -460,9 +460,9 @@
    "value": null,
    "unit": "status",
    "evidence": {
-    "last_sent_at": "2026-12-30T14:45:10.724163+00:00",
+    "last_sent_at": "2026-12-30T15:57:21.313675+00:00",
     "kind": "change",
-    "message_id": 3541,
+    "message_id": 3553,
     "log": "state/telegram/ops_digest_state.json"
    },
    "method": "Telegram accepted a message and returned its message_id (ops digest delivery log)",
@@ -508,7 +508,7 @@
    "verdict_ar": "متوقف لغياب مصدر مؤهل",
    "run": "OK",
    "source": "BLOCKED_BY_TERMS",
-   "data": "STALE",
+   "data": "NOT_USABLE",
    "data_state": "LICENSE_BLOCKED",
    "analysis": "NOT_COMPUTED",
    "alerts": "NO_ALERT_PATH",
@@ -516,8 +516,8 @@
     "yahoo"
    ],
    "rows": null,
-   "generated_at": "2026-12-30T14:03:44.420184+00:00",
-   "last_run_at": "2026-12-30T14:02:43Z"
+   "generated_at": "2026-12-30T15:57:11.852607+00:00",
+   "last_run_at": "2026-12-30T15:56:03Z"
   },
   "classical": {
    "label_ar": "الاتجاه الكلاسيكي",
@@ -575,7 +575,7 @@
    "closed_gates": [],
    "rows": null,
    "generated_at": "2026-12-30T12:01:43.231684+00:00",
-   "last_run_at": "2026-12-30T12:01:01Z"
+   "last_run_at": "2026-12-30T16:06:06Z"
   },
   "macro": {
    "label_ar": "الخزانة وCFTC",
