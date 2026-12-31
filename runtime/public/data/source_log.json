@@ -1,8 +1,8 @@
 {
  "schema": "ghazi.source_log.v1",
- "generated_at": "2026-12-31T21:45:20.764333+00:00",
+ "generated_at": "2026-12-31T22:00:19.256082+00:00",
  "window_days": 14,
- "window_start": "2026-12-17T21:45:20.764333+00:00",
+ "window_start": "2026-12-17T22:00:19.256082+00:00",
  "method": "One run = one published version of the producer's file (distinct generated_at) on bot-state. NOT_ATTEMPTED (gate, key, terms) is excluded from the ratio; a run that never wrote its file is not seen here (see workflow reliability).",
  "method_ar": "كل تشغيل = نسخة منشورة من ملف المصدر على bot-state خلال النافذة. التشغيل الموقوف بسبب شرط أو مفتاح لا يُحسب فشلًا ولا نجاحًا. نجاح الجلب لا يعني صحة التحليل.",
  "sources": [
@@ -94,16 +94,16 @@
     ]
    },
    "rights_key": "cboe_delayed",
-   "runs_seen": 427,
+   "runs_seen": 428,
    "attempted": 0,
    "succeeded": 0,
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2026-12-31T21:35:35.290947+00:00",
+   "last_run_at": "2026-12-31T21:55:44.417968+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "SOURCE_TERMS_BLOCKED",
-   "last_commit": "8edc29bab9"
+   "last_commit": "267fb7d2fd"
   },
   {
    "key": "sec_edgar",
@@ -126,10 +126,10 @@
     ]
    },
    "rights_key": "sec_edgar",
-   "runs_seen": 57,
-   "attempted": 57,
-   "succeeded": 57,
-   "fully_ok": 57,
+   "runs_seen": 56,
+   "attempted": 56,
+   "succeeded": 56,
+   "fully_ok": 56,
    "success_ratio": 1.0,
    "last_success_at": "2026-12-31T19:51:35.159849+00:00",
    "last_run_at": "2026-12-31T19:51:35.159849+00:00",
