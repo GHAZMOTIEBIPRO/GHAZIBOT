@@ -1,0 +1,308 @@
+{
+  "profile": "master",
+  "query": "SPY options historical data",
+  "snapshot_date": "2026-12-30",
+  "snapshot_origin": "Termux V2.1 report; GitHub metadata and files re-read at pinned revisions. Academic records transcribed from report, not independently retrieved.",
+  "runs": [
+    {
+      "source": "github",
+      "status": "ok",
+      "count": 10,
+      "kept": 7
+    },
+    {
+      "source": "openalex",
+      "status": "ok",
+      "count": 10,
+      "kept": 7
+    },
+    {
+      "source": "crossref",
+      "status": "ok",
+      "count": 10,
+      "kept": 3
+    },
+    {
+      "source": "zenodo",
+      "status": "ok",
+      "count": 10,
+      "kept": 0
+    }
+  ],
+  "excluded": 23,
+  "candidates": [
+    {
+      "source": "github",
+      "kind": "code",
+      "name": "HistoricalData-net/option-data-examples",
+      "url": "https://github.com/HistoricalData-net/option-data-examples",
+      "declared_license": "MIT",
+      "archived": false,
+      "description": "",
+      "audit_observation": {
+        "revision": "3339885105ede52151934bccfc0ea254bb44397e",
+        "readme_blob": "418dffdccbd9e46d46d7ee1935f09514e3c7b756",
+        "license_blob": "67f59dc4d751c5be5ceb325994f042eea8081bf2",
+        "observed_license": "MIT",
+        "visibility": "public",
+        "category": "data_benchmark",
+        "finding": "README advertises free sample; daily options snapshots; data terms not verified.",
+        "next_step": "Verify data usage rights, schema, timestamps, coverage and duplication before download."
+      }
+    },
+    {
+      "source": "github",
+      "kind": "code",
+      "name": "hlyall/spx-0dte-options-analysis-ml",
+      "url": "https://github.com/hlyall/spx-0dte-options-analysis-ml",
+      "declared_license": "MIT",
+      "archived": false,
+      "description": "",
+      "audit_observation": {
+        "revision": "c263448500a1ed44cfc56564c54261bf1306ad69",
+        "readme_blob": "7fd007ecb74492f981c16c720f6ef1dd822a5cf5",
+        "license_blob": "b6749fdfb4acea009c91e53c4a2590a886057365",
+        "observed_license": "MIT",
+        "visibility": "public",
+        "category": "research_method",
+        "finding": "SPX 0DTE gamma/OI analysis; demo synthetic; no verified market data.",
+        "next_step": "Independent historical evaluation; no dealer-position inference from OI."
+      }
+    },
+    {
+      "source": "github",
+      "kind": "code",
+      "name": "hplin/tastytrade-research-mcp",
+      "url": "https://github.com/hplin/tastytrade-research-mcp",
+      "declared_license": "MIT",
+      "archived": false,
+      "description": "",
+      "audit_observation": {
+        "revision": "ec6a11535096db0531c45d8a75ceb812108f6a8c",
+        "readme_blob": "fa1195c1d15881c609f9088e143ac1a48173ebb1",
+        "license_blob": "8499c64e2b648b26ec2917812553653f150f7f32",
+        "observed_license": "MIT",
+        "visibility": "public",
+        "category": "research_connector",
+        "finding": "Research MCP; provider account access needed; heuristic GEX; no authorized session tested.",
+        "next_step": "Verify provider entitlements, scope and read-only network isolation."
+      }
+    },
+    {
+      "source": "github",
+      "kind": "code",
+      "name": "claytonhuck06/options-trading-bot",
+      "url": "https://github.com/claytonhuck06/options-trading-bot",
+      "declared_license": "MIT",
+      "archived": false,
+      "description": "",
+      "audit_observation": {
+        "revision": "14c943a4136965bacd2372366665a807b34b970b",
+        "readme_blob": "3818ee9d5cb9f495900c4209fe62447f3078034c",
+        "license_blob": "88316751787d1580605b3b3dd22e61a801aac798",
+        "observed_license": "MIT",
+        "visibility": "public",
+        "category": "risk_reference",
+        "finding": "Quote quality checks; paper orders; README reports no profitable out-of-sample windows.",
+        "next_step": "Do not adopt order code; isolate quote validation ideas only."
+      }
+    },
+    {
+      "source": "github",
+      "kind": "code",
+      "name": "piyayayaya/options-volatility-lab",
+      "url": "https://github.com/piyayayaya/options-volatility-lab",
+      "declared_license": "MIT",
+      "archived": false,
+      "description": "",
+      "audit_observation": {
+        "revision": "fffdc3b387e03884f81ad530254f60fd9a96affe",
+        "readme_blob": "d62341fe57f5d03c1d2bee19add77635bcc509bf",
+        "license_blob": "de9ba288b18288f96798f47a0f8c3de062a70cc3",
+        "observed_license": "MIT",
+        "visibility": "public",
+        "category": "research_method",
+        "finding": "Pricing and Greeks examples; not a new independent data feed.",
+        "next_step": "Compare numerical results against existing baseline, verify data terms."
+      }
+    },
+    {
+      "source": "github",
+      "kind": "code",
+      "name": "DINGMINZHAO/option-hedging-risk",
+      "url": "https://github.com/DINGMINZHAO/option-hedging-risk",
+      "declared_license": "",
+      "archived": false,
+      "description": "",
+      "audit_observation": {
+        "revision": "bd0652d36317b1e2a9d8ed991d31aa0a86117348",
+        "readme_blob": "5fccb3799d3adaf815023d90c535fc91588f7477",
+        "license_blob": null,
+        "observed_license": null,
+        "visibility": "public",
+        "category": "research_method",
+        "finding": "README describes historical daily SPY options study; source rights uncertain.",
+        "next_step": "Locate license and validate provenance, coverage and duplication."
+      }
+    },
+    {
+      "source": "github",
+      "kind": "code",
+      "name": "juliangus12/american-option-pricing-and-hedging",
+      "url": "https://github.com/juliangus12/american-option-pricing-and-hedging",
+      "declared_license": "",
+      "archived": false,
+      "description": "",
+      "audit_observation": {
+        "revision": "f161be79e81e28d9bc10e22a6471eb9cd4b0662f",
+        "readme_blob": "ee87746883cf6e755c718cf2bb0a0d3832db4aa1",
+        "license_blob": null,
+        "observed_license": null,
+        "visibility": "public",
+        "category": "research_method",
+        "finding": "Binomial pricing and hedging study; not verified production data.",
+        "next_step": "Locate license; compare numerical methods without copying."
+      }
+    },
+    {
+      "source": "openalex",
+      "kind": "research",
+      "name": "Historical US options data in Python for a single SPY expiration",
+      "url": "https://doi.org/10.5281/zenodo.25645711",
+      "declared_license": "",
+      "archived": false,
+      "description": "",
+      "audit_observation": {
+        "category": "research_metadata",
+        "finding": "Potential related archive; not an independent source.",
+        "next_step": "Resolve DOI, verify access and license, then assess methods and independent evidence."
+      }
+    },
+    {
+      "source": "crossref",
+      "kind": "research",
+      "name": "Forecasting the U.S. Employment Report and Trading SPY Options",
+      "url": "https://doi.org/10.2139/ssrn.5589370",
+      "declared_license": "",
+      "archived": false,
+      "description": "",
+      "audit_observation": {
+        "category": "research_metadata",
+        "finding": "Research metadata only.",
+        "next_step": "Resolve DOI, verify access and license, then assess methods and independent evidence."
+      }
+    },
+    {
+      "source": "openalex",
+      "kind": "research",
+      "name": "SPY Option Hedging Comparing Implied Volatility and Historical Volatility",
+      "url": "https://doi.org/10.54254/2754-1169/2025.bj28041",
+      "declared_license": "cc-by",
+      "archived": false,
+      "description": "",
+      "audit_observation": {
+        "category": "research_metadata",
+        "finding": "Research metadata only.",
+        "next_step": "Resolve DOI, verify access and license, then assess methods and independent evidence."
+      }
+    },
+    {
+      "source": "openalex",
+      "kind": "research",
+      "name": "An Empirical Assessment of Black-Scholes Model Pricing Performance and Implied Volatility Patterns in SPY Options",
+      "url": "https://doi.org/10.54254/2754-1169/2026.ab39995",
+      "declared_license": "",
+      "archived": false,
+      "description": "",
+      "audit_observation": {
+        "category": "research_metadata",
+        "finding": "Research metadata only.",
+        "next_step": "Resolve DOI, verify access and license, then assess methods and independent evidence."
+      }
+    },
+    {
+      "source": "openalex",
+      "kind": "research",
+      "name": "SPX and SPY options",
+      "url": "https://openalex.org/W3184989244",
+      "declared_license": "",
+      "archived": false,
+      "description": "",
+      "audit_observation": {
+        "category": "research_metadata",
+        "finding": "Research metadata only.",
+        "next_step": "Resolve DOI, verify access and license, then assess methods and independent evidence."
+      }
+    },
+    {
+      "source": "crossref",
+      "kind": "research",
+      "name": "Empirical Evidence of the Volatility Smile in SPY Options Markets",
+      "url": "https://doi.org/10.5220/0015273400005203",
+      "declared_license": "",
+      "archived": false,
+      "description": "",
+      "audit_observation": {
+        "category": "research_metadata",
+        "finding": "Research metadata only.",
+        "next_step": "Resolve DOI, verify access and license, then assess methods and independent evidence."
+      }
+    },
+    {
+      "source": "crossref",
+      "kind": "research",
+      "name": "Forecastable but Priced What Intraday Volatility Forecasts Can and Cannot Buy in SPY 0DTE Options",
+      "url": "https://doi.org/10.2139/ssrn.7783302",
+      "declared_license": "",
+      "archived": false,
+      "description": "",
+      "audit_observation": {
+        "category": "research_metadata",
+        "finding": "Research metadata only.",
+        "next_step": "Resolve DOI, verify access and license, then assess methods and independent evidence."
+      }
+    },
+    {
+      "source": "openalex",
+      "kind": "research",
+      "name": "Volatility Regime-Adaptive Spread Widening for ETF Option Market Making",
+      "url": "https://doi.org/10.69987/jacs.2024.40607",
+      "declared_license": "cc-by",
+      "archived": false,
+      "description": "",
+      "audit_observation": {
+        "category": "research_metadata",
+        "finding": "Research metadata only.",
+        "next_step": "Resolve DOI, verify access and license, then assess methods and independent evidence."
+      }
+    },
+    {
+      "source": "openalex",
+      "kind": "research",
+      "name": "SABR Volatility Curves BAW Option Pricing and Historical Simulation VaR",
+      "url": "https://doi.org/10.2139/ssrn.7700660",
+      "declared_license": "cc-by",
+      "archived": false,
+      "description": "",
+      "audit_observation": {
+        "category": "research_metadata",
+        "finding": "Research metadata only.",
+        "next_step": "Resolve DOI, verify access and license, then assess methods and independent evidence."
+      }
+    },
+    {
+      "source": "openalex",
+      "kind": "research",
+      "name": "Call Calendar Spread on Overnight Option Strategy",
+      "url": "https://doi.org/10.2139/ssrn.7350102",
+      "declared_license": "cc-by",
+      "archived": false,
+      "description": "",
+      "audit_observation": {
+        "category": "research_metadata",
+        "finding": "Research metadata only.",
+        "next_step": "Resolve DOI, verify access and license, then assess methods and independent evidence."
+      }
+    }
+  ]
+}

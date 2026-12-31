@@ -1,0 +1,69 @@
+{
+  "version": 6,
+  "date": "2026-12-30",
+  "scope": "ephemeral research pilot, no raw data persisted",
+  "source": "Alpaca connected MCP, IEX stock bars, raw adjustment",
+  "symbol": "SPY",
+  "sessions": [
+    "2025-06-16",
+    "2025-06-17",
+    "2025-06-18"
+  ],
+  "request_window": "13:30–19:59 UTC each",
+  "archive_qc": {
+    "sessions": 3,
+    "minute_bars": 1163,
+    "series": [
+      {
+        "source": "alpaca",
+        "feed": "iex",
+        "symbol": "SPY",
+        "sessions": 3,
+        "missing_minutes": 7,
+        "complete_5m": 227,
+        "complete_15m": 71
+      }
+    ],
+    "research_only": true,
+    "execution_grade": false,
+    "rights_verified": false
+  },
+  "baseline": {
+    "method": "Two fixed rules selected by chronological training accuracy, last session held out; next-bar open-to-close proxy",
+    "cost_bps_assumed": 10,
+    "results": [
+      {
+        "width_minutes": 5,
+        "training_days": [
+          "2025-06-16",
+          "2025-06-17"
+        ],
+        "holdout_day": "2025-06-18",
+        "selected_rule": "reversal",
+        "training_opportunities": 138,
+        "holdout_opportunities": 70,
+        "holdout_active": 67,
+        "negative_net_proxy": true,
+        "profitability_validated": false
+      },
+      {
+        "width_minutes": 15,
+        "training_days": [
+          "2025-06-16",
+          "2025-06-17"
+        ],
+        "holdout_day": "2025-06-18",
+        "selected_rule": "reversal",
+        "training_opportunities": 37,
+        "holdout_opportunities": 18,
+        "holdout_active": 18,
+        "negative_net_proxy": true,
+        "profitability_validated": false
+      }
+    ],
+    "note": "Private analysis numerical return not published in repository; only QA counts and pass/fail. One holdout day, no option data or executable fills."
+  },
+  "storage_rights_verified": false,
+  "raw_data_persisted": false,
+  "execution_grade": false
+}

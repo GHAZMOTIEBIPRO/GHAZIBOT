@@ -1,0 +1,587 @@
+{
+  "version": 10,
+  "review_date": "2026-12-31",
+  "baseline": "ghazi_global_discovery/master_audit_20261230.json",
+  "baseline_commit": "f53fc2f1d202f4294aca0b7c5b897b3c28a1d916",
+  "scope": "Metadata review only. Reject applies to current integration. Hold means unresolved. Null means unknown or not measured. Dependencies are partial. Timestamps are observed branch-tip dates, not publication dates. No data entitlement inferred from code or article licenses.",
+  "candidates": [
+    {
+      "name": "HistoricalData-net/option-data-examples",
+      "url": "https://github.com/HistoricalData-net/option-data-examples",
+      "source": "github",
+      "kind": "code",
+      "version": "1.0.0",
+      "last_updated": "2026-12-26T14:06:27Z",
+      "revision": "3339885105ede52151934bccfc0ea254bb44397e",
+      "declared_license": "MIT",
+      "rights": {
+        "storage": null,
+        "commercial_use": null,
+        "redistribution": null,
+        "market_data_verified": false
+      },
+      "purpose": "SPY IV benchmark",
+      "dependencies": [
+        "Python >=3.10 (example)"
+      ],
+      "vulnerability_check": "not_scanned",
+      "compatibility": "runtime_unverified",
+      "evidence": [
+        "https://github.com/HistoricalData-net/option-data-examples/blob/3339885105ede52151934bccfc0ea254bb44397e/README.md"
+      ],
+      "tests": {
+        "revision_match": true,
+        "readme_blob_match": true,
+        "license_blob_match": true,
+        "runtime": "not_run"
+      },
+      "improvement_vs_baseline": null,
+      "adopted": false,
+      "decision": "hold",
+      "reason": "Daily sample only. No independent intraday coverage, sample rights or quote timestamps verified."
+    },
+    {
+      "name": "hlyall/spx-0dte-options-analysis-ml",
+      "url": "https://github.com/hlyall/spx-0dte-options-analysis-ml",
+      "source": "github",
+      "kind": "code",
+      "version": "0.1.0",
+      "last_updated": "2026-12-10T20:27:03Z",
+      "revision": "c263448500a1ed44cfc56564c54261bf1306ad69",
+      "declared_license": "MIT",
+      "rights": {
+        "storage": null,
+        "commercial_use": null,
+        "redistribution": null,
+        "market_data_verified": false
+      },
+      "purpose": "SPX 0DTE analytics",
+      "dependencies": null,
+      "vulnerability_check": "not_scanned",
+      "compatibility": "runtime_unverified",
+      "evidence": [
+        "https://github.com/hlyall/spx-0dte-options-analysis-ml/blob/c263448500a1ed44cfc56564c54261bf1306ad69/README.md",
+        "https://github.com/hlyall/spx-0dte-options-analysis-ml/blob/c263448500a1ed44cfc56564c54261bf1306ad69/package.json"
+      ],
+      "tests": {
+        "revision_match": true,
+        "readme_blob_match": true,
+        "license_blob_match": true,
+        "runtime": "not_run"
+      },
+      "improvement_vs_baseline": null,
+      "adopted": false,
+      "decision": "reject",
+      "reason": "Synthetic demo and uncertain bar delay cannot establish live coverage. OI cannot identify dealer positioning."
+    },
+    {
+      "name": "hplin/tastytrade-research-mcp",
+      "url": "https://github.com/hplin/tastytrade-research-mcp",
+      "source": "github",
+      "kind": "code",
+      "version": "0.2.0",
+      "last_updated": "2026-10-17T16:22:35Z",
+      "revision": "ec6a11535096db0531c45d8a75ceb812108f6a8c",
+      "declared_license": "MIT",
+      "rights": {
+        "storage": null,
+        "commercial_use": null,
+        "redistribution": null,
+        "market_data_verified": false
+      },
+      "purpose": "Historical options MCP",
+      "dependencies": [
+        "@modelcontextprotocol/sdk ^1.0.0",
+        "ajv ^8.17.1",
+        "axios ^1.17.0",
+        "jose ^6.2.12"
+      ],
+      "vulnerability_check": "not_scanned",
+      "compatibility": "runtime_unverified",
+      "evidence": [
+        "https://github.com/hplin/tastytrade-research-mcp/blob/ec6a11535096db0531c45d8a75ceb812108f6a8c/README.md",
+        "https://github.com/hplin/tastytrade-research-mcp/blob/ec6a11535096db0531c45d8a75ceb812108f6a8c/package.json"
+      ],
+      "tests": {
+        "revision_match": true,
+        "readme_blob_match": true,
+        "license_blob_match": true,
+        "runtime": "not_run"
+      },
+      "improvement_vs_baseline": null,
+      "adopted": false,
+      "decision": "reject",
+      "reason": "Requires Node 22, OAuth and an onboarded tastytrade account for quotes. Entitlement absent from review."
+    },
+    {
+      "name": "claytonhuck06/options-trading-bot",
+      "url": "https://github.com/claytonhuck06/options-trading-bot",
+      "source": "github",
+      "kind": "code",
+      "version": "14c943a4136965bacd2372366665a807b34b970b",
+      "last_updated": "2026-10-22T04:56:52Z",
+      "revision": "14c943a4136965bacd2372366665a807b34b970b",
+      "declared_license": "MIT",
+      "rights": {
+        "storage": null,
+        "commercial_use": null,
+        "redistribution": null,
+        "market_data_verified": false
+      },
+      "purpose": "Paper option simulator",
+      "dependencies": [
+        "alpaca-py==0.44.0",
+        "databento==0.87.0",
+        "matplotlib==3.11.2",
+        "numpy==2.5.4",
+        "pandas==3.0.6",
+        "pyarrow==26.0.0",
+        "pydantic==2.14.1",
+        "pytest==9.1.1",
+        "PyYAML==6.0.3",
+        "requests==2.34.2",
+        "scipy==1.18.1",
+        "ib_async==2.0.1"
+      ],
+      "vulnerability_check": "not_scanned",
+      "compatibility": "runtime_unverified",
+      "evidence": [
+        "https://github.com/claytonhuck06/options-trading-bot/blob/14c943a4136965bacd2372366665a807b34b970b/README.md",
+        "https://github.com/claytonhuck06/options-trading-bot/blob/14c943a4136965bacd2372366665a807b34b970b/requirements.txt"
+      ],
+      "tests": {
+        "revision_match": true,
+        "readme_blob_match": true,
+        "license_blob_match": true,
+        "runtime": "not_run"
+      },
+      "improvement_vs_baseline": null,
+      "adopted": false,
+      "decision": "reject",
+      "reason": "Includes simulated order submission outside scope. Author reports no profitable out-of-sample windows."
+    },
+    {
+      "name": "piyayayaya/options-volatility-lab",
+      "url": "https://github.com/piyayayaya/options-volatility-lab",
+      "source": "github",
+      "kind": "code",
+      "version": "fffdc3b387e03884f81ad530254f60fd9a96affe",
+      "last_updated": "2026-06-18T18:32:19Z",
+      "revision": "fffdc3b387e03884f81ad530254f60fd9a96affe",
+      "declared_license": "MIT",
+      "rights": {
+        "storage": null,
+        "commercial_use": null,
+        "redistribution": null,
+        "market_data_verified": false
+      },
+      "purpose": "European pricing and Greeks",
+      "dependencies": [
+        "NumPy",
+        "SciPy",
+        "Pandas"
+      ],
+      "vulnerability_check": "not_scanned",
+      "compatibility": "runtime_unverified",
+      "evidence": [
+        "https://github.com/piyayayaya/options-volatility-lab/blob/fffdc3b387e03884f81ad530254f60fd9a96affe/README.md"
+      ],
+      "tests": {
+        "revision_match": true,
+        "readme_blob_match": true,
+        "license_blob_match": true,
+        "runtime": "not_run"
+      },
+      "improvement_vs_baseline": null,
+      "adopted": false,
+      "decision": "hold",
+      "reason": "Needs parity and error tests versus existing pricing baseline before adding dependencies."
+    },
+    {
+      "name": "DINGMINZHAO/option-hedging-risk",
+      "url": "https://github.com/DINGMINZHAO/option-hedging-risk",
+      "source": "github",
+      "kind": "code",
+      "version": "bd0652d36317b1e2a9d8ed991d31aa0a86117348",
+      "last_updated": "2026-10-21T08:57:35Z",
+      "revision": "bd0652d36317b1e2a9d8ed991d31aa0a86117348",
+      "declared_license": null,
+      "rights": {
+        "storage": null,
+        "commercial_use": null,
+        "redistribution": null,
+        "market_data_verified": false
+      },
+      "purpose": "SPY hedging study",
+      "dependencies": [
+        "numpy",
+        "pandas",
+        "scipy",
+        "matplotlib",
+        "duckdb",
+        "Pillow",
+        "IPython"
+      ],
+      "vulnerability_check": "not_scanned",
+      "compatibility": "runtime_unverified",
+      "evidence": [
+        "https://github.com/DINGMINZHAO/option-hedging-risk/blob/bd0652d36317b1e2a9d8ed991d31aa0a86117348/README.md",
+        "https://github.com/DINGMINZHAO/option-hedging-risk/blob/bd0652d36317b1e2a9d8ed991d31aa0a86117348/requirements.txt"
+      ],
+      "tests": {
+        "revision_match": true,
+        "readme_blob_match": true,
+        "license_blob_match": null,
+        "runtime": "not_run"
+      },
+      "improvement_vs_baseline": null,
+      "adopted": false,
+      "decision": "reject",
+      "reason": "Daily observations cannot resolve intraday exits. Unpinned dependencies and unresolved code and data permissions."
+    },
+    {
+      "name": "juliangus12/american-option-pricing-and-hedging",
+      "url": "https://github.com/juliangus12/american-option-pricing-and-hedging",
+      "source": "github",
+      "kind": "code",
+      "version": "f161be79e81e28d9bc10e22a6471eb9cd4b0662f",
+      "last_updated": "2026-12-02T21:12:20Z",
+      "revision": "f161be79e81e28d9bc10e22a6471eb9cd4b0662f",
+      "declared_license": null,
+      "rights": {
+        "storage": null,
+        "commercial_use": null,
+        "redistribution": null,
+        "market_data_verified": false
+      },
+      "purpose": "American pricing tree",
+      "dependencies": null,
+      "vulnerability_check": "not_scanned",
+      "compatibility": "runtime_unverified",
+      "evidence": [
+        "https://github.com/juliangus12/american-option-pricing-and-hedging/blob/f161be79e81e28d9bc10e22a6471eb9cd4b0662f/README.md"
+      ],
+      "tests": {
+        "revision_match": true,
+        "readme_blob_match": true,
+        "license_blob_match": null,
+        "runtime": "not_run"
+      },
+      "improvement_vs_baseline": null,
+      "adopted": false,
+      "decision": "reject",
+      "reason": "No verified license or convergence evidence versus an independent reference implementation."
+    },
+    {
+      "name": "Historical US options data in Python for a single SPY expiration",
+      "url": "https://doi.org/10.5281/zenodo.25645711",
+      "source": "openalex",
+      "kind": "research",
+      "version": null,
+      "last_updated": null,
+      "revision": null,
+      "declared_license": null,
+      "rights": {
+        "storage": null,
+        "commercial_use": null,
+        "redistribution": null,
+        "market_data_verified": false
+      },
+      "purpose": "Single-expiry SPY archive",
+      "dependencies": null,
+      "vulnerability_check": "not_applicable_to_metadata",
+      "compatibility": "research_only",
+      "evidence": [
+        "https://doi.org/10.5281/zenodo.25645711",
+        "https://github.com/HistoricalData-net/option-data-examples/blob/3339885105ede52151934bccfc0ea254bb44397e/CITATION.md"
+      ],
+      "tests": {
+        "search": "unresolved",
+        "replication": "not_run"
+      },
+      "improvement_vs_baseline": null,
+      "adopted": false,
+      "decision": "hold",
+      "reason": "Identical title to GitHub candidate 1 citation, but its version DOI ends in 712 versus 711 here. Quarantine as possible duplicate until DOI relationship verified."
+    },
+    {
+      "name": "Forecasting the U.S. Employment Report and Trading SPY Options",
+      "url": "https://doi.org/10.2139/ssrn.5589370",
+      "source": "crossref",
+      "kind": "research",
+      "version": null,
+      "last_updated": null,
+      "revision": null,
+      "declared_license": null,
+      "rights": {
+        "storage": null,
+        "commercial_use": null,
+        "redistribution": null,
+        "market_data_verified": false
+      },
+      "purpose": "Employment release event study",
+      "dependencies": null,
+      "vulnerability_check": "not_applicable_to_metadata",
+      "compatibility": "research_only",
+      "evidence": [
+        "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=5589370"
+      ],
+      "tests": {
+        "search": "publisher_excerpt_found",
+        "replication": "not_run"
+      },
+      "improvement_vs_baseline": null,
+      "adopted": false,
+      "decision": "hold",
+      "reason": "Need first-vintage macro release times and executable post-release option quotes."
+    },
+    {
+      "name": "SPY Option Hedging Comparing Implied Volatility and Historical Volatility",
+      "url": "https://doi.org/10.54254/2754-1169/2025.bj28041",
+      "source": "openalex",
+      "kind": "research",
+      "version": null,
+      "last_updated": null,
+      "revision": null,
+      "declared_license": "cc-by",
+      "rights": {
+        "storage": null,
+        "commercial_use": null,
+        "redistribution": null,
+        "market_data_verified": false
+      },
+      "purpose": "IV vs historical volatility hedging",
+      "dependencies": null,
+      "vulnerability_check": "not_applicable_to_metadata",
+      "compatibility": "research_only",
+      "evidence": [
+        "https://file.ewapub.com/press/media/0ca86d2da875447c9c33cc0af22b61b6.marked_geUfSy0.pdf#page=1"
+      ],
+      "tests": {
+        "search": "publisher_excerpt_found",
+        "replication": "not_run"
+      },
+      "improvement_vs_baseline": null,
+      "adopted": false,
+      "decision": "hold",
+      "reason": "Daily hedge rebalancing study. Requires transaction-cost replication, cannot validate intraday fills."
+    },
+    {
+      "name": "An Empirical Assessment of Black-Scholes Model Pricing Performance and Implied Volatility Patterns in SPY Options",
+      "url": "https://doi.org/10.54254/2754-1169/2026.ab39995",
+      "source": "openalex",
+      "kind": "research",
+      "version": null,
+      "last_updated": null,
+      "revision": null,
+      "declared_license": null,
+      "rights": {
+        "storage": null,
+        "commercial_use": null,
+        "redistribution": null,
+        "market_data_verified": false
+      },
+      "purpose": "SPY Black-Scholes errors",
+      "dependencies": null,
+      "vulnerability_check": "not_applicable_to_metadata",
+      "compatibility": "research_only",
+      "evidence": [
+        "https://aemps.ewaoa.com/article/view/39995"
+      ],
+      "tests": {
+        "search": "publisher_excerpt_found",
+        "replication": "not_run"
+      },
+      "improvement_vs_baseline": null,
+      "adopted": false,
+      "decision": "hold",
+      "reason": "Require independent IV inputs to avoid reconstructing the price used to imply IV."
+    },
+    {
+      "name": "SPX and SPY options",
+      "url": "https://openalex.org/W3184989244",
+      "source": "openalex",
+      "kind": "research",
+      "version": null,
+      "last_updated": null,
+      "revision": null,
+      "declared_license": null,
+      "rights": {
+        "storage": null,
+        "commercial_use": null,
+        "redistribution": null,
+        "market_data_verified": false
+      },
+      "purpose": "SPX vs SPY",
+      "dependencies": null,
+      "vulnerability_check": "not_applicable_to_metadata",
+      "compatibility": "research_only",
+      "evidence": [
+        "https://openalex.org/W3184989244"
+      ],
+      "tests": {
+        "search": "unresolved",
+        "replication": "not_run"
+      },
+      "improvement_vs_baseline": null,
+      "adopted": false,
+      "decision": "hold",
+      "reason": "Record unavailable via browser search. Instrument definitions and methods unconfirmed."
+    },
+    {
+      "name": "Empirical Evidence of the Volatility Smile in SPY Options Markets",
+      "url": "https://doi.org/10.5220/0015273400005203",
+      "source": "crossref",
+      "kind": "research",
+      "version": null,
+      "last_updated": null,
+      "revision": null,
+      "declared_license": null,
+      "rights": {
+        "storage": null,
+        "commercial_use": null,
+        "redistribution": null,
+        "market_data_verified": false
+      },
+      "purpose": "SPY smile",
+      "dependencies": null,
+      "vulnerability_check": "not_applicable_to_metadata",
+      "compatibility": "research_only",
+      "evidence": [
+        "https://www.scitepress.org/PublishedPapers/2026/152734/"
+      ],
+      "tests": {
+        "search": "publisher_excerpt_found",
+        "replication": "not_run"
+      },
+      "improvement_vs_baseline": null,
+      "adopted": false,
+      "decision": "hold",
+      "reason": "Descriptive cross-strike evidence needs forward validation on synchronized bid and ask data."
+    },
+    {
+      "name": "Forecastable but Priced What Intraday Volatility Forecasts Can and Cannot Buy in SPY 0DTE Options",
+      "url": "https://doi.org/10.2139/ssrn.7783302",
+      "source": "crossref",
+      "kind": "research",
+      "version": null,
+      "last_updated": null,
+      "revision": null,
+      "declared_license": null,
+      "rights": {
+        "storage": null,
+        "commercial_use": null,
+        "redistribution": null,
+        "market_data_verified": false
+      },
+      "purpose": "0DTE movement vs straddle P&L",
+      "dependencies": null,
+      "vulnerability_check": "not_applicable_to_metadata",
+      "compatibility": "research_only",
+      "evidence": [
+        "https://papers.ssrn.com/sol3/Delivery.cfm?abstractid=7783302&mirid=1&type=2"
+      ],
+      "tests": {
+        "search": "publisher_excerpt_found",
+        "replication": "not_run"
+      },
+      "improvement_vs_baseline": null,
+      "adopted": false,
+      "decision": "hold",
+      "reason": "Abstract reports predictive ranking but negative long-straddle midpoint estimates. Replicate net P&L separately from directional metrics."
+    },
+    {
+      "name": "Volatility Regime-Adaptive Spread Widening for ETF Option Market Making",
+      "url": "https://doi.org/10.69987/jacs.2024.40607",
+      "source": "openalex",
+      "kind": "research",
+      "version": null,
+      "last_updated": null,
+      "revision": null,
+      "declared_license": "cc-by",
+      "rights": {
+        "storage": null,
+        "commercial_use": null,
+        "redistribution": null,
+        "market_data_verified": false
+      },
+      "purpose": "Regime-driven spread width",
+      "dependencies": null,
+      "vulnerability_check": "not_applicable_to_metadata",
+      "compatibility": "research_only",
+      "evidence": [
+        "https://scipublication.com/index.php/JACS/article/view/391"
+      ],
+      "tests": {
+        "search": "publisher_excerpt_found",
+        "replication": "not_run"
+      },
+      "improvement_vs_baseline": null,
+      "adopted": false,
+      "decision": "hold",
+      "reason": "Daily ETF panel and classifier F1 do not establish executable fills or net trading returns."
+    },
+    {
+      "name": "SABR Volatility Curves BAW Option Pricing and Historical Simulation VaR",
+      "url": "https://doi.org/10.2139/ssrn.7700660",
+      "source": "openalex",
+      "kind": "research",
+      "version": null,
+      "last_updated": null,
+      "revision": null,
+      "declared_license": "cc-by",
+      "rights": {
+        "storage": null,
+        "commercial_use": null,
+        "redistribution": null,
+        "market_data_verified": false
+      },
+      "purpose": "SABR, American approximation and VaR",
+      "dependencies": null,
+      "vulnerability_check": "not_applicable_to_metadata",
+      "compatibility": "research_only",
+      "evidence": [
+        "https://doi.org/10.2139/ssrn.7700660"
+      ],
+      "tests": {
+        "search": "unresolved",
+        "replication": "not_run"
+      },
+      "improvement_vs_baseline": null,
+      "adopted": false,
+      "decision": "hold",
+      "reason": "SSRN record unavailable via browser search. Calibration and validation protocol unverified."
+    },
+    {
+      "name": "Call Calendar Spread on Overnight Option Strategy",
+      "url": "https://doi.org/10.2139/ssrn.7350102",
+      "source": "openalex",
+      "kind": "research",
+      "version": null,
+      "last_updated": null,
+      "revision": null,
+      "declared_license": "cc-by",
+      "rights": {
+        "storage": null,
+        "commercial_use": null,
+        "redistribution": null,
+        "market_data_verified": false
+      },
+      "purpose": "Overnight call calendar",
+      "dependencies": null,
+      "vulnerability_check": "not_applicable_to_metadata",
+      "compatibility": "research_only",
+      "evidence": [
+        "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7350102"
+      ],
+      "tests": {
+        "search": "publisher_excerpt_found",
+        "replication": "not_run"
+      },
+      "improvement_vs_baseline": null,
+      "adopted": false,
+      "decision": "reject",
+      "reason": "Different overnight horizon and multi-leg execution. No comparable auditable fills for intraday use."
+    }
+  ]
+}

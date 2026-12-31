@@ -1,0 +1,504 @@
+{
+  "quality": {
+    "SPY": {
+      "missing_slots": 0,
+      "complete": 62,
+      "expected": 62
+    },
+    "QQQ": {
+      "missing_slots": 0,
+      "complete": 62,
+      "expected": 62
+    },
+    "NVDA": {
+      "missing_slots": 0,
+      "complete": 62,
+      "expected": 62
+    },
+    "TSLA": {
+      "missing_slots": 0,
+      "complete": 62,
+      "expected": 62
+    }
+  },
+  "origin": "Alpaca SIP historical, single lineage",
+  "asof": "2026-12-31T00:00:00Z",
+  "results": {
+    "SPY": {
+      "train_end_cal_end_test_bounds": [
+        [
+          "2026-10-05",
+          "2026-10-12",
+          "2026-10-14",
+          "2026-10-27"
+        ],
+        [
+          "2026-10-19",
+          "2026-10-26",
+          "2026-10-28",
+          "2026-11-10"
+        ],
+        [
+          "2026-11-02",
+          "2026-11-09",
+          "2026-11-11",
+          "2026-11-24"
+        ],
+        [
+          "2026-11-16",
+          "2026-11-23",
+          "2026-11-25",
+          "2026-11-30"
+        ]
+      ],
+      "models": {
+        "prior": {
+          "brier": 0.250185,
+          "calibration_bias": 0.017235,
+          "trades": 672,
+          "windows": 672,
+          "net_bp_per_window": {
+            "6": -6.6804,
+            "12": -12.6804,
+            "22": -22.6804
+          }
+        },
+        "always_up": {
+          "brier": 0.508929,
+          "calibration_bias": 0.508929,
+          "trades": 672,
+          "windows": 672,
+          "net_bp_per_window": {
+            "6": -6.6804,
+            "12": -12.6804,
+            "22": -22.6804
+          }
+        },
+        "opening_breakout": {
+          "brier": 0.386905,
+          "calibration_bias": 0.011905,
+          "trades": 228,
+          "windows": 672,
+          "net_bp_per_window": {
+            "6": -2.0225,
+            "12": -4.0583,
+            "22": -7.4511
+          }
+        },
+        "above_vwap": {
+          "brier": 0.49256,
+          "calibration_bias": 0.013393,
+          "trades": 339,
+          "windows": 672,
+          "net_bp_per_window": {
+            "6": -3.2734,
+            "12": -6.3001,
+            "22": -11.3448
+          }
+        },
+        "linear": {
+          "brier": 0.255669,
+          "calibration_bias": -0.0445,
+          "trades": 162,
+          "windows": 672,
+          "net_bp_per_window": {
+            "6": -1.2439,
+            "12": -2.6903,
+            "22": -5.1011
+          }
+        },
+        "linear_cal": {
+          "brier": 0.25137,
+          "calibration_bias": -0.005574,
+          "trades": 388,
+          "windows": 672,
+          "net_bp_per_window": {
+            "6": -3.6948,
+            "12": -7.1591,
+            "22": -12.9329
+          }
+        },
+        "boost": {
+          "brier": 0.274424,
+          "calibration_bias": 0.00713,
+          "trades": 325,
+          "windows": 672,
+          "net_bp_per_window": {
+            "6": -3.9334,
+            "12": -6.8352,
+            "22": -11.6715
+          }
+        },
+        "boost_cal": {
+          "brier": 0.250415,
+          "calibration_bias": -0.000688,
+          "trades": 359,
+          "windows": 672,
+          "net_bp_per_window": {
+            "6": -3.1787,
+            "12": -6.3841,
+            "22": -11.7263
+          }
+        }
+      },
+      "promotion_allowed": false
+    },
+    "QQQ": {
+      "train_end_cal_end_test_bounds": [
+        [
+          "2026-10-05",
+          "2026-10-12",
+          "2026-10-14",
+          "2026-10-27"
+        ],
+        [
+          "2026-10-19",
+          "2026-10-26",
+          "2026-10-28",
+          "2026-11-10"
+        ],
+        [
+          "2026-11-02",
+          "2026-11-09",
+          "2026-11-11",
+          "2026-11-24"
+        ],
+        [
+          "2026-11-16",
+          "2026-11-23",
+          "2026-11-25",
+          "2026-11-30"
+        ]
+      ],
+      "models": {
+        "prior": {
+          "brier": 0.250485,
+          "calibration_bias": 0.041329,
+          "trades": 420,
+          "windows": 672,
+          "net_bp_per_window": {
+            "6": -4.5998,
+            "12": -8.3498,
+            "22": -14.5998
+          }
+        },
+        "always_up": {
+          "brier": 0.53869,
+          "calibration_bias": 0.53869,
+          "trades": 672,
+          "windows": 672,
+          "net_bp_per_window": {
+            "6": -6.8623,
+            "12": -12.8623,
+            "22": -22.8623
+          }
+        },
+        "opening_breakout": {
+          "brier": 0.385417,
+          "calibration_bias": 0.040179,
+          "trades": 215,
+          "windows": 672,
+          "net_bp_per_window": {
+            "6": -1.9126,
+            "12": -3.8323,
+            "22": -7.0317
+          }
+        },
+        "above_vwap": {
+          "brier": 0.482143,
+          "calibration_bias": 0.035714,
+          "trades": 334,
+          "windows": 672,
+          "net_bp_per_window": {
+            "6": -3.08,
+            "12": -6.0621,
+            "22": -11.0323
+          }
+        },
+        "linear": {
+          "brier": 0.258403,
+          "calibration_bias": -0.010056,
+          "trades": 125,
+          "windows": 672,
+          "net_bp_per_window": {
+            "6": -1.6266,
+            "12": -2.7427,
+            "22": -4.6028
+          }
+        },
+        "linear_cal": {
+          "brier": 0.248139,
+          "calibration_bias": 0.006486,
+          "trades": 100,
+          "windows": 672,
+          "net_bp_per_window": {
+            "6": -0.8072,
+            "12": -1.7,
+            "22": -3.1881
+          }
+        },
+        "boost": {
+          "brier": 0.280122,
+          "calibration_bias": 0.031557,
+          "trades": 325,
+          "windows": 672,
+          "net_bp_per_window": {
+            "6": -4.3425,
+            "12": -7.2443,
+            "22": -12.0806
+          }
+        },
+        "boost_cal": {
+          "brier": 0.249665,
+          "calibration_bias": -0.004407,
+          "trades": 53,
+          "windows": 672,
+          "net_bp_per_window": {
+            "6": -1.0279,
+            "12": -1.5012,
+            "22": -2.2898
+          }
+        }
+      },
+      "promotion_allowed": false
+    },
+    "NVDA": {
+      "train_end_cal_end_test_bounds": [
+        [
+          "2026-10-05",
+          "2026-10-12",
+          "2026-10-14",
+          "2026-10-27"
+        ],
+        [
+          "2026-10-19",
+          "2026-10-26",
+          "2026-10-28",
+          "2026-11-10"
+        ],
+        [
+          "2026-11-02",
+          "2026-11-09",
+          "2026-11-11",
+          "2026-11-24"
+        ],
+        [
+          "2026-11-16",
+          "2026-11-23",
+          "2026-11-25",
+          "2026-11-30"
+        ]
+      ],
+      "models": {
+        "prior": {
+          "brier": 0.247109,
+          "calibration_bias": 0.029399,
+          "trades": 0,
+          "windows": 672,
+          "net_bp_per_window": {
+            "6": 0.0,
+            "12": 0.0,
+            "22": 0.0
+          }
+        },
+        "always_up": {
+          "brier": 0.563988,
+          "calibration_bias": 0.563988,
+          "trades": 672,
+          "windows": 672,
+          "net_bp_per_window": {
+            "6": -9.2783,
+            "12": -15.2783,
+            "22": -25.2783
+          }
+        },
+        "opening_breakout": {
+          "brier": 0.368304,
+          "calibration_bias": -0.019345,
+          "trades": 133,
+          "windows": 672,
+          "net_bp_per_window": {
+            "6": -1.9839,
+            "12": -3.1714,
+            "22": -5.1505
+          }
+        },
+        "above_vwap": {
+          "brier": 0.4375,
+          "calibration_bias": -0.041667,
+          "trades": 265,
+          "windows": 672,
+          "net_bp_per_window": {
+            "6": -2.9655,
+            "12": -5.3315,
+            "22": -9.275
+          }
+        },
+        "linear": {
+          "brier": 0.257716,
+          "calibration_bias": 0.045515,
+          "trades": 253,
+          "windows": 672,
+          "net_bp_per_window": {
+            "6": -4.542,
+            "12": -6.8009,
+            "22": -10.5658
+          }
+        },
+        "linear_cal": {
+          "brier": 0.247516,
+          "calibration_bias": -0.010668,
+          "trades": 6,
+          "windows": 672,
+          "net_bp_per_window": {
+            "6": 0.1003,
+            "12": 0.0468,
+            "22": -0.0425
+          }
+        },
+        "boost": {
+          "brier": 0.263009,
+          "calibration_bias": 0.016143,
+          "trades": 235,
+          "windows": 672,
+          "net_bp_per_window": {
+            "6": -2.6854,
+            "12": -4.7837,
+            "22": -8.2807
+          }
+        },
+        "boost_cal": {
+          "brier": 0.249398,
+          "calibration_bias": -0.002966,
+          "trades": 31,
+          "windows": 672,
+          "net_bp_per_window": {
+            "6": 0.1125,
+            "12": -0.1643,
+            "22": -0.6256
+          }
+        }
+      },
+      "promotion_allowed": false
+    },
+    "TSLA": {
+      "train_end_cal_end_test_bounds": [
+        [
+          "2026-10-05",
+          "2026-10-12",
+          "2026-10-14",
+          "2026-10-27"
+        ],
+        [
+          "2026-10-19",
+          "2026-10-26",
+          "2026-10-28",
+          "2026-11-10"
+        ],
+        [
+          "2026-11-02",
+          "2026-11-09",
+          "2026-11-11",
+          "2026-11-24"
+        ],
+        [
+          "2026-11-16",
+          "2026-11-23",
+          "2026-11-25",
+          "2026-11-30"
+        ]
+      ],
+      "models": {
+        "prior": {
+          "brier": 0.249822,
+          "calibration_bias": -0.006508,
+          "trades": 0,
+          "windows": 672,
+          "net_bp_per_window": {
+            "6": 0.0,
+            "12": 0.0,
+            "22": 0.0
+          }
+        },
+        "always_up": {
+          "brier": 0.513393,
+          "calibration_bias": 0.513393,
+          "trades": 672,
+          "windows": 672,
+          "net_bp_per_window": {
+            "6": -6.3415,
+            "12": -12.3415,
+            "22": -22.3415
+          }
+        },
+        "opening_breakout": {
+          "brier": 0.358259,
+          "calibration_bias": 0.061756,
+          "trades": 185,
+          "windows": 672,
+          "net_bp_per_window": {
+            "6": -2.2864,
+            "12": -3.9382,
+            "22": -6.6911
+          }
+        },
+        "above_vwap": {
+          "brier": 0.498512,
+          "calibration_bias": 0.081845,
+          "trades": 382,
+          "windows": 672,
+          "net_bp_per_window": {
+            "6": -3.4711,
+            "12": -6.8818,
+            "22": -12.5663
+          }
+        },
+        "linear": {
+          "brier": 0.255924,
+          "calibration_bias": -0.001433,
+          "trades": 231,
+          "windows": 672,
+          "net_bp_per_window": {
+            "6": -2.0605,
+            "12": -4.123,
+            "22": -7.5605
+          }
+        },
+        "linear_cal": {
+          "brier": 0.251541,
+          "calibration_bias": -0.024518,
+          "trades": 11,
+          "windows": 672,
+          "net_bp_per_window": {
+            "6": -0.2598,
+            "12": -0.358,
+            "22": -0.5217
+          }
+        },
+        "boost": {
+          "brier": 0.258306,
+          "calibration_bias": -0.000282,
+          "trades": 301,
+          "windows": 672,
+          "net_bp_per_window": {
+            "6": -2.5245,
+            "12": -5.212,
+            "22": -9.6912
+          }
+        },
+        "boost_cal": {
+          "brier": 0.256764,
+          "calibration_bias": -0.020148,
+          "trades": 194,
+          "windows": 672,
+          "net_bp_per_window": {
+            "6": -1.4886,
+            "12": -3.2208,
+            "22": -6.1077
+          }
+        }
+      },
+      "promotion_allowed": false
+    }
+  }
+}
