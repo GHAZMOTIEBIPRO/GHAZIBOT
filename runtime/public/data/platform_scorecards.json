@@ -1,6 +1,6 @@
 {
  "schema": "ghazi.platform_scorecards.v1",
- "generated_at": "2026-12-31T19:05:47.282850+00:00",
+ "generated_at": "2026-12-31T19:32:28.189492+00:00",
  "scorecards": {
   "SYSTEM_RELIABILITY": {
    "status": "MEASURED",
@@ -8,7 +8,7 @@
    "unit": "percent of completed runs (24 h)",
    "evidence": {
     "options-radar.yml": {
-     "success": 12
+     "success": 13
     },
     "stock-radar.yml": {},
     "options-contract-radar.yml": {
@@ -28,14 +28,14 @@
      "success": 2
     },
     "site-evidence-strength.yml": {
-     "success": 26
+     "success": 27
     },
     "free-gex-validation.yml": {
      "success": 33
     },
     "market-orchestrator.yml": {
-     "cancelled": 7,
-     "success": 30
+     "success": 30,
+     "cancelled": 7
     },
     "catalyst-watchlist.yml": {
      "success": 6
@@ -47,7 +47,7 @@
      "success": 2
     },
     "official-sec-pulse.yml": {
-     "success": 4
+     "success": 3
     }
    },
    "method": "success / (success + failure + timeout) over core workflows; cancelled and skipped excluded",
@@ -500,7 +500,7 @@
     "yahoo"
    ],
    "rows": 0,
-   "generated_at": "2026-12-31T18:27:48.919544+00:00",
+   "generated_at": "2026-12-31T19:28:19.822196+00:00",
    "last_run_at": null
   },
   "index_radar": {
@@ -508,7 +508,7 @@
    "verdict_ar": "متوقف لغياب مصدر مؤهل",
    "run": "OK",
    "source": "BLOCKED_BY_TERMS",
-   "data": "NOT_USABLE",
+   "data": "STALE",
    "data_state": "LICENSE_BLOCKED",
    "analysis": "NOT_COMPUTED",
    "alerts": "NO_ALERT_PATH",
