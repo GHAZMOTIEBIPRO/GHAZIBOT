@@ -13,7 +13,7 @@ on:
         type: string
         required: false
   pull_request:
-    paths: ['ghazi_global_discovery/**', 'tests/test_global_discovery.py', '.github/workflows/global-discovery.yml']
+    paths: ['ghazi_global_discovery/**', 'tests/test_global_discovery.py', 'tests/test_v10*.py', '.github/workflows/global-discovery.yml']
   push:
     branches: [main]
     paths: ['ghazi_global_discovery/**', '.github/workflows/global-discovery.yml']
@@ -64,3 +64,40 @@ jobs:
           args=(--profile "$PROFILE" --format markdown --limit 5)
           if [[ -n "$V2_QUERY" ]]; then args+=(--query "$V2_QUERY"); fi
           python -m ghazi_global_discovery.v2 "${args[@]}" --source gitee --source gitea --source forgejo --source launchpad --source radicle | tee -a "$GITHUB_STEP_SUMMARY"
+
+  intelligence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            ghazi_global_discovery
+            tests
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p 'test_v10*.py'
+      - name: V10 public metadata and advisory review
+        if: github.event_name != 'push'
+        run: |
+          python -m ghazi_global_discovery.v10 --probe --inventory --cache "$RUNNER_TEMP/v10.sqlite" > "$RUNNER_TEMP/results.json"
+          python - "$RUNNER_TEMP/results.json" <<'PY'
+          import json,sys
+          report=json.load(open(sys.argv[1]))
+          for group in ('metadata','inventory'):
+              for key,value in report[group].items():
+                  print('V10',json.dumps([key,value]))
+          PY
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        if: github.event_name != 'pull_request'
+        with:
+          persist-credentials: false
+          ref: bot-state
+          path: audit-state
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /state/performance/options_performance_report.json
+      - name: Check aggregate ledger without changing it
+        if: github.event_name != 'pull_request'
+        run: python -m ghazi_global_discovery.v10_contracts --report audit-state/state/performance/options_performance_report.json

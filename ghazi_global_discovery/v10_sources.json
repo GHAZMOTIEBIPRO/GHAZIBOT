@@ -1,0 +1,579 @@
+{
+  "schema": "v10.sources.1",
+  "as_of": "2026-12-31",
+  "policy": {
+    "scope": "Discovery references only. Partial documentation does not imply successful calls, entitlement or an exhaustive price check. Unknown fields block adoption. Alternatives cover discovery only and do not establish independent feeds.",
+    "storage": false,
+    "commercial_use": false,
+    "redistribution": false,
+    "paid_access": false,
+    "automated_ingest": false
+  },
+  "sources": [
+    {
+      "name": "GitLab",
+      "group": "code",
+      "access": "Search API, check token scope",
+      "price": "tier dependent",
+      "limit": "instance and endpoint",
+      "rights": "repository LICENSE",
+      "reference": "https://docs.gitlab.com/api/search/",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "Gitee",
+      "group": "code",
+      "access": "v5 Swagger, verify token",
+      "price": "unknown",
+      "limit": "unknown",
+      "rights": "repository LICENSE",
+      "reference": "https://gitee.com/api/v5/swagger",
+      "evidence": "unverified",
+      "alternative": "GitLab"
+    },
+    {
+      "name": "GitCode",
+      "group": "code",
+      "access": "v5 repository search, check credentials",
+      "price": "unknown",
+      "limit": "unknown",
+      "rights": "repository LICENSE",
+      "reference": "https://docs.gitcode.com/docs/apis/get-api-v-5-search-repositories/",
+      "evidence": "partial_documentation",
+      "alternative": "GitLab"
+    },
+    {
+      "name": "SourceForge",
+      "group": "code",
+      "access": "REST project metadata",
+      "price": "public pages, API price unknown",
+      "limit": "pagination, quota unknown",
+      "rights": "per project and release",
+      "reference": "https://sourceforge.net/api-docs/",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "Codeberg",
+      "group": "code",
+      "access": "Forgejo API, token if required",
+      "price": "public projects",
+      "limit": "unknown, fail closed on throttling",
+      "rights": "repository LICENSE",
+      "reference": "https://docs.codeberg.org/faq/",
+      "evidence": "partial_documentation",
+      "alternative": "Forgejo"
+    },
+    {
+      "name": "Bitbucket",
+      "group": "code",
+      "access": "Cloud REST, scoped auth as required",
+      "price": "tier dependent",
+      "limit": "resource and authentication dependent",
+      "rights": "repository LICENSE",
+      "reference": "https://developer.atlassian.com/cloud/bitbucket/about-bitbucket-cloud-rest-api/",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "Gitea",
+      "group": "code",
+      "access": "REST per host",
+      "price": "host dependent",
+      "limit": "host pagination and quota",
+      "rights": "per repository",
+      "reference": "https://docs.gitea.com/next/development/api-usage/",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "Forgejo",
+      "group": "code",
+      "access": "REST per host",
+      "price": "host dependent",
+      "limit": "host pagination and quota",
+      "rights": "per repository",
+      "reference": "https://forgejo.org/docs/latest/user/api/usage/",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "SourceHut",
+      "group": "code",
+      "access": "GraphQL scoped OAuth",
+      "price": "unknown",
+      "limit": "complexity cap, 3 s default processing, 25 default page",
+      "rights": "per repository",
+      "reference": "https://man.sr.ht/graphql.md",
+      "evidence": "partial_documentation",
+      "alternative": "GitLab"
+    },
+    {
+      "name": "Launchpad",
+      "group": "code",
+      "access": "anonymous public web service",
+      "price": "public reads",
+      "limit": "unknown",
+      "rights": "project and distribution terms",
+      "reference": "https://blog.launchpad.net/general/anonymous-access-to-the-launchpad-web-service-api/",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "Radicle",
+      "group": "code",
+      "access": "local node, peer availability",
+      "price": "self hosted, infrastructure separate",
+      "limit": "node dependent",
+      "rights": "per object and repository",
+      "reference": "https://radicle.xyz/guides/user",
+      "evidence": "partial_documentation",
+      "alternative": "Software Heritage"
+    },
+    {
+      "name": "Azure DevOps",
+      "group": "code",
+      "access": "organization REST credentials",
+      "price": "organization dependent",
+      "limit": "resource consumption, respect Retry-After",
+      "rights": "organization and repository",
+      "reference": "https://learn.microsoft.com/en-us/azure/DevOps/integrate/concepts/rate-limits?view=azure-devops",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "Software Heritage",
+      "group": "code",
+      "access": "archive release metadata",
+      "price": "public documentation",
+      "limit": "per route, paginate",
+      "rights": "original software license",
+      "reference": "https://archive.softwareheritage.org/api/1/release/doc/",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "Hugging Face",
+      "group": "ai",
+      "access": "Hub API, gated resources need approval",
+      "price": "free and paid tiers",
+      "limit": "separate API, resolve and page buckets",
+      "rights": "model card and dataset separately",
+      "reference": "https://huggingface.co/docs/hub/rate-limits",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "ModelScope",
+      "group": "ai",
+      "access": "catalog, check authentication",
+      "price": "unknown",
+      "limit": "unknown",
+      "rights": "model and training data separately",
+      "reference": "https://modelscope.cn/docs",
+      "evidence": "unverified",
+      "alternative": "Hugging Face"
+    },
+    {
+      "name": "Kaggle",
+      "group": "ai",
+      "access": "official API, check credentials and competition acceptance",
+      "price": "unknown by dataset",
+      "limit": "unknown",
+      "rights": "dataset and competition rules",
+      "reference": "https://www.kaggle.com/docs/api",
+      "evidence": "unverified",
+      "alternative": "OpenML"
+    },
+    {
+      "name": "OpenML",
+      "group": "ai",
+      "access": "public reads, API key for protected operations",
+      "price": "public catalog",
+      "limit": "unknown",
+      "rights": "dataset license",
+      "reference": "https://docs.openml.org/concepts/authentication/",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "AIHub",
+      "group": "ai",
+      "access": "Korean portal assumed, application per dataset",
+      "price": "unknown",
+      "limit": "unknown",
+      "rights": "eligibility and dataset agreement",
+      "reference": "https://aihub.or.kr/aihubdata/data/view.do?aihubDataSe=data&currMenu=511&dataSetSn=66&topMenu=",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "TensorFlow Hub",
+      "group": "ai",
+      "access": "Hub catalog, follow model host",
+      "price": "public browsing",
+      "limit": "hosting service dependent",
+      "rights": "per model",
+      "reference": "https://www.tensorflow.org/hub?authuser=1",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "ONNX Model Zoo",
+      "group": "ai",
+      "access": "official repository, verify artifact host",
+      "price": "public catalog",
+      "limit": "artifact host dependent",
+      "rights": "weights separately from code",
+      "reference": "https://github.com/onnx/models/blob/main/README.md?plain=1",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "PyPI",
+      "group": "libraries",
+      "access": "JSON or Simple API",
+      "price": "public",
+      "limit": "cache, no current edge cap stated",
+      "rights": "package and bundled data",
+      "reference": "https://docs.pypi.org/api/",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "Conda-forge",
+      "group": "libraries",
+      "access": "community channel metadata",
+      "price": "public",
+      "limit": "mirror dependent",
+      "rights": "recipe and binary dependencies separately",
+      "reference": "https://conda-forge.org/docs/maintainer/understanding_conda_forge/life_cycle/",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "Anaconda",
+      "group": "libraries",
+      "access": "platform eligibility check",
+      "price": "personal noncommercial free, business eligibility varies",
+      "limit": "plan dependent",
+      "rights": "platform terms plus package license",
+      "reference": "https://www.anaconda.com/legal/terms/terms-of-service",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "npm",
+      "group": "libraries",
+      "access": "public registry, avoid website crawling",
+      "price": "public packages",
+      "limit": "rate limit or ban for high velocity crawling",
+      "rights": "per package",
+      "reference": "https://docs.npmjs.com/about-npm/",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "Libraries.io",
+      "group": "libraries",
+      "access": "verify API key before querying",
+      "price": "unknown",
+      "limit": "unknown",
+      "rights": "API terms and original package",
+      "reference": "https://libraries.io/api",
+      "evidence": "unverified",
+      "alternative": "deps.dev"
+    },
+    {
+      "name": "Ecosyste.ms",
+      "group": "libraries",
+      "access": "common or polite pool",
+      "price": "free, Develop USD 200/mo",
+      "limit": "free 300/h, Develop 1000/h",
+      "rights": "CC BY-SA 4.0 data, check attributed items",
+      "reference": "https://home.ecosyste.ms/pricing",
+      "evidence": "partial_documentation",
+      "alternative": "deps.dev"
+    },
+    {
+      "name": "OSV",
+      "group": "libraries",
+      "access": "package version queries",
+      "price": "public",
+      "limit": "no fixed limit stated, throttle locally",
+      "rights": "check source advisory terms",
+      "reference": "https://google.github.io/osv.dev/api/",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "deps.dev",
+      "group": "libraries",
+      "access": "public dependency metadata",
+      "price": "public",
+      "limit": "unknown",
+      "rights": "metadata terms and package licenses",
+      "reference": "https://docs.deps.dev/",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "arXiv",
+      "group": "research",
+      "access": "legacy API",
+      "price": "free",
+      "limit": "1 request per 3 s across machines, concurrency 1",
+      "rights": "CC0 descriptive metadata, per paper full text",
+      "reference": "https://info.arxiv.org/help/api/tou.html",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "SSRN",
+      "group": "research",
+      "access": "manual discovery",
+      "price": "article dependent",
+      "limit": "no automated permission verified",
+      "rights": "publisher and author",
+      "reference": "https://www.ssrn.com/sites/en/assets/File/SSRNStartsHere_final.pdf#page=1",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "Semantic Scholar",
+      "group": "research",
+      "access": "Graph API, key for some routes",
+      "price": "introductory access",
+      "limit": "initial key 1 request/s",
+      "rights": "check API license and paper rights",
+      "reference": "https://webflow.semanticscholar.org/product/api",
+      "evidence": "partial_documentation",
+      "alternative": "Crossref"
+    },
+    {
+      "name": "OpenAlex",
+      "group": "research",
+      "access": "basic queries, optional activated key",
+      "price": "free credits",
+      "limit": "USD 0.10/day per network keyless, USD 1/day free key",
+      "rights": "check separate full text rights",
+      "reference": "https://developers.openalex.org/api-reference/authentication",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "Crossref",
+      "group": "research",
+      "access": "public or polite REST pool",
+      "price": "free and premium",
+      "limit": "route and pool dependent, inspect headers",
+      "rights": "check abstracts and linked works",
+      "reference": "https://www.crossref.org/blog/announcing-changes-to-rest-api-rate-limits",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "DataCite",
+      "group": "research",
+      "access": "DOI REST metadata",
+      "price": "public discovery",
+      "limit": "unidentified 500 per 5 min per IP, authenticated 3000",
+      "rights": "check linked materials separately",
+      "reference": "https://support.datacite.org/docs/rate-limit",
+      "evidence": "partial_documentation",
+      "alternative": "Crossref"
+    },
+    {
+      "name": "Zenodo",
+      "group": "research",
+      "access": "public REST or OAI-PMH",
+      "price": "public discovery",
+      "limit": "endpoint dependent, stop on 429",
+      "rights": "record-specific file license",
+      "reference": "https://developers.zenodo.org/",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "CORE",
+      "group": "research",
+      "access": "check API credentials",
+      "price": "unknown",
+      "limit": "unknown",
+      "rights": "verify commercial scope and each paper",
+      "reference": "https://core.ac.uk/services/api",
+      "evidence": "unverified",
+      "alternative": "OpenAlex"
+    },
+    {
+      "name": "OpenReview",
+      "group": "research",
+      "access": "API v2, respect readers",
+      "price": "public items",
+      "limit": "unknown",
+      "rights": "venue and submission license",
+      "reference": "https://docs.openreview.net/getting-started/using-the-api",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "ResearchGate",
+      "group": "research",
+      "access": "manual only",
+      "price": "unknown",
+      "limit": "no automated permission verified",
+      "rights": "third-party content restrictions",
+      "reference": "https://www.researchgate.net/terms-of-service",
+      "evidence": "partial_documentation",
+      "alternative": "Crossref"
+    },
+    {
+      "name": "Figshare",
+      "group": "research",
+      "access": "v2 public reads, conditional GET",
+      "price": "public items",
+      "limit": "monitored for abuse, use ETag",
+      "rights": "per file and record",
+      "reference": "https://docs.figshare.com/",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "OSF",
+      "group": "research",
+      "access": "API v2, public projects only",
+      "price": "public items",
+      "limit": "unknown",
+      "rights": "per project and file",
+      "reference": "https://developer.osf.io/",
+      "evidence": "unverified",
+      "alternative": "Zenodo"
+    },
+    {
+      "name": "Harvard Dataverse",
+      "group": "research",
+      "access": "public metadata, restricted files require approval",
+      "price": "dataset dependent",
+      "limit": "unknown",
+      "rights": "API terms and dataset agreement",
+      "reference": "https://support.dataverse.harvard.edu/harvard-dataverse-api-terms-use",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "Alpaca",
+      "group": "finance",
+      "access": "Basic IEX equities and indicative options, account keys",
+      "price": "free Basic, Plus USD 99/mo full equities and OPRA",
+      "limit": "Basic historical 200/min, recent 15 min restricted, 30 equity streams",
+      "rights": "no public quote redistribution established",
+      "reference": "https://docs.alpaca.markets/docs/about-market-data-api",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "Massive",
+      "group": "finance",
+      "access": "key by asset class",
+      "price": "free Basic, paid upgrades",
+      "limit": "Basic 5/min per asset class",
+      "rights": "no live entitlement inferred",
+      "reference": "https://massive.com/pricing?product=stocks",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "CBOE",
+      "group": "finance",
+      "access": "DataShop option quote intervals",
+      "price": "product pricing",
+      "limit": "intraday files delayed 15 min",
+      "rights": "dataset contract, index rights separate",
+      "reference": "https://datashop.cboe.com/option-quote-intervals",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "OCC",
+      "group": "finance",
+      "access": "manual volume query",
+      "price": "public page",
+      "limit": "24 month query history, automation unknown",
+      "rights": "volume only, no quote redistribution established",
+      "reference": "https://www.theocc.com/market-data/market-data-reports/volume-and-open-interest/volume-query",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "SEC EDGAR",
+      "group": "finance",
+      "access": "identified EDGAR HTTP client",
+      "price": "public",
+      "limit": "10 requests/s aggregate maximum",
+      "rights": "check third-party filing exhibits",
+      "reference": "https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "FINRA",
+      "group": "finance",
+      "access": "API credential by user type",
+      "price": "credential dependent",
+      "limit": "check dataset thresholds",
+      "rights": "dataset and usage terms",
+      "reference": "https://developer.finra.org/fees",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "FRED",
+      "group": "finance",
+      "access": "API key and series lookup",
+      "price": "check series",
+      "limit": "service restrictions",
+      "rights": "check underlying series copyright",
+      "reference": "https://fred.stlouisfed.org/docs/api/terms_of_use.html",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "Nasdaq Data Link",
+      "group": "finance",
+      "access": "Data Link, sign in for API examples",
+      "price": "dataset dependent",
+      "limit": "unknown",
+      "rights": "database license, SDK terms insufficient",
+      "reference": "https://data.nasdaq.com/databases/SF2",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "Databento",
+      "group": "finance",
+      "access": "OPRA subscription",
+      "price": "historical announcement USD 199/mo Standard, reprice before use",
+      "limit": "plan dependent",
+      "rights": "verify OPRA and permitted uses",
+      "reference": "https://databento.com/blog/introducing-new-opra-pricing-plans",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "Alpha Vantage",
+      "group": "finance",
+      "access": "API key",
+      "price": "free tier and premium",
+      "limit": "free 25/day on eligible endpoints",
+      "rights": "check realtime and redistribution terms",
+      "reference": "https://www.alphavantage.co/support/",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "Twelve Data",
+      "group": "finance",
+      "access": "Basic US equities, verify venues",
+      "price": "free Basic and premium",
+      "limit": "800/day advertised, endpoint credits apply",
+      "rights": "verify feed scope and external display",
+      "reference": "https://twelvedata.com/stocks/",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "Interactive Brokers",
+      "group": "finance",
+      "access": "broker market data subscriptions",
+      "price": "account and exchange dependent",
+      "limit": "unknown",
+      "rights": "OPRA separate from stock and index feeds",
+      "reference": "https://www.interactivebrokers.com/support/faq/content/market-data-package-need-see-35797042",
+      "evidence": "partial_documentation"
+    },
+    {
+      "name": "Stooq",
+      "group": "finance",
+      "access": "manual historical portal",
+      "price": "unknown",
+      "limit": "unknown",
+      "rights": "automated reuse unverified",
+      "reference": "https://stooq.com/db/h/",
+      "evidence": "unverified",
+      "alternative": "Alpaca"
+    },
+    {
+      "name": "Financial Modeling Prep",
+      "group": "finance",
+      "access": "API key",
+      "price": "free Basic and paid upgrades",
+      "limit": "Basic 250/day",
+      "rights": "verify external display and redistribution",
+      "reference": "https://site.financialmodelingprep.com/pricing-plans",
+      "evidence": "partial_documentation"
+    }
+  ]
+}
