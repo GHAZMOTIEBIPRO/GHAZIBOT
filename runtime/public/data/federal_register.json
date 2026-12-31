@@ -1,29 +1,29 @@
 {
  "schema": "ghazi.federal_register_feed.v1",
- "generated_at": "2026-12-30T20:25:33.438611+00:00",
+ "generated_at": "2026-12-31T01:48:05.084159+00:00",
  "window_days": 30,
  "source": "Federal Register API (federalregister.gov), U.S. government publication",
  "rights": "U.S. government works are not subject to copyright (17 U.S.C. 105); no API key",
  "documents_by_agency": {
-  "FDA": 72,
-  "FAA": 72,
+  "FDA": 65,
+  "FAA": 69,
   "FTC": 8,
-  "FERC": 132,
-  "NRC": 54,
-  "NHTSA": 9
+  "FERC": 127,
+  "NRC": 51,
+  "NHTSA": 8
  },
  "counts": {
-  "after_noise_filter": 266,
+  "after_noise_filter": 254,
   "linked": 14,
-  "company_unlinked": 108,
-  "general": 144,
+  "company_unlinked": 103,
+  "general": 137,
   "by_kind": {
    "FR_AIRWORTHINESS_DIRECTIVE": 20,
-   "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE": 17,
+   "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE": 16,
    "FR_SPECIAL_CONDITIONS": 2,
-   "FR_ENERGY_REGULATORY_FILING": 63,
-   "FR_APPROVAL_WITHDRAWN": 2,
-   "FR_NUCLEAR_LICENSE_ACTION": 18
+   "FR_ENERGY_REGULATORY_FILING": 61,
+   "FR_APPROVAL_WITHDRAWN": 1,
+   "FR_NUCLEAR_LICENSE_ACTION": 17
   }
  },
  "link_policy": "exact normalised name in data/issuer_links.json or data/fda_sponsor_aliases.json; no similarity matching; joint ventures, partly owned and private companies excluded",
@@ -600,35 +600,6 @@
    "unmatched": [
     {
      "name": "Rhodes Pharmaceuticals LLC",
-     "reason": "NOT_IN_REVIEWED_TABLE"
-    }
-   ]
-  },
-  {
-   "document_number": "2026-24166",
-   "date": "2026-11-30",
-   "agency": "FDA",
-   "type": "Notice",
-   "title": "Global Blood Therapeutics; Withdrawal of Approval of New Drug Application for OXBRYTA (Voxelotor) Tablets, 300 Milligrams and 500 Milligrams and OXBRYTA (Voxelotor) Tablet, for Suspension, 300 Milligrams",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/30/2026-24166/global-blood-therapeutics-withdrawal-of-approval-of-new-drug-application-for-oxbryta-voxelotor",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "COMPANY_UNLINKED",
-   "kind": "FR_APPROVAL_WITHDRAWN",
-   "label_ar": "سحب موافقة تطبيق دوائي (FDA)",
-   "document_type": "FR_APPROVAL_WITHDRAWN",
-   "importance": "LOW",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "status",
-   "companies": [
-    "Global Blood Therapeutics"
-   ],
-   "links": [],
-   "unmatched": [
-    {
-     "name": "Global Blood Therapeutics",
      "reason": "NOT_IN_REVIEWED_TABLE"
     }
    ]
@@ -1441,35 +1412,6 @@
    "unmatched": [
     {
      "name": "MHI RJ Aviation ULC",
-     "reason": "NOT_IN_REVIEWED_TABLE"
-    }
-   ]
-  },
-  {
-   "document_number": "2026-24268",
-   "date": "2026-11-30",
-   "agency": "FAA",
-   "type": "Proposed Rule",
-   "title": "Airworthiness Directives; GROB Aircraft AG Gliders",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/30/2026-24268/airworthiness-directives-grob-aircraft-ag-gliders",
-   "effective_on": null,
-   "comments_close_on": "2027-01-14",
-   "status": "COMPANY_UNLINKED",
-   "kind": "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE",
-   "label_ar": "مقترح توجيه صلاحية طيران (FAA)",
-   "document_type": "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE",
-   "importance": "LOW",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "status",
-   "companies": [
-    "GROB Aircraft AG"
-   ],
-   "links": [],
-   "unmatched": [
-    {
-     "name": "GROB Aircraft AG",
      "reason": "NOT_IN_REVIEWED_TABLE"
     }
    ]
@@ -3128,64 +3070,6 @@
    ]
   },
   {
-   "document_number": "2026-24230",
-   "date": "2026-11-30",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Repowered Hydro LLC; Notice of Application Tendered for Filing With the Commission and Soliciting Additional Study Requests",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/30/2026-24230/repowered-hydro-llc-notice-of-application-tendered-for-filing-with-the-commission-and-soliciting",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "COMPANY_UNLINKED",
-   "kind": "FR_ENERGY_REGULATORY_FILING",
-   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
-   "document_type": "FR_ENERGY_REGULATORY_FILING",
-   "importance": "LOW",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "status",
-   "companies": [
-    "Repowered Hydro LLC"
-   ],
-   "links": [],
-   "unmatched": [
-    {
-     "name": "Repowered Hydro LLC",
-     "reason": "NOT_IN_REVIEWED_TABLE"
-    }
-   ]
-  },
-  {
-   "document_number": "2026-24228",
-   "date": "2026-11-30",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Boralex Hydro Operations, Inc.; Notice of Application Ready for Environmental Analysis and Soliciting Comments, Recommendations, Terms and Conditions, and Prescriptions",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/30/2026-24228/boralex-hydro-operations-inc-notice-of-application-ready-for-environmental-analysis-and-soliciting",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "COMPANY_UNLINKED",
-   "kind": "FR_ENERGY_REGULATORY_FILING",
-   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
-   "document_type": "FR_ENERGY_REGULATORY_FILING",
-   "importance": "LOW",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "status",
-   "companies": [
-    "Boralex Hydro Operations, Inc."
-   ],
-   "links": [],
-   "unmatched": [
-    {
-     "name": "Boralex Hydro Operations, Inc.",
-     "reason": "NOT_IN_REVIEWED_TABLE"
-    }
-   ]
-  },
-  {
    "document_number": "2026-26350",
    "date": "2026-12-28",
    "agency": "NRC",
@@ -3700,35 +3584,6 @@
     {
      "name": "SMR, LLC",
      "reason": "PRIVATE"
-    }
-   ]
-  },
-  {
-   "document_number": "2026-24232",
-   "date": "2026-11-30",
-   "agency": "NRC",
-   "type": "Notice",
-   "title": "Constellation Energy Generation, LLC; Nine Mile Point Nuclear Station Unit 1; Environmental Assessment and Finding of No Significant Impact",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/30/2026-24232/constellation-energy-generation-llc-nine-mile-point-nuclear-station-unit-1-environmental-assessment",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "COMPANY_UNLINKED",
-   "kind": "FR_NUCLEAR_LICENSE_ACTION",
-   "label_ar": "إجراء ترخيص نووي (NRC)",
-   "document_type": "FR_NUCLEAR_LICENSE_ACTION",
-   "importance": "LOW",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "status",
-   "companies": [
-    "Constellation Energy Generation, LLC"
-   ],
-   "links": [],
-   "unmatched": [
-    {
-     "name": "Constellation Energy Generation, LLC",
-     "reason": "NOT_IN_REVIEWED_TABLE"
     }
    ]
   }
@@ -4362,28 +4217,6 @@
    "status": "GENERAL"
   },
   {
-   "document_number": "2026-24214",
-   "date": "2026-11-30",
-   "agency": "FDA",
-   "type": "Rule",
-   "title": "Medical Devices; Radiology Devices; Classification of the Post-Ablation Tissue Response Prediction Software",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/30/2026-24214/medical-devices-radiology-devices-classification-of-the-post-ablation-tissue-response-prediction",
-   "effective_on": "2026-11-30",
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-24213",
-   "date": "2026-11-30",
-   "agency": "FDA",
-   "type": "Rule",
-   "title": "Medical Devices; Gastroenterology-Urology Devices; Classification of the Gastrointestinal Capsule Endoscopy Analysis Software Device",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/30/2026-24213/medical-devices-gastroenterology-urology-devices-classification-of-the-gastrointestinal-capsule",
-   "effective_on": "2026-11-30",
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
    "document_number": "2026-26455",
    "date": "2026-12-29",
    "agency": "FAA",
@@ -4549,28 +4382,6 @@
    "status": "GENERAL"
   },
   {
-   "document_number": "2026-24216",
-   "date": "2026-11-30",
-   "agency": "FAA",
-   "type": "Rule",
-   "title": "Standard Instrument Approach Procedures, and Takeoff Minimums and Obstacle Departure Procedures; Miscellaneous Amendments",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/30/2026-24216/standard-instrument-approach-procedures-and-takeoff-minimums-and-obstacle-departure-procedures",
-   "effective_on": "2026-11-30",
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-24215",
-   "date": "2026-11-30",
-   "agency": "FAA",
-   "type": "Rule",
-   "title": "Standard Instrument Approach Procedures, and Takeoff Minimums and Obstacle Departure Procedures; Miscellaneous Amendments",
-   "source_url": "https://www.federalregister.gov/documents/2026/11/30/2026-24215/standard-instrument-approach-procedures-and-takeoff-minimums-and-obstacle-departure-procedures",
-   "effective_on": "2026-11-30",
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
    "document_number": "2026-26564",
    "date": "2026-12-30",
    "agency": "FERC",
@@ -4610,6 +4421,50 @@
    "type": "Notice",
    "title": "City of Oswego, New York; Notice of Intent To File License Application, Filing of Pre-Application Document, Approving Use of the Traditional Licensing Process",
    "source_url": "https://www.federalregister.gov/documents/2026/12/29/2026-26483/city-of-oswego-new-york-notice-of-intent-to-file-license-application-filing-of-pre-application",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-26480",
+   "date": "2026-12-29",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Bonneville Power Administration; Notice of Filing",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/29/2026-26480/bonneville-power-administration-notice-of-filing",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-26310",
+   "date": "2026-12-28",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Commission Information Collection Activities (Ferc-583); Comment Request; Extension",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/28/2026-26310/commission-information-collection-activities-ferc-583-comment-request-extension",
+   "effective_on": null,
+   "comments_close_on": "2027-02-26",
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-26212",
+   "date": "2026-12-23",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Freeport LNG Development, L.P.; FLNG Liquefaction, LLC; FLNG Liquefaction 2, LLC; FLNG Liquefaction 3, LLC; FLNG Liquefaction 4, LLC; Notice of Scoping Period Requesting Comments on Environmental Issues for the Proposed PTF Flaring Reduction Project",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/23/2026-26212/freeport-lng-development-lp-flng-liquefaction-llc-flng-liquefaction-2-llc-flng-liquefaction-3-llc",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-26211",
+   "date": "2026-12-23",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "WBI Energy Transmission, Inc.",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/23/2026-26211/wbi-energy-transmission-inc",
    "effective_on": null,
    "comments_close_on": null,
    "status": "GENERAL"
