@@ -53,7 +53,7 @@ jobs:
       - name: Metadata only without secrets
         env:
           PROFILE: ${{ inputs.profile || 'master' }}
-        run: python -m ghazi_global_discovery.weekly --profile "$PROFILE"
+        run: python -m ghazi_global_discovery.weekly --profile "$PROFILE" ${{ github.event_name != 'schedule' && '--cooldown' || '' }}
       - name: V2 public metadata (manual only)
         if: github.event_name == 'workflow_dispatch'
         shell: bash
@@ -82,7 +82,7 @@ jobs:
       - name: V10 public metadata and advisory review
         if: github.event_name != 'push'
         run: |
-          python -m ghazi_global_discovery.v10 --probe --inventory --cache "$RUNNER_TEMP/v10.sqlite" > "$RUNNER_TEMP/results.json"
+          python -m ghazi_global_discovery.v10 --probe --inventory ${{ github.event_name != 'schedule' && '--cooldown' || '' }} --cache "$RUNNER_TEMP/v10.sqlite" > "$RUNNER_TEMP/results.json"
           python - "$RUNNER_TEMP/results.json" <<'PY'
           import json,sys
           report=json.load(open(sys.argv[1]))

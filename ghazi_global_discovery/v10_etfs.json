@@ -1,0 +1,280 @@
+{
+  "quality": {
+    "SPY": {
+      "missing_slots": 0,
+      "complete": 81,
+      "expected": 81
+    },
+    "QQQ": {
+      "missing_slots": 0,
+      "complete": 81,
+      "expected": 81
+    }
+  },
+  "origin": "Alpaca SIP historical, single lineage",
+  "asof": "2026-12-31T00:00:00Z",
+  "results": {
+    "SPY": {
+      "train_end_cal_end_test_bounds": [
+        [
+          "2026-10-05",
+          "2026-10-12",
+          "2026-10-14",
+          "2026-10-27"
+        ],
+        [
+          "2026-10-19",
+          "2026-10-26",
+          "2026-10-28",
+          "2026-11-10"
+        ],
+        [
+          "2026-11-02",
+          "2026-11-09",
+          "2026-11-11",
+          "2026-11-24"
+        ],
+        [
+          "2026-11-16",
+          "2026-11-23",
+          "2026-11-25",
+          "2026-12-10"
+        ],
+        [
+          "2026-12-02",
+          "2026-12-09",
+          "2026-12-11",
+          "2026-12-28"
+        ],
+        [
+          "2026-12-16",
+          "2026-12-23",
+          "2026-12-29",
+          "2026-12-29"
+        ]
+      ],
+      "models": {
+        "prior": {
+          "brier": 0.250077,
+          "calibration_bias": 0.010401,
+          "trades": 1071,
+          "windows": 1071,
+          "net_bp_per_window": {
+            "6": -6.3832,
+            "12": -12.3832,
+            "22": -22.3832
+          }
+        },
+        "always_up": {
+          "brier": 0.502334,
+          "calibration_bias": 0.502334,
+          "trades": 1071,
+          "windows": 1071,
+          "net_bp_per_window": {
+            "6": -6.3832,
+            "12": -12.3832,
+            "22": -22.3832
+          }
+        },
+        "opening_breakout": {
+          "brier": 0.382586,
+          "calibration_bias": 0.000467,
+          "trades": 348,
+          "windows": 1071,
+          "net_bp_per_window": {
+            "6": -1.7518,
+            "12": -3.7014,
+            "22": -6.9507
+          }
+        },
+        "above_vwap": {
+          "brier": 0.486461,
+          "calibration_bias": 0.004669,
+          "trades": 538,
+          "windows": 1071,
+          "net_bp_per_window": {
+            "6": -2.9152,
+            "12": -5.9292,
+            "22": -10.9526
+          }
+        },
+        "linear": {
+          "brier": 0.253144,
+          "calibration_bias": -0.032817,
+          "trades": 377,
+          "windows": 1071,
+          "net_bp_per_window": {
+            "6": -1.9961,
+            "12": -4.1081,
+            "22": -7.6282
+          }
+        },
+        "linear_cal": {
+          "brier": 0.251228,
+          "calibration_bias": -0.015786,
+          "trades": 515,
+          "windows": 1071,
+          "net_bp_per_window": {
+            "6": -3.056,
+            "12": -5.9412,
+            "22": -10.7497
+          }
+        },
+        "boost": {
+          "brier": 0.264848,
+          "calibration_bias": 0.004513,
+          "trades": 543,
+          "windows": 1071,
+          "net_bp_per_window": {
+            "6": -3.5306,
+            "12": -6.5726,
+            "22": -11.6426
+          }
+        },
+        "boost_cal": {
+          "brier": 0.255368,
+          "calibration_bias": -0.02319,
+          "trades": 360,
+          "windows": 1071,
+          "net_bp_per_window": {
+            "6": -2.0388,
+            "12": -4.0556,
+            "22": -7.4169
+          }
+        }
+      },
+      "promotion_allowed": false
+    },
+    "QQQ": {
+      "train_end_cal_end_test_bounds": [
+        [
+          "2026-10-05",
+          "2026-10-12",
+          "2026-10-14",
+          "2026-10-27"
+        ],
+        [
+          "2026-10-19",
+          "2026-10-26",
+          "2026-10-28",
+          "2026-11-10"
+        ],
+        [
+          "2026-11-02",
+          "2026-11-09",
+          "2026-11-11",
+          "2026-11-24"
+        ],
+        [
+          "2026-11-16",
+          "2026-11-23",
+          "2026-11-25",
+          "2026-12-10"
+        ],
+        [
+          "2026-12-02",
+          "2026-12-09",
+          "2026-12-11",
+          "2026-12-28"
+        ],
+        [
+          "2026-12-16",
+          "2026-12-23",
+          "2026-12-29",
+          "2026-12-29"
+        ]
+      ],
+      "models": {
+        "prior": {
+          "brier": 0.250662,
+          "calibration_bias": 0.006604,
+          "trades": 420,
+          "windows": 1071,
+          "net_bp_per_window": {
+            "6": -2.8862,
+            "12": -5.2391,
+            "22": -9.1607
+          }
+        },
+        "always_up": {
+          "brier": 0.50887,
+          "calibration_bias": 0.50887,
+          "trades": 1071,
+          "windows": 1071,
+          "net_bp_per_window": {
+            "6": -6.3229,
+            "12": -12.3229,
+            "22": -22.3229
+          }
+        },
+        "opening_breakout": {
+          "brier": 0.377918,
+          "calibration_bias": 0.024743,
+          "trades": 341,
+          "windows": 1071,
+          "net_bp_per_window": {
+            "6": -1.5853,
+            "12": -3.4957,
+            "22": -6.6796
+          }
+        },
+        "above_vwap": {
+          "brier": 0.486461,
+          "calibration_bias": 0.01774,
+          "trades": 545,
+          "windows": 1071,
+          "net_bp_per_window": {
+            "6": -2.7254,
+            "12": -5.7786,
+            "22": -10.8673
+          }
+        },
+        "linear": {
+          "brier": 0.2566,
+          "calibration_bias": -0.029354,
+          "trades": 190,
+          "windows": 1071,
+          "net_bp_per_window": {
+            "6": -1.1617,
+            "12": -2.2261,
+            "22": -4.0002
+          }
+        },
+        "linear_cal": {
+          "brier": 0.250891,
+          "calibration_bias": -0.014506,
+          "trades": 306,
+          "windows": 1071,
+          "net_bp_per_window": {
+            "6": -1.4961,
+            "12": -3.2103,
+            "22": -6.0675
+          }
+        },
+        "boost": {
+          "brier": 0.276026,
+          "calibration_bias": 0.005324,
+          "trades": 545,
+          "windows": 1071,
+          "net_bp_per_window": {
+            "6": -4.2087,
+            "12": -7.2619,
+            "22": -12.3506
+          }
+        },
+        "boost_cal": {
+          "brier": 0.253333,
+          "calibration_bias": -0.029243,
+          "trades": 298,
+          "windows": 1071,
+          "net_bp_per_window": {
+            "6": -1.3913,
+            "12": -3.0608,
+            "22": -5.8432
+          }
+        }
+      },
+      "promotion_allowed": false
+    }
+  }
+}

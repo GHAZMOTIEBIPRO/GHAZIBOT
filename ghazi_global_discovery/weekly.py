@@ -121,8 +121,14 @@ def render(report):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--profile", choices=PROFILES, default="master")
+    parser.add_argument("--cache", default=":memory:")
+    parser.add_argument("--cooldown", action="store_true")
     args = parser.parse_args()
-    report = collect(args.profile)
+    from .v10 import Gate, codeberg_transport
+    sources = [s for s in SOURCES if not (args.cooldown and s == "codeberg")]
+    report = collect(args.profile, sources=sources, transport=codeberg_transport(Gate(args.cache)))
+    if args.cooldown:
+        report["runs"].append(dict(source="codeberg",query="cooldown",error_type="skipped",status="skipped",count=0))
     summary = "\n".join(render(report))
     print(summary)
     if os.getenv("GITHUB_STEP_SUMMARY"):

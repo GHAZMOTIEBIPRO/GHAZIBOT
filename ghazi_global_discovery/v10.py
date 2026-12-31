@@ -13,10 +13,14 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from . import engine, v2, v8, v9
+from . import v2, v8, v9
 
 PACKAGES = v8.PACKAGES + ("lightgbm","xgboost","catboost","statsmodels","torch",
                           "polars","duckdb","vectorbt","backtrader","pyqlib")
+# Metadata probes only. These versions are not an installation manifest.
+TARGETS = dict(zip(PACKAGES, ("2.3.5","1.17.0","2.2.3","1.8.0","1.40","0.22.0","5.1.0",
+                              "4.7.0","3.5.0","1.2.8","0.14.5","2.9.1","1.35.2","1.4.2",
+                              "1.2.3","1.9.78.123","0.9.7")))
 TOPICS = ("market microstructure", "order flow", "liquidity imbalance", "volume profile",
           "opening range breakout", "volume weighted average price", "gamma exposure",
           "options pricing", "implied volatility", "volatility surface", "0DTE options",
@@ -72,7 +76,7 @@ class Gate:
             ttl = 86400
             try:
                 rows = decode(self.transport(req))
-                result = dict(status="metadata" if rows else "empty", count=len(rows), sample=rows[:3])
+                result = dict(status="metadata" if rows else "empty", count=len(rows), sample=rows[:5])
             except urllib.error.HTTPError as e:
                 result = dict(status="http_error", http=e.code)
                 ttl = max(3600,retry_after((e.headers or {}).get("Retry-After"),now))
@@ -86,6 +90,29 @@ class Gate:
             result["observed_utc"] = datetime.fromtimestamp(now,timezone.utc).isoformat()
             self.db.execute("REPLACE INTO memo VALUES (?,?,?)",(key,now+ttl,json.dumps(result)))
             return result
+
+
+def codeberg_transport(gate):
+    """Keep weekly Codeberg requests to one per query and respect host cooldown."""
+    from .engine import SOURCES, read_json
+    def read(url):
+        if not url.startswith(SOURCES["codeberg"][0]+"?"):
+            return read_json(url)
+        req = urllib.request.Request(url,headers={"User-Agent":"GhaziDiscovery/10"})
+        def decode(raw):
+            rows = json.loads(raw)["data"]
+            if not isinstance(rows,list):
+                raise ValueError
+            return [{k:v for k,v in row.items() if k in (
+                "name","full_name","html_url","description","license","updated_at",
+                "archived","disabled","stars_count","private")} for row in rows[:5]]
+        result = gate.get(req,decode)
+        if "http" in result:
+            raise urllib.error.HTTPError(url,result["http"],"backoff",{},None)
+        if "sample" not in result:
+            raise ValueError("Codeberg unavailable")
+        return {"data":result["sample"]}
+    return read
 
 
 def sample(raw, path):
@@ -105,7 +132,7 @@ def sample(raw, path):
     return out
 
 
-def probe(gate, topics=TOPICS):
+def probe(gate, topics=TOPICS, cooldown=False):
     out = {}
     for label,(url,path) in ENDPOINTS.items():
         req = urllib.request.Request(url,headers={"User-Agent":"GhaziDiscovery/10","Accept":"application/json"})
@@ -119,12 +146,18 @@ def probe(gate, topics=TOPICS):
         except v2.ConfigurationRequired:
             out[src] = {"status":"configuration_required"}
     for src,term in (("datacite","options pricing"),("ecosystems","numpy")):
-        out[src] = gate.get(v9.request(src,term),lambda raw:v9.parse(src,term,raw))
+        req = v9.request(src,term)
+        if src == "datacite":
+            req = urllib.request.Request("https://api.datacite.org/dois?query=options%20pricing&page%5Bsize%5D=1&fields%5Bdois%5D=doi,titles",
+                                         headers={"User-Agent":"GhaziDiscovery/10","Accept":"application/json"})
+        out[src] = gate.get(req,lambda raw:v9.parse(src,term,raw))
     src = "semantic-scholar"
-    out[src] = gate.get(v8.request(src,"limit order book imbalance"),lambda raw:v8.parse(src,raw))
+    out[src] = ({"status":"cooldown"} if cooldown else
+                gate.get(v8.request(src,"limit order book imbalance"),lambda raw:v8.parse(src,raw)))
     for term in topics:
         url = "https://api.crossref.org/works?" + urllib.parse.urlencode(
-            {"query.title":term,"rows":2,"select":"DOI,title"})
+            {"query.title":{"volume profile":"volume profile financial trading stocks",
+                            "gamma exposure":"dealer gamma stock options hedging"}.get(term,term),"rows":2,"select":"DOI,title"})
         req = urllib.request.Request(url,headers={"User-Agent":"GhaziDiscovery/10"})
         result = gate.get(req,lambda raw:[{"doi":r["DOI"],"title":r["title"][0][:160]}
                                           for r in json.loads(raw)["message"]["items"]])
@@ -140,12 +173,13 @@ def inventory(gate):
     results = {}
     for name in PACKAGES:
         version = v9.wheel_evidence(name).get("version")
-        release = gate.get(v8.request("pypi",name,version),lambda raw:v8.parse("pypi",raw))
-        row = dict(release=release,installed=version,approved=False)
+        target = version or TARGETS[name]
+        release = gate.get(v8.request("pypi",name,target),lambda raw:v8.parse("pypi",raw))
+        row = dict(release=release,installed=version,target=target,approved=False)
         if release.get("count")==1:
             pkg = release["sample"][0]
             if v9.package_key(pkg["name"]) == v9.package_key(name) and pkg["version"] and (
-                    not version or pkg["version"] == version):
+                    pkg["version"] == target):
                 row["advisories"] = gate.get(v8.request("osv",name,pkg["version"]),
                                              lambda raw:v8.parse("osv",raw))
         results[name] = row
@@ -158,11 +192,12 @@ if __name__ == "__main__":
     cli.add_argument("--cache",default=":memory:")
     cli.add_argument("--probe",action="store_true")
     cli.add_argument("--inventory",action="store_true")
+    cli.add_argument("--cooldown",action="store_true")
     args = cli.parse_args()
     gate = Gate(args.cache)
     report = device()
     if args.probe:
-        report["metadata"] = probe(gate)
+        report["metadata"] = probe(gate,cooldown=args.cooldown)
     if args.inventory:
         report["inventory"] = inventory(gate)
     print(json.dumps(report,ensure_ascii=True))
