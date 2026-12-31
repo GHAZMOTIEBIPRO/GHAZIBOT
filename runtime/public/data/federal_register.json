@@ -1,29 +1,30 @@
 {
  "schema": "ghazi.federal_register_feed.v1",
- "generated_at": "2026-12-31T02:44:52.820106+00:00",
+ "generated_at": "2026-12-31T13:09:15.861370+00:00",
  "window_days": 30,
  "source": "Federal Register API (federalregister.gov), U.S. government publication",
  "rights": "U.S. government works are not subject to copyright (17 U.S.C. 105); no API key",
  "documents_by_agency": {
-  "FDA": 65,
-  "FAA": 69,
-  "FTC": 8,
-  "FERC": 127,
-  "NRC": 51,
+  "FDA": 67,
+  "FAA": 70,
+  "FTC": 10,
+  "FERC": 132,
+  "NRC": 56,
   "NHTSA": 8
  },
  "counts": {
-  "after_noise_filter": 254,
+  "after_noise_filter": 265,
   "linked": 14,
-  "company_unlinked": 103,
-  "general": 137,
+  "company_unlinked": 110,
+  "general": 141,
   "by_kind": {
    "FR_AIRWORTHINESS_DIRECTIVE": 20,
    "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE": 16,
    "FR_SPECIAL_CONDITIONS": 2,
-   "FR_ENERGY_REGULATORY_FILING": 61,
+   "FR_ENERGY_REGULATORY_FILING": 63,
    "FR_APPROVAL_WITHDRAWN": 1,
-   "FR_NUCLEAR_LICENSE_ACTION": 17
+   "FR_FTC_CONSENT_ORDER": 1,
+   "FR_NUCLEAR_LICENSE_ACTION": 21
   }
  },
  "link_policy": "exact normalised name in data/issuer_links.json or data/fda_sponsor_aliases.json; no similarity matching; joint ventures, partly owned and private companies excluded",
@@ -1412,6 +1413,98 @@
    "unmatched": [
     {
      "name": "MHI RJ Aviation ULC",
+     "reason": "NOT_IN_REVIEWED_TABLE"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-26586",
+   "date": "2026-12-31",
+   "agency": "FTC",
+   "type": "Notice",
+   "title": "MiMedx and Sanara; Analysis of Proposed Agreement Containing Consent Orders To Aid Public Comment",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/31/2026-26586/mimedx-and-sanara-analysis-of-proposed-agreement-containing-consent-orders-to-aid-public-comment",
+   "effective_on": null,
+   "comments_close_on": "2027-02-01",
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_FTC_CONSENT_ORDER",
+   "label_ar": "⚠ تسوية مقترحة مع لجنة التجارة الفيدرالية (FTC)",
+   "document_type": "FR_FTC_CONSENT_ORDER",
+   "importance": "MEDIUM",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "risk",
+   "companies": [
+    "MiMedx",
+    "Sanara"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "MiMedx",
+     "reason": "NOT_IN_REVIEWED_TABLE"
+    },
+    {
+     "name": "Sanara",
+     "reason": "NOT_IN_REVIEWED_TABLE"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-26627",
+   "date": "2026-12-31",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Alabama Power Company; Notice of Application Accepted for Filing and Soliciting Comments, Motions To Intervene, And Protests",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/31/2026-26627/alabama-power-company-notice-of-application-accepted-for-filing-and-soliciting-comments-motions-to",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_ENERGY_REGULATORY_FILING",
+   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
+   "document_type": "FR_ENERGY_REGULATORY_FILING",
+   "importance": "LOW",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "status",
+   "companies": [
+    "Alabama Power Company"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Alabama Power Company",
+     "reason": "NOT_IN_REVIEWED_TABLE"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-26626",
+   "date": "2026-12-31",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "National Fuel Gas Supply Corporation; Notice of Request Under Blanket Authorization and Establishing Intervention and Protest Deadline",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/31/2026-26626/national-fuel-gas-supply-corporation-notice-of-request-under-blanket-authorization-and-establishing",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_ENERGY_REGULATORY_FILING",
+   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
+   "document_type": "FR_ENERGY_REGULATORY_FILING",
+   "importance": "LOW",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "status",
+   "companies": [
+    "National Fuel Gas Supply Corporation"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "National Fuel Gas Supply Corporation",
      "reason": "NOT_IN_REVIEWED_TABLE"
     }
    ]
@@ -3070,6 +3163,122 @@
    ]
   },
   {
+   "document_number": "2026-26603",
+   "date": "2026-12-31",
+   "agency": "NRC",
+   "type": "Notice",
+   "title": "NextEra Energy, Inc.; Dominion Energy, Inc.; Virginia Electric and Power Company; Dominion Energy Nuclear Connecticut; Dominion Energy South Carolina, Inc.; Surry Power Station, Units 1 and 2; North Anna Power Station, Units 1 and 2; Virgil C. Summer Nuclear Station, Unit 1; Millstone Power Station,",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/31/2026-26603/nextera-energy-inc-dominion-energy-inc-virginia-electric-and-power-company-dominion-energy-nuclear",
+   "effective_on": null,
+   "comments_close_on": "2027-02-01",
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_NUCLEAR_LICENSE_ACTION",
+   "label_ar": "إجراء ترخيص نووي (NRC)",
+   "document_type": "FR_NUCLEAR_LICENSE_ACTION",
+   "importance": "LOW",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "status",
+   "companies": [
+    "NextEra Energy, Inc."
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "NextEra Energy, Inc.",
+     "reason": "NOT_IN_REVIEWED_TABLE"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-26597",
+   "date": "2026-12-31",
+   "agency": "NRC",
+   "type": "Notice",
+   "title": "Vistra Operations Company, LLC; Comanche Peak Nuclear Power Plant and Perry Nuclear Power Plant; Independent Spent Fuel Storage Installations; Exemption",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/31/2026-26597/vistra-operations-company-llc-comanche-peak-nuclear-power-plant-and-perry-nuclear-power-plant",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_NUCLEAR_LICENSE_ACTION",
+   "label_ar": "إجراء ترخيص نووي (NRC)",
+   "document_type": "FR_NUCLEAR_LICENSE_ACTION",
+   "importance": "LOW",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "status",
+   "companies": [
+    "Vistra Operations Company, LLC"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Vistra Operations Company, LLC",
+     "reason": "NOT_IN_REVIEWED_TABLE"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-26592",
+   "date": "2026-12-31",
+   "agency": "NRC",
+   "type": "Notice",
+   "title": "Duke Energy Carolinas, LLC; Belews Creek, North Carolina Site; Notice of Availability of the Environmental Impact Statement for the Early Site Permit",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/31/2026-26592/duke-energy-carolinas-llc-belews-creek-north-carolina-site-notice-of-availability-of-the",
+   "effective_on": null,
+   "comments_close_on": "2027-02-22",
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_NUCLEAR_LICENSE_ACTION",
+   "label_ar": "إجراء ترخيص نووي (NRC)",
+   "document_type": "FR_NUCLEAR_LICENSE_ACTION",
+   "importance": "LOW",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "status",
+   "companies": [
+    "Duke Energy Carolinas, LLC"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Duke Energy Carolinas, LLC",
+     "reason": "NOT_IN_REVIEWED_TABLE"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-26591",
+   "date": "2026-12-31",
+   "agency": "NRC",
+   "type": "Notice",
+   "title": "Constellation Energy Generation LLC.; Clinton Site Early Site Permit; Early Site Permit Renewal Application",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/31/2026-26591/constellation-energy-generation-llc-clinton-site-early-site-permit-early-site-permit-renewal",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_NUCLEAR_LICENSE_ACTION",
+   "label_ar": "إجراء ترخيص نووي (NRC)",
+   "document_type": "FR_NUCLEAR_LICENSE_ACTION",
+   "importance": "LOW",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "status",
+   "companies": [
+    "Constellation Energy Generation LLC."
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Constellation Energy Generation LLC.",
+     "reason": "NOT_IN_REVIEWED_TABLE"
+    }
+   ]
+  },
+  {
    "document_number": "2026-26350",
    "date": "2026-12-28",
    "agency": "NRC",
@@ -3589,6 +3798,28 @@
   }
  ],
  "general": [
+  {
+   "document_number": "2026-26622",
+   "date": "2026-12-31",
+   "agency": "FDA",
+   "type": "Notice",
+   "title": "Animal Drug User Fees and Fee Waivers and Reductions; Draft Guidance for Industry; Availability",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/31/2026-26622/animal-drug-user-fees-and-fee-waivers-and-reductions-draft-guidance-for-industry-availability",
+   "effective_on": null,
+   "comments_close_on": "2027-03-01",
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-26620",
+   "date": "2026-12-31",
+   "agency": "FDA",
+   "type": "Notice",
+   "title": "Patient-Level Data for Drugs and Biological Products Submissions Containing Real-World Data and Real-World Evidence; Request for Information; Extension of Comment Period",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/31/2026-26620/patient-level-data-for-drugs-and-biological-products-submissions-containing-real-world-data-and",
+   "effective_on": null,
+   "comments_close_on": "2026-11-12",
+   "status": "GENERAL"
+  },
   {
    "document_number": "2026-26555",
    "date": "2026-12-30",
@@ -4382,6 +4613,17 @@
    "status": "GENERAL"
   },
   {
+   "document_number": "2026-26653",
+   "date": "2026-12-31",
+   "agency": "FTC",
+   "type": "Notice",
+   "title": "Granting of Requests for Early Termination of the Waiting Period Under the Premerger Notification Rules",
+   "source_url": "https://www.federalregister.gov/documents/2026/12/31/2026-26653/granting-of-requests-for-early-termination-of-the-waiting-period-under-the-premerger-notification",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
    "document_number": "2026-26564",
    "date": "2026-12-30",
    "agency": "FERC",
@@ -4432,39 +4674,6 @@
    "type": "Notice",
    "title": "Bonneville Power Administration; Notice of Filing",
    "source_url": "https://www.federalregister.gov/documents/2026/12/29/2026-26480/bonneville-power-administration-notice-of-filing",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-26310",
-   "date": "2026-12-28",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Commission Information Collection Activities (Ferc-583); Comment Request; Extension",
-   "source_url": "https://www.federalregister.gov/documents/2026/12/28/2026-26310/commission-information-collection-activities-ferc-583-comment-request-extension",
-   "effective_on": null,
-   "comments_close_on": "2027-02-26",
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-26212",
-   "date": "2026-12-23",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Freeport LNG Development, L.P.; FLNG Liquefaction, LLC; FLNG Liquefaction 2, LLC; FLNG Liquefaction 3, LLC; FLNG Liquefaction 4, LLC; Notice of Scoping Period Requesting Comments on Environmental Issues for the Proposed PTF Flaring Reduction Project",
-   "source_url": "https://www.federalregister.gov/documents/2026/12/23/2026-26212/freeport-lng-development-lp-flng-liquefaction-llc-flng-liquefaction-2-llc-flng-liquefaction-3-llc",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-26211",
-   "date": "2026-12-23",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "WBI Energy Transmission, Inc.",
-   "source_url": "https://www.federalregister.gov/documents/2026/12/23/2026-26211/wbi-energy-transmission-inc",
    "effective_on": null,
    "comments_close_on": null,
    "status": "GENERAL"
