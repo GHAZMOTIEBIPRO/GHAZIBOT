@@ -138,6 +138,9 @@ jobs:
             for run_id in $(gh run list --workflow "$workflow" --status success --branch main --limit 8 --json databaseId --jq '.[].databaseId' 2>/dev/null || true); do
               rm -rf .cross/options-download && mkdir -p .cross/options-download
               if gh run download "$run_id" -n options-telegram-state -D .cross/options-download >/dev/null 2>&1; then
+                if [[ -s .cross/options-download/options_telegram_alert_state.json ]]; then
+                  cp .cross/options-download/options_telegram_alert_state.json .cross/options-download/options_alert_state.json
+                fi
                 if [[ -s .cross/options-download/options_alert_state.json ]]; then
                   cp .cross/options-download/options_alert_state.json .cross/options-alert-state/options_alert_state.json
                   break 2

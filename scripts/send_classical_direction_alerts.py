@@ -81,26 +81,13 @@ def _message(row: dict[str, Any]) -> str:
     intraday = row.get("intraday") if isinstance(row.get("intraday"), dict) else {}
     reasons = [str(item) for item in row.get("reasons_ar", []) if str(item).strip()]
 
+    from options_radar.desk_quotes import local_time
+    bar = row.get("intraday_bar_closed_at")
     lines = [
-        f"{icon} <b>بلاك بوكس Ω | اتجاه كلاسيكي</b>",
-        "",
-        f"السهم: <b>{_safe(symbol)}</b> | السعر: <b>${price:,.2f}</b>",
-        f"القرار: <b>{decision} — {direction}</b>",
-        f"قوة المتابعة: <b>{_priority_ar(row.get('priority'))}</b>",
-        f"درجة توافق الأطر: <b>{int(row.get('agreement_pct') or 0)}/100</b> (ليست نسبة نجاح)",
-        f"الأفق: <b>{_safe(row.get('horizon') or '1-5 جلسات تداول')}</b>",
-        f"آخر شمعة 15د مكتملة: <b>{_safe(row.get('intraday_bar_closed_at') or 'غير متاحة')}</b> (UTC)",
-        f"مصدر الشموع: <b>{_safe((row.get('market_data_sources') or {}).get('intraday') or 'غير متاح')}</b> — قد تكون البيانات مؤخرة",
-        f"مصدر التحقق من أهلية الخيارات: <b>{_safe(row.get('optionability_source') or 'غير متاح')}</b> (لا يثبت جودة أو سعر العقد)",
-        "",
-        "📐 <b>اتفاق الاتجاه</b>",
-        f"اليومي: <b>{_frame_ar(daily)}</b> | الساعة: <b>{_frame_ar(hourly)}</b> | 15د: <b>{_frame_ar(intraday)}</b>",
+        f"{icon} <b>{_safe(symbol)} • {decision} — {direction}</b>",
+        f"سعر التحليل <b>${price:,.2f}</b> • {_safe(row.get('horizon') or '1–5 جلسات')}",
+        f"إغلاق 15د • {local_time(bar)} الرياض",
     ]
-
-    if reasons:
-        lines.extend(["", "🧭 <b>أقوى الأسباب الكلاسيكية</b>"])
-        lines.extend(f"• {_safe(reason)}" for reason in reasons[:4])
-
     lines.extend(["", "🎯 <b>متى أتأكد ومتى ألغي الفكرة؟</b>"])
     if confirmation:
         word = "فوق" if decision == "CALL" else "تحت"
@@ -122,14 +109,18 @@ def _message(row: dict[str, Any]) -> str:
         )
         lines.append(f"• عائد/مخاطرة نظري حتى T1: <b>{rr:.2f}</b> (ليس احتمال وصول)")
 
-    lines.extend(
-        [
-            "",
-            "ℹ️ <b>وش يعني التنبيه؟</b>",
-            f"البوت يرجّح <b>{decision}</b> من تحليل السهم نفسه فقط. لا يستخدم سعر العقد أو OI أو Greeks أو Flow.",
-            "اختيار السترايك وتاريخ الانتهاء غير داخل هذا التنبيه لأن بيانات العقود غير معتمدة حاليًا.",
-        ]
-    )
+    lines.extend([
+        "",
+        f"<b>اتفاق الاتجاه</b> • يومي {_frame_ar(daily)} • ساعة {_frame_ar(hourly)} • 15د {_frame_ar(intraday)}",
+        f"درجة توافق الأطر {int(row.get('agreement_pct') or 0)}/100 • ليست نسبة نجاح",
+    ])
+    lines.extend("• "+_safe(reason) for reason in reasons[:2])
+    lines.extend([
+        "",
+        "تحليل السهم نفسه فقط. لا يستخدم سعر العقد ولا يحدد سترايك.",
+        f"المصدر {_safe((row.get('market_data_sources') or {}).get('intraday') or 'غير متاح')} • قد يتأخر",
+        f"<code>{_safe(bar or '—')}</code>",
+    ])
     link = chart_link_html(symbol)
     if link:
         lines.extend(["", link])

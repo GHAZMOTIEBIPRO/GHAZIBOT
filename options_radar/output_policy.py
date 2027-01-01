@@ -70,6 +70,15 @@ RIGHTS["alpaca_indicative_options"] = {
     "telegram_public": (DENIED, _ALPACA_TERMS, ()),
 }
 
+# Separate attestation for the paid feeds. No persistence or redistribution.
+for _feed in ("sip", "opra"):
+    RIGHTS["alpaca_" + _feed] = {
+        use: (OWNER_AUTHORIZED, "owner-confirmed private quote rights",
+              ("ALPACA_INTERNAL_DATA_USE_AUTHORIZED", "ALPACA_PRIVATE_ALERTS_AUTHORIZED",
+               "ALPACA_" + _feed.upper() + "_PRIVATE_QUOTES_AUTHORIZED"))
+        for use in ("fetch", "compute", "telegram_private")
+    }
+
 for _official in ("treasury", "cftc", "openfda", "sec_edgar", "clinicaltrials"):
     RIGHTS[_official] = {use: (ALLOWED, _PUBLIC_DOMAIN if _official != "clinicaltrials" else
                                "NLM terms: attribution, no endorsement", ()) for use in USES}

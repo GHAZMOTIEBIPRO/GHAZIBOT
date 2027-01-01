@@ -365,6 +365,9 @@ jobs:
             for run_id in $(gh run list --workflow "$workflow" --status completed --branch main --limit 8 --json databaseId --jq '.[].databaseId' 2>/dev/null || true); do
               rm -rf .options-telegram-restore && mkdir -p .options-telegram-restore
               if gh run download "$run_id" -n options-telegram-state -D .options-telegram-restore >/dev/null 2>&1; then
+                if [[ -s .options-telegram-restore/options_telegram_alert_state.json ]]; then
+                  cp .options-telegram-restore/options_telegram_alert_state.json .options-telegram-restore/options_alert_state.json
+                fi
                 if [[ -s .options-telegram-restore/options_alert_state.json ]]; then
                   cp .options-telegram-restore/options_alert_state.json data/live/options_telegram_alert_state.json
                   break 2

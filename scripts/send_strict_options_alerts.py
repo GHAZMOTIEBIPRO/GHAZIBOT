@@ -10,8 +10,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from options_radar.telegram_transport import send_html_message
 from options_radar.focus_universe import FOCUS_OPTIONABLE
+from options_radar.telegram_transport import send_html_message
 from options_radar.v11_gate import evaluate_v11_signal
 
 
@@ -137,100 +137,42 @@ def _message(row: dict[str, Any], *, mode: str, readiness: dict[str, Any]) -> st
     ).upper()
     expiration = str(row.get("expiration") or "")[:10]
     strike = _number(row.get("strike"))
-    dte = int(_number(row.get("dte")))
-    bid = _number(row.get("bid"))
-    ask = _number(row.get("ask"))
-    spread = _number(row.get("spread_pct"))
-    strict = _number(row.get("strict_score"))
-    grade = str(row.get("signal_grade") or row.get("strict_grade") or "")
-    delta = _number(row.get("delta"))
-    iv = _number(row.get("iv"))
-    vol_oi = _number(row.get("vol_to_oi_ratio") or row.get("vol_oi"))
-    flow = _number(row.get("flow_momentum_score"))
-    rr = _number(row.get("reward_risk_1"))
-    call_wall = row.get("call_wall")
-    put_wall = row.get("put_wall")
-    gamma_flip = row.get("gamma_flip")
-    liquidity_strike = row.get("liquidity_strike")
-    gamma_context = str(row.get("gamma_context") or "غير متاح")
-    gamma_coverage = _number(row.get("gamma_coverage_pct"))
-    oi_coverage = _number(row.get("oi_coverage_pct"))
-    chart_direction = str(row.get("chart_direction") or "غير متاح")
-    chart_score = _number(row.get("chart_score"))
-    chart_timeframes = int(_number(row.get("chart_available_timeframes")))
-    expected_move = _number(row.get("expected_move_1sigma"), float("nan"))
-    strike_intel = _number(row.get("strike_intelligence_score"))
-    inst_proxy = _number(row.get("institutional_activity_proxy_score"))
-    strike_reasons = [
-        str(value)
-        for value in row.get("strike_reasons_ar", [])
-        if str(value).strip()
-    ]
-    strict_reasons = [
-        str(value)
-        for value in row.get("strict_reasons", [])
-        if str(value).strip()
-    ]
-    patterns = _chart_patterns(row)
-    occ = (
-        row.get("occ_side_context")
-        if isinstance(row.get("occ_side_context"), dict)
-        else {}
-    )
-    emoji = "🟢" if direction == "CALL" else "🔴"
-    side_letter = "C" if direction == "CALL" else "P"
-    mode_text = "إنتاجي" if mode == "production" else "مجاني/صارم"
-
+    from options_radar.desk_quotes import local_time
+    bid, ask = _number(row.get("bid")), _number(row.get("ask"))
+    grade = _safe(row.get("signal_grade") or row.get("strict_grade"), 8)
+    v11 = row.get("v11_decision") or {}
+    stamp = (v11.get("execution") or {}).get("quote_timestamp") or row.get("quote_timestamp")
+    source = _safe(row.get("fabric_quote_provider") or row.get("source") or "غير محدد", 46)
+    kind = "إنتاجي" if mode == "production" else "مجاني/صارم"
+    side = "C" if direction == "CALL" else "P"
+    price = (f"طلب <b>${bid:.2f}</b> • عرض <b>${ask:.2f}</b> • فرق {(ask-bid)/ask:.1%}"
+             if 0 < bid <= ask else "تسعير غير متاح")
     lines = [
-        f"{emoji} <b>Ω | {symbol} {direction} {grade} | {strict:.0f}/100</b>",
-        (
-            f"🎯 <b>{strike:g}{side_letter} • {expiration} • {dte}D</b> | "
-            f"B/A <b>${bid:.2f}/${ask:.2f}</b> | Spr <b>{spread * 100:.1f}%</b>"
-        ),
-        (
-            f"📊 Chart <b>{_safe(chart_direction, 30)}</b> "
-            f"<b>{chart_score:+.0f}</b> | TF <b>{chart_timeframes}/3</b> | "
-            f"Inst Proxy <b>{inst_proxy:.0f}/100</b>"
-        ),
+        f"<b>{_safe(symbol)} {_safe(direction)} {grade}</b> • تأكيد بحثي",
+        f"سترايك <b>{strike:g}{side}</b> • انتهاء {_safe(expiration)}",
+        "",
+        "B/A • " + price,
+        f"{source} • {local_time(stamp)} الرياض",
+        f"مصادر مستقلة {int(_number(v11.get('independent_sources')))} • {kind}",
     ]
+    reasons = [str(x) for x in row.get("strike_reasons_ar") or [] if x]
+    if reasons:
+        lines.extend(["", "<b>ليش هذا السترايك؟</b> " + _safe(reasons[0], 115)])
+    patterns = _chart_patterns(row)
     if patterns:
-        lines.append(f"🕯 {_safe(patterns, 520)}")
-    lines.append(
-        f"⚡ Flow <b>{flow:.0f}</b> | R/R <b>{rr:.2f}</b> | "
-        f"Δ <b>{delta:+.2f}</b> | IV <b>{iv:.0%}</b> | V/OI <b>{vol_oi:.2f}×</b>"
-    )
-    lines.append(
-        f"🧲 GEX <b>{_safe(gamma_context, 70)}</b> | Flip <b>{_level(gamma_flip)}</b> | "
-        f"CW <b>{_level(call_wall)}</b> | PW <b>{_level(put_wall)}</b> | "
-        f"Liq <b>{_level(liquidity_strike)}</b> | Γ/OI <b>{gamma_coverage:.0f}/{oi_coverage:.0f}%</b>"
-    )
-    expected_text = f"${expected_move:.2f}" if math.isfinite(expected_move) else "—"
-    lines.append(
-        f"🎯 Strike Intel <b>{strike_intel:.0f}/100</b> | Expected Move 1σ <b>{expected_text}</b>"
-    )
-    if strike_reasons:
-        lines.append(
-            f"💡 <b>ليش هذا السترايك؟</b> {_safe(' | '.join(strike_reasons[:3]), 700)}"
-        )
-    if occ.get("available") is True:
-        lines.append(
-            f"🏛 OCC C/P <b>{int(_number(occ.get('call_volume'))):,}/"
-            f"{int(_number(occ.get('put_volume'))):,}</b> | "
-            f"{_safe(occ.get('dominance_ratio'), 30)}×"
-        )
-    if strict_reasons:
-        lines.append(f"✅ {_safe(' | '.join(strict_reasons[:2]), 520)}")
-    v11 = row.get("v11_decision") if isinstance(row.get("v11_decision"), dict) else {}
-    lines.extend(
-        [
-            f"🛡 <b>Omega V11 CONFIRMED</b> • Sources <b>{int(_number(v11.get('independent_sources')))}</b>",
-            f"🛰 <b>{mode_text}</b> • {_safe(readiness.get('status') or 'UNKNOWN', 80)}",
-            (
-                "⚠️ <i>GEX وInst Proxy استدلالات بحثية وليست مراكز ديلر/مؤسسات مؤكدة؛ "
-                "البيانات المجانية تبقى Research-grade.</i>"
-            ),
-        ]
-    )
+        lines.append(_safe(patterns, 220))
+    def metric(key):
+        val = _number(row.get(key), float("nan"))
+        return f"{val:.0f}/100" if math.isfinite(val) else "—"
+    move = _number(row.get("expected_move_1sigma"), float("nan"))
+    expected = f"${move:.2f}" if math.isfinite(move) else "—"
+    lines.extend([
+        "",
+        f"Chart • TF <b>{int(_number(row.get('chart_available_timeframes')))}/3</b> • Expected Move 1σ <b>{expected}</b>",
+        f"Strike Intel <b>{metric('strike_intelligence_score')}</b> • Inst Proxy <b>{metric('institutional_activity_proxy_score')}</b>",
+        f"GEX • Flip <b>{_level(row.get('gamma_flip'))}</b> • Liq <b>{_level(row.get('liquidity_strike'))}</b>",
+        "<i>تقديرات بحثية، ليست مراكز ديلر/مؤسسات مؤكدة. Research-grade</i>",
+    ])
     link = _signal_page_link(row)
     if link:
         lines.append(link)
