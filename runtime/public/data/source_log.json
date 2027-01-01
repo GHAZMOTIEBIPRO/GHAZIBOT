@@ -1,8 +1,8 @@
 {
  "schema": "ghazi.source_log.v1",
- "generated_at": "2027-01-01T20:57:18.060956+00:00",
+ "generated_at": "2027-01-01T21:42:57.232004+00:00",
  "window_days": 14,
- "window_start": "2026-12-18T20:57:18.060956+00:00",
+ "window_start": "2026-12-18T21:42:57.232004+00:00",
  "method": "One run = one published version of the producer's file (distinct generated_at) on bot-state. NOT_ATTEMPTED (gate, key, terms) is excluded from the ratio; a run that never wrote its file is not seen here (see workflow reliability).",
  "method_ar": "كل تشغيل = نسخة منشورة من ملف المصدر على bot-state خلال النافذة. التشغيل الموقوف بسبب شرط أو مفتاح لا يُحسب فشلًا ولا نجاحًا. نجاح الجلب لا يعني صحة التحليل.",
  "sources": [
@@ -28,11 +28,11 @@
     ]
    },
    "rights_key": "alpaca",
-   "runs_seen": 58,
-   "attempted": 58,
-   "succeeded": 33,
-   "fully_ok": 33,
-   "success_ratio": 0.569,
+   "runs_seen": 57,
+   "attempted": 57,
+   "succeeded": 32,
+   "fully_ok": 32,
+   "success_ratio": 0.561,
    "last_success_at": "2027-01-01T20:33:29.273414+00:00",
    "last_run_at": "2027-01-01T20:33:29.273414+00:00",
    "last_outcome": "OK",
@@ -100,10 +100,10 @@
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2027-01-01T20:52:46.902220+00:00",
+   "last_run_at": "2027-01-01T21:33:17.791563+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "SOURCE_TERMS_BLOCKED",
-   "last_commit": "1f4af8abb9"
+   "last_commit": "ef8ee25384"
   },
   {
    "key": "sec_edgar",
@@ -158,16 +158,16 @@
     ]
    },
    "rights_key": "company_ir_feeds",
-   "runs_seen": 58,
-   "attempted": 58,
-   "succeeded": 58,
-   "fully_ok": 58,
+   "runs_seen": 59,
+   "attempted": 59,
+   "succeeded": 59,
+   "fully_ok": 59,
    "success_ratio": 1.0,
-   "last_success_at": "2027-01-01T19:54:24.203623+00:00",
-   "last_run_at": "2027-01-01T19:54:24.203623+00:00",
+   "last_success_at": "2027-01-01T21:00:31.037288+00:00",
+   "last_run_at": "2027-01-01T21:00:31.037288+00:00",
    "last_outcome": "OK",
    "last_detail": "10/10",
-   "last_commit": "d3230d11dd"
+   "last_commit": "96736ffece"
   },
   {
    "key": "treasury",
@@ -350,16 +350,16 @@
     "unknown": []
    },
    "rights_key": "usaspending",
-   "runs_seen": 43,
-   "attempted": 43,
-   "succeeded": 43,
-   "fully_ok": 41,
+   "runs_seen": 44,
+   "attempted": 44,
+   "succeeded": 44,
+   "fully_ok": 42,
    "success_ratio": 1.0,
-   "last_success_at": "2027-01-01T19:54:36.649796+00:00",
-   "last_run_at": "2027-01-01T19:54:36.649796+00:00",
+   "last_success_at": "2027-01-01T21:00:44.041996+00:00",
+   "last_run_at": "2027-01-01T21:00:44.041996+00:00",
    "last_outcome": "OK",
    "last_detail": "10/10",
-   "last_commit": "d3230d11dd"
+   "last_commit": "96736ffece"
   },
   {
    "key": "openfda",
@@ -382,16 +382,16 @@
     "unknown": []
    },
    "rights_key": "openfda",
-   "runs_seen": 19,
-   "attempted": 19,
-   "succeeded": 19,
-   "fully_ok": 19,
+   "runs_seen": 20,
+   "attempted": 20,
+   "succeeded": 20,
+   "fully_ok": 20,
    "success_ratio": 1.0,
-   "last_success_at": "2027-01-01T01:57:36.480737+00:00",
-   "last_run_at": "2027-01-01T01:57:36.480737+00:00",
+   "last_success_at": "2027-01-01T20:58:43.883101+00:00",
+   "last_run_at": "2027-01-01T20:58:43.883101+00:00",
    "last_outcome": "OK",
    "last_detail": "no errors",
-   "last_commit": "d566c3a5c7"
+   "last_commit": "298d805c48"
   },
   {
    "key": "clinicaltrials",
@@ -414,16 +414,16 @@
     ]
    },
    "rights_key": null,
-   "runs_seen": 58,
-   "attempted": 58,
+   "runs_seen": 59,
+   "attempted": 59,
    "succeeded": 15,
    "fully_ok": 0,
-   "success_ratio": 0.259,
+   "success_ratio": 0.254,
    "last_success_at": "2026-12-29T13:33:59.997189+00:00",
-   "last_run_at": "2027-01-01T19:53:53.329033+00:00",
+   "last_run_at": "2027-01-01T20:59:49.811000+00:00",
    "last_outcome": "FAILED",
    "last_detail": "UNAVAILABLE",
-   "last_commit": "d3230d11dd"
+   "last_commit": "96736ffece"
   },
   {
    "key": "federal_register",
@@ -446,16 +446,16 @@
     "unknown": []
    },
    "rights_key": "federal_register",
-   "runs_seen": 58,
-   "attempted": 58,
-   "succeeded": 58,
-   "fully_ok": 58,
+   "runs_seen": 59,
+   "attempted": 59,
+   "succeeded": 59,
+   "fully_ok": 59,
    "success_ratio": 1.0,
-   "last_success_at": "2027-01-01T19:54:19.755531+00:00",
-   "last_run_at": "2027-01-01T19:54:19.755531+00:00",
+   "last_success_at": "2027-01-01T21:00:25.774967+00:00",
+   "last_run_at": "2027-01-01T21:00:25.774967+00:00",
    "last_outcome": "OK",
    "last_detail": "272 documents",
-   "last_commit": "d3230d11dd"
+   "last_commit": "96736ffece"
   },
   {
    "key": "fred",
@@ -516,10 +516,10 @@
    "fully_ok": 0,
    "success_ratio": null,
    "last_success_at": null,
-   "last_run_at": "2027-01-01T19:41:04.324176+00:00",
+   "last_run_at": "2027-01-01T21:32:52.179837+00:00",
    "last_outcome": "NOT_ATTEMPTED",
    "last_detail": "SOURCE_TERMS_BLOCKED",
-   "last_commit": "9ec89bf31e"
+   "last_commit": "c2a861f525"
   }
  ],
  "research_only": true
