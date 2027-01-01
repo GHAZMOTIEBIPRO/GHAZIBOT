@@ -1,6 +1,6 @@
 {
  "schema": "ghazi.federal_register_feed.v1",
- "generated_at": "2026-12-31T20:40:45.003253+00:00",
+ "generated_at": "2027-01-01T01:59:08.925553+00:00",
  "window_days": 30,
  "source": "Federal Register API (federalregister.gov), U.S. government publication",
  "rights": "U.S. government works are not subject to copyright (17 U.S.C. 105); no API key",
@@ -8,23 +8,23 @@
   "FDA": 67,
   "FAA": 70,
   "FTC": 10,
-  "FERC": 132,
-  "NRC": 56,
+  "FERC": 129,
+  "NRC": 55,
   "NHTSA": 8
  },
  "counts": {
-  "after_noise_filter": 265,
+  "after_noise_filter": 263,
   "linked": 14,
-  "company_unlinked": 110,
+  "company_unlinked": 108,
   "general": 141,
   "by_kind": {
    "FR_AIRWORTHINESS_DIRECTIVE": 20,
    "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE": 16,
    "FR_SPECIAL_CONDITIONS": 2,
-   "FR_ENERGY_REGULATORY_FILING": 63,
+   "FR_ENERGY_REGULATORY_FILING": 62,
    "FR_APPROVAL_WITHDRAWN": 1,
    "FR_FTC_CONSENT_ORDER": 1,
-   "FR_NUCLEAR_LICENSE_ACTION": 21
+   "FR_NUCLEAR_LICENSE_ACTION": 20
   }
  },
  "link_policy": "exact normalised name in data/issuer_links.json or data/fda_sponsor_aliases.json; no similarity matching; joint ventures, partly owned and private companies excluded",
@@ -73,7 +73,7 @@
    "title": "Airworthiness Directives; The Boeing Company Airplanes",
    "source_url": "https://www.federalregister.gov/documents/2026/12/29/2026-26392/airworthiness-directives-the-boeing-company-airplanes",
    "effective_on": "2027-01-13",
-   "comments_close_on": null,
+   "comments_close_on": "2027-02-12",
    "status": "LINKED",
    "kind": "FR_AIRWORTHINESS_DIRECTIVE",
    "label_ar": "⚠ توجيه صلاحية طيران إلزامي (FAA)",
@@ -642,7 +642,7 @@
    "title": "Airworthiness Directives; Bell Textron Canada Limited Helicopters",
    "source_url": "https://www.federalregister.gov/documents/2026/12/29/2026-26449/airworthiness-directives-bell-textron-canada-limited-helicopters",
    "effective_on": "2027-01-13",
-   "comments_close_on": null,
+   "comments_close_on": "2027-02-12",
    "status": "COMPANY_UNLINKED",
    "kind": "FR_AIRWORTHINESS_DIRECTIVE",
    "label_ar": "⚠ توجيه صلاحية طيران إلزامي (FAA)",
@@ -3134,35 +3134,6 @@
    ]
   },
   {
-   "document_number": "2026-24360",
-   "date": "2026-12-01",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Southern Star Central Gas Pipeline Company, Inc.; Notice of Request Under Blanket Authorization and Establishing Intervention and Protest Deadline",
-   "source_url": "https://www.federalregister.gov/documents/2026/12/01/2026-24360/southern-star-central-gas-pipeline-company-inc-notice-of-request-under-blanket-authorization-and",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "COMPANY_UNLINKED",
-   "kind": "FR_ENERGY_REGULATORY_FILING",
-   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
-   "document_type": "FR_ENERGY_REGULATORY_FILING",
-   "importance": "LOW",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "status",
-   "companies": [
-    "Southern Star Central Gas Pipeline Company, Inc."
-   ],
-   "links": [],
-   "unmatched": [
-    {
-     "name": "Southern Star Central Gas Pipeline Company, Inc.",
-     "reason": "NOT_IN_REVIEWED_TABLE"
-    }
-   ]
-  },
-  {
    "document_number": "2026-26603",
    "date": "2026-12-31",
    "agency": "NRC",
@@ -3766,35 +3737,6 @@
      "reason": "NOT_IN_REVIEWED_TABLE"
     }
    ]
-  },
-  {
-   "document_number": "2026-24350",
-   "date": "2026-12-01",
-   "agency": "NRC",
-   "type": "Notice",
-   "title": "SMR, LLC; Palisades SMR, LLC; Pioneer Units 1 and 2; Receipt of Construction Permit Application",
-   "source_url": "https://www.federalregister.gov/documents/2026/12/01/2026-24350/smr-llc-palisades-smr-llc-pioneer-units-1-and-2-receipt-of-construction-permit-application",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "COMPANY_UNLINKED",
-   "kind": "FR_NUCLEAR_LICENSE_ACTION",
-   "label_ar": "إجراء ترخيص نووي (NRC)",
-   "document_type": "FR_NUCLEAR_LICENSE_ACTION",
-   "importance": "LOW",
-   "importance_basis": "DOCUMENT_TYPE",
-   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
-   "potential_impact_ar": "يحتاج تقييم الأثر",
-   "group": "status",
-   "companies": [
-    "SMR, LLC"
-   ],
-   "links": [],
-   "unmatched": [
-    {
-     "name": "SMR, LLC",
-     "reason": "PRIVATE"
-    }
-   ]
   }
  ],
  "general": [
@@ -3817,7 +3759,7 @@
    "title": "Patient-Level Data for Drugs and Biological Products Submissions Containing Real-World Data and Real-World Evidence; Request for Information; Extension of Comment Period",
    "source_url": "https://www.federalregister.gov/documents/2026/12/31/2026-26620/patient-level-data-for-drugs-and-biological-products-submissions-containing-real-world-data-and",
    "effective_on": null,
-   "comments_close_on": "2026-11-12",
+   "comments_close_on": "2027-02-01",
    "status": "GENERAL"
   },
   {
@@ -4466,7 +4408,7 @@
    "title": "Airworthiness Directives; Acro Aircraft Seating Limited Seats",
    "source_url": "https://www.federalregister.gov/documents/2026/12/29/2026-26391/airworthiness-directives-acro-aircraft-seating-limited-seats",
    "effective_on": "2027-01-13",
-   "comments_close_on": null,
+   "comments_close_on": "2027-02-12",
    "status": "GENERAL"
   },
   {
