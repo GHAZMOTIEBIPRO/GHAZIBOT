@@ -1,27 +1,27 @@
 {
  "schema": "ghazi.federal_register_feed.v1",
- "generated_at": "2027-01-01T02:46:38.420879+00:00",
+ "generated_at": "2027-01-01T13:41:56.698279+00:00",
  "window_days": 30,
  "source": "Federal Register API (federalregister.gov), U.S. government publication",
  "rights": "U.S. government works are not subject to copyright (17 U.S.C. 105); no API key",
  "documents_by_agency": {
   "FDA": 67,
-  "FAA": 70,
-  "FTC": 10,
-  "FERC": 129,
-  "NRC": 55,
-  "NHTSA": 8
+  "FAA": 74,
+  "FTC": 11,
+  "FERC": 133,
+  "NRC": 56,
+  "NHTSA": 10
  },
  "counts": {
-  "after_noise_filter": 263,
-  "linked": 14,
-  "company_unlinked": 108,
-  "general": 141,
+  "after_noise_filter": 272,
+  "linked": 15,
+  "company_unlinked": 111,
+  "general": 146,
   "by_kind": {
-   "FR_AIRWORTHINESS_DIRECTIVE": 20,
-   "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE": 16,
+   "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE": 17,
+   "FR_AIRWORTHINESS_DIRECTIVE": 22,
    "FR_SPECIAL_CONDITIONS": 2,
-   "FR_ENERGY_REGULATORY_FILING": 62,
+   "FR_ENERGY_REGULATORY_FILING": 63,
    "FR_APPROVAL_WITHDRAWN": 1,
    "FR_FTC_CONSENT_ORDER": 1,
    "FR_NUCLEAR_LICENSE_ACTION": 20
@@ -29,6 +29,42 @@
  },
  "link_policy": "exact normalised name in data/issuer_links.json or data/fda_sponsor_aliases.json; no similarity matching; joint ventures, partly owned and private companies excluded",
  "linked": [
+  {
+   "document_number": "2026-26711",
+   "date": "2027-01-04",
+   "agency": "FAA",
+   "type": "Proposed Rule",
+   "title": "Airworthiness Directives; The Boeing Company Airplanes",
+   "source_url": "https://www.federalregister.gov/documents/2027/01/04/2026-26711/airworthiness-directives-the-boeing-company-airplanes",
+   "effective_on": null,
+   "comments_close_on": "2027-02-18",
+   "status": "LINKED",
+   "kind": "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE",
+   "label_ar": "مقترح توجيه صلاحية طيران (FAA)",
+   "document_type": "FR_PROPOSED_AIRWORTHINESS_DIRECTIVE",
+   "importance": "LOW",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "status",
+   "companies": [
+    "The Boeing Company"
+   ],
+   "links": [
+    {
+     "name": "The Boeing Company",
+     "ticker": "BA",
+     "legal_entity": "The Boeing Company",
+     "relation": "SAME_ENTITY",
+     "listed_company": "The Boeing Company",
+     "exposure": "DIRECT",
+     "name_basis": "LEGAL_NAME",
+     "interpretation_confidence": "HIGH",
+     "confidence_basis": "company read from the title with the document type's fixed pattern; runner-verified reviewed row"
+    }
+   ],
+   "unmatched": []
+  },
   {
    "document_number": "2026-26393",
    "date": "2026-12-29",
@@ -602,6 +638,64 @@
     {
      "name": "Rhodes Pharmaceuticals LLC",
      "reason": "NOT_IN_REVIEWED_TABLE"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-26710",
+   "date": "2027-01-04",
+   "agency": "FAA",
+   "type": "Rule",
+   "title": "Airworthiness Directives; Leonardo S.p.A. Helicopters",
+   "source_url": "https://www.federalregister.gov/documents/2027/01/04/2026-26710/airworthiness-directives-leonardo-spa-helicopters",
+   "effective_on": "2027-01-19",
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_AIRWORTHINESS_DIRECTIVE",
+   "label_ar": "⚠ توجيه صلاحية طيران إلزامي (FAA)",
+   "document_type": "FR_AIRWORTHINESS_DIRECTIVE",
+   "importance": "MEDIUM",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "risk",
+   "companies": [
+    "Leonardo S.p.A."
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Leonardo S.p.A.",
+     "reason": "LISTED_OUTSIDE_US"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-26709",
+   "date": "2027-01-04",
+   "agency": "FAA",
+   "type": "Rule",
+   "title": "Airworthiness Directives; Bell Textron Canada Limited Helicopters",
+   "source_url": "https://www.federalregister.gov/documents/2027/01/04/2026-26709/airworthiness-directives-bell-textron-canada-limited-helicopters",
+   "effective_on": "2027-02-08",
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_AIRWORTHINESS_DIRECTIVE",
+   "label_ar": "⚠ توجيه صلاحية طيران إلزامي (FAA)",
+   "document_type": "FR_AIRWORTHINESS_DIRECTIVE",
+   "importance": "MEDIUM",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "risk",
+   "companies": [
+    "Bell Textron Canada Limited"
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Bell Textron Canada Limited",
+     "reason": "OWNERSHIP_NOT_VERIFIED"
     }
    ]
   },
@@ -1447,6 +1541,35 @@
     },
     {
      "name": "Sanara",
+     "reason": "NOT_IN_REVIEWED_TABLE"
+    }
+   ]
+  },
+  {
+   "document_number": "2026-26683",
+   "date": "2027-01-04",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Moon Lake Electric Association, Inc.; Notice of Tribal Consultation Meeting",
+   "source_url": "https://www.federalregister.gov/documents/2027/01/04/2026-26683/moon-lake-electric-association-inc-notice-of-tribal-consultation-meeting",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "COMPANY_UNLINKED",
+   "kind": "FR_ENERGY_REGULATORY_FILING",
+   "label_ar": "إجراء تنظيمي لدى لجنة تنظيم الطاقة (FERC)",
+   "document_type": "FR_ENERGY_REGULATORY_FILING",
+   "importance": "LOW",
+   "importance_basis": "DOCUMENT_TYPE",
+   "potential_impact": "NEEDS_IMPACT_ASSESSMENT",
+   "potential_impact_ar": "يحتاج تقييم الأثر",
+   "group": "status",
+   "companies": [
+    "Moon Lake Electric Association, Inc."
+   ],
+   "links": [],
+   "unmatched": [
+    {
+     "name": "Moon Lake Electric Association, Inc.",
      "reason": "NOT_IN_REVIEWED_TABLE"
     }
    ]
@@ -4390,6 +4513,17 @@
    "status": "GENERAL"
   },
   {
+   "document_number": "2026-26686",
+   "date": "2027-01-04",
+   "agency": "FAA",
+   "type": "Notice",
+   "title": "Operating Limitations at San Diego International Airport, Notice of Meeting and Request for Information",
+   "source_url": "https://www.federalregister.gov/documents/2027/01/04/2026-26686/operating-limitations-at-san-diego-international-airport-notice-of-meeting-and-request-for",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
    "document_number": "2026-26455",
    "date": "2026-12-29",
    "agency": "FAA",
@@ -4555,12 +4689,34 @@
    "status": "GENERAL"
   },
   {
+   "document_number": "2026-26706",
+   "date": "2027-01-04",
+   "agency": "FTC",
+   "type": "Proposed Rule",
+   "title": "Petition for Partial Rule Exemption by Dover Fueling Solutions",
+   "source_url": "https://www.federalregister.gov/documents/2027/01/04/2026-26706/petition-for-partial-rule-exemption-by-dover-fueling-solutions",
+   "effective_on": null,
+   "comments_close_on": "2027-02-03",
+   "status": "GENERAL"
+  },
+  {
    "document_number": "2026-26653",
    "date": "2026-12-31",
    "agency": "FTC",
    "type": "Notice",
    "title": "Granting of Requests for Early Termination of the Waiting Period Under the Premerger Notification Rules",
    "source_url": "https://www.federalregister.gov/documents/2026/12/31/2026-26653/granting-of-requests-for-early-termination-of-the-waiting-period-under-the-premerger-notification",
+   "effective_on": null,
+   "comments_close_on": null,
+   "status": "GENERAL"
+  },
+  {
+   "document_number": "2026-26680",
+   "date": "2027-01-04",
+   "agency": "FERC",
+   "type": "Notice",
+   "title": "Records Governing Off-the-Record Communications; Public Notice",
+   "source_url": "https://www.federalregister.gov/documents/2027/01/04/2026-26680/records-governing-off-the-record-communications-public-notice",
    "effective_on": null,
    "comments_close_on": null,
    "status": "GENERAL"
@@ -4583,39 +4739,6 @@
    "type": "Notice",
    "title": "Vector Pipeline L.P.; Notice of Scoping Period Requesting Comments on Environmental Issues for the Proposed Vector 2028 Westbound Expansion Project, and Notice of Public Scoping Session",
    "source_url": "https://www.federalregister.gov/documents/2026/12/30/2026-26563/vector-pipeline-lp-notice-of-scoping-period-requesting-comments-on-environmental-issues-for-the",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-26484",
-   "date": "2026-12-29",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "General Index; Notice of Filing",
-   "source_url": "https://www.federalregister.gov/documents/2026/12/29/2026-26484/general-index-notice-of-filing",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-26483",
-   "date": "2026-12-29",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "City of Oswego, New York; Notice of Intent To File License Application, Filing of Pre-Application Document, Approving Use of the Traditional Licensing Process",
-   "source_url": "https://www.federalregister.gov/documents/2026/12/29/2026-26483/city-of-oswego-new-york-notice-of-intent-to-file-license-application-filing-of-pre-application",
-   "effective_on": null,
-   "comments_close_on": null,
-   "status": "GENERAL"
-  },
-  {
-   "document_number": "2026-26480",
-   "date": "2026-12-29",
-   "agency": "FERC",
-   "type": "Notice",
-   "title": "Bonneville Power Administration; Notice of Filing",
-   "source_url": "https://www.federalregister.gov/documents/2026/12/29/2026-26480/bonneville-power-administration-notice-of-filing",
    "effective_on": null,
    "comments_close_on": null,
    "status": "GENERAL"
