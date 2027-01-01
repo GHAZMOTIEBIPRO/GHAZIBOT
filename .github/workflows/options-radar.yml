@@ -36,6 +36,33 @@ env:
   PRESS_WIRE_RSS_APPROVED: ${{ vars.PRESS_WIRE_RSS_APPROVED || 'false' }}
 
 jobs:
+  private-feed-check:
+    if: github.ref == 'refs/heads/main' && vars.ALPACA_INTERNAL_DATA_USE_AUTHORIZED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Check private benchmark and contract feeds without publishing quotes
+        env:
+          ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+          ALPACA_INTERNAL_DATA_USE_AUTHORIZED: ${{ vars.ALPACA_INTERNAL_DATA_USE_AUTHORIZED }}
+          DATA_TERMS_CONFIRMED: ${{ vars.DATA_TERMS_CONFIRMED || '' }}
+          ALPACA_BARS_FEED: ${{ vars.ALPACA_BARS_FEED || 'sip' }}
+          ALPACA_OPTIONS_FEED: ${{ secrets.ALPACA_OPTIONS_FEED || 'indicative' }}
+          ALPACA_PRIVATE_ALERTS_AUTHORIZED: ${{ vars.ALPACA_PRIVATE_ALERTS_AUTHORIZED || 'false' }}
+          ALPACA_SIP_PRIVATE_QUOTES_AUTHORIZED: ${{ vars.ALPACA_SIP_PRIVATE_QUOTES_AUTHORIZED || 'false' }}
+          ALPACA_OPRA_PRIVATE_QUOTES_AUTHORIZED: ${{ vars.ALPACA_OPRA_PRIVATE_QUOTES_AUTHORIZED || 'false' }}
+        run: python -m scripts.private_feed_check
+
   scan:
     runs-on: ubuntu-latest
     timeout-minutes: 50

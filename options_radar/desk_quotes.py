@@ -41,22 +41,26 @@ def batch(session, symbols, feed, headers):
     return {}, "تعذّر الجلب"
 
 
-def describe(raw, now):
+def _check(raw, now):
     if not isinstance(raw, dict):
-        return "لا يوجد تسعير"
+        return False, "لا يوجد تسعير"
     t = stamp(raw.get("t"))
     if not t or t > now:
-        return "وقت غير موثوق"
+        return False, "وقت غير موثوق"
     if (now - t).total_seconds() > 60:
-        return "قديم • آخر تحديث " + local_time(raw["t"])
+        return False, "قديم • آخر تحديث " + local_time(raw["t"])
     bid, ask = (
         number(raw.get(k)) if not isinstance(raw.get(k), bool) else None for k in ("bp", "ap")
     )
     if not bid or not ask or not 0 < bid <= ask:
-        return "عرض وطلب غير صالحين"
+        return False, "عرض وطلب غير صالحين"
     if (ask - bid) / ask > 0.12:
-        return "فارق واسع • " + local_time(raw["t"])
-    return f"طلب {bid:,.4f} $ • عرض {ask:,.4f} $ • " + local_time(raw["t"])
+        return False, "فارق واسع • " + local_time(raw["t"])
+    return True, f"طلب {bid:,.4f} $ • عرض {ask:,.4f} $ • " + local_time(raw["t"])
+
+
+def describe(raw, now):
+    return _check(raw, now)[1]
 
 
 def owner_quotes(report, env, session=requests, clock=lambda: datetime.now(timezone.utc)):
@@ -66,8 +70,8 @@ def owner_quotes(report, env, session=requests, clock=lambda: datetime.now(timez
     symbols = set(report.get("by_symbol", {})) | {c["symbol"] for c in cards}
     contracts = {c["contract"] for c in cards}
     headers = {
-        "APCA-API-KEY-ID": env.get("ALPACA_API_KEY"),
-        "APCA-API-SECRET-KEY": env.get("ALPACA_SECRET_KEY"),
+        "APCA-API-KEY-ID": (env.get("ALPACA_API_KEY") or "").strip(),
+        "APCA-API-SECRET-KEY": (env.get("ALPACA_SECRET_KEY") or "").strip(),
     }
     pending, sources = [], []
     if not all(env.get(k) for k in ("ALPACA_API_KEY", "ALPACA_SECRET_KEY")):
@@ -87,9 +91,9 @@ def owner_quotes(report, env, session=requests, clock=lambda: datetime.now(timez
         quotes, error = batch(session, names, feed, headers)
         pending.append((feed, names, quotes, error))
         if feed == "sip":
-            symbols = names - quotes.keys()
+            symbols = {k for k in names if not _check(quotes.get(k), clock())[0]}
         if feed == "opra":
-            contracts = names - quotes.keys()
+            contracts = {k for k in names if not _check(quotes.get(k), clock())[0]}
     now = clock()
     out = {}
     for feed, names, quotes, error in pending:
