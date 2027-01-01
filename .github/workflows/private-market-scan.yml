@@ -11,6 +11,7 @@ on:
     paths:
       - "options_radar/core_options_strategy.py"
       - "scripts/run_focus_options_private.py"
+      - "scripts/private_feed_check.py"
       - "scripts/run_twelve_non_display_scan.py"
       - "options_radar/optional_massive_research.py"
       - ".github/workflows/private-market-scan.yml"
@@ -28,9 +29,36 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  private-feed-check:
+    if: github.ref == 'refs/heads/main' && vars.ALPACA_INTERNAL_DATA_USE_AUTHORIZED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Check private benchmark and contract feeds without publishing quotes
+        env:
+          ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+          ALPACA_INTERNAL_DATA_USE_AUTHORIZED: ${{ vars.ALPACA_INTERNAL_DATA_USE_AUTHORIZED }}
+          DATA_TERMS_CONFIRMED: ${{ vars.DATA_TERMS_CONFIRMED || '' }}
+          ALPACA_BARS_FEED: ${{ vars.ALPACA_BARS_FEED || 'sip' }}
+          ALPACA_OPTIONS_FEED: ${{ secrets.ALPACA_OPTIONS_FEED || 'indicative' }}
+          ALPACA_PRIVATE_ALERTS_AUTHORIZED: ${{ vars.ALPACA_PRIVATE_ALERTS_AUTHORIZED || 'false' }}
+          ALPACA_SIP_PRIVATE_QUOTES_AUTHORIZED: ${{ vars.ALPACA_SIP_PRIVATE_QUOTES_AUTHORIZED || 'false' }}
+          ALPACA_OPRA_PRIVATE_QUOTES_AUTHORIZED: ${{ vars.ALPACA_OPRA_PRIVATE_QUOTES_AUTHORIZED || 'false' }}
+        run: python -m scripts.private_feed_check
+
   scan:
     # No runner is started unless the owner recorded the Alpaca attestation.
-    if: github.ref == 'refs/heads/main' && vars.ALPACA_INTERNAL_DATA_USE_AUTHORIZED == 'true'
+    if: github.event_name != 'push' && github.ref == 'refs/heads/main' && vars.ALPACA_INTERNAL_DATA_USE_AUTHORIZED == 'true'
     runs-on: ubuntu-latest
     # Run 42053590350 hit the old 8-minute limit while fetching whole-market history; the scan now
     # fetches today's snapshots first and history only for the largest movers. The step limit
@@ -80,7 +108,7 @@ jobs:
 
   focus-options:
     # No runner is started unless the owner recorded the Alpaca attestation.
-    if: github.ref == 'refs/heads/main' && vars.ALPACA_INTERNAL_DATA_USE_AUTHORIZED == 'true'
+    if: github.event_name != 'push' && github.ref == 'refs/heads/main' && vars.ALPACA_INTERNAL_DATA_USE_AUTHORIZED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 6
     env:

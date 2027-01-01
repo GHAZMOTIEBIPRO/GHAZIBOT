@@ -80,3 +80,40 @@ def test_treasury_rollover(monkeypatch):
         and result["prior_year_fallback"]
         and result["curve_10y_2y"] == 0.4
     )
+
+
+def test_spxw_requires_exact_cash_contract_identity():
+    row = {
+        "symbol": "SPXW270104C02800000",
+        "type": "call",
+        "underlying_symbol": "SPX",
+        "root_symbol": "SPXW",
+        "expiration_date": "2027-01-04",
+        "strike_price": "2800",
+        "size": "100",
+        "multiplier": "100",
+        "style": "european",
+        "status": "active",
+        "tradable": True,
+        "deliverables": [
+            {
+                "type": "cash",
+                "symbol": "USD",
+                "amount": "0",
+                "allocation_percentage": "100",
+                "delayed_settlement": False,
+            }
+        ],
+    }
+    expiry = NOW.date() + timedelta(days=3)
+    assert probe.verified_listing(row, "SPX", expiry, NOW)
+    for change in [
+        {"symbol": "SPY270104C02800000"},
+        {"strike_price": "2805"},
+        {"type": "put"},
+        {"deliverables": []},
+        {"underlying_symbol": "NDX"},
+        {"multiplier": "10"},
+        {"expiration_date": "2027-01-05"},
+    ]:
+        assert not probe.verified_listing(row | change, "SPX", expiry, NOW)

@@ -3,6 +3,7 @@
 import json
 import math
 import os
+import re
 from datetime import datetime, timedelta, timezone
 
 import exchange_calendars as xc
@@ -48,6 +49,38 @@ def quality(q, now, opened):
     return "WIDE" if (ask - bid) / ask > 0.12 else "RECENT_TWO_SIDED"
 
 
+def verified_listing(row, symbol, expiry, now):
+    code = row.get("symbol")
+    if symbol != "SPX":
+        return standard_contract(row, symbol, code, now)
+    if not isinstance(code, str) or not re.fullmatch(r"SPXW[0-9]{6}[CP][0-9]{8}", code):
+        return False
+    items = row.get("deliverables")
+    if not isinstance(items, list) or len(items) != 1 or not isinstance(items[0], dict):
+        return False
+    item = items[0]
+    return (
+        row.get("underlying_symbol") == "SPX"
+        and row.get("root_symbol") == "SPXW"
+        and row.get("expiration_date") == expiry.isoformat()
+        and expiry >= now.astimezone(NY).date()
+        and code[4:10] == expiry.strftime("%y%m%d")
+        and row.get("type") == ("call" if code[10] == "C" else "put")
+        and int(code[-8:]) > 0
+        and number(row.get("strike_price")) == int(code[-8:]) / 1000
+        and row.get("status") == "active"
+        and row.get("tradable") is True
+        and row.get("style") == "european"
+        and number(row.get("multiplier")) == 100
+        and number(row.get("size")) == 100
+        and item.get("type") == "cash"
+        and item.get("symbol") == "USD"
+        and number(item.get("allocation_percentage")) == 100
+        and number(item.get("amount")) == 0
+        and item.get("delayed_settlement") is False
+    )
+
+
 def contract_sample(session, env, symbol, expiry, now):
     # Identity comes from a listing, not a constructed OCC or a stock-price dependency.
     result = _request_page(
@@ -76,7 +109,7 @@ def contract_sample(session, env, symbol, expiry, now):
                 if isinstance(r, dict)
                 and r.get("type") == side
                 and r.get("expiration_date") == expiry.isoformat()
-                and standard_contract(r, symbol, r.get("symbol"), now)
+                and verified_listing(r, symbol, expiry, now)
             }
         )
         mid = len(codes) // 2
@@ -122,36 +155,41 @@ def run(env, session=requests, clock=lambda: datetime.now(timezone.utc)):
         except (ValueError, TypeError, KeyError, AttributeError, OverflowError):
             summary[symbol + "_daily"] = "INVALID_RESPONSE"
     samples = {}
+    spxw = set()
     if permitted("alpaca_indicative_options"):
+        spxw = contract_sample(session, env, "SPX", target.date(), now)
+        summary["SPXW_listed_sample"] = len(spxw)
         for symbol in BENCHMARKS:
             samples[symbol] = contract_sample(session, env, symbol, target.date(), now)
             summary[symbol + "_listed_sample"] = len(samples[symbol])
-    for feed, source, names in (
-        ("iex", "alpaca_iex", set(BENCHMARKS)),
-        ("sip", "alpaca_sip", set(BENCHMARKS)),
-        ("indicative", "alpaca_indicative_options", set().union(*samples.values())),
-        ("opra", "alpaca_opra", set().union(*samples.values())),
+    for key, feed, source, names in (
+        ("iex", "iex", "alpaca_iex", set(BENCHMARKS)),
+        ("sip", "sip", "alpaca_sip", set(BENCHMARKS)),
+        ("indicative", "indicative", "alpaca_indicative_options", set().union(*samples.values())),
+        ("opra", "opra", "alpaca_opra", set().union(*samples.values())),
+        ("SPXW_indicative", "indicative", "alpaca_indicative_options", spxw),
+        ("SPXW_opra", "opra", "alpaca_opra", spxw),
     ):
         if (
             not permitted(source)
             or (feed == "opra" and env.get("ALPACA_OPTIONS_FEED") != "opra")
             or (feed == "sip" and env.get("ALPACA_BARS_FEED") != "sip")
         ):
-            summary[feed] = "NOT_ENABLED"
+            summary[key] = "NOT_ENABLED"
             continue
         if not names:
-            summary[feed] = "NO_VERIFIED_LISTINGS"
+            summary[key] = "NO_VERIFIED_LISTINGS"
             continue
         quotes, error = batch(session, names, feed, headers)
         if error:
-            summary[feed] = error
+            summary[key] = error
             continue
         at = clock()
         counts = {}
         for name in names:
             status = quality(quotes.get(name), at, opening <= at < closing)
             counts[status] = counts.get(status, 0) + 1
-        summary[feed] = counts
+        summary[key] = counts
     return summary
 
 
