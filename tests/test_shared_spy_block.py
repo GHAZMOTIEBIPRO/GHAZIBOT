@@ -10,6 +10,8 @@ def test_shared_failure_preserves_errors_and_blocks_misleading_ready():
     payload = {"generated_at": now.isoformat(), "errors": {"stocks": error, "options": error}}
     report = build_data_status(payload)
     assert report["shared_price_blocker"] == "SPY_BARS_TERMS_BLOCKED"
+    assert report["source_status"]["scope"] == "PUBLIC_EXPORT_ONLY"
+    assert report["source_status"]["private_feeds_assessed"] is False
     assert report["quality_counts"]["critical_errors"] == 2
     assert "private-detail" not in str(report)
     report["coverage_diagnostics"]["options_execution_quote_ready"] = True

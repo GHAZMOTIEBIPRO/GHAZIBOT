@@ -29,11 +29,24 @@ def _local(tag: str) -> str:
 
 def fetch_treasury_curve(now: datetime | None = None) -> dict[str, Any]:
     now = now or datetime.now(timezone.utc)
+    rollover = now.month == 1 and now.day <= 7
+    rows = _treasury_rows(now.year, allow_empty=rollover)
+    if not rows and rollover:
+        rows = _treasury_rows(now.year - 1)
+        rows = [r for r in rows if 0 < (now.date()-datetime.fromisoformat(r["date"]).date()).days <= 7]
+        for row in rows:
+            row["prior_year_fallback"] = True
+    return _curve(rows)
+
+
+def _treasury_rows(year: int, *, allow_empty: bool = False) -> list[dict[str, Any]]:
     response = requests.get(
         TREASURY_XML,
-        params={"data": "daily_treasury_yield_curve", "field_tdr_date_value": now.year},
+        params={"data": "daily_treasury_yield_curve", "field_tdr_date_value": year},
         timeout=30,
     )
+    if allow_empty and getattr(response, "status_code", None) == 404:
+        return []
     response.raise_for_status()
     root = ET.fromstring(response.content)
     rows: list[dict[str, Any]] = []
@@ -55,6 +68,10 @@ def fetch_treasury_curve(now: datetime | None = None) -> dict[str, Any]:
                     pass
         if row.get("date"):
             rows.append(row)
+    return rows
+
+
+def _curve(rows: list[dict[str, Any]]) -> dict[str, Any]:
     if not rows:
         raise RuntimeError("Treasury XML feed returned no yield-curve rows")
     rows.sort(key=lambda row: str(row.get("date", "")))

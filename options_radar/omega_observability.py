@@ -157,6 +157,8 @@ def build_data_status(payload: dict[str, Any]) -> dict[str, Any]:
         "option_provider": payload.get("options_provider"),
         "option_provider_readiness": provider_readiness,
         "source_status": {
+            "scope": "PUBLIC_EXPORT_ONLY",
+            "private_feeds_assessed": False,
             # These legacy totals include non-price context; never treat them
             # as independent equity market quote providers.
             "active_stock_sources": source_summary.get("active_stock_sources", 0),
