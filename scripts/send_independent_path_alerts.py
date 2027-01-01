@@ -96,41 +96,23 @@ def _stock_message(row: dict[str, Any], observed_at: Any = None) -> str:
     cause = row.get("cause") if isinstance(row.get("cause"), dict) else {}
     explosion = row.get("explosion_cause") if isinstance(row.get("explosion_cause"), dict) else {}
     manipulation = row.get("manipulation_risk") if isinstance(row.get("manipulation_risk"), dict) else {}
-    memory = row.get("institutional_memory") if isinstance(row.get("institutional_memory"), dict) else {}
     cause_status = str(cause.get("status_ar") or "السبب الأساسي غير مثبت")
     cause_headline = str(cause.get("headline") or "").strip()
     explosion_label = str(explosion.get("primary_label_ar") or "نمط الانفجار قيد التصنيف")
-    explosion_score = _number(explosion.get("primary_score"))
-    drivers = [
-        str(value.get("label_ar") or "")
-        for value in explosion.get("drivers", [])
-        if isinstance(value, dict) and str(value.get("label_ar") or "").strip()
-    ]
-    amplifiers = [str(value) for value in row.get("amplifiers", []) if str(value).strip()]
-    halts = [value for value in row.get("market_status_evidence", []) if isinstance(value, dict)]
-    arrow = "↑" if move > 0 else ("↓" if move < 0 else "↔")
-    stage_icon = "🟡" if alert_stage == "WATCH" else "🔴" if alert_stage == "CONFIRMED" else "⚪️"
-
+    from options_radar.desk_quotes import local_time
+    label = "مراقبة صعود بحثية" if alert_stage == "WATCH" else "تأكيد الحركة"
     lines = [
-        f"{stage_icon} <b>Ω | {symbol} | {_safe(_stage_ar(stage), 80)} | {score:.0f}/100</b>",
-        f"💵 <b>${price:,.2f}</b> | {arrow} <b>{move:+.1f}%</b> | أولوية <b>{_safe(_priority_ar(score), 40)}</b>",
-        f"🧬 <b>نمط الانفجار:</b> {_safe(explosion_label, 180)}"
-        + (f" • <b>{explosion_score:.0f}/100</b>" if explosion_score > 0 else ""),
-        f"🧨 <b>السبب:</b> {_safe(cause_status, 220)}",
+        f"<b>Ω | {_safe(symbol)} • {label}</b> ({_safe(alert_stage)})",
+        f"{_safe(_stage_ar(stage), 60)} • ترتيب {score:.0f}/100",
+        f"سعر الرصد <b>${price:,.2f}</b> • {move:+.1f}%" if price > 0 else "السعر غير متاح",
+        f"المسح {local_time(observed_at)} الرياض • لا يحدد وقت السعر",
+        "",
+        f"<b>نمط الانفجار</b> • {_safe(explosion_label, 95)}",
+        f"<b>السبب:</b> {_safe(cause_status, 100)}",
     ]
     if cause_headline:
-        lines.append(f"📰 {_safe(cause_headline, 320)}")
-    if drivers:
-        lines.append(f"🧩 <b>العوامل:</b> {_safe(' | '.join(drivers[:3]), 320)}")
-    if amplifiers:
-        lines.append(f"⚡ <b>دعم السوق:</b> {_safe(' | '.join(amplifiers[:3]), 300)}")
-    if memory:
-        lines.append(
-            "📡 <b>التسارع:</b> "
-            f"{_number(memory.get('acceleration')):.0f}/100"
-            f" | مبكر {_number(memory.get('earlyness')):.0f}/100"
-            f" | شذوذ {_number(memory.get('anomaly')):.0f}/100"
-        )
+        lines.append(_safe(cause_headline, 120))
+    halts = [v for v in row.get("market_status_evidence", []) if isinstance(v, dict)]
     if _number(manipulation.get("score")) >= 25:
         lines.append(
             f"🛡 <b>مخاطر Microcap/ضخ بحثية:</b> "
@@ -142,16 +124,13 @@ def _stock_message(row: dict[str, Any], observed_at: Any = None) -> str:
         event = halts[0]
         lines.append(f"⏸ {_safe(event.get('reason'), 80)} | {_safe(event.get('note_ar'), 180)}")
 
-    lines.append("🧭 <b>الاتجاه:</b> مراقبة صعود بحثية (مسار الأسهم لا يصدر بيعًا على المكشوف)")
-    same_time = row.get("time_normalized_rvol") if isinstance(row.get("time_normalized_rvol"), dict) else {}
-    same_ratio = _number(same_time.get("ratio"), float("nan")) if same_time.get("available") is True else float("nan")
-    full_day = _number(row.get("relative_volume", row.get("rvol")), float("nan"))
-    lines.append(
-        "📊 <b>الحجم:</b> RVOL بنفس الوقت "
-        + (f"<b>{same_ratio:.1f}×</b>" if math.isfinite(same_ratio) else "غير متاح")
-        + " | حجم اليوم ÷ متوسط يوم كامل "
-        + (f"<b>{full_day:.1f}×</b>" if math.isfinite(full_day) else "غير متاح")
-    )
+    same = row.get("time_normalized_rvol") or {}
+    def volume(x):
+        value = _number(x, float("nan"))
+        return f"<b>{value:.1f}×</b>" if math.isfinite(value) and value >= 0 else "غير متاح"
+    ratio = same.get("ratio") if isinstance(same, dict) and same.get("available") is True else None
+    lines.append(f"RVOL بنفس الوقت {volume(ratio)} • متوسط يوم كامل {volume(row.get('relative_volume', row.get('rvol')))}")
+    lines.append("")
     thresholds = STAGE_THRESHOLDS.get(stage)
     if thresholds and price > 0:
         target_pct, stop_pct = thresholds
@@ -161,10 +140,6 @@ def _stock_message(row: dict[str, Any], observed_at: Any = None) -> str:
             " — حدود بحثية لقياس النتيجة، وليست أمر تداول"
         )
     lines.append("📉 أداء مراحل الرادار تاريخيًا دون نقطة التعادل؛ التنبيه للمراقبة وليس توصية شراء.")
-    stamp = str(observed_at or "").strip()
-    if stamp:
-        lines.append(f"🕒 وقت المسح: {_safe(stamp[:19].replace('T', ' '), 30)} UTC (وقت ملاحظة، وليس وقت عرض سعر)")
-
     if "غير مثبت" in cause_status or "NO_PRIMARY" in str(cause.get("status") or ""):
         risk = "السبب الرسمي غير مثبت؛ استمرار السعر والحجم مطلوب قبل ترقية الثقة."
     elif stage == "EXTENDED":
@@ -176,10 +151,14 @@ def _stock_message(row: dict[str, Any], observed_at: Any = None) -> str:
     lines.extend(
         [
             f"⚠️ {_safe(risk, 260)}",
-            f"<b>الحالة: {alert_stage}</b>",
+
             "<i>درجة الرادار ترتيب وليست نسبة نجاح؛ مسار الأسهم مستقل عن الأوبشن.</i>",
         ]
     )
+    from options_radar.core_options_strategy import stamp
+    scan = stamp(observed_at)
+    if scan:
+        lines.append(f"<i>وقت المسح: {scan:%Y-%m-%d %H:%M:%S} UTC</i>")
     link = chart_link_html(symbol)
     if link:
         lines.append(link)
@@ -475,7 +454,7 @@ def main() -> None:
     payload = _load(args.payload, {})
     state = _load(args.state, {"sent": {}})
     if not isinstance(payload, dict) or not isinstance(state, dict):
-        raise RuntimeError("Invalid payload/state")
+        raise TypeError("Invalid payload/state")
     expected = "stocks" if args.path == "stocks" else "options"
     if payload.get("path") != expected:
         raise RuntimeError(f"Expected {expected} payload, got {payload.get('path')!r}")

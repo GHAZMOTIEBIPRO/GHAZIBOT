@@ -389,3 +389,35 @@ def test_one_failed_round_is_recorded_and_the_session_still_reports(monkeypatch,
     assert '"status": "FAILED:KeyError"' in out and "paper session: summary" in out
     assert '"stopped": null' in out  # one failed round is not a stopped session
     assert "owner report NOT_SENT_DRY_RUN" in out
+
+
+def test_skipped_positions_are_private_and_separate():
+    s = session(strategies=("S1_production",))
+    now = T0 + timedelta(seconds=5)
+    picks = s.scout(1, [row("A"), row("B")], T0)
+    s.review_and_fill(picks, {x: quote(2.7, 2.8, now) for x in ("A", "B")}, now)
+    assert s.open_instruments() == ["A", "B"]
+    later = now + timedelta(minutes=3)
+    s.mark({"A": quote(4.4, 4.5, later)}, later)
+    s.close_all({}, STOP)
+    assert s.skips["S1_production", "A"]["status"] == "positive"
+    assert s.skips["S1_production", "B"]["status"] == "missing"
+    assert not s.open_instruments()
+    assert not s.books["S1_production"].closed and s.books["S1_production"].realized == 0
+    assert any("غير محسوم 1" in line for line in s.skip_review())
+    assert "positive" not in json.dumps(s.public_summary())
+
+
+def test_family_cap_and_stop_do_not_block_exits():
+    s = session(strategies=("S1_production",))
+    s.capital = 60000
+    now = T0 + timedelta(seconds=5)
+    picks = s.scout(1, [row("A"), row("B")], T0)
+    s.review_and_fill(picks, {x: quote(2.4, 2.5, now) for x in ("A", "B")}, now)
+    book = s.books["S1_production"]
+    assert book.filled == 1 and book.rejected == {"RISK:FAMILY_LIMIT": 1}
+    s.halted = True
+    s.review_and_fill(s.scout(2, [row("C")], T0), {"C": quote(2.4, 2.5, now)}, now)
+    assert book.rejected["RISK:STOP_FLAG"] == 1
+    s.close_all({}, STOP)
+    assert not book.open and len(book.closed) == 1

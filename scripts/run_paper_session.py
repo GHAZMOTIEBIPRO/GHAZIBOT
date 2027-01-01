@@ -105,6 +105,7 @@ def run_round(session: ps.PaperSession, n: int, env: dict[str, str], headers: di
     rows = (result.get("budget") or {}).get("in_budget_rows") or []
     candidates = session.scout(n, rows, utcnow())
     fresh = quotes(sorted({c.decision.instrument_id for c in candidates}), headers)
+    session.halted = session.halted or os.path.exists("STOP.flag")
     session.review_and_fill(candidates, fresh, utcnow())
     out = {"status": "RAN", "scan_s": scan_s, "in_budget": len(rows), "proposed": len(candidates),
            "funnel": (result.get("budget") or {}).get("funnel")}
@@ -160,9 +161,10 @@ def deliver_owner(session: ps.PaperSession, public: dict[str, Any], env: dict[st
     """R figures go to the owner's private chat only (telegram_private); a dry run renders and sends nothing.
     A session that stopped early is reported even with no closed trade: the owner learns it did not complete."""
     text = ps.owner_message(session.day, session.performance(), public, stopped)
+    text += "\n".join(session.skip_review())
     if dry:
         return "NOT_SENT_DRY_RUN"
-    if not stopped and not any(b.closed or b.open for b in session.books.values()):
+    if not stopped and not session.skips and not any(b.closed or b.open for b in session.books.values()):
         return "NOT_SENT_NO_CLOSED_TRADES"
     if not decide("alpaca_indicative_options", "telegram_private", env).allowed:
         return "NOT_SENT_POLICY"  # private alerts not authorized: the counts in the log are the whole output
@@ -199,6 +201,8 @@ def main() -> int:
     guard_market_data_refusals()
     signal.signal(signal.SIGTERM, _terminated)  # a cancel or the job timeout still prints the summary
     session = ps.PaperSession(day=day.isoformat(), time_stop=time_stop)
+    if env.get("DESK_PAPER_EQUITY"):
+        session.capital = float(env["DESK_PAPER_EQUITY"])
     code, stopped = 0, None
     try:
         for n, t in enumerate(rounds, 1):

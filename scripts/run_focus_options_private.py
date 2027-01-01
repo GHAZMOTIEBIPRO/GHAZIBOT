@@ -17,10 +17,11 @@ from zoneinfo import ZoneInfo
 
 import requests
 
+from ghazi_omega_core.quant_engine import analyse as omega_analyse
+from ghazi_omega_core.quant_engine import underlying_watch
+from ghazi_omega_core.radar_v8.master import standard_contract
 from options_radar.core_options_strategy import OCC, evaluate, number, ohlcv
 from options_radar.focus_universe import FOCUS_STOCKS
-from ghazi_omega_core.radar_v8.master import standard_contract
-from ghazi_omega_core.quant_engine import analyse as omega_analyse, underlying_watch
 from options_radar.structure_liquidity_shadow import analyze as market_structure_shadow
 
 NY = ZoneInfo("America/New_York")
@@ -325,77 +326,21 @@ def run(*, now: datetime | None = None, session: Any = requests) -> dict[str, An
     return result
 
 
-def owner_report(report: dict[str, Any]) -> str:
-    """Only owner-private diagnostic; no market prices or gamma wall values."""
-    import html
-    status = html.escape(str(report.get("status") or "UNKNOWN"))
-    messages = [
-        "<b>GHAZI CORE Ω — الاستراتيجية الخاصة</b>",
-        "النطاق: SPY / QQQ + TSLA AMD MU NVDA MSFT BABA GOOG GOOGL META",
-        "SPX وNDX: يحتاجان مصدر مؤشرات وعقود مستقل؛ صناديق ETF ليست عقودهما.",
-        f"حالة المصدر: {status}",
-        f"تغطية فنية مكتملة: {int(report.get('completed') or 0)} / {len(FOCUS)}",
-        f"متابعة الأصل مستقلة عن وجود عقود: {int(report.get('underlying_research_watches') or 0)}",
-        f"متابعة الأصل بتوافق 5م و15م: {int(report.get('underlying_aligned_watches') or 0)}",
-        f"عقود مرشحة للمراقبة البحثية: {int(report.get('research_watches') or 0)}",
-        "<b>لا توجد توصيات تنفيذ أو أسعار OPRA في هذا التقرير.</b>",
-    ]
-    for card in (report.get("_private_cards") or [])[:5]:
-        info = card.get("history") or {}
-        levels = card.get("levels") or {}
-        messages.extend([
-            "",
-            "<b>" + html.escape(str(card["symbol"])) + " "
-            + html.escape(str(card["direction_research"])) + " — دراسة فقط</b>",
-            "الحدود IEX: يوم سابق H/L " +
-            f"{levels.get('previous_day_high', '—')} / {levels.get('previous_day_low', '—')}",
-            "OR30 H/L: " + f"{levels.get('opening_range_30m_high', '—')} / "
-            f"{levels.get('opening_range_30m_low', '—')}",
-            "العقد (ليس توصية): " + html.escape(str(card["contract"])),
-            "إغلاق بريميوم تاريخي OPRA متأخر: "
-            + str(info.get("last_delayed_close", "—")) + " دولار",
-            "آخر شمعة مكتملة: "
-            + html.escape(str(info.get("last_completed_bar_end") or "—")),
-            "حجم الشموع المتاحة لنفس الجلسة (جزئي وليس حجم اليوم الكامل): "
-            + str(info.get("latest_session_observed_volume_partial", "—")),
-            "دلتا/قاما إرشادية: " + f"{card.get('delta')} / {card.get('gamma')}"
-            + " | تاريخ OI: " + html.escape(str(card.get("oi_date") or "غير متاح")),
-        ])
-    for symbol, item in (report.get("by_symbol") or {}).items():
-        if not isinstance(item, dict):
-            continue
-        watch = item.get("underlying_watch") or {}
-        if not isinstance(watch,dict):
-            watch = {}
-        side = str(watch.get("direction") or "WAIT")
-        if side not in ("CALL", "PUT", "WAIT"):
-            side = "WAIT"
-        structure = str(item.get("structure_signal") or "WAIT")
-        safe_structures = {
-            "HIGH_SWEEP_PRICE_PROXY": "سحب علوي محتمل",
-            "LOW_SWEEP_PRICE_PROXY": "سحب سفلي محتمل",
-            "HIGH_SWEEP_THEN_DOWN_STRUCTURAL_BREAK": "سحب علوي ثم كسر هيكل هابط",
-            "LOW_SWEEP_THEN_UP_STRUCTURAL_BREAK": "سحب سفلي ثم كسر هيكل صاعد",
-            "WAIT": "لا تأكيد هيكل حديث",
-        }
-        structural = safe_structures.get(structure, "بحث فني غير حاسم")
-        five = str(item.get("trend_5m") or "INSUFFICIENT")
-        fifteen = str(item.get("trend_15m") or "INSUFFICIENT")
-        messages.append(
-            f"{html.escape(str(symbol))}: {side} (IEX متأخر؛ بحثي)؛ "
-            f"{html.escape(structural)}؛ اتجاه 5م/15م: "
-            f"{html.escape(five)}/{html.escape(fifteen)}")
-    return "\n".join(messages)
+def owner_report(report: dict[str, Any], quotes=None) -> str:
+    from options_radar.desk_quotes import render
+    return render(report, quotes or {})
 
 
 def deliver_owner_status(report: dict[str, Any]) -> str:
     """Send only through the repo's existing owner-chat identity/rights gate."""
     if report.get("status") != "PRIVATE_RESEARCH_SCAN":
         return "NOT_AUTHORIZED_OR_NOT_RUN"
+    from options_radar.desk_quotes import owner_quotes
     from options_radar.output_policy import deliver_private
     from scripts.telegram_transport import get_chat, send_html_message
+    quotes, sources = owner_quotes(report, os.environ) if _authorized() else ({}, [])
     return deliver_private(
-        owner_report(report), sources=["alpaca_iex", "alpaca_indicative_options"],
+        owner_report(report, quotes), sources=["alpaca_iex", "alpaca_indicative_options", *sources],
         env=os.environ, get_chat=get_chat,
         send=lambda body, chat: send_html_message(body, chat_id=chat),
     )

@@ -164,6 +164,7 @@ class Position:
     worst_bid: float
     last_bid: float | None = None
     decision_hash: str = ""
+    family: str = ""
 
     def risk(self) -> float:
         return self.entry * self.multiplier + self.fees
@@ -171,6 +172,7 @@ class Position:
 
 @dataclass
 class Book:
+    locked: bool = False
     proposed: int = 0
     rejected: dict[str, int] = field(default_factory=dict)
     filled: int = 0
@@ -240,6 +242,10 @@ class PaperSession:
         self.day, self.time_stop, self.picks = day, time_stop, picks
         self.limits = dict(LIMITS if limits is None else limits)
         self.books = {s: Book() for s in strategies}
+        # Private, session-scoped counterfactuals. No entries in any trading book.
+        self.capital: float | None = None
+        self.halted = False
+        self.skips: dict[tuple[str, str], dict[str, Any]] = {}
         self.log: list[dict] = []
         self.filled_ids: set[str] = set()
         self.rounds: dict[str, str] = {}
@@ -298,6 +304,58 @@ class PaperSession:
             q = quotes.get(c.decision.instrument_id)
             _count(self.quote_ages, _age_bucket(q, now))
             self._review_one(c, q, now)
+            if c.state == "REJECTED":
+                self._observe_skip(c, q, now)
+
+    def _observe_skip(self, c: Candidate, raw: dict | None, now: datetime) -> None:
+        d = c.decision
+        key = (c.strategy, d.instrument_id)
+        detail = self.log[-1]["detail"]
+        if key in self.skips or len(self.skips) >= 60 or detail["role"] == "ANALYST":
+            return
+        q, _ = fresh_quote(raw, now, FRESH_QUOTE_S)
+        if not q or not d.expires_at - DECISION_TTL <= q["t"] <= now < d.expires_at:
+            return
+        if _ts(raw["t"]) > now:
+            return
+        self.skips[key] = {"reason": detail["reason"], "entry": q["ask"], "at": now,
+                           "multiplier": d.multiplier, "fees": d.fees, "status": "pending"}
+
+    def _mark_skips(self, quotes: dict, now: datetime, *, final: bool = False) -> None:
+        for (_, symbol), item in self.skips.items():
+            if item["status"] != "pending":
+                continue
+            raw = quotes.get(symbol) or {}
+            t = _ts(raw.get("t"))
+            bid = exit_bid(raw, now, MARK_QUOTE_S)
+            if bid is None or not t or not item["at"] < t <= now:
+                if final:
+                    item["status"] = "missing"
+                continue
+            if final or bid <= STOP_FRACTION * item["entry"] or bid >= TARGET_MULTIPLE * item["entry"]:
+                pnl = (bid - item["entry"]) * item["multiplier"] - item["fees"]
+                item["status"] = "positive" if pnl > 0 else "nonpositive"
+
+    def skip_review(self) -> list[str]:
+        labels = {"ASK_ABOVE_LIMIT": "تجاوز سعر الرصد", "SPREAD_WIDE": "اتساع الفارق",
+                  "MOVE_ALREADY_HAPPENED": "سبق حدوث الحركة"}
+        groups: dict[str, list[str]] = {}
+        for item in self.skips.values():
+            groups.setdefault(labels.get(item["reason"], "حدود المخاطر"), []).append(item["status"])
+        if not groups:
+            return []
+        lines = ["", "<b>مراجعة المستبعد • افتراضي خارج الرصيد</b>",
+                 "أول رفض قابل للقياس لكل عقد واستراتيجية. قد يتكرر العقد بين الاستراتيجيات."]
+        for label, values in sorted(groups.items(), key=lambda x: -len(x[1])):
+            missing = values.count("pending") + values.count("missing")
+            lines.append(f"{label} • موجب {values.count('positive')} • غير موجب {values.count('nonpositive')} • غير محسوم {missing}")
+        questions = {"اتساع الفارق": "هل يتحسن القياس بعد انكماش الفارق؟",
+                     "تجاوز سعر الرصد": "هل تنجح إعادة اختبار السعر الأول خلال 5 دقائق؟",
+                     "سبق حدوث الحركة": "هل ظهرت إشارة على الأصل قبل تمدد العقد؟",
+                     "حدود المخاطر": "هل تزامنت فرص مترابطة على الأصل نفسه؟"}
+        for label, values in sorted(groups.items(), key=lambda x: -len(x[1]))[:3]:
+            lines.append(f"للبحث فقط • {label} ({len(values)}) — {questions[label]}")
+        return lines
 
     def _review_one(self, c: Candidate, quote: dict[str, Any] | None, now: datetime) -> None:
         d, r, book = c.decision, c.row, self.books[c.strategy]
@@ -330,6 +388,24 @@ class PaperSession:
         if q["ask"] > d.unit_premium:
             return self._reject(c, "SKEPTIC", "ASK_ABOVE_LIMIT", now)
         # RISK: the book's limits
+        family = str(r.get("underlying") or r.get("root") or "UNKNOWN").upper()
+        if self.halted:
+            return self._reject(c, "RISK", "STOP_FLAG", now)
+        if self.capital is not None:
+            capital = self.capital
+            if not math.isfinite(capital) or capital <= 0:
+                return self._reject(c, "RISK", "INVALID_CAPITAL", now)
+            # One independent hypothetical account per strategy. Full premium at risk.
+            loss = d.max_loss()
+            same = sum(p.risk() for p in book.open if p.family == family)
+            if loss + same > .005 * capital:
+                return self._reject(c, "RISK", "FAMILY_LIMIT", now)
+            if loss + sum(p.risk() for p in book.open) > .015 * capital:
+                return self._reject(c, "RISK", "TOTAL_LIMIT", now)
+            unrealized = sum(((p.last_bid or 0) - p.entry) * p.multiplier - p.fees for p in book.open)
+            if book.locked or book.realized + unrealized <= -.01 * capital:
+                book.locked = True
+                return self._reject(c, "RISK", "DAY_LOCK", now)
         risk = dg.risk_reasons(d, self.limits, book.account())
         if risk:
             return self._reject(c, "RISK", risk[0], now)
@@ -352,15 +428,17 @@ class PaperSession:
         book.traded.add(d.instrument_id)
         book.filled += 1
         book.open.append(Position(c.strategy, d.decision_id, d.instrument_id, q["ask"], d.multiplier, d.fees, now,
-                                  best_bid=q["bid"], worst_bid=q["bid"], last_bid=q["bid"], decision_hash=h))
+                                  best_bid=q["bid"], worst_bid=q["bid"], last_bid=q["bid"], decision_hash=h, family=family))
         self.log = dg.log_append(self.log, "PAPER_FILLED", h, now, {"strategy": c.strategy})
         return None
 
     # --- marks and exits -------------------------------------------------------------------------------------
     def open_instruments(self) -> list[str]:
-        return sorted({p.instrument_id for b in self.books.values() for p in b.open})
+        return sorted({p.instrument_id for b in self.books.values() for p in b.open}
+                      | {symbol for (_, symbol), item in self.skips.items() if item["status"] == "pending"})
 
     def mark(self, quotes: dict[str, dict[str, Any]], now: datetime) -> None:
+        self._mark_skips(quotes, now)
         self.polls["polls"] += 1
         for book in self.books.values():
             for p in list(book.open):
@@ -380,6 +458,7 @@ class PaperSession:
         """The time stop, at the bid (`exit_bid`: the ask may be missing; a fresh zero bid exits at 0). A quiet
         contract's standing quote (older than a poll, within the screen's 900 s) is used and labelled; no bookable
         bid counts as a total loss (fail closed, labelled apart)."""
+        self._mark_skips(quotes, now, final=True)
         for book in self.books.values():
             for p in list(book.open):
                 raw = quotes.get(p.instrument_id)
@@ -395,6 +474,8 @@ class PaperSession:
     def _close(self, book: Book, p: Position, exit_bid: float, reason: str, now: datetime) -> None:
         pnl = (exit_bid - p.entry) * p.multiplier - p.fees
         book.realized += pnl
+        if self.capital is not None and book.realized <= -.01 * self.capital:
+            book.locked = True
         book.open.remove(p)
         book.closed.append({"r": pnl / p.risk(), "reason": reason,
                             "mfe_r": (p.best_bid - p.entry) * p.multiplier / p.risk(),
