@@ -1,6 +1,6 @@
 {
  "schema": "ghazi.catalyst_watchlist.v1",
- "generated_at": "2027-01-01T02:01:18.819405+00:00",
+ "generated_at": "2027-01-01T02:48:34.263836+00:00",
  "status": "AVAILABLE",
  "window_days": 30,
  "sources": {
@@ -616,94 +616,6 @@
      "NYSE"
     ],
     "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=1336920"
-   },
-   "candidate_status": "PRICE_VERIFICATION_NEEDED"
-  },
-  {
-   "symbol": "RKLB",
-   "highest_importance": "HIGH",
-   "latest_date": "2026-12-17",
-   "catalyst_count": 2,
-   "dilution_risk": false,
-   "charter_or_reverse_split_review": false,
-   "catalysts": [
-    {
-     "symbol": "RKLB",
-     "kind": "MERGER_OR_ACQUISITION",
-     "date": "2026-12-17",
-     "importance": "HIGH",
-     "label": "8-K: إتمام استحواذ أو بيع أصول (8-K 2.01)",
-     "reason": "ACQUISITION_OR_DISPOSITION_REVIEW",
-     "source": "SEC EDGAR",
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1819994/000175392626002444/g086077_8k.htm",
-     "match_method": "issuer_cik",
-     "impact": "OTHER",
-     "first_seen_at": "2026-12-17T18:00:49.415866+00:00",
-     "first_seen_basis": "CARRIED",
-     "event_at": "2026-12-17",
-     "source_published_at": null,
-     "first_observed_at": null,
-     "first_observed_basis": "UNKNOWN",
-     "first_published_at": "2026-12-17T18:00:49.415866+00:00",
-     "first_published_basis": "THIS_LIST_RUN",
-     "timestamp_basis": "observed:UNKNOWN;published:THIS_LIST_RUN"
-    },
-    {
-     "symbol": "RKLB",
-     "kind": "MATERIAL_AGREEMENT",
-     "date": "2026-12-17",
-     "importance": "MEDIUM",
-     "label": "8-K: اتفاقية جوهرية (عقد)",
-     "reason": "MATERIAL_AGREEMENT_REVIEW",
-     "source": "SEC EDGAR",
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1819994/000175392626002444/g086077_8k.htm",
-     "match_method": "issuer_cik",
-     "impact": "OTHER",
-     "first_seen_at": "2026-12-17T18:00:49.415866+00:00",
-     "first_seen_basis": "CARRIED",
-     "event_at": "2026-12-17",
-     "source_published_at": null,
-     "first_observed_at": null,
-     "first_observed_basis": "UNKNOWN",
-     "first_published_at": "2026-12-17T18:00:49.415866+00:00",
-     "first_published_basis": "THIS_LIST_RUN",
-     "timestamp_basis": "observed:UNKNOWN;published:THIS_LIST_RUN"
-    }
-   ],
-   "catalyst_score": 39.9,
-   "days_since_latest": 15,
-   "risk_flags": [],
-   "risk_level": "NORMAL",
-   "price_band": "UNVERIFIED",
-   "sub10_confirmed": false,
-   "reason": "NO_PERMITTED_CURRENT_QUOTE",
-   "price_confirmed_signal": false,
-   "universe": "MARKET_CAP_UNVERIFIED",
-   "market_cap": {
-    "status": "UNVERIFIED",
-    "reason": "no permitted current price"
-   },
-   "float_shares": {
-    "status": "UNAVAILABLE"
-   },
-   "public_float_value": {
-    "usd": 14900000000.0,
-    "as_of": "2025-06-30",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/1819994/000181999426000013/",
-    "stale": true
-   },
-   "shares_outstanding": {
-    "shares": 632020915,
-    "as_of": "2026-11-04",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/1819994/000181999426000074/"
-   },
-   "sec_filer_status": {
-    "category": "Large accelerated filer",
-    "smaller_reporting_company": false,
-    "exchanges": [
-     "Nasdaq"
-    ],
-    "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=1819994"
    },
    "candidate_status": "PRICE_VERIFICATION_NEEDED"
   },
@@ -4366,6 +4278,64 @@
     "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=101829"
    },
    "candidate_status": "PRICE_VERIFICATION_NEEDED"
+  },
+  {
+   "symbol": "IMCR",
+   "highest_importance": "LOW",
+   "latest_date": "2026-12-11",
+   "catalyst_count": 1,
+   "dilution_risk": false,
+   "charter_or_reverse_split_review": false,
+   "catalysts": [
+    {
+     "symbol": "IMCR",
+     "kind": "FDA_SUPPLEMENT",
+     "date": "2026-12-11",
+     "importance": "LOW",
+     "label": "KIMMTRAK",
+     "reason": "other supplement approved",
+     "source": "openFDA",
+     "source_url": "https://www.accessdata.fda.gov/scripts/cder/daf/index.cfm?event=overview.process&ApplNo=761228",
+     "source_updated": "2026-12-29",
+     "issuer": "IMMUNOCORE LTD",
+     "match_method": "listed_issuer_name",
+     "new_molecule": false,
+     "impact": "REGULATORY_DECISION_MINOR",
+     "first_seen_at": "2026-12-16T21:53:58+00:00",
+     "first_seen_basis": "SOURCE_HISTORY",
+     "first_seen_evidence": {
+      "file": "runtime/public/data/fda_events.json",
+      "commit": "c32eeebd103b10c78577964cc243deda20a51289"
+     },
+     "event_at": "2026-12-11",
+     "source_published_at": "2026-12-29",
+     "first_observed_at": "2026-12-16T21:53:43.748510+00:00",
+     "first_observed_basis": "SOURCE_FEED_FETCH",
+     "first_published_at": "2026-12-16T21:53:58+00:00",
+     "first_published_basis": "SOURCE_FEED_COMMIT",
+     "timestamp_basis": "observed:SOURCE_FEED_FETCH;published:SOURCE_FEED_COMMIT"
+    }
+   ],
+   "catalyst_score": 3.7,
+   "days_since_latest": 21,
+   "risk_flags": [],
+   "risk_level": "NORMAL",
+   "price_band": "UNVERIFIED",
+   "sub10_confirmed": false,
+   "reason": "NO_PERMITTED_CURRENT_QUOTE",
+   "price_confirmed_signal": false,
+   "universe": "MARKET_CAP_UNVERIFIED",
+   "market_cap": {
+    "status": "UNVERIFIED",
+    "reason": "no permitted current price"
+   },
+   "float_shares": {
+    "status": "UNAVAILABLE"
+   },
+   "public_float_value": null,
+   "shares_outstanding": null,
+   "sec_filer_status": null,
+   "candidate_status": "PRICE_VERIFICATION_NEEDED"
   }
  ],
  "events": [
@@ -5626,27 +5596,6 @@
    "timestamp_basis": "observed:SOURCE_FEED_FETCH;published:SOURCE_FEED_COMMIT"
   },
   {
-   "symbol": "RKLB",
-   "kind": "MERGER_OR_ACQUISITION",
-   "date": "2026-12-17",
-   "importance": "HIGH",
-   "label": "8-K: إتمام استحواذ أو بيع أصول (8-K 2.01)",
-   "reason": "ACQUISITION_OR_DISPOSITION_REVIEW",
-   "source": "SEC EDGAR",
-   "source_url": "https://www.sec.gov/Archives/edgar/data/1819994/000175392626002444/g086077_8k.htm",
-   "match_method": "issuer_cik",
-   "impact": "OTHER",
-   "first_seen_at": "2026-12-17T18:00:49.415866+00:00",
-   "first_seen_basis": "CARRIED",
-   "event_at": "2026-12-17",
-   "source_published_at": null,
-   "first_observed_at": null,
-   "first_observed_basis": "UNKNOWN",
-   "first_published_at": "2026-12-17T18:00:49.415866+00:00",
-   "first_published_basis": "THIS_LIST_RUN",
-   "timestamp_basis": "observed:UNKNOWN;published:THIS_LIST_RUN"
-  },
-  {
    "symbol": "JNJ",
    "kind": "FDA_SUPPLEMENT",
    "date": "2026-12-17",
@@ -5673,27 +5622,6 @@
    "first_published_at": "2026-12-23T19:41:21+00:00",
    "first_published_basis": "SOURCE_FEED_COMMIT",
    "timestamp_basis": "observed:SOURCE_FEED_FETCH;published:SOURCE_FEED_COMMIT"
-  },
-  {
-   "symbol": "RKLB",
-   "kind": "MATERIAL_AGREEMENT",
-   "date": "2026-12-17",
-   "importance": "MEDIUM",
-   "label": "8-K: اتفاقية جوهرية (عقد)",
-   "reason": "MATERIAL_AGREEMENT_REVIEW",
-   "source": "SEC EDGAR",
-   "source_url": "https://www.sec.gov/Archives/edgar/data/1819994/000175392626002444/g086077_8k.htm",
-   "match_method": "issuer_cik",
-   "impact": "OTHER",
-   "first_seen_at": "2026-12-17T18:00:49.415866+00:00",
-   "first_seen_basis": "CARRIED",
-   "event_at": "2026-12-17",
-   "source_published_at": null,
-   "first_observed_at": null,
-   "first_observed_basis": "UNKNOWN",
-   "first_published_at": "2026-12-17T18:00:49.415866+00:00",
-   "first_published_basis": "THIS_LIST_RUN",
-   "timestamp_basis": "observed:UNKNOWN;published:THIS_LIST_RUN"
   },
   {
    "symbol": "LLY",
@@ -7130,11 +7058,11 @@
   "events_dated": 59,
   "observed_basis": {
    "SOURCE_FEED_FETCH": 59,
-   "UNKNOWN": 40
+   "UNKNOWN": 38
   },
   "published_basis": {
    "SOURCE_FEED_COMMIT": 59,
-   "THIS_LIST_RUN": 40
+   "THIS_LIST_RUN": 38
   }
  },
  "event_time_fields": {
@@ -7155,7 +7083,6 @@
   "BA",
   "BNAI",
   "LDOS",
-  "RKLB",
   "MLYS",
   "RDY",
   "GD",
@@ -7173,7 +7100,8 @@
   "OGN",
   "BBIO",
   "BRK.B",
-  "RTX"
+  "RTX",
+  "IMCR"
  ],
  "public_float_ranked": [
   {
