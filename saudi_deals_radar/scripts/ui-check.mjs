@@ -222,7 +222,7 @@ try {
   await pwa.fill("#askRadar","أبي عباية حتى ١٢٠ ريال");
   await pwa.click("#runAsk");
   assert.equal(await pwa.inputValue("#cap"),"120");
-  assert.match(await pwa.locator(".card .title").first().innerText(),/عباية/);
+  assert.match(await pwa.locator(".card .title").first().textContent(),/عباية/);
   await pwa.click("#hunt");
   assert.match(await pwa.innerText("#huntList"),/عباية/);
   await pwa.locator("[data-basket]").first().click();
