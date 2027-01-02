@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const outDir = process.argv[2] || os.tmpdir();
 const root = await fs.mkdtemp(path.join(os.tmpdir(), "radar-ui-"));
-for (const f of ["index.html", "app.js", "styles.css"]) await fs.copyFile(path.join(here, "../public", f), path.join(root, f));
+for (const f of ["index.html", "app.js", "styles.css","manifest.webmanifest","icon.svg","sw.js","radar192.png","radar512.png"]) await fs.copyFile(path.join(here, "../public", f), path.join(root, f));
 await fs.cp(
   path.join(here, "../public/vendor"),
   path.join(root, "vendor"),
@@ -206,9 +206,11 @@ try {
   assert.match(await large.locator(".card .title").innerText(),/136/);
   await large.close();
   // Official production path with scoped PWA assets, using synthetic data.
+  await write(new Date(now - 3600e3).toISOString());
   const pwaRoot=path.join(root,"deals");
   await fs.mkdir(pwaRoot);
-  for(const f of ["index.html","app.js","styles.css","manifest.webmanifest","icon.svg","sw.js"])await fs.copyFile(path.join(here,"../../public/deals",f),path.join(pwaRoot,f));
+  await fs.cp(path.join(root,"vendor"),path.join(pwaRoot,"vendor"),{recursive:true});
+  for(const f of ["index.html","app.js","styles.css","manifest.webmanifest","icon.svg","sw.js","radar192.png","radar512.png"])await fs.copyFile(path.join(here,"../../public/deals",f),path.join(pwaRoot,f));
   await fs.cp(path.join(root,"data"),path.join(pwaRoot,"data"),{recursive:true});
   const manifest=JSON.parse(await fs.readFile(path.join(pwaRoot,"manifest.webmanifest"),"utf8"));
   assert.equal(manifest.scope,"/deals/");assert.equal(manifest.start_url,"/deals/");
@@ -216,6 +218,18 @@ try {
   await pwa.route(/fonts\.(googleapis|gstatic)\.com|raw\.githubusercontent\.com/,r=>r.abort());
   await pwa.goto(base+"deals/");await pwa.waitForSelector(".card");
   await pwa.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration("/deals/"))?.active);
+  await pwa.click('[data-tool="assistantBox"]');
+  await pwa.fill("#askRadar","أبي عباية حتى ١٢٠ ريال");
+  await pwa.click("#runAsk");
+  assert.equal(await pwa.inputValue("#cap"),"120");
+  assert.match(await pwa.locator(".card .title").first().textContent(),/عباية/);
+  await pwa.click("#hunt");
+  assert.match(await pwa.innerText("#huntList"),/عباية/);
+  await pwa.locator("[data-basket]").first().click();
+  assert.match(await pwa.innerText("[data-list]"),/عباية/);
+  await pwa.reload();
+  await pwa.click('[data-tool="hunts"]');
+  assert.match(await pwa.innerText("#huntList"),/عباية/);
   await pwa.close();
   console.log("UI_CHECK_OK");
 } finally { await browser.close(); server.close(); await fs.rm(root, { recursive: true, force: true }); }

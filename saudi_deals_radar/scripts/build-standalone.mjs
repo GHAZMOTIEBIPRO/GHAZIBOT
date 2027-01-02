@@ -16,6 +16,8 @@ const vendor = (
 ).replace(/<\/script/gi,"<\\/script");
 const csp = `default-src 'none'; script-src ${hash(script)} ${hash(vendor)}; style-src ${hash(css)} https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https: data:; connect-src https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'`;
 let page = html
+  .replace(/<link rel="(?:manifest|apple-touch-icon)"[^>]*>/g,"")
+  .replace('<button data-tool="scanBody">','<button hidden data-tool="scanBody">')
   .replace(
     '<script src="./vendor/minisearch.js"></script>',
     () => `<script>${vendor}</script>`
