@@ -3,7 +3,7 @@ const TZ = "Asia/Riyadh";
 // The engine publishes to the deals-radar-data branch (raw GitHub serves it with CORS *, ~5 min cache).
 const LIVE_DATA = "https://raw.githubusercontent.com/GHAZMOTIEBIPRO/GHAZIBOT/deals-radar-data/";
 const DATA_BASES = [...new Set([globalThis.RADAR_DATA_BASE, LIVE_DATA, "./data/"].filter(Boolean))];
-let all = [], offersAll = [], section = "main", mode = "saudi", store = "الكل", category = "الكل", seasonalOnly = false;
+let all = [], offersAll = [], section = "all", mode = "saudi", store = "الكل", category = "الكل", seasonalOnly = false;
 
 // price per kg / litre / piece (per 100 ml for perfume) computed by the engine for consumables only
 const UNIT_PER = new Set(["كغ", "لتر", "100 مل", "حبة"]);
@@ -99,7 +99,7 @@ function omegaUnique(rows) {
     if (!x.productUrl) return true;
     const key = JSON.stringify([
       x.store, x.productUrl,
-      x.currentPrice, x.currency,
+      x.currency,
       x.size, x.condition,
       x.variantId, x.sku, x.seller,
       x.productId, x.sourceKey
@@ -129,7 +129,7 @@ function omegaDiversify(rows) {
     const next = [];
 
     for (const q of active) {
-      for (let i = 0; i < 2 && q.index < q.rows.length; i++) {
+      if (q.index < q.rows.length) {
         result.push(q.rows[q.index++]);
       }
 
@@ -302,7 +302,7 @@ function render() {
 }
 function appendResults() {
   const rows = visibleRows.slice(renderedCount,renderedCount+PAGE_SIZE);
-  $("#grid").insertAdjacentHTML("beforeend", rows.map((x,i) => `<article class="card"><div class="img">${imageMarkup(x)}</div><div class="body"><div class="topline"><span class="store">${esc(x.store)}</span>${x.seasonal ? `<span class="season-tag">${esc(x.seasonalLabel || "عرض موسمي")}</span>` : ""}</div><div class="title">${esc(x.title)}</div><div class="category">${esc(omegaCategory(x.title, x.category))}${x.brand ? ` • ${esc(x.brand)}` : ""}</div><div class="price"><span class="now">${money(x.currentPrice, x.currency)}</span><span class="old">${money(x.previousPrice, x.currency)}</span><span class="discount">−${Number(x.discountPercent)}%</span></div><div class="meta"><span class="badge">توفير ${money(x.savings, x.currency)}</span>${unitBadge(x)}${x.lowestSinceMonitoring ? `<span class="badge good">أقل سعر مرصود</span>` : ""}${x.condition && x.condition !== "new" ? `<span class="badge">${esc(CONDITION_AR[x.condition] || x.condition)}</span>` : ""}<span class="badge">✓ متوفر</span><span class="badge">${ago(x.verifiedAt)}</span>${evidence(x)}</div><div data-code-slot="${renderedCount+i}">${codeHtml(x)}</div>${insight(x,renderedCount+i)}${watchButton(x)}<a class="buy" href="${esc(safeUrl(x.productUrl))}" target="_blank" rel="noopener noreferrer">فتح العرض في المتجر</a></div></article>`).join(""));
+  $("#grid").insertAdjacentHTML("beforeend", rows.map((x,i) => `<article class="card"><div class="img">${imageMarkup(x)}</div><div class="body"><div class="topline"><span class="store">${esc(x.store)}</span>${x.seasonal ? `<span class="season-tag">${esc(x.seasonalLabel || "عرض موسمي")}</span>` : ""}</div><div class="title">${esc(x.title)}</div><div class="category">${esc(omegaCategory(x.title, x.category))}${x.brand ? ` • ${esc(x.brand)}` : ""}</div><div class="price"><span class="now">${money(x.currentPrice, x.currency)}</span><span class="old">${money(x.previousPrice, x.currency)}</span><span class="discount">−${Number(x.discountPercent)}%</span></div><details class="facts"><summary>${x.lowestSinceMonitoring?"أدنى سعر مرصود":"تحليل السعر"}</summary><div class="meta"><span class="badge">توفير ${money(x.savings, x.currency)}</span>${unitBadge(x)}${x.lowestSinceMonitoring ? `<span class="badge good">أقل سعر مرصود</span>` : ""}${x.condition && x.condition !== "new" ? `<span class="badge">${esc(CONDITION_AR[x.condition] || x.condition)}</span>` : ""}<span class="badge">✓ متوفر</span><span class="badge">${ago(x.verifiedAt)}</span>${evidence(x)}</div>${insight(x,renderedCount+i)}</details><div data-code-slot="${renderedCount+i}">${codeHtml(x)}</div>${watchButton(x)}<a class="buy" href="${esc(safeUrl(x.productUrl))}" target="_blank" rel="noopener noreferrer">فتح العرض</a></div></article>`).join(""));
   renderedCount += rows.length;
   $("#resultsCount").textContent = "عرض "+renderedCount.toLocaleString("ar-SA")+" من "+visibleRows.length.toLocaleString("ar-SA")+" نتيجة";
   $("#moreDeals").hidden = renderedCount >= visibleRows.length;
@@ -824,7 +824,9 @@ async function loadRadarStatus() {
 function updateDealCounts() {
   if (typeof window !== "undefined") window.refreshRadar?.();
   $("#mainCount").textContent = `${all.length} عرض • القسم الأساسي`;
-  $("#allCount").textContent = `${all.length + offersAll.length} عرض`;
+  const rows=omegaUnique([...all,...offersAll]);
+  $("#allCount").textContent = rows.length+" عرض";
+  $("#dealCount").textContent = rows.length.toLocaleString("ar-SA")+" عرض · "+new Set(rows.map(x=>x.store)).size.toLocaleString("ar-SA")+" متجر";
 }
 
 // Independent feeds must not block other tabs or watchlist controls.
@@ -944,7 +946,7 @@ document.getElementById("omegaImportWatch")
 document.querySelectorAll("[data-omega-nav]")
   .forEach(button=>{
     button.addEventListener("click",()=>{
-      const target=button.dataset.omegaNav;
+      const target=button.dataset.omegaNav==="main"?"all":button.dataset.omegaNav;
 
       const tab=[...document.querySelectorAll(
         ".tier[data-section]"
@@ -962,6 +964,12 @@ document.querySelectorAll("[data-omega-nav]")
     });
   });
 
+function historyBars(x){
+  const windows=[7,30,90].map(d=>x.priceStats?.["d"+d]).filter(w=>w?.min>0&&w.coveredDays>0);
+  if(!windows.length)return "";
+  const peak=Math.max(...windows.map(w=>Number(w.min)),Number(x.currentPrice));
+  return '<div class="priceHistory">أدنى سعر حسب الفترة'+windows.map(w=>'<div>'+Number(w.days)+' يوم · '+money(w.min,x.currency)+'<meter min="0" max="'+peak+'" value="'+Number(w.min)+'"></meter><small>تغطية '+Number(w.coveredDays)+' يوم</small></div>').join("")+'</div>';
+}
 if (typeof window !== "undefined" && typeof document !== "undefined") {
 $("#cap").addEventListener("input", () => { if (!PANEL_SECTIONS.has(section)) render(); });
 $("#clearCap").onclick = () => { $("#cap").value=""; render(); };
@@ -1275,11 +1283,26 @@ function parseAsk(input){
 $("#search").addEventListener("input",()=>{delete $("#search").dataset.strict});
 function showQuery(a){
  $("#search").dataset.strict="yes";
- $("#view").value="all";$("#sort").value="priceAsc";
+ $("#view").value="all";syncQuick();$("#sort").value="priceAsc";
  $("#search").value=a.q; $("#cap").value=a.cap??"";
  $('[data-mode="all"]').click(); $('[data-section="all"]').click();
  $("#answer").textContent=visibleRows.length+" نتيجة لسعر المنتج قبل الشحن. "+(a.constraints.length?"شروط لم تُتحقق منها: "+a.constraints.join("، "):"");
 }
+$("#micGo").onclick=()=>{panel("assistantBox");$("#voice").click()};
+$("#camGo").onclick=()=>{panel("scanBody");$(".studio").scrollIntoView()};
+$("#refineButton").onclick=()=>{
+ const closed=$(".controls").classList.toggle("folded");
+ $("#refineButton").setAttribute("aria-expanded",String(!closed));
+};
+function syncQuick(){
+ $("#bestPrice").setAttribute("aria-pressed",String($("#view").value==="lowest"));
+ $("#freshOnly").setAttribute("aria-pressed",String($("#view").value==="new"));
+}
+for(const [id,v] of [["bestPrice","lowest"],["freshOnly","new"]]){
+ $("#"+id).onclick=()=>{$("#view").value=$("#view").value===v?"all":v;syncQuick();render()};
+}
+$("#view").addEventListener("change",syncQuick);
+$("#search").addEventListener("input",()=>{if(PANEL_SECTIONS.has(section)||section==="saved")$('[data-section="all"]').click()});
 window.setupScan({search:q=>{showQuery({q,cap:null,constraints:[]});$(".controls").scrollIntoView()}});
 const ask=$("#askRadar"),answer=$("#answer");
 $("#runAsk").onclick=()=>showQuery(parseAsk(ask.value));
@@ -1371,6 +1394,6 @@ function insight(x,i){
   }
   const caution=b?.median>0 && p>=b.median ? "السعر ليس أقل من وسيط الأسعار المرصودة." :
     x.evidenceGrade==="B"?"السعر السابق معلن فقط.":"راجع أيام التغطية في دليل الخصم.";
-  return '<details class="trend"><summary>هل السعر مناسب؟</summary><p>'+caution+'</p><p>'+report+'</p></details>'+
+  return historyBars(x)+'<details class="trend"><summary>هل السعر مناسب؟</summary><p>'+caution+'</p><p>'+report+'</p></details>'+
    (x.currency==="SAR"?'<button class="chip" data-basket="'+i+'">＋ أضف لسلّتي</button>':"");
 }
