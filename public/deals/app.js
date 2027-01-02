@@ -53,7 +53,7 @@ const searchNorm = value => String(value ?? "").normalize("NFKC").toLowerCase()
   .replace(/[^\p{L}\p{N}]+/gu," ").trim();
 const searchCache = new WeakMap();
 function searchText(x) {
-  if (!searchCache.has(x)) searchCache.set(x,searchNorm([x.title,x.store,x.brand,x.category].filter(Boolean).join(" ")));
+  if (!searchCache.has(x)) searchCache.set(x,searchNorm([x.title,x.store,x.brand,omegaCategory(x.title,x.category)].filter(Boolean).join(" ")));
   return searchCache.get(x);
 }
 const searchWords = q => searchNorm(q).split(/\s+/).filter(Boolean);
@@ -267,7 +267,7 @@ function appendResults() {
 $("#moreDeals").addEventListener("click",appendResults);
 
 function chips() {
-  const base = modeRows(); const cats = ["الكل", ...[...new Set(base.map(x => x.category || "منوع"))].sort((a, b) => a.localeCompare(b, "ar"))];
+  const base = modeRows(); const cats = ["الكل", ...[...new Set(base.map(x => omegaCategory(x.title, x.category)))].sort((a, b) => a.localeCompare(b, "ar"))];
   $("#categoryChips").innerHTML = cats.map(s => `<button class="chip ${s === category ? "active" : ""}" data-category="${esc(s)}">${esc(s)}</button>`).join("");
   const stores = ["الكل", ...[...new Set(base.filter(x => category === "الكل" || omegaCategory(x.title, x.category) === category).map(x => x.store))].sort((a, b) => a.localeCompare(b, "ar"))];
   $("#storeChips").innerHTML = stores.map(s => `<button class="chip ${s === store ? "active" : ""}" data-store="${esc(s)}">${esc(s)}</button>`).join("");
@@ -697,32 +697,53 @@ async function loadData(file) {
   return best;
 }
 
-try {
-  const { json: d, source } = await loadData("deals.json");
-  if (source === "cache") { $("#stale").hidden = false; $("#stale").textContent = "تعذر الاتصال بمحرك الرادار — تُعرض آخر نسخة محفوظة على جهازك."; }
-  all = (Array.isArray(d.deals) ? d.deals : []).filter(qualified);
-  const saudi = all.filter(x => channel(x) === "saudi").length, global = all.filter(x => channel(x) === "global").length, seasonal = all.filter(x => x.seasonal);
-  $("#dealCount").textContent = `${all.length} عرض مؤهل`;
-  $("#saudiCount").textContent = `${saudi} عرض • متاجر وشركات داخل السعودية`;
-  $("#globalCount").textContent = `${global} عرض • واجهات سعودية لمتاجر عالمية`;
-  $("#updatedAt").textContent = `آخر تحديث: ${d.generatedAt ? when(d.generatedAt) : "لم يعمل بعد"}`;
-  const ageH = d.generatedAt ? (Date.now() - new Date(d.generatedAt).getTime()) / 3600000 : Infinity;
-  if (ageH > 4 && source !== "cache") { $("#stale").hidden = false; $("#stale").textContent = `تنبيه: آخر تحديث للبيانات ${d.generatedAt ? ago(d.generatedAt) : "غير معروف"} — قد لا تعكس العروض الوضع الحالي.`; }
-  if (seasonal.length) { $("#nationalDay").hidden = false; $("#seasonTitle").textContent = `${seasonal[0].seasonalLabel || "عروض موسمية"} — ${seasonal.length} عرض موثق`; }
-  chips(); render();
-} catch { $("#empty").hidden = false; $("#empty").textContent = "تعذر تحميل بيانات الرادار."; }
-try {
-  const { json: o } = await loadData("offers.json");
-  offersAll = (Array.isArray(o.offers) ? o.offers : []).filter(offerOk);
-  const n = t => offersAll.filter(x => (x.tier || (x.discountPercent >= 30 ? "30-49" : "10-29")) === t).length;
-  $("#offers3049").textContent = `${n("30-49")} عرض • قسم منفصل`;
-  $("#offers1029").textContent = `${n("10-29")} عرض • قسم منفصل`;
-  $("#allCount").textContent = `${all.length+offersAll.length} عرض`;
-  if(!PANEL_SECTIONS.has(section)){chips();render();}
-} catch { $("#offers3049").textContent = "غير متاح بعد"; $("#offers1029").textContent = "غير متاح بعد"; }
-$("#mainCount").textContent = `${all.length} عرض • القسم الأساسي`;
-try { const { json: c } = await loadData("coupons.json"); const n = (Array.isArray(c.coupons) ? c.coupons : []).filter(x => couponEligible(x)).length; $("#couponCount").textContent = n ? `${n} كود • مصادر معلنة ومؤرخة` : "لا أكواد معلنة حاليًا"; } catch { $("#couponCount").textContent = "غير متاح بعد"; }
-try { renderOps((await loadData("ops-status.json")).json); } catch { $("#opsBody").textContent = "تعذر تحميل حالة الرادار."; }
+async function loadMainDeals() {
+  try {
+    const { json: d, source } = await loadData("deals.json");
+    if (source === "cache") { $("#stale").hidden = false; $("#stale").textContent = "تعذر الاتصال بمحرك الرادار — تُعرض آخر نسخة محفوظة على جهازك."; }
+    all = (Array.isArray(d.deals) ? d.deals : []).filter(qualified);
+    const saudi = all.filter(x => channel(x) === "saudi").length, global = all.filter(x => channel(x) === "global").length, seasonal = all.filter(x => x.seasonal);
+    $("#dealCount").textContent = `${all.length} عرض مؤهل`;
+    $("#saudiCount").textContent = `${saudi} عرض • متاجر وشركات داخل السعودية`;
+    $("#globalCount").textContent = `${global} عرض • واجهات سعودية لمتاجر عالمية`;
+    $("#updatedAt").textContent = `آخر تحديث: ${d.generatedAt ? when(d.generatedAt) : "لم يعمل بعد"}`;
+    const ageH = d.generatedAt ? (Date.now() - new Date(d.generatedAt).getTime()) / 3600000 : Infinity;
+    if (ageH > 4 && source !== "cache") { $("#stale").hidden = false; $("#stale").textContent = `تنبيه: آخر تحديث للبيانات ${d.generatedAt ? ago(d.generatedAt) : "غير معروف"} — قد لا تعكس العروض الوضع الحالي.`; }
+    if (seasonal.length) { $("#nationalDay").hidden = false; $("#seasonTitle").textContent = `${seasonal[0].seasonalLabel || "عروض موسمية"} — ${seasonal.length} عرض موثق`; }
+    if (!PANEL_SECTIONS.has(section)) { chips(); render(); }
+  } catch { $("#empty").hidden = false; $("#empty").textContent = "تعذر تحميل بيانات الرادار."; }
+}
+
+async function loadOfferTiers() {
+  try {
+    const { json: o } = await loadData("offers.json");
+    offersAll = (Array.isArray(o.offers) ? o.offers : []).filter(offerOk);
+    const n = t => offersAll.filter(x => (x.tier || (x.discountPercent >= 30 ? "30-49" : "10-29")) === t).length;
+    $("#offers3049").textContent = `${n("30-49")} عرض • قسم منفصل`;
+    $("#offers1029").textContent = `${n("10-29")} عرض • قسم منفصل`;
+
+    if (section !== "main" && !PANEL_SECTIONS.has(section)) { chips(); render(); }
+  } catch { $("#offers3049").textContent = "غير متاح بعد"; $("#offers1029").textContent = "غير متاح بعد"; }
+}
+
+async function loadCouponCount() {
+  try { const { json: c } = await loadData("coupons.json"); const n = (Array.isArray(c.coupons) ? c.coupons : []).filter(x => couponEligible(x)).length; $("#couponCount").textContent = n ? `${n} كود • مصادر معلنة ومؤرخة` : "لا أكواد معلنة حاليًا"; } catch { $("#couponCount").textContent = "غير متاح بعد"; }
+}
+
+async function loadRadarStatus() {
+  try { renderOps((await loadData("ops-status.json")).json); } catch { $("#opsBody").textContent = "تعذر تحميل حالة الرادار."; }
+}
+
+function updateDealCounts() {
+  $("#mainCount").textContent = `${all.length} عرض • القسم الأساسي`;
+  $("#allCount").textContent = `${all.length + offersAll.length} عرض`;
+}
+
+// Independent feeds must not block other tabs or watchlist controls.
+void loadMainDeals().then(updateDealCounts);
+void loadOfferTiers().then(updateDealCounts);
+void loadCouponCount();
+void loadRadarStatus();
 
 // Install support only on the official /deals/ path, not standalone builds or test fixtures.
 if(location.pathname==="/deals/" && "serviceWorker" in navigator && document.querySelector('link[rel="manifest"]')) navigator.serviceWorker.register("/deals/sw.js",{scope:"/deals/"}).catch(()=>{});
