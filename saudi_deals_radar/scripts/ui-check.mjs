@@ -206,6 +206,7 @@ try {
   assert.match(await large.locator(".card .title").innerText(),/136/);
   await large.close();
   // Official production path with scoped PWA assets, using synthetic data.
+  await write(new Date(now - 3600e3).toISOString());
   const pwaRoot=path.join(root,"deals");
   await fs.mkdir(pwaRoot);
   await fs.cp(path.join(root,"vendor"),path.join(pwaRoot,"vendor"),{recursive:true});
@@ -217,6 +218,18 @@ try {
   await pwa.route(/fonts\.(googleapis|gstatic)\.com|raw\.githubusercontent\.com/,r=>r.abort());
   await pwa.goto(base+"deals/");await pwa.waitForSelector(".card");
   await pwa.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration("/deals/"))?.active);
+  await pwa.click('[data-tool="assistantBox"]');
+  await pwa.fill("#askRadar","أبي عباية حتى ١٢٠ ريال");
+  await pwa.click("#runAsk");
+  assert.equal(await pwa.inputValue("#cap"),"120");
+  assert.match(await pwa.locator(".card .title").first().innerText(),/عباية/);
+  await pwa.click("#hunt");
+  assert.match(await pwa.innerText("#huntList"),/عباية/);
+  await pwa.locator("[data-basket]").first().click();
+  assert.match(await pwa.innerText("[data-list]"),/عباية/);
+  await pwa.reload();
+  await pwa.click('[data-tool="hunts"]');
+  assert.match(await pwa.innerText("#huntList"),/عباية/);
   await pwa.close();
   console.log("UI_CHECK_OK");
 } finally { await browser.close(); server.close(); await fs.rm(root, { recursive: true, force: true }); }

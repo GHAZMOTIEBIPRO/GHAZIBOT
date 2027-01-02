@@ -271,7 +271,7 @@ function filteredRows() {
   if (sort === "discount") rows.sort((a, b) => (b.discountPercent || 0) - (a.discountPercent || 0));
   if (sort === "priceAsc") rows.sort((a, b) => (a.sar?.current ?? a.currentPrice) - (b.sar?.current ?? b.currentPrice));
   if (sort === "fresh") rows.sort((a, b) => new Date(b.verifiedAt) - new Date(a.verifiedAt));
-  const unique = omegaUnique(omegaSearch(rows,words));
+  const unique = omegaUnique($("#search").dataset?.strict === "yes" ? productMatches(rows,words) : omegaSearch(rows,words));
   if (sort === "score" && store === "الكل") {
     return omegaDiversify(unique);
   }
@@ -1272,7 +1272,9 @@ function parseAsk(input){
  q=q.replace(/(?:^|\s)(?:أبي|ابي|أبغى|ابغى|ابغا|أريد|اريد|دور|ابحث|لي|عن|ريال|راقبه|إذا|ما|حصلته|وإذا|و)(?=\s|$)/g," ").replace(/[،,؟]/g," ").replace(/\s+/g," ").trim();
  return {q,cap:m?Number(m[1]):null,constraints};
 }
+$("#search").addEventListener("input",()=>{delete $("#search").dataset.strict});
 function showQuery(a){
+ $("#search").dataset.strict="yes";
  $("#view").value="all";$("#sort").value="priceAsc";
  $("#search").value=a.q; $("#cap").value=a.cap??"";
  $('[data-mode="all"]').click(); $('[data-section="all"]').click();
