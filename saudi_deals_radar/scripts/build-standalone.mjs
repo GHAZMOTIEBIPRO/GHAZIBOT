@@ -14,8 +14,10 @@ const vendor = (
     "public/vendor/minisearch.js","utf8"
   )
 ).replace(/<\/script/gi,"<\\/script");
-const csp = `default-src 'none'; script-src ${hash(script)} ${hash(vendor)}; style-src ${hash(css)} https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https: data:; connect-src https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'`;
+const fuse = await fs.readFile("public/vendor/fuse.min.js","utf8");
+const csp = `default-src 'none'; script-src ${hash(script)} ${hash(vendor)} ${hash(fuse)}; style-src ${hash(css)} https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https: data:; connect-src https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'`;
 let page = html
+  .replace('<script src="./vendor/fuse.min.js"></script>',()=>`<script>${fuse}</script>`)
   .replace(/<link rel="(?:manifest|apple-touch-icon)"[^>]*>/g,"")
   .replace('<button data-tool="scanBody">','<button hidden data-tool="scanBody">')
   .replace(

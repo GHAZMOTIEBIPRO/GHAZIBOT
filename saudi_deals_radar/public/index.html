@@ -40,6 +40,26 @@
       <div hidden id="hunts"><p>الأهداف محفوظة على جهازك. نفحص العروض عند الفتح وأثناء استخدام التطبيق كل ١٥ دقيقة. لا تعمل التنبيهات بعد إغلاقه.</p>
         <button id="notifyMe">تفعيل إشعارات الجهاز</button><p id="notifyNote" role="status"></p><div id="huntList"></div></div>
     </section>
+    <section id="market" aria-label="تسوق في السعودية">
+      <div class="marketTabs">
+        <button aria-controls="radarList" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M9 5h12M9 12h12M9 19h12M2 5l2 2 3-4M2 12l2 2 3-4M2 19l2 2 3-4"/></svg>قارِن قائمتي</button>
+        <button aria-controls="circulars" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 3h14v17H3zM17 8h4v10q0 2-2 2h-2M6 8h8M6 12h8M6 16h5"/></svg>نشرات المناطق</button>
+      </div>
+      <div id="radarList" hidden>
+        <label for="wanted">اكتب مشترياتك، كل صنف في سطر</label>
+        <textarea rows="3" id="wanted" maxlength="840" placeholder="قهوة&#10;حفاضات&#10;سماعة"></textarea>
+        <div class="listActions"><button id="matchList">قارن في السعودية</button><button id="clearList">مسح</button></div>
+        <p>تُحفظ القائمة على جهازك عند المقارنة. احذف بيانات الفاتورة الشخصية أولًا. حتى ١٢ صنفًا. نقارن الكلمات في العروض السعودية بالريال قبل الشحن. راجع المقاس والكمية والموديل قبل الاختيار.</p>
+        <div id="matchReport" aria-live="polite"></div>
+      </div>
+      <div id="circulars" hidden>
+        <label for="myZone">اختر منطقة النشرة</label>
+        <select id="myZone"><option value="central">الوسطى · الرياض</option><option value="west">الغربية</option><option value="east">الشرقية</option><option value="south">الجنوبية</option><option value="tabuk">تبوك</option><option value="other">منطقة أخرى</option></select>
+        <div id="flyers"></div>
+        <p>تفتح النشرات في موقع المتجر. راجع الفرع والتاريخ قبل الشراء. النشرات خارج عدّاد عروض المنتجات.</p>
+        <button id="moreShops">دليل المتاجر والتطبيقات</button>
+      </div>
+    </section>
     <nav class="mode-tabs" aria-label="نوع العروض">
       <button class="mode" data-mode="saudi"><strong>السعودية</strong><small id="saudiCount">متاجر وشركات داخل السعودية</small></button>
       <button class="mode" data-mode="global"><strong>عالمية</strong><small id="globalCount">واجهات سعودية لمتاجر عالمية</small></button>
@@ -94,7 +114,7 @@ type="file" accept=".json,application/json"/>
       <summary><strong>دليل عروض المتاجر والتطبيقات — 68 رابطًا</strong></summary>
       <p>روابط خارجية للحملات والنشرات والتطبيقات. الأسعار والتوفر حسب المتجر والمدينة؛ ليست عروض منتجات تحقق منها الرادار، وقد تنتهي الحملات. لا نعيد نشر بيانات المنصات الخارجية هنا.</p>
       <h3>السوبرماركت والنشرات</h3>
-      <p><a href="https://www.othaimmarkets.com/ar/offers/weekly-promotions" target="_blank" rel="noopener noreferrer">العثيم</a> · <a href="https://gcc.luluhypermarket.com/ar-sa/deals/" target="_blank" rel="noopener noreferrer">لولو</a> · <a href="https://corp.tamimimarkets.com/Offers" target="_blank" rel="noopener noreferrer">التميمي</a> · <a href="https://danube.sa/ar/departments/promotions" target="_blank" rel="noopener noreferrer">الدانوب – العروض</a> · <a href="https://danube.sa/ar/brochures" target="_blank" rel="noopener noreferrer">الدانوب – النشرات</a> · <a href="https://www.carrefourksa.com/mafsau/ar/n/c/clp_promo-ksa-offers" target="_blank" rel="noopener noreferrer">كارفور</a> · <a href="https://www.farm.com.sa/ar/Offers_Categories" target="_blank" rel="noopener noreferrer">المزرعة</a></p>
+      <p><a href="https://www.othaimmarkets.com/offers/weekly-promotions" target="_blank" rel="noopener noreferrer">العثيم</a> · <a href="https://gcc.luluhypermarket.com/ar-sa/deals/" target="_blank" rel="noopener noreferrer">لولو</a> · <a href="https://corp.tamimimarkets.com/Offers" target="_blank" rel="noopener noreferrer">التميمي</a> · <a href="https://danube.sa/ar/departments/promotions" target="_blank" rel="noopener noreferrer">الدانوب – العروض</a> · <a href="https://danube.sa/ar/brochures" target="_blank" rel="noopener noreferrer">الدانوب – النشرات</a> · <a href="https://www.carrefourksa.com/mafsau/ar/n/c/clp_promo-ksa-offers" target="_blank" rel="noopener noreferrer">كارفور</a> · <a href="https://www.farm.com.sa/ar/Offers_Categories" target="_blank" rel="noopener noreferrer">المزرعة</a></p>
       <h3>الإلكترونيات والأجهزة</h3>
       <p><a href="https://www.jarir.com/weekly-offers.html" target="_blank" rel="noopener noreferrer">جرير – الأسبوعية</a> · <a href="https://www.jarir.com/clearance-offers.html" target="_blank" rel="noopener noreferrer">جرير – التصفية</a> · <a href="https://www.extra.com/ar-sa/special-bundle-deals/c/SpecialBundleDeals" target="_blank" rel="noopener noreferrer">إكسترا – الباقات</a> · <a href="https://www.extra.com/ar-sa/the-big-sale/cp/8432" target="_blank" rel="noopener noreferrer">إكسترا – التخفيضات</a> · <a href="https://www.samsung.com/sa/offer/" target="_blank" rel="noopener noreferrer">سامسونج</a> · <a href="https://www.samsung.com/sa/offer/deals/" target="_blank" rel="noopener noreferrer">سامسونج – صفقات</a></p>
       <h3>الجمال والعناية</h3>
@@ -120,6 +140,7 @@ type="file" accept=".json,application/json"/>
 <button data-omega-nav="saved"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3H19V21L12 16 5 21Z"/></svg>متابعتي</button>
 </nav>
   <footer>الخصم يُحسب بدقة: (السعر السابق − الحالي) ÷ السابق، ولا يُقرَّب لاجتياز حد 50%. «مؤكد تاريخيًا» = السعر السابق رصده الرادار بنفسه؛ «معلن من المتجر» = سعر سابق يعرضه المتجر للمنتج نفسه. الأسعار والمخزون قد تتغير لدى المتجر.<br/>GHAZI RADAR — غازي بن متعب</footer>
+  <script src="./vendor/fuse.min.js"></script>
   <script src="./vendor/minisearch.js"></script>
 <script type="module" src="./app.js"></script>
 </body>
