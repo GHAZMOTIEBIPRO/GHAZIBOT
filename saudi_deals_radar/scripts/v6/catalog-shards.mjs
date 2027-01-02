@@ -4,6 +4,14 @@ import { createHash } from "node:crypto";
 export const SHARD_MAX_BYTES = 2 * 1024 * 1024;
 export const SHARD_MAX_ROWS = 2000;
 const digest = text => createHash("sha256").update(text,"utf8").digest("hex");
+function barcodeKeys(batch,fields){
+  const pos=fields.indexOf("matchKey"), keys=new Set();
+  for(const [,row] of batch){
+    const value=/^gtin:(\d{8}|\d{12,14})(?:\||$)/.exec(row[pos])?.[1];
+    if(value) keys.add(value.padStart(14,"0"));
+  }
+  return [...keys].sort();
+}
 export function buildCatalogShards(catalog, {maxBytes=SHARD_MAX_BYTES,maxRows=SHARD_MAX_ROWS}={}) {
   if (!Array.isArray(catalog.items) || !Array.isArray(catalog.fields) || !catalog.fields.includes("category") || !Number.isInteger(maxRows) || maxRows<1 || !Number.isInteger(maxBytes) || maxBytes<128) throw Error("invalid catalog shard input");
   if (new Set(catalog.fields).size !== catalog.fields.length)
@@ -28,7 +36,7 @@ export function buildCatalogShards(catalog, {maxBytes=SHARD_MAX_BYTES,maxRows=SH
       const body=JSON.stringify(batch), hash=digest(body), name="catalog-shard-"+hash+".json";
       if(Buffer.byteLength(body)>maxBytes) throw Error("catalog shard exceeds byte limit");
       files.set(name,body);
-      shards.push({category,file:name,sha256:hash,bytes:Buffer.byteLength(body),rows:batch.length});
+      shards.push({category,file:name,sha256:hash,bytes:Buffer.byteLength(body),rows:batch.length,gtins:barcodeKeys(batch,catalog.fields)});
       batch=[];bytes=2;
     };
     for(const entry of entries){
@@ -51,6 +59,7 @@ export function verifyCatalogShards(catalog, manifest, readFile) {
     if(Buffer.byteLength(body)!==s.bytes || s.bytes>SHARD_MAX_BYTES || digest(body)!==s.sha256) throw Error("catalog shard digest/size mismatch");
     const rows=JSON.parse(body);
     if(!Array.isArray(rows)||!rows.length||rows.length!==s.rows||rows.length>SHARD_MAX_ROWS) throw Error("catalog shard row count mismatch");
+    if(s.gtins!==undefined && JSON.stringify(s.gtins)!==JSON.stringify(barcodeKeys(rows,catalog.fields))) throw Error("catalog barcode index mismatch");
     for(const entry of rows){
       if(!Array.isArray(entry)||entry.length!==2) throw Error("invalid shard entry");
       const [i,row]=entry;
