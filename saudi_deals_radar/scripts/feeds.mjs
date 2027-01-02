@@ -24,7 +24,7 @@ for(const slow of ['deals.json','offers.json']){
    return {ok:true,json:async()=>({generatedAt:new Date().toISOString(),deals,offers:[{...item,discountPercent:25,productUrl:'https://example.org/b'}],coupons:[]})};
  }
  const ctx=vm.createContext({document,fetch,URL,AbortController,setTimeout,clearTimeout,location:{pathname:'/'},console});
- const run=vm.runInContext('(async()=>{'+source+'\nreturn {group:omegaCompareGroups,rows:()=>modeRows(),cat:x=>omegaCategory(x.title,x.category),filter:c=>{category=c;return filteredRows()}}})()',ctx);
+ const run=vm.runInContext('(async()=>{'+source+'\nreturn {productMatches,indexCodes,codeHtml,codesFor,group:omegaCompareGroups,rows:()=>modeRows(),cat:x=>omegaCategory(x.title,x.category),filter:c=>{category=c;return filteredRows()}}})()',ctx);
  await tick();
  const early=calls.slice().sort();
  release();
@@ -45,6 +45,19 @@ for(const slow of ['deals.json','offers.json']){
    assert.equal(app.group(sample)[0].length,n-1);
    assert.equal(comparisonPairs(sample.map(o=>fields.map(f=>o[f])),index).length,n-2);
  }
+ const now=new Date().toISOString();
+ const storeItem={...item,sourceKey:"tawfeer_005a7b98ece18280149a",store:"جو سبورت"};
+ const coupon={code:"DEMO",sourceKey:"tawfeer:gosport",store:storeItem.store,provider:"Saudi Tawfeer",sourceUrl:"https://sauditawfeer.com/stores/gosport/",status:"third_party_tested",lastVerified:now};
+ app.indexCodes([coupon,coupon,{...coupon,code:"OLD",lastVerified:"2000-01-01"}]);
+ assert.equal(app.codesFor(storeItem).length,1);
+ assert.equal(app.codesFor({...storeItem,sourceKey:"other"}).length,0);
+ assert.equal(app.codesFor({...storeItem,store:"other"}).length,0);
+ assert.ok(app.codeHtml(storeItem).includes("DEMO"));
+ assert.ok(app.codeHtml(storeItem).includes("sauditawfeer.com"));
+ assert.equal(app.productMatches([item],["perfume"]).length,1);
+ assert.equal(app.productMatches([{title:"iPhone 16"}],["ايفون","15"]).length,0);
+ assert.equal(app.productMatches([{title:"iPhone 16"}],["ايفون","16"]).length,1);
+ assert.equal(app.cat({title:"مشبك شعر",category:"منوع"}),"شنط وإكسسوارات");
  const cats=new Set(app.rows().map(app.cat));
  for(const cat of cats){
    assert.ok(find('#categoryChips').innerHTML.includes('data-category="'+cat+'"'),cat);

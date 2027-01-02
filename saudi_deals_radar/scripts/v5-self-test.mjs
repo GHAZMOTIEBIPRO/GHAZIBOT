@@ -268,3 +268,26 @@ t("adaptive scheduling and cooldowns", () => {
 });
 
 console.log(`v5 self-test: ${passed} groups passed`);
+
+{
+  const read=(offers, extra={})=>extractJsonLdObservations(
+    '<script type="application/ld+json">'+JSON.stringify({"@type":"Product",name:"Test",offers,...extra})+'</script>',
+    {sourceKey:"fixture",pageUrl:"https://shop.test/p",observedAt:"x"});
+  const offer={"@type":"Offer",price:30,priceCurrency:"SAR"};
+  const [a,b]=read([{...offer,sku:"a",itemOffered:{gtin12:"036000291452"}},{...offer,sku:"b"}],
+    {gtin13:"4006381333931",brand:"Shop",mpn:"parent"});
+  assert.equal(a.gtin,"00036000291452");
+  assert.equal(b.gtin,null);
+  assert.equal(b.mpn,null);
+  assert.equal(read({...offer,gtin8:"96385074"})[0].gtin,"00000096385074");
+  assert.equal(read({...offer,gtin13:"4006381333931"},{gtin12:"036000291452"})[0].gtin,null);
+}
+
+// Regression cases for mixed separators, currency punctuation and separate amounts.
+for (const [raw,expected] of [
+  ["١٬٢٩٩٫٩٥ ر.س",1299.95],["ر.س ٢٩٩",299],["99.90 ر.س",99.9],
+  ["خصم ٥٠٪",null],["50% OFF",null],["50 ريال بدل 100 ريال",null],
+  ["من ٣٠ إلى ٦٠",null],["1.299,90 €",1299.9],["1,299.50 SAR",1299.5],
+  ["١٢ ٣٤٥٫٥٠ ريال",12345.5],["-99",null],["1.500.000",1500000],
+  ["22,90 €",22.9],["50 - 70",null],["۰٫۹۹ ر.س.",0.99],["1,2,3",null]
+]) assert.equal(toNumber(raw),expected,raw);

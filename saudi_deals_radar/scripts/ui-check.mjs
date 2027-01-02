@@ -37,7 +37,7 @@ const offers = [
 const write = (gen) => Promise.all([
   fs.writeFile(path.join(root, "data/deals.json"), JSON.stringify({ engine: "v5", generatedAt: gen, deals })),
   fs.writeFile(path.join(root, "data/offers.json"), JSON.stringify({ engine: "v6", generatedAt: gen, offers })),
-  fs.writeFile(path.join(root, "data/coupons.json"), JSON.stringify({ engine: "v6", generatedAt: gen, policy: { noteAr: "أكواد يعلنها المتجر نفسه" }, coupons: [{ id: "s:SAVE20", code: "SAVE20", store: "متجر العود", status: "official_announcement", statusAr: "معلن من المتجر على موقعه — لم يُجرَّب", discountType: "percent", discountValue: 20, minOrder: 200, sourceUrl: "https://example.com/", lastVerified: gen, evidenceText: "استخدم كود SAVE20" }, { id: "s:OLD20", code: "OLD20", store: "متجر قديم", status: "official_announcement", sourceUrl: "https://example.com/", lastVerified: new Date(now - 49 * 3600e3).toISOString() }, { id: "s:END20", code: "END20", store: "متجر قديم", status: "official_announcement", sourceUrl: "https://example.com/", lastVerified: gen, expiryText: "2000-01-01" }] })),
+  fs.writeFile(path.join(root, "data/coupons.json"), JSON.stringify({ engine: "v6", generatedAt: gen, policy: { noteAr: "أكواد يعلنها المتجر نفسه" }, coupons: [{ id: "s:SAVE20", sourceKey:"a", code: "SAVE20", store: "متجر العود", status: "official_announcement", statusAr: "معلن من المتجر على موقعه — لم يُجرَّب", discountType: "percent", discountValue: 20, minOrder: 200, sourceUrl: "https://example.com/", lastVerified: gen, evidenceText: "استخدم كود SAVE20" }, { id: "s:OLD20", code: "OLD20", store: "متجر قديم", status: "official_announcement", sourceUrl: "https://example.com/", lastVerified: new Date(now - 49 * 3600e3).toISOString() }, { id: "s:END20", code: "END20", store: "متجر قديم", status: "official_announcement", sourceUrl: "https://example.com/", lastVerified: gen, expiryText: "2000-01-01" }] })),
   fs.writeFile(path.join(root, "data/catalog.json"), JSON.stringify({ engine: "v6", generatedAt: gen, fields: ["id", "sourceKey", "store", "title", "category", "price", "currency", "url", "image", "seenAt", "low30", "high30", "matchKey", "brand"], items: [["1", "a", "متجر أ", "غسالة سامسونج 9 كيلو", "أجهزة منزلية", 1499, "SAR", "https://example.com/a", null, Math.floor(now / 60000), 1399, 1599, "m1", "Samsung"], ["2", "b", "متجر ب", "غسالة سامسونج 9 كيلو", "أجهزة منزلية", 1299, "SAR", "https://example.com/b", null, Math.floor(now / 60000), null, null, "m1", "Samsung"], ["4", "c", "متجر دولي", "غسالة سامسونج 9 كيلو", "أجهزة منزلية", 99, "USD", "https://example.com/d", null, Math.floor(now / 60000), null, null, "m1", "Samsung"], ["5", "e", "متجر غير مطابق", "غسالة سامسونج 9 كيلو", "أجهزة منزلية", 50, "SAR", "https://example.com/e", null, Math.floor(now / 60000), null, null, null, "Samsung"], ["6", "f", "متجر قديم", "غسالة سامسونج 9 كيلو", "أجهزة منزلية", 1, "SAR", "https://example.com/f", null, 1, null, null, "m1", "Samsung"], ["3", "b", "متجر ب", "مكنسة دايسون", "أجهزة منزلية", 2100, "SAR", "https://example.com/c", null, Math.floor(now / 60000), null, null, "m2", "Dyson"]] })),
   fs.writeFile(path.join(root, "data/ops-status.json"), JSON.stringify({ generatedAt: gen, metrics: { LAST_SUCCESSFUL_SCAN: gen, NEXT_SCHEDULED_SCAN: new Date(now + 3 * 3600e3).toISOString(), SOURCES_DISCOVERED: 167, SOURCES_CONNECTED: 20, SOURCES_WORKING: 12, SOURCES_PRODUCING_DEALS: 3, SOURCES_BLOCKED: 9, PRODUCTS_EXTRACTED: 2400, PRODUCTS_REJECTED: 2390, LIVE_VERIFIED_DEALS: 3, OFFERS_30_49: 1, OFFERS_10_29: 2, CATALOG_ITEMS: 1000, COUPONS_TOTAL: 1, MARKET_CENSUS: { merchantDomains: 50 }, PRICE_HISTORY_UNITS: 2400, ERROR_RATE: 12.5 }, rejectionReasons: [{ labelAr: "خصم أقل من 50%", count: 2000 }] })),
 ]);
@@ -60,6 +60,13 @@ try {
   assert.equal(await page.locator(".card").count(), 2, "saudi tab shows the 2 qualified Saudi deals; the non-graded 10% deal is hidden");
   assert.equal(await page.locator("#stale").isHidden(), true);
   assert.equal(await page.locator("#nationalDay").isHidden(), true, "no seasonal deals -> no seasonal banner");
+  await page.waitForSelector("#grid .linked-code summary");
+  await page.selectOption("#view","coupon");
+  assert.equal(await page.locator("#grid .card").count(),1);
+  await page.click("#grid .linked-code summary");
+  assert.match(await page.locator("#grid .linked-code").innerText(),/SAVE20/);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth<=1));
+  await page.selectOption("#view","all");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   assert.ok(overflow <= 1, `no horizontal overflow on mobile (${overflow}px)`);
   await page.fill("#search","٥٠ عُود");
@@ -107,13 +114,13 @@ try {
 
   // discount codes panel: store-announced code with a copy button; deals grid hidden
   await page.click('[data-section="coupons"]');
-  await page.waitForSelector(".coupon");
-  assert.equal(await page.locator(".coupon").count(), 1);
-  assert.match(await page.locator(".coupon").innerText(), /SAVE20/);
+  await page.waitForSelector("#couponsPanel .coupon");
+  assert.equal(await page.locator("#couponsPanel .coupon").count(), 1);
+  assert.match(await page.locator("#couponsPanel .coupon").innerText(), /SAVE20/);
   await page.fill("#couponSearch","غير موجود");
-  assert.equal(await page.locator(".coupon").count(),0);
+  assert.equal(await page.locator("#couponsPanel .coupon").count(),0);
   await page.fill("#couponSearch","save20");
-  assert.equal(await page.locator(".coupon").count(),1);
+  assert.equal(await page.locator("#couponsPanel .coupon").count(),1);
 
   assert.equal(await page.locator("#grid").isHidden(), true, "deals grid hidden in the codes section");
   // price comparison: same product in two stores grouped, cheapest first

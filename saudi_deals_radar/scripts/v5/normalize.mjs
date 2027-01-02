@@ -6,15 +6,24 @@ export const sha = s => crypto.createHash("sha256").update(String(s)).digest("he
 export function toNumber(v) {
   if (v === null || v === undefined || v === "") return null;
   if (typeof v === "number") return Number.isFinite(v) && v > 0 ? v : null;
-  let s = String(v).trim()
+  if (typeof v !== "string") return null;
+  let s = v.normalize("NFKC").trim()
     .replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
     .replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
-    .replace(/٬/g, ",")
-    .replace(/[^\d.,٫-]/g, "")
-    .replace(/٫/g, ".");
-  if (/,\d{3}(?:\D|$)/.test(s) && /\./.test(s)) s = s.replace(/,/g, "");      // 1,299.50
-  else if (/^\d{1,3}(?:,\d{3})+$/.test(s)) s = s.replace(/,/g, "");          // 1,299
-  else s = s.replace(",", ".");                                              // 12,50
+    .replace(/[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "")
+    .replace(/ر\s*\.\s*س\.?/g, " ")
+    .replace(/٬/g, ",").replace(/٫/g, ".").trim();
+  // This parser receives one amount, never an entire listing or savings percentage.
+  if (/[%٪−–—()\-]/.test(s)) return null;
+  const amount=s.match(/^[^\d.,]*((?:\d[\d., ]*|\.\d+))[^\d.,]*$/u);
+  if (!amount) return null;
+  s=amount[1].trim();
+  if (/^\d{1,3}(?: \d{3})+(?:[.,]\d{1,2})?$/.test(s)) s=s.replace(/ /g,"");
+  if (/^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(s)) s=s.replace(/,/g,"");
+  else if (/^\d{1,3}(?:\.\d{3})+,\d{1,2}$/.test(s)) s=s.replace(/\./g,"").replace(",",".");
+  else if (/^\d{1,3}(?:\.\d{3}){2,}$/.test(s)) s=s.replace(/\./g,"");
+  else if (/^\d+,\d{1,2}$/.test(s)) s=s.replace(",",".");
+  if (!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(s)) return null;
   const n = Number(s);
   return Number.isFinite(n) && n > 0 ? n : null;
 }
