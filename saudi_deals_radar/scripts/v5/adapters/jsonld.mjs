@@ -1,7 +1,7 @@
 // Generic adapter for any storefront that publishes schema.org Product data (Salla, Zid, Magento,
 // SFCC, custom). Product URLs come from the store's own sale/listing pages and XML sitemaps
 // (incremental: a cursor walks the sitemap across runs). Every product page is checked individually.
-import { toNumber, inferCondition, schemaCondition, sizeToken, cleanText, absoluteUrl, sameSiteUrl } from "../normalize.mjs";
+import { validGtin, toNumber, inferCondition, schemaCondition, sizeToken, cleanText, absoluteUrl, sameSiteUrl } from "../normalize.mjs";
 import { extractPreviousPriceFromText } from "../../core.mjs";
 import { extractGenericProduct, productEvidenceSlice } from "../../generic-product.mjs";
 
@@ -46,6 +46,26 @@ function offerPrices(offer) {
   return { previous, previousKind, listPrice };
 }
 
+// A ProductGroup is not proof that its variants share an identifier.
+function offerIdentity(offer, product, multi) {
+  const item=offer.itemOffered;
+  const levels=multi?[offer,item]:[offer,item,product];
+  const codes=new Set(), models=new Set();
+  for(const entry of levels){
+    if(!entry)continue;
+    for(const field of ["gtin","gtin8","gtin12","gtin13","gtin14"]){
+      const raw=entry[field];
+      if(typeof raw!=="string" && typeof raw!=="number")continue;
+      if(!/^[0-9 -]+$/.test(String(raw)))continue;
+      const code=validGtin(raw);
+      if(code)codes.add(code);
+    }
+    if(typeof entry.mpn==="string" && entry.mpn.trim())models.add(entry.mpn.trim());
+  }
+  if(codes.size>1 || models.size>1)return {gtin:null,mpn:null};
+  return {gtin:[...codes][0]||null,mpn:[...models][0]||null};
+}
+
 /** Observations from schema.org Product nodes on a product page (one per concrete Offer). */
 export function extractJsonLdObservations(html, { sourceKey, pageUrl, observedAt }) {
   const out = [];
@@ -59,7 +79,8 @@ export function extractJsonLdObservations(html, { sourceKey, pageUrl, observedAt
     for (const offer of offers) {
       if (typeOf(offer).includes("aggregateoffer")) continue; // a range is not a price
       // Several offers on one product are usually sizes/variants: each needs its own identity, or it is skipped.
-      const offerId = offer.sku || offer.gtin13 || offer.gtin || offer.itemOffered?.sku || offer.itemOffered?.name || offer.name || null;
+      const identity=offerIdentity(offer,n,multi);
+      const offerId = offer.sku || offer.gtin13 || offer.gtin || offer.itemOffered?.sku || offer.itemOffered?.name || offer.name || (multi ? identity.gtin : null);
       if (multi && !offerId) continue;
       const price = toNumber(offer.price ?? offer.priceSpecification?.price);
       if (!price) continue;
@@ -73,11 +94,11 @@ export function extractJsonLdObservations(html, { sourceKey, pageUrl, observedAt
         productId: String(parent?.productGroupID || n.productID || n.sku || n.url || pageUrl),
         // single-offer products: the offer's own sku/gtin/name still identifies the unit (default variant may change)
         variantId: offerId ? String(offerId) : n.sku && parent ? String(n.sku) : null,
-        sku: (multi ? offer.sku : null) || n.sku || null, gtin: (multi ? offer.gtin13 || offer.gtin : null) || n.gtin13 || n.gtin12 || n.gtin14 || n.gtin8 || n.gtin || null, mpn: n.mpn || null,
-        brand: typeof n.brand === "string" ? n.brand : n.brand?.name || parent?.brand?.name || null,
+        sku: (multi ? offer.sku : null) || n.sku || null, gtin: identity.gtin, mpn: identity.mpn,
+        brand: typeof n.brand === "string" ? n.brand : n.brand?.name || offer.itemOffered?.brand?.name || (typeof parent?.brand==="string" ? parent.brand : parent?.brand?.name) || null,
         seller: typeof offer.seller === "string" ? offer.seller : offer.seller?.name || null,
         title: multi && (offer.name || offer.itemOffered?.name) && cleanText(offer.name || offer.itemOffered?.name) !== title ? `${title} — ${cleanText(offer.name || offer.itemOffered?.name)}` : title,
-        size: sizeToken(offer.name, offer.itemOffered?.name) || sizeToken(n.size) || (multi ? sizeToken(offer.sku) : sizeToken(title)),
+        size: sizeToken(offer.itemOffered?.size) || sizeToken(offer.name, offer.itemOffered?.name) || sizeToken(n.size) || (multi ? sizeToken(offer.sku) : sizeToken(title)),
         condition: schemaCondition(offer.itemCondition || n.itemCondition) || inferCondition(title),
         productUrl: sameSiteUrl(offer.url || n.url || pageUrl, pageUrl),
         imageUrl: img ? absoluteUrl(typeof img === "string" ? img : img.url, pageUrl) : null,

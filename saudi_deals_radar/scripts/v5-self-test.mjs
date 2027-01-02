@@ -268,3 +268,17 @@ t("adaptive scheduling and cooldowns", () => {
 });
 
 console.log(`v5 self-test: ${passed} groups passed`);
+
+{
+  const read=(offers, extra={})=>extractJsonLdObservations(
+    '<script type="application/ld+json">'+JSON.stringify({"@type":"Product",name:"Test",offers,...extra})+'</script>',
+    {sourceKey:"fixture",pageUrl:"https://shop.test/p",observedAt:"x"});
+  const offer={"@type":"Offer",price:30,priceCurrency:"SAR"};
+  const [a,b]=read([{...offer,sku:"a",itemOffered:{gtin12:"036000291452"}},{...offer,sku:"b"}],
+    {gtin13:"4006381333931",brand:"Shop",mpn:"parent"});
+  assert.equal(a.gtin,"00036000291452");
+  assert.equal(b.gtin,null);
+  assert.equal(b.mpn,null);
+  assert.equal(read({...offer,gtin8:"96385074"})[0].gtin,"00000096385074");
+  assert.equal(read({...offer,gtin13:"4006381333931"},{gtin12:"036000291452"})[0].gtin,null);
+}

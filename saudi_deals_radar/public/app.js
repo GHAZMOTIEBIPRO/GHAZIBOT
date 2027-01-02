@@ -37,6 +37,7 @@ function modeRows() {
 function inBand(x) { if (section !== "main") return true; const b = $("#band").value; if (b === "all") return true; const lo = Number(b); const d = x.discountPercent || 0; return lo === 90 ? d >= 90 : d >= lo && d < lo + 10; }
 function inView(x) {
   const v = $("#view").value;
+  if (v === "coupon") return codesFor(x).length>0;
   if (v === "strong") return (x.discountPercent || 0) >= 70;
   if (v === "lowest") return !!x.lowestSinceMonitoring;
   if (v === "new") return Date.now() - new Date(x.verifiedAt).getTime() < 86400000 && (x.priceChecks || 1) <= 2;
@@ -161,6 +162,10 @@ function omegaCategory(title, current) {
     ["أدوات ومعدات", /^(?:مثقاب|مفك براغي|ماكينه لحام|power drill|screwdriver)(?:\s|$)/i]
   ];
 
+  if(!current || current==="منوع"){
+    if(/^(?:مشبك شعر|طوق شعر|وشاح|شال|كاب بيسبول|قبعه)(?:\s|$)/.test(t))return "شنط وإكسسوارات";
+    if(/^(?:شورتات|شورت|بناطيل|هودي|بليزر|سويتر|كنزه|كارديغان|كارديجان|سويت شيرت|ليقنز|فيست|توب)(?:\s|$)/.test(t))return "ملابس";
+  }
   // Avoid overriding clear accessory titles.
   if (/حامل|غطاء|جراب|قطع غيار|لعبه|للاطفال|case for|cover for|spare part/i.test(t)) {
     return current || "منوع";
@@ -176,12 +181,42 @@ function omegaCategory(title, current) {
 // OMEGA811: exact-first Arabic search.
 let omegaIndex=null, omegaRows=null;
 
+// Multi-way query aliases (Typesense synonym semantics). No changes to product identity.
+const wordAliases=new Map();
+for(const group of [
+ "بنطال بنطلون بناطيل trousers pants", "شورت شورتات shorts", "فستان فساتين dress dresses",
+ "قميص قمصان shirt shirts","سويتر كنزة sweater","هودي hoodie hoodies","وشاح شال scarf",
+ "حذاء احذية جزمة جزم shoes shoe", "عطر عطور perfume perfumes parfum",
+ "ثلاجة ثلاجات refrigerator fridge","غسالة غسالات washer","مكيف مكيفات تكييف",
+ "لابتوب لابتوبات laptop laptops","جوال جوالات موبايل smartphone smartphones",
+ "ايفون iphone","سامسونج samsung","شاومي xiaomi","هواوي huawei","هونر honor",
+ "سماعات سماعة headphones","تلفزيون تلفاز tv","شاشة شاشات monitor",
+ "حفاضات حفائظ diapers","عربة stroller","ماسكارا mascara","شامبو shampoo",
+ "مكنسة مكنسه vacuum","مثقاب دريل drill","مفك screwdriver","زيت oil","حليب milk"
+]){
+ const terms=[...new Set(group.split(" ").map(searchNorm))];
+ for(const term of terms)wordAliases.set(term,terms);
+}
+function productMatches(rows,words){
+ const groups=words.map(w=>wordAliases.get(w)||wordAliases.get(w.replace(/^ال/,"")));
+ if(!groups.some(Boolean))return rows.filter(x=>matchesSearch(x,words));
+ const found=[];
+ for(const x of rows){
+   if(matchesSearch(x,words)){found.push(x);continue;}
+   const value=searchText(x), padded=" "+value+" ";
+   if(words.every((w,i)=>value.includes(w)||groups[i]?.some(t=>padded.includes(" "+t+" ")||padded.includes(" ال"+t+" ")))){
+     found.push(x);
+   }
+ }
+ return found;
+}
+
 function omegaSearch(rows,words) {
   if (!words.length) return rows;
 
-  const exact=rows.filter(x=>matchesSearch(x,words));
+  const exact=productMatches(rows,words);
 
-  if (exact.length) return exact;
+  if (exact.length || words.some(w=>/\d/.test(w))) return exact;
 
   if (typeof globalThis.MiniSearch!=="function")
     return exact;
@@ -259,7 +294,7 @@ function render() {
 }
 function appendResults() {
   const rows = visibleRows.slice(renderedCount,renderedCount+PAGE_SIZE);
-  $("#grid").insertAdjacentHTML("beforeend", rows.map(x => `<article class="card"><div class="img">${imageMarkup(x)}</div><div class="body"><div class="topline"><span class="store">${esc(x.store)}</span>${x.seasonal ? `<span class="season-tag">${esc(x.seasonalLabel || "عرض موسمي")}</span>` : ""}</div><div class="title">${esc(x.title)}</div><div class="category">${esc(omegaCategory(x.title, x.category))}${x.brand ? ` • ${esc(x.brand)}` : ""}</div><div class="price"><span class="now">${money(x.currentPrice, x.currency)}</span><span class="old">${money(x.previousPrice, x.currency)}</span><span class="discount">−${Number(x.discountPercent)}%</span></div><div class="meta"><span class="badge">توفير ${money(x.savings, x.currency)}</span>${unitBadge(x)}${x.lowestSinceMonitoring ? `<span class="badge good">أقل سعر مرصود</span>` : ""}${x.condition && x.condition !== "new" ? `<span class="badge">${esc(CONDITION_AR[x.condition] || x.condition)}</span>` : ""}<span class="badge">✓ متوفر</span><span class="badge">${ago(x.verifiedAt)}</span>${evidence(x)}</div>${watchButton(x)}<a class="buy" href="${esc(safeUrl(x.productUrl))}" target="_blank" rel="noopener noreferrer">فتح العرض في المتجر</a></div></article>`).join(""));
+  $("#grid").insertAdjacentHTML("beforeend", rows.map((x,i) => `<article class="card"><div class="img">${imageMarkup(x)}</div><div class="body"><div class="topline"><span class="store">${esc(x.store)}</span>${x.seasonal ? `<span class="season-tag">${esc(x.seasonalLabel || "عرض موسمي")}</span>` : ""}</div><div class="title">${esc(x.title)}</div><div class="category">${esc(omegaCategory(x.title, x.category))}${x.brand ? ` • ${esc(x.brand)}` : ""}</div><div class="price"><span class="now">${money(x.currentPrice, x.currency)}</span><span class="old">${money(x.previousPrice, x.currency)}</span><span class="discount">−${Number(x.discountPercent)}%</span></div><div class="meta"><span class="badge">توفير ${money(x.savings, x.currency)}</span>${unitBadge(x)}${x.lowestSinceMonitoring ? `<span class="badge good">أقل سعر مرصود</span>` : ""}${x.condition && x.condition !== "new" ? `<span class="badge">${esc(CONDITION_AR[x.condition] || x.condition)}</span>` : ""}<span class="badge">✓ متوفر</span><span class="badge">${ago(x.verifiedAt)}</span>${evidence(x)}</div><div data-code-slot="${renderedCount+i}">${codeHtml(x)}</div>${watchButton(x)}<a class="buy" href="${esc(safeUrl(x.productUrl))}" target="_blank" rel="noopener noreferrer">فتح العرض في المتجر</a></div></article>`).join(""));
   renderedCount += rows.length;
   $("#resultsCount").textContent = "عرض "+renderedCount.toLocaleString("ar-SA")+" من "+visibleRows.length.toLocaleString("ar-SA")+" نتيجة";
   $("#moreDeals").hidden = renderedCount >= visibleRows.length;
@@ -339,6 +374,46 @@ function couponLine(c) {
   const src = safeUrl(c.sourceUrl);
   return `<article class="coupon"><div class="row"><b>${esc(c.store)}</b><span class="badge">${esc(c.statusAr || "معلن من المتجر")}</span></div><div class="row"><span class="code">${esc(c.code)}</span><button class="copy" data-code="${esc(c.code)}">نسخ الكود</button><span>${v}</span></div>${cond ? `<div class="note">${cond}</div>` : ""}<details class="proof"><summary>${c.status==="third_party_tested"?"شروط ومصدر الاختبار الخارجي":"النص كما ظهر في المتجر"}</summary><p>${esc(c.evidenceText || "")}</p>${Array.isArray(c.terms)?c.terms.map(x=>`<p>${esc(x)}</p>`).join(""):""}${c.maxDiscount?`<p>الحد الأقصى للخصم: ${money(c.maxDiscount)}</p>`:""}${src ? `<a href="${esc(src)}" target="_blank" rel="noopener noreferrer">${c.status==="third_party_tested"?"المصدر: سعودي توفير (CC BY 4.0)":"صفحة المتجر"}</a>` : ""} • ${c.status==="third_party_tested"?"تاريخ اختبار المصدر "+esc(c.providerTestDate):"آخر تحقق "+when(c.lastVerified)}</details></article>`;
 }
+// Bind provider IDs to reviewed merchant feeds. Never match a store by a fuzzy name.
+const providerMerchants = new Map([
+  ["tawfeer:mybaby","tawfeer_c185ae0d1fe3a5a6c5d5"],
+  ["tawfeer:gosport","tawfeer_005a7b98ece18280149a"],
+  ["tawfeer:reefperfumes","reefperfumes_sa"],
+  ["tawfeer:osma","tawfeer_c214af3a3cb6bf3c1760"],
+  ["tawfeer:cardial","census_cardial_sa"],
+  ["tawfeer:aya","tawfeer_cf368306b291f7a32a6c"]
+]);
+const codesByStore = new Map();
+function indexCodes(list) {
+  codesByStore.clear();
+  for(const c of list){
+    if(!couponEligible(c)) continue;
+    const id=c.status==="official_announcement"?c.sourceKey:providerMerchants.get(c.sourceKey);
+    if(!id) continue;
+    if(!codesByStore.has(id)) codesByStore.set(id,new Map());
+    const m=codesByStore.get(id);
+    if(!m.has(c.code)||c.status==="official_announcement")m.set(c.code,c);
+  }
+}
+function codesFor(x) {
+  const m=codesByStore.get(x.sourceKey);
+  return m ? [...m.values()].filter(c=>c.store===x.store && couponEligible(c)) : [];
+}
+function codeHtml(x) {
+  const codes=codesFor(x);
+  if(!codes.length) return "";
+  return '<details class="linked-code"><summary>أكواد المتجر ('+codes.length+')</summary><p>جرّب الكود عند الدفع. قد لا يشمل هذا المنتج أو يتوافق مع التخفيض.</p>'+codes.map(couponLine).join("")+'</details>';
+}
+function syncCodes(list){
+  indexCodes(list);
+  if(PANEL_SECTIONS.has(section))return;
+  if($("#view").value==="coupon"){render();return;}
+  document.querySelectorAll("#grid [data-code-slot]").forEach(slot=>{
+    const row=visibleRows[Number(slot.dataset.codeSlot)];
+    if(row)slot.innerHTML=codeHtml(row);
+  });
+}
+
 let couponRows=[];
 function filterCoupons(){
  const query=searchWords($("#couponSearch")?.value||"");
@@ -353,11 +428,12 @@ async function openCoupons() {
     const { json: c } = await loadData("coupons.json");
     const list = (Array.isArray(c.coupons) ? c.coupons : []).filter(x => couponEligible(x));
     couponRows=list;
+    syncCodes(list);
     $("#couponsPanel").innerHTML = `<p class="note">${esc(c.policy?.noteAr || "أكواد يعلنها المتجر نفسه على صفحته — لم تُجرَّب.")}</p><input id="couponSearch" type="search" placeholder="ابحث باسم المتجر أو الكود" aria-label="بحث الأكواد"><p id="couponSearchCount" class="note" role="status"></p><div id="couponResults"></div>`;
     filterCoupons();
   } catch { $("#couponsPanel").innerHTML = `<p class="empty">قسم الأكواد غير متاح بعد.</p>`; }
 }
-$("#couponsPanel").addEventListener("click", async e => {
+for (const area of [$("#couponsPanel"),$("#grid")]) area.addEventListener("click", async e => {
   const b = e.target.closest("[data-code]"); if (!b) return;
   try { await navigator.clipboard.writeText(b.dataset.code); b.textContent = "تم النسخ ✓"; } catch { b.textContent = b.dataset.code; }
 });
@@ -518,11 +594,9 @@ let omegaCatalogRef=null;
 let omegaCatalogIndex=null;
 
 function omegaComparisonSearch(rows,words){
-  const exact=rows.filter(
-    x=>matchesSearch(x,words)
-  );
+  const exact=productMatches(rows,words);
 
-  if(exact.length || !globalThis.MiniSearch)
+  if(exact.length || words.some(w=>/\d/.test(w)) || !globalThis.MiniSearch)
     return exact;
 
   // Keep mobile memory usage bounded.
@@ -732,7 +806,7 @@ async function loadOfferTiers() {
 }
 
 async function loadCouponCount() {
-  try { const { json: c } = await loadData("coupons.json"); const n = (Array.isArray(c.coupons) ? c.coupons : []).filter(x => couponEligible(x)).length; $("#couponCount").textContent = n ? `${n} كود • مصادر معلنة ومؤرخة` : "لا أكواد معلنة حاليًا"; } catch { $("#couponCount").textContent = "غير متاح بعد"; }
+  try { const { json: c } = await loadData("coupons.json"); const eligible = (Array.isArray(c.coupons) ? c.coupons : []).filter(x => couponEligible(x)); syncCodes(eligible); const n=eligible.length; $("#couponCount").textContent = n ? `${n} كود • مصادر معلنة ومؤرخة` : "لا أكواد معلنة حاليًا"; } catch { $("#couponCount").textContent = "غير متاح بعد"; }
 }
 
 async function loadRadarStatus() {
