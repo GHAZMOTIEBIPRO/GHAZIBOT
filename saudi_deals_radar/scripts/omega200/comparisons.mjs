@@ -1,3 +1,7 @@
+// Confirmed language storefronts of the same Saudi merchant. Keep source IDs for crawling.
+export function merchantKey(source) {
+  return source === "cand_en_mamasandpapas_com_sa" ? "mamas_papas_sa" : source;
+}
 export function comparisonPairs(rows,I) {
   const groups=new Map();
 
@@ -16,7 +20,8 @@ export function comparisonPairs(rows,I) {
       groups.set(key,new Map());
 
     const stores=groups.get(key);
-    const old=stores.get(row[I.sourceKey]);
+    const merchant=merchantKey(row[I.sourceKey]);
+    const old=stores.get(merchant);
 
     if(!old ||
        row[I.seenAt]>old[I.seenAt] ||
@@ -24,7 +29,7 @@ export function comparisonPairs(rows,I) {
          row[I.seenAt]===old[I.seenAt] &&
          row[I.price]<old[I.price]
        )) {
-      stores.set(row[I.sourceKey],row);
+      stores.set(merchant,row);
     }
   }
 

@@ -397,7 +397,7 @@ async function fetchCompareShard(base,s,m) {
 }
 function compareRows(k,filter="") {
   const F=Object.fromEntries((k.fields||[]).map((f,i)=>[f,i])), nowMin=Date.now()/60000;
-  return (Array.isArray(k.items)?k.items:[]).filter(r=>Array.isArray(r)&&(!filter||r[F.category]===filter)&&safeUrl(r[F.url])&&Number.isFinite(Number(r[F.price]))&&Number(r[F.price])>0&&/^[A-Z]{3}$/.test(r[F.currency]||"")&&Number.isFinite(Number(r[F.seenAt]))&&Number(r[F.seenAt])<=nowMin+5&&nowMin-Number(r[F.seenAt])<=7*1440).map(r=>({id:r[F.id],sourceKey:r[F.sourceKey],store:r[F.store],title:r[F.title],category:r[F.category],price:Number(r[F.price]),currency:r[F.currency],url:r[F.url],low30:r[F.low30],high30:r[F.high30],matchKey:r[F.matchKey],brand:r[F.brand],seenAt:r[F.seenAt]}));
+  return (Array.isArray(k.items)?k.items:[]).filter(r=>Array.isArray(r)&&(!filter||r[F.category]===filter)&&safeUrl(r[F.url])&&Number.isFinite(Number(r[F.price]))&&Number(r[F.price])>0&&/^[A-Z]{3}$/.test(r[F.currency]||"")&&Number.isFinite(Number(r[F.seenAt]))&&Number(r[F.seenAt])<=nowMin+5&&nowMin-Number(r[F.seenAt])<=1440).map(r=>({id:r[F.id],sourceKey:r[F.sourceKey],store:r[F.store],title:r[F.title],category:r[F.category],price:Number(r[F.price]),currency:r[F.currency],url:r[F.url],low30:r[F.low30],high30:r[F.high30],matchKey:r[F.matchKey],brand:r[F.brand],seenAt:r[F.seenAt]}));
 }
 async function loadCompareSelection(selection) {
   const epoch=++compareEpoch;
@@ -425,7 +425,7 @@ async function loadCompareSelection(selection) {
     if(!data){const {json:k}=await loadData("catalog.json");data=k; if(compareManifest&&!modeLabel)modeLabel="الكتالوج الكامل — ";}
     if(epoch!==compareEpoch)return;
     catalog=compareRows(data,filter);
-    $("#compareNote").textContent=modeLabel+catalog.length+" منتجًا من "+new Set(catalog.map(x=>x.store)).size+" متجرًا — آخر أسعار مرصودة (قد تتغير) — المقارنة داخل العملة نفسها، دون الشحن والرسوم.";
+    $("#compareNote").textContent=modeLabel+catalog.length+" منتجًا من "+new Set(catalog.map(x=>merchantKey(x.sourceKey || x.store))).size+" متجرًا خلال آخر 24 ساعة — آخر أسعار مرصودة (قد تتغير) — المقارنة داخل العملة نفسها، دون الشحن والرسوم.";
     $("#compareResults").innerHTML="";
     renderCompare();
   }catch{
@@ -459,6 +459,11 @@ $("#compareCategory").addEventListener("change",()=>{
 });
 
 // GHAZI_OMEGA_FINAL_V18
+// Confirmed language storefronts of the same Saudi merchant. Keep source IDs for crawling.
+function merchantKey(source) {
+  return source === "cand_en_mamasandpapas_com_sa" ? "mamas_papas_sa" : source;
+}
+
 function omegaCompareGroups(rows, now = Date.now()) {
   const groups = new Map();
 
@@ -484,7 +489,7 @@ function omegaCompareGroups(rows, now = Date.now()) {
       groups.set(key,new Map());
 
     const stores = groups.get(key);
-    const store = String(x.sourceKey || x.store || "");
+    const store = merchantKey(String(x.sourceKey || x.store || ""));
 
     if (!store) continue;
 

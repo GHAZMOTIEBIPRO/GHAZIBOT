@@ -1,5 +1,5 @@
 import {
-  comparisonPairs
+  comparisonPairs, merchantKey
 } from "../omega200/comparisons.mjs";
 
 // PRICE COMPARISON base (catalog.json): every in-stock product observed at verified stores, at its CURRENT
@@ -140,9 +140,9 @@ export function buildCatalog({ previous = [], observations = [], memory = {}, sc
     add(row,bytes);
   }
   const items = [...selected.values()].sort((a, b) => b[I.seenAt] - a[I.seenAt]);
-  const stores = new Set(items.map(r => r[I.sourceKey]));
+  const stores = new Set(items.map(r => merchantKey(r[I.sourceKey])));
   const groups = new Map();
-  for (const r of items) if (r[I.matchKey]) groups.set(r[I.currency]+":"+r[I.matchKey], (groups.get(r[I.currency]+":"+r[I.matchKey]) || new Set()).add(r[I.sourceKey]));
+  for (const r of items) if (r[I.matchKey]) groups.set(r[I.currency]+":"+r[I.matchKey], (groups.get(r[I.currency]+":"+r[I.matchKey]) || new Set()).add(merchantKey(r[I.sourceKey])));
   const multiStore = [...groups.values()].filter(s => s.size > 1).length;
   return { items, fields: CATALOG_FIELDS, maxItems, counts: { items: items.length, stores: stores.size, fresh: items.filter(r=>freshIds.has(r[I.id])).length, retained:items.filter(r=>!freshIds.has(r[I.id])).length, eligibleBeforeCap:byId.size, droppedByCap:Math.max(0,byId.size-items.length), droppedByByteBudget:skippedForBytes, comparableAcrossStores: multiStore,
     estimatedItemBytes: usedBytes,
