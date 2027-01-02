@@ -3,6 +3,7 @@
 // One run: select sources adaptively -> detect platform -> extract with the best lawful adapter ->
 // record price memory -> Price Truth gate (A/B evidence, >=50% exact) -> dedupe -> atomic publish + ops status.
 import { productiveDepth } from "./v6/scan-depth.mjs";
+import { checkProjects } from "./v6/public-projects.mjs";
 import fs from "node:fs/promises";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { PoliteClient, BLOCKING_KINDS } from "./v5/http.mjs";
@@ -96,6 +97,10 @@ async function main() {
   const previousCatalog = await readJson("public/data/catalog.json", { items: [] });
   const opsPrev = await readJson("public/data/ops-status.json", { runs: [] });
   const discoveryState = await readState(DISCOVERY_FILE, {});
+  // Run separately from store timeouts, quotas and counts. Keep offline tests network-free.
+  const publicProjects = process.env.npm_lifecycle_event === "scan" && process.env.GITHUB_WORKFLOW === "Radar Deals Saudi V6"
+    ? checkProjects(opsPrev.publicProjects, started).catch(()=>opsPrev.publicProjects)
+    : opsPrev.publicProjects;
   const rootClient = new PoliteClient({ timeoutMs: CFG.fetchTimeoutMs, minHostIntervalMs: CFG.hostIntervalMs });
   const runDeadline = started + CFG.timeBudgetMs;
   const client = rootClient.scoped(runDeadline);
@@ -534,7 +539,7 @@ async function main() {
   const runs = [...(opsPrev.runs || []), { at: generatedAt, scanned: perSource.length, working: perSource.filter(s => s.observations > 0).length, observations: totals.observations, deals: published.length, newDeals: qualified.length, ms: now - started }].slice(-60);
   metrics.SOURCES_DEPTH_EXPANDED = perSource.filter(s => s.depthLevel > 0).length;
   metrics.SUCCESSFUL_RUNS_RECORDED = runs.length; // completed runs kept in the rolling 60-run history
-  await writeAtomic("public/data/ops-status.json", { generatedAt, engine: "v6", timezone: "Asia/Riyadh", metrics, forensics, sourceProductivity, httpKinds: client.stats.byKind, rejectionReasons, thisRun: perSource.map(({ statePatch, ...s }) => s), runs });
+  await writeAtomic("public/data/ops-status.json", { publicProjects: await publicProjects, generatedAt, engine: "v6", timezone: "Asia/Riyadh", metrics, forensics, sourceProductivity, httpKinds: client.stats.byKind, rejectionReasons, thisRun: perSource.map(({ statePatch, ...s }) => s), runs });
   await writeAtomic("public/data/source-health.json", { generatedAt, engine: "v5", universe: { total: sources.length, direct: scannable.length, selected: selected.length }, sources: sourcesOut });
   console.log("RADAR_V5_SUMMARY", JSON.stringify({ ...metrics, rejectionTop: rejectionReasons.slice(0, 6) }));
 }
