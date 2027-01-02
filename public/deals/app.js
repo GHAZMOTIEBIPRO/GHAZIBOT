@@ -339,12 +339,14 @@ function renderProjectSources(report){
     if(!s||!Object.hasOwn(hosts,s.id))return "";
     const [name,host]=hosts[s.id];
     const state=s.connected?"متصل":s.status===429?"محدود مؤقتًا":s.status===401||s.status===403?"الوصول مرفوض":"تعذر التحديث";
-    const projects=s.connected&&Array.isArray(s.projects)?s.projects.slice(0,5):[];
+    const data=s.connected?s.projects:s.cached;
+    const projects=Array.isArray(data)?data.slice(0,5):[];
+    const note=!s.connected&&projects.length?" · قراءة محفوظة من "+esc(when(s.lastSuccess)):"";
     const links=projects.map(p=>{
       if(!/^[A-Za-z0-9_][A-Za-z0-9._-]*(\/[A-Za-z0-9_][A-Za-z0-9._-]*)+$/.test(p?.path||""))return "";
       return '<li><a dir="ltr" target="_blank" rel="noopener noreferrer nofollow" href="https://'+host+'/'+esc(p.path)+'">'+esc(p.path)+'</a></li>';
     }).join("");
-    return '<details><summary><bdi>'+name+'</bdi> · '+state+' · '+(s.kind==="search"?"بحث عام":"مستودع محدد")+' ('+projects.length+')</summary><p><bdi>'+esc(s.query)+'</bdi></p><ul>'+links+'</ul></details>';
+    return '<details><summary><bdi>'+name+'</bdi> · '+state+note+' · '+(s.kind==="search"?"بحث عام":"مستودع محدد")+' ('+projects.length+')</summary><p><bdi>'+esc(s.query)+'</bdi> · فحص '+esc(when(s.checkedAt||report.checkedAt))+'</p><ul>'+links+'</ul></details>';
   }).join("");
   return '<section class="projectFeeds"><h3>منصات التطوير</h3><p>آخر فحص بتوقيت الرياض '+esc(when(report.checkedAt))+'</p><p>بيانات مشاريع عامة للقراءة فقط. منفصلة عن عروض المتاجر. لا يُشغّل الرادار أي كود منها.</p>'+items+'</section>';
 }
