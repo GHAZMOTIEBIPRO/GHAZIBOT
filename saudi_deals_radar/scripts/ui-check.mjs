@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const outDir = process.argv[2] || os.tmpdir();
 const root = await fs.mkdtemp(path.join(os.tmpdir(), "radar-ui-"));
-for (const f of ["index.html", "app.js", "styles.css"]) await fs.copyFile(path.join(here, "../public", f), path.join(root, f));
+for (const f of ["index.html", "app.js", "styles.css","manifest.webmanifest","icon.svg","sw.js","radar192.png","radar512.png"]) await fs.copyFile(path.join(here, "../public", f), path.join(root, f));
 await fs.cp(
   path.join(here, "../public/vendor"),
   path.join(root, "vendor"),
@@ -208,7 +208,8 @@ try {
   // Official production path with scoped PWA assets, using synthetic data.
   const pwaRoot=path.join(root,"deals");
   await fs.mkdir(pwaRoot);
-  for(const f of ["index.html","app.js","styles.css","manifest.webmanifest","icon.svg","sw.js"])await fs.copyFile(path.join(here,"../../public/deals",f),path.join(pwaRoot,f));
+  await fs.cp(path.join(root,"vendor"),path.join(pwaRoot,"vendor"),{recursive:true});
+  for(const f of ["index.html","app.js","styles.css","manifest.webmanifest","icon.svg","sw.js","radar192.png","radar512.png"])await fs.copyFile(path.join(here,"../../public/deals",f),path.join(pwaRoot,f));
   await fs.cp(path.join(root,"data"),path.join(pwaRoot,"data"),{recursive:true});
   const manifest=JSON.parse(await fs.readFile(path.join(pwaRoot,"manifest.webmanifest"),"utf8"));
   assert.equal(manifest.scope,"/deals/");assert.equal(manifest.start_url,"/deals/");

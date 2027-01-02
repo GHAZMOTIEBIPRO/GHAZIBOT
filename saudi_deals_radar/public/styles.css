@@ -451,3 +451,17 @@ body.ghazi-theme .tier.active,body.ghazi-theme .mode.active{background:#17463e;b
  body.ghazi-theme .card .title{font-size:15px}
  body.ghazi-theme .card .price{flex-wrap:wrap}
 }
+.identity .brand-mark{white-space:nowrap;width:auto}
+.studio{background:linear-gradient(110deg,#102526,#142f30);border-radius:18px;padding:6px;border:1px solid #254444;margin-bottom:12px}
+.studio>div:not(.actions){padding:14px;line-height:1.85;overflow-wrap:anywhere}
+.studio .actions,.scan-actions{display:flex;gap:4px;flex-wrap:wrap}
+.studio button{border-radius:12px;border:1px solid #39605d;color:#dbfff4;min-height:44px;background:#183c39;font:600 13px system-ui;cursor:pointer;padding:6px 10px}
+.studio .actions button{flex:1;padding:5px 3px;white-space:nowrap}
+.studio button[aria-expanded=true],.studio #runAsk{background:#95f4d4;color:#0b2523}
+.studio :is(input,select,textarea){display:block;width:100%;min-width:0;color:white;background:#0a1719;border:1px solid #40615e;padding:10px;border-radius:12px;margin:8px 0;font-size:16px}
+.studio a,.trend summary{color:#99ebd0}
+.studio summary,.trend summary{cursor:pointer;padding:8px 0}
+.studio :is(p,summary),.trend{font-size:13px}
+.studio .goal,.studio .cmp-row{display:block;border-top:1px solid #385652;margin-block:12px;padding-top:10px}
+.studio .chip{white-space:normal;max-width:100%}
+@media(max-width:370px){.studio .actions button{font-size:11px}}
