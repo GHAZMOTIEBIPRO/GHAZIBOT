@@ -55,6 +55,10 @@ try {
   page.on("pageerror", e => errors.push(String(e))); page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
   await page.route(/fonts\.(googleapis|gstatic)\.com|raw\.githubusercontent\.com/, r => r.abort()); // live channel down -> local fallback
   await page.goto(base); await page.waitForSelector(".card");
+  await page.waitForFunction(()=>document.querySelectorAll(".card").length===6);
+  await page.click('[data-section="main"]');
+  await page.click("#refineButton");
+  await page.click('[data-mode="saudi"]');
   assert.equal(await page.locator(".brand-mark").count(), 1);
   assert.match(await page.title(), /GHAZI RADAR/);
   assert.equal(await page.locator(".card").count(), 2, "saudi tab shows the 2 qualified Saudi deals; the non-graded 10% deal is hidden");
@@ -109,6 +113,7 @@ try {
   await page.locator("[data-remove-watch]").click();
   assert.equal(await page.locator(".card").count(),0);
   await page.click('[data-section="main"]');
+  await page.click("#refineButton");
   await page.click('[data-mode="saudi"]');
   assert.equal(await page.locator(".card").count(),2);
 
@@ -189,7 +194,8 @@ try {
   const couponsBody = await fs.readFile(path.join(root, "data/coupons.json"), "utf8");
   await sa.route(/raw\.githubusercontent\.com\/GHAZMOTIEBIPRO\/GHAZIBOT\/deals-radar-data\/(deals|ops-status|offers|coupons)\.json/, r => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: r.request().url().includes("coupons") ? couponsBody : r.request().url().includes("ops-status") ? opsBody : r.request().url().includes("offers") ? offersBody : liveBody }));
   await sa.goto(base + "standalone.html"); await sa.waitForSelector(".card");
-  assert.equal(await sa.locator(".card").count(), 2, "standalone reads the live channel");
+  await sa.waitForFunction(()=>document.querySelectorAll(".card").length===6);
+  assert.equal(await sa.locator(".card").count(), 6, "standalone reads the live channel");
   assert.deepEqual(saErrors.filter(e => /Content Security Policy|Refused/i.test(e)), [], "CSP blocks nothing legitimate");
   // Independent large dataset: no hidden cap on offers, only progressive rendering.
   const many = Array.from({length:137},(_,i)=>deal({id:"many"+i,store:"متجر التجربة",title:"هاتف Test "+i,now:10,prev:30,g:"B"}));
@@ -197,6 +203,7 @@ try {
   const large=await browser.newPage({viewport:{width:390,height:844}});
   await large.route(/fonts\.(googleapis|gstatic)\.com|raw\.githubusercontent\.com/,r=>r.abort());
   await large.goto(base);
+  await large.click('[data-section="main"]');
   await large.waitForFunction(()=>document.querySelectorAll(".card").length===60);
   await large.click("#moreDeals");assert.equal(await large.locator(".card").count(),120);
   await large.click("#moreDeals");assert.equal(await large.locator(".card").count(),137);
@@ -225,6 +232,7 @@ try {
   assert.match(await pwa.locator(".card .title").first().textContent(),/عباية/);
   await pwa.click("#hunt");
   assert.match(await pwa.innerText("#huntList"),/عباية/);
+  await pwa.locator(".facts > summary").first().click();
   await pwa.locator("[data-basket]").first().click();
   assert.match(await pwa.innerText("[data-list]"),/عباية/);
   await pwa.reload();
