@@ -1,0 +1,64 @@
+// Anonymous, read-only project metadata. No remote code, store data or tokens.
+const DAY=86400000;
+const topics=["barcode","price tracker","receipt OCR","shopping list","product matching"];
+const hosts={gitlab:"gitlab.com",gitcode:"atomgit.com",codeberg:"codeberg.org",gitee:"gitee.com"};
+const pinned={codeberg:"nanawel/our-shopping-list",gitee:"openharmony-tpc/zxing"};
+export function requests(topic){
+  const q=encodeURIComponent(topic);
+  return {
+    gitlab:"https://gitlab.com/api/v4/projects?search="+q+"&visibility=public&per_page=5",
+    gitcode:"https://api.atomgit.com/api/v5/search?type=repo&q="+q+"&repo_type=0&p=1&pp=5",
+    gitee:"https://gitee.com/api/v5/repos/"+pinned.gitee,
+    codeberg:"https://codeberg.org/api/v1/repos/"+pinned.codeberg
+  };
+}
+export function normalize(id,json){
+  const list=pinned[id]?[json]:id==="gitlab"?json:json?.content;
+  if(!Array.isArray(list))throw Error("shape");
+  const projects=[];
+  for(const r of list.slice(0,5)){
+    const path=pinned[id]?r?.full_name:r?.path_with_namespace;
+    if(!path||typeof path!=="string"||path.length>180||!path.includes("/")||
+      !path.split("/").every(part=>/^[A-Za-z0-9_][A-Za-z0-9._-]*$/.test(part))||
+      r.private===true||r.visibility&&r.visibility!=="public"||
+      pinned[id]&&(path!==pinned[id]||r.private!==false))continue;
+    const updated=Date.parse(r.last_repository_updated_at||r.last_activity_at||r.updated_at);
+    projects.push({path,url:"https://"+hosts[id]+"/"+path,updatedAt:Number.isFinite(updated)?new Date(updated).toISOString():null});
+  }
+  if(list.length&&!projects.length)throw Error("shape");
+  return projects;
+}
+async function readJSON(res){
+  const body=res.body.getReader(),decoder=new TextDecoder();
+  let length=0,out="";
+  try{
+    for(;;){
+      const {done,value}=await body.read();
+      if(done)break;
+      if((length+=value.length)>256000)throw Error("size");
+      out+=decoder.decode(value,{stream:true});
+    }
+    return JSON.parse(out+decoder.decode());
+  }finally{await body.cancel().catch(()=>{});}
+}
+export async function checkProjects(previous,now=Date.now(),request=fetch){
+  const age=now-Date.parse(previous?.checkedAt);
+  if(previous?.version===1&&age>=0&&age<DAY)return previous;
+  const index=Number.isInteger(previous?.index)?(previous.index+1)%topics.length:0;
+  const topic=topics[index], checkedAt=new Date(now).toISOString();
+  const sources=await Promise.all(Object.entries(requests(topic)).map(async ([id,url])=>{
+    const old=previous?.sources?.find(s=>s.id===id);
+    const base={id,kind:pinned[id]?"repository":"search",query:pinned[id]||topic};
+    let status=0;
+    try{
+      const reply=await request(url,{redirect:"error",signal:AbortSignal.timeout(7500),headers:{Accept:"application/json","User-Agent":"GhaziDealsRadar/1.0 (public repository metadata)"}});
+      status=reply.status;
+      if(!reply.ok){await reply.body?.cancel();throw Error("http")}
+      const projects=normalize(id,await readJSON(reply));
+      return {...base,status,connected:true,projects,lastSuccess:checkedAt};
+    }catch{
+      return {...base,status,connected:false,projects:[],lastSuccess:old?.lastSuccess||null};
+    }
+  }));
+  return {version:1,checkedAt,index,sources};
+}
