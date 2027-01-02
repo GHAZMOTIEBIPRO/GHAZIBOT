@@ -3,7 +3,7 @@ const TZ = "Asia/Riyadh";
 // The engine publishes to the deals-radar-data branch (raw GitHub serves it with CORS *, ~5 min cache).
 const LIVE_DATA = "https://raw.githubusercontent.com/GHAZMOTIEBIPRO/GHAZIBOT/deals-radar-data/";
 const DATA_BASES = [...new Set([globalThis.RADAR_DATA_BASE, LIVE_DATA, "./data/"].filter(Boolean))];
-let all = [], offersAll = [], section = "all", mode = "saudi", store = "الكل", category = "الكل", seasonalOnly = false;
+let all = [], offersAll = [], section = "all", mode = "all", store = "الكل", category = "الكل", seasonalOnly = false;
 
 // price per kg / litre / piece (per 100 ml for perfume) computed by the engine for consumables only
 const UNIT_PER = new Set(["كغ", "لتر", "100 مل", "حبة"]);
@@ -99,7 +99,7 @@ function omegaUnique(rows) {
     if (!x.productUrl) return true;
     const key = JSON.stringify([
       x.store, x.productUrl,
-      x.currency,
+      x.currentPrice, x.currency,
       x.size, x.condition,
       x.variantId, x.sku, x.seller,
       x.productId, x.sourceKey
@@ -302,7 +302,7 @@ function render() {
 }
 function appendResults() {
   const rows = visibleRows.slice(renderedCount,renderedCount+PAGE_SIZE);
-  $("#grid").insertAdjacentHTML("beforeend", rows.map((x,i) => `<article class="card"><div class="img">${imageMarkup(x)}</div><div class="body"><div class="topline"><span class="store">${esc(x.store)}</span>${x.seasonal ? `<span class="season-tag">${esc(x.seasonalLabel || "عرض موسمي")}</span>` : ""}</div><div class="title">${esc(x.title)}</div><div class="category">${esc(omegaCategory(x.title, x.category))}${x.brand ? ` • ${esc(x.brand)}` : ""}</div><div class="price"><span class="now">${money(x.currentPrice, x.currency)}</span><span class="old">${money(x.previousPrice, x.currency)}</span><span class="discount">−${Number(x.discountPercent)}%</span></div><details class="facts"><summary>${x.lowestSinceMonitoring?"أدنى سعر مرصود":"تحليل السعر"}</summary><div class="meta"><span class="badge">توفير ${money(x.savings, x.currency)}</span>${unitBadge(x)}${x.lowestSinceMonitoring ? `<span class="badge good">أقل سعر مرصود</span>` : ""}${x.condition && x.condition !== "new" ? `<span class="badge">${esc(CONDITION_AR[x.condition] || x.condition)}</span>` : ""}<span class="badge">✓ متوفر</span><span class="badge">${ago(x.verifiedAt)}</span>${evidence(x)}</div>${insight(x,renderedCount+i)}</details><div data-code-slot="${renderedCount+i}">${codeHtml(x)}</div>${watchButton(x)}<a class="buy" href="${esc(safeUrl(x.productUrl))}" target="_blank" rel="noopener noreferrer">فتح العرض</a></div></article>`).join(""));
+  $("#grid").insertAdjacentHTML("beforeend", rows.map((x,i) => `<article class="card"><div class="img">${imageMarkup(x)}</div><div class="body"><div class="topline"><span class="store">${esc(x.store)}</span>${x.seasonal ? `<span class="season-tag">${esc(x.seasonalLabel || "عرض موسمي")}</span>` : ""}</div><div class="title">${esc(x.title)}</div><div class="category">${esc(omegaCategory(x.title, x.category))}${x.brand ? ` • ${esc(x.brand)}` : ""}</div><div class="price"><span class="now">${money(x.currentPrice, x.currency)}</span><span class="old">${money(x.previousPrice, x.currency)}</span><span class="discount">−${Number(x.discountPercent)}%</span></div><details class="facts"><summary>${x.evidenceGrade==="A"?"موثّق تاريخيًا":"سعر المتجر"}</summary><div class="meta"><span class="badge">توفير ${money(x.savings, x.currency)}</span>${unitBadge(x)}${x.lowestSinceMonitoring ? `<span class="badge good">أقل سعر مرصود</span>` : ""}${x.condition && x.condition !== "new" ? `<span class="badge">${esc(CONDITION_AR[x.condition] || x.condition)}</span>` : ""}<span class="badge">✓ متوفر</span><span class="badge">${ago(x.verifiedAt)}</span>${evidence(x)}</div>${insight(x,renderedCount+i)}</details><div data-code-slot="${renderedCount+i}">${codeHtml(x)}</div>${watchButton(x)}<a class="buy" href="${esc(safeUrl(x.productUrl))}" target="_blank" rel="noopener noreferrer">فتح العرض</a></div></article>`).join(""));
   renderedCount += rows.length;
   $("#resultsCount").textContent = "عرض "+renderedCount.toLocaleString("ar-SA")+" من "+visibleRows.length.toLocaleString("ar-SA")+" نتيجة";
   $("#moreDeals").hidden = renderedCount >= visibleRows.length;
@@ -1295,10 +1295,10 @@ $("#refineButton").onclick=()=>{
  $("#refineButton").setAttribute("aria-expanded",String(!closed));
 };
 function syncQuick(){
- $("#bestPrice").setAttribute("aria-pressed",String($("#view").value==="lowest"));
+ $("#bestPrice").setAttribute("aria-pressed",String($("#view").value==="gradeA"));
  $("#freshOnly").setAttribute("aria-pressed",String($("#view").value==="new"));
 }
-for(const [id,v] of [["bestPrice","lowest"],["freshOnly","new"]]){
+for(const [id,v] of [["bestPrice","gradeA"],["freshOnly","new"]]){
  $("#"+id).onclick=()=>{$("#view").value=$("#view").value===v?"all":v;syncQuick();render()};
 }
 $("#view").addEventListener("change",syncQuick);

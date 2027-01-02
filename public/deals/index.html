@@ -41,9 +41,9 @@
         <button id="notifyMe">تفعيل إشعارات الجهاز</button><p id="notifyNote" role="status"></p><div id="huntList"></div></div>
     </section>
     <nav class="mode-tabs" aria-label="نوع العروض">
-      <button class="mode active" data-mode="saudi"><strong>السعودية</strong><small id="saudiCount">متاجر وشركات داخل السعودية</small></button>
+      <button class="mode" data-mode="saudi"><strong>السعودية</strong><small id="saudiCount">متاجر وشركات داخل السعودية</small></button>
       <button class="mode" data-mode="global"><strong>عالمية</strong><small id="globalCount">واجهات سعودية لمتاجر عالمية</small></button>
-      <button class="mode" data-mode="all"><strong>جميع الأسواق</strong><small>السعودية والعالمية دون حد تنوع</small></button>
+      <button class="mode active" data-mode="all"><strong>جميع الأسواق</strong><small>السعودية والعالمية دون حد تنوع</small></button>
       <button class="mode" data-mode="mixed"><strong>منوّع</strong><small>خلاصة متنوعة لا يحتكرها متجر واحد</small></button>
     </nav>
 <nav class="section-tabs" aria-label="قسم الخصم">
@@ -75,7 +75,7 @@ type="file" accept=".json,application/json"/>
       <div id="compareResults"></div>
     </section>
     <section id="nationalDay" class="season-banner" hidden><div><b id="seasonTitle">🇸🇦 عروض موسمية</b><span>عروض موسمية موثقة من صفحات المتاجر نفسها</span></div><button id="showSeasonal">عرض العروض الموسمية</button></section>
-    <div class="deal-filter-heading quick"><button id="refineButton" aria-expanded="false">تصفية وترتيب</button><button id="bestPrice" aria-pressed="false">أدنى سعر مرصود</button><button id="freshOnly" aria-pressed="false">آخر ٢٤ ساعة</button></div>
+    <div class="deal-filter-heading quick"><button id="refineButton" aria-expanded="false">تصفية وترتيب</button><button id="bestPrice" aria-pressed="false">موثّق تاريخيًا</button><button id="freshOnly" aria-pressed="false">جديد اليوم</button></div>
     <section class="controls folded">
       
       <label class="budget">حتى <input id="cap" inputmode="decimal" placeholder="أي مبلغ" maxlength="10" aria-label="أعلى سعر بالريال قبل الشحن"> ر.س <button type="button" id="clearCap" aria-label="مسح الميزانية">×</button></label>
