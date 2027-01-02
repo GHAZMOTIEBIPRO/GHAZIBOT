@@ -2,6 +2,7 @@
 // GHAZI DEALS INTELLIGENCE — Saudi Deals Radar engine V5.
 // One run: select sources adaptively -> detect platform -> extract with the best lawful adapter ->
 // record price memory -> Price Truth gate (A/B evidence, >=50% exact) -> dedupe -> atomic publish + ops status.
+import { productiveDepth } from "./v6/scan-depth.mjs";
 import fs from "node:fs/promises";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { PoliteClient, BLOCKING_KINDS } from "./v5/http.mjs";
@@ -76,21 +77,6 @@ function nextScheduledScan(runStart) {
 
 const EVIDENCE_AR = { A: "خصم مؤكد تاريخيًا من مراقبتنا للسعر", B: "السعر السابق معلن من المتجر — غير مثبت بتاريخ مستقل بعد" };
 
-// Expand only healthy, productive sources. Keep the same scoped client, host pacing,
-// robots checks and hard deadlines. Never expand a fallback after an adapter miss.
-function productiveDepth(st, verification, scope, now, remainingMs, hostIntervalMs) {
-  const p = st?.productivity;
-  if (st?.status !== "producing" || st.lastKind !== "ok" || st.consecutiveFailures ||
-      st.cooldownUntil > now || !(st.dealsLast > 0 || st.offersLast >= 3) || !(now - st.lastProducingAt < 7 * 86400000) ||
-      !/^VERIFIED_/.test(verification?.status || "") || scope.requests !== scope.ok ||
-      !(p?.runs >= 2 && p.requests > 0 && p.okRequests / p.requests >= 0.8 &&
-        p.failures / p.runs <= 0.15 && p.ms > 0)) return 0;
-  const level = st.dealsLast >= 5 && p.okRequests / p.requests >= 0.95 ? 2 : 1;
-  // Reserve the historical mean scan cost, pacing for additional requests, and 10s slack.
-  const reserve = 10000 + p.ms / p.runs + level * 6 * Math.max(hostIntervalMs, p.ms / p.requests);
-  return remainingMs > reserve ? level : 0;
-}
-
 async function main() {
   const started = Date.now();
   await fs.mkdir(DATA, { recursive: true });
@@ -102,6 +88,10 @@ async function main() {
   log({ priceMemory: { source: memorySource, units: Object.keys(memory).length } });
   const previous = await readJson("public/data/deals.json", { deals: [] });
   const previousOffers = await readJson("public/data/offers.json", { offers: [] });
+  const recentlyPublishedSources = new Set([...(previous.deals || []), ...(previousOffers.offers || [])]
+    .filter(x => x.sourceKey && ["A", "B"].includes(x.evidenceGrade) &&
+      Date.parse(x.verifiedAt) <= started && started - Date.parse(x.verifiedAt) < CFG.dealTtlHours * 3600000)
+    .map(x => x.sourceKey));
   const previousCoupons = await readJson("public/data/coupons.json", { coupons: [] });
   const previousCatalog = await readJson("public/data/catalog.json", { items: [] });
   const opsPrev = await readJson("public/data/ops-status.json", { runs: [] });
@@ -186,9 +176,10 @@ async function main() {
       out.platform = platform; out.adapter = adapterFor(platform);
       const observedAt = new Date().toISOString();
       const depthNow = Date.now();
-      const depth = process.env.RADAR_ADAPTIVE_DEPTH === "0" || source.publishAllowed === false ? 0 :
+      const depth = process.env.RADAR_ADAPTIVE_DEPTH === "0" || conflicted.has(source.key) ? 0 :
         productiveDepth(state[source.key], verification, client.scope, depthNow,
-          Math.min(t0 + CFG.sourceDeadlineMs, runDeadline) - depthNow, CFG.hostIntervalMs);
+          Math.min(t0 + CFG.sourceDeadlineMs, runDeadline) - depthNow, CFG.hostIntervalMs,
+          source.publishAllowed === false, recentlyPublishedSources.has(source.key));
       out.depthLevel = depth;
       let res;
       if (platform === "shopify") {
@@ -541,6 +532,7 @@ async function main() {
   const rejectionReasons = Object.entries(rejections).filter(([, c]) => c > 0).sort((a, b) => b[1] - a[1]).map(([reason, count]) => ({ reason, labelAr: REJECTION_LABELS_AR[reason] || reason, count }));
   const sourcesOut = sources.filter(isScannable).map(s => ({ key: s.key, nameAr: s.nameAr, channel: channelFor(s), ...(state[s.key] || { status: "discovered" }) })).map(({ sitemapCursor, dealPages, ...rest }) => rest);
   const runs = [...(opsPrev.runs || []), { at: generatedAt, scanned: perSource.length, working: perSource.filter(s => s.observations > 0).length, observations: totals.observations, deals: published.length, newDeals: qualified.length, ms: now - started }].slice(-60);
+  metrics.SOURCES_DEPTH_EXPANDED = perSource.filter(s => s.depthLevel > 0).length;
   metrics.SUCCESSFUL_RUNS_RECORDED = runs.length; // completed runs kept in the rolling 60-run history
   await writeAtomic("public/data/ops-status.json", { generatedAt, engine: "v6", timezone: "Asia/Riyadh", metrics, forensics, sourceProductivity, httpKinds: client.stats.byKind, rejectionReasons, thisRun: perSource.map(({ statePatch, ...s }) => s), runs });
   await writeAtomic("public/data/source-health.json", { generatedAt, engine: "v5", universe: { total: sources.length, direct: scannable.length, selected: selected.length }, sources: sourcesOut });

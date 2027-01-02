@@ -1,4 +1,5 @@
 // Unit tests for V6 modules: store verification, discovery, seasons, auditor, scheduler. No network.
+import "./v6/scan-depth-test.mjs";
 import assert from "node:assert/strict";
 import { storeSignals, decideStatus, shippingEvidenceForStatus, policyLink, identityLevel, identityConflicts } from "./v6/verify-store.mjs";
 import { storesFromCdx, merchantLinks, looksLikeStore, siteName, addCandidates, probeQueue, promotedSources, runDiscovery, commerceMap, crawlDirectory } from "./v6/discovery.mjs";
