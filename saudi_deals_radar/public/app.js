@@ -255,9 +255,17 @@ function omegaSearch(rows,words) {
   }
 }
 
+function budgetLimit() {
+  const raw = $("#cap").value.trim().replace(/[٠-٩]/g, n => String(n.charCodeAt(0)-1632)).replace("٫",".");
+  if (!raw) return Infinity;
+  return /^\d+(?:\.\d{1,2})?$/.test(raw) && Number(raw)>0 ? Number(raw) : NaN;
+}
 function filteredRows() {
+  const cap = budgetLimit();
+  $("#budgetNote").textContent = Number.isNaN(cap) ? "اكتب مبلغًا أكبر من صفر دون فواصل الآلاف" :
+    Number.isFinite(cap) ? "سعر المنتج بالريال فقط قبل الشحن • حتى " + cap + " ر.س" : "الميزانية لسعر المنتج بالريال قبل الشحن";
   const words = searchWords($("#search").value);
-  const rows = modeRows().filter(x => (store === "الكل" || x.store === store) && (category === "الكل" || omegaCategory(x.title, x.category) === category) && inBand(x) && inView(x) && (!seasonalOnly || x.seasonal));
+  const rows = modeRows().filter(x => (cap === Infinity || (x.currency === "SAR" && Number(x.currentPrice)>0 && Number(x.currentPrice)<=cap)) && (store === "الكل" || x.store === store) && (category === "الكل" || omegaCategory(x.title, x.category) === category) && inBand(x) && inView(x) && (!seasonalOnly || x.seasonal));
   const sort = $("#sort").value;
   if (sort === "score") rows.sort((a, b) => (b.score || 0) - (a.score || 0));
   if (sort === "discount") rows.sort((a, b) => (b.discountPercent || 0) - (a.discountPercent || 0));
@@ -952,3 +960,23 @@ document.querySelectorAll("[data-omega-nav]")
         });
     });
   });
+
+$("#cap").addEventListener("input", () => { if (!PANEL_SECTIONS.has(section)) render(); });
+$("#clearCap").onclick = () => { $("#cap").value=""; render(); };
+function syncDock() {
+  for (const button of document.querySelectorAll(".dock button")) {
+    const current = section === "saved" || PANEL_SECTIONS.has(section) ? section : "main";
+    button.setAttribute("aria-current",button.dataset.omegaNav===current ? "page" : "false");
+  }
+}
+syncDock();
+document.querySelector(".section-tabs").addEventListener("click",syncDock);
+window.addEventListener("beforeinstallprompt", event => {
+  event.preventDefault();
+  const button = $("#installApp");
+  button.hidden = false;
+  button.onclick = async () => {
+    button.hidden = true;
+    await event.prompt();
+  };
+});

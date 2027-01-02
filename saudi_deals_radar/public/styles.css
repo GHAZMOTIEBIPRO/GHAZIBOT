@@ -402,3 +402,52 @@ input:focus-visible {
 .linked-code .row{flex-wrap:wrap}
 .linked-code .code{direction:ltr;unicode-bidi:isolate;color:#14251e}
 .linked-code .copy{min-height:42px}
+
+/* Mobile shopping workspace */
+body.ghazi-theme{padding-bottom:calc(100px + env(safe-area-inset-bottom));--gr-bg:#091516;--gr-surface:#102223;--gr-border:#284142;--gr-gold:#f4d59e}
+body header.pulse{display:block;position:relative;isolation:isolate;overflow:hidden;padding:22px 5%;background:linear-gradient(116deg,#134841,#0b2123 65%);border-bottom:1px solid #295553}
+.pulse:before{content:"";position:absolute;z-index:-1;width:320px;height:320px;border-radius:50%;left:-80px;top:-80px;background:radial-gradient(circle at 62% 36%,#fece78 2px,transparent 5px),radial-gradient(circle at 35% 61%,#6dffcf 2px,transparent 5px),repeating-radial-gradient(circle,#78ffda30 1px,transparent 2px 32px),conic-gradient(from 8deg,transparent 68%,#51fac848 80%,transparent 80%)}
+.identity{display:flex;justify-content:space-between;align-items:center;letter-spacing:2px;font:14px Arial}
+.identity em{font-style:normal;color:#81efd1}
+.pulse h1{margin:15px 0 8px;font-size:clamp(24px,5vw,36px)}
+body .pulse .stats{display:flex;flex-wrap:wrap;gap:10px}
+body .pulse .stats span{border:0;background:#091516ad;padding:4px 9px;font-size:12px;color:#e4f9f3}
+body .dock{position:fixed;z-index:50;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,600px);display:grid;grid-template-columns:repeat(4,1fr);background:#112727fa;padding:7px 5px calc(7px + env(safe-area-inset-bottom));border:1px solid #385552;border-radius:24px 24px 0 0;box-shadow:0 -8px 26px #02101060}
+body .dock button{display:grid;justify-items:center;gap:3px;font:600 13px system-ui;border:0;color:#c2d6d4;background:transparent;padding:7px 2px;cursor:pointer;border-radius:16px}
+body .dock button[aria-current=page],#installApp{background:#8bf2cf;color:#042f28}
+#installApp{border:0;border-radius:18px;padding:9px 12px}
+body .controls:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;position:static}
+body #search{grid-column:span 2;font-size:16px}
+.budget{display:flex;align-items:center;gap:5px;padding-inline:10px;border:1px solid #48706a;border-radius:14px;font-size:13px;white-space:nowrap}
+body .budget input{width:0;min-width:0;flex:1;border:0;font-size:16px;background:transparent;padding:4px}
+#clearCap{border:0;color:#8bf2cf;background:transparent;font-size:21px;width:44px;height:44px}
+#budgetNote{grid-column:1/-1;color:#c2d6d4}
+body .chips{display:flex;flex-wrap:nowrap;overflow:auto;max-height:none;padding:5px 0}
+body .chips button{flex:none}
+body .section-tabs,body .mode-tabs:not([hidden]){display:flex;overflow:auto;flex-wrap:nowrap;gap:7px;margin:8px 0;padding:0}
+body .section-tabs button,body .mode-tabs button{flex:none;min-height:44px;padding:7px 13px;border-radius:18px;font-size:13px}
+body .tier small,body .mode small{display:none}
+body .tier.active,body .mode.active{background:#17463e;border-color:#70d7ba;color:#9af6da}
+body .card{border-radius:22px;overflow:hidden}
+body .card .buy{background:#8bf2cf;color:#092923;border-radius:14px}
+body .panel summary{cursor:pointer;padding:10px}
+html{scroll-padding-bottom:110px}
+@media(max-width:650px){
+ body main{padding:10px 14px}
+ body #search,.budget{grid-column:1/-1}
+ body .controls select{font-size:12px;padding:8px 3px;min-height:44px}
+ body .grid{grid-template-columns:minmax(0,1fr)}
+ body .card .img{height:180px}
+}
+.refine summary{padding:12px 2px;cursor:pointer;color:#92e5cb;font-size:14px}
+body.ghazi-theme .grid[hidden],body.ghazi-theme [hidden]{display:none!important}
+body.ghazi-theme .watermark{display:none}
+body.ghazi-theme .tier.active,body.ghazi-theme .mode.active{background:#17463e;border-color:#70d7ba;color:#9af6da}
+@media(max-width:650px){
+ body.ghazi-theme .grid{grid-template-columns:minmax(0,1fr)}
+ body.ghazi-theme .card{display:grid;grid-template-columns:32% minmax(0,1fr);align-items:start}
+ body.ghazi-theme .card .img{height:auto;aspect-ratio:1;border-radius:14px;margin:8px 6px 0 0}
+ body.ghazi-theme .card .body{min-width:0;padding:12px}
+ body.ghazi-theme .card .title{font-size:15px}
+ body.ghazi-theme .card .price{flex-wrap:wrap}
+}
