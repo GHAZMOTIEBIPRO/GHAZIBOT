@@ -1164,7 +1164,7 @@ window.addEventListener("beforeinstallprompt", event => {
       </label>
       <div class="scan-actions">
         <button id="scanGo" type="button" disabled>ابحث عن المنتج</button>
-        <button id="scanClear" type="button">مسح الكل</button>
+        <button id="scanList" type="button">انقل النص لقائمتي</button><button id="scanClear" type="button">مسح الكل</button>
       </div>`;
     const el = name => root.querySelector('#scan' + name);
     const txt = el('Text'), lines = el('Lines'), query = el('Query'), status = el('Status');
@@ -1315,6 +1315,99 @@ $("#voice").onclick=()=>{
  rec.onresult=e=>{ask.value=e.results[0][0].transcript;$("#runAsk").click()};
  rec.onerror=()=>answer.textContent="تعذر الإملاء. استخدم لوحة المفاتيح.";rec.start();
 };
+// Saudi shopping list. Exact terms and optional approximate suggestions stay separate.
+function setupSaudiMarket(){
+ const box=$("#market"), result=$("#matchReport"), wanted=$("#wanted"), zone=$("#myZone");
+ const tabs=box.querySelectorAll("[aria-controls]");
+ function openTab(id){
+  for(const tab of tabs){
+   const key=tab.getAttribute("aria-controls");
+   tab.setAttribute("aria-expanded",String(key===id));
+   $("#"+key).hidden=key!==id;
+  }
+ }
+ for(const tab of tabs)tab.onclick=()=>openTab(tab.getAttribute("aria-expanded")==="true"?"":tab.getAttribute("aria-controls"));
+ const editions={central:[165,6],west:[163,2],east:[162,4],south:[164,7],tabuk:[166,139]};
+ function renderLinks(){
+  const region=editions[zone.value];
+  const links=[
+   ...(region?region.map((n,i)=>["الدانوب",i?"عروض الأسبوعين":"النشرة الأسبوعية","https://danube.sa/brochures/"+n]):[["الدانوب","دليل المناطق","https://danube.sa/brochures"]]),
+   ["العثيم","الأسبوعية وعروض الأركان","https://www.othaimmarkets.com/offers"],
+   ["التميمي","اختر الفرع من المتجر","https://corp.tamimimarkets.com/Offers"],
+   ["الوفاء","نشرات الهايبرماركت","https://alwafahyper.com/offers"],
+   ["الدانوب","عروض الأونلاين","https://danube.sa/ar/departments/online-deals-2024"]];
+  $("#flyers").innerHTML=links.map(([name,label,url])=>'<a href="'+url+'" target="_blank" rel="noopener noreferrer"><b>'+name+'</b><span>'+label+' ↗</span></a>').join("");
+ }
+ try{const last=localStorage.getItem("radar:region");if(last && Object.hasOwn(editions,last)||last==="other")zone.value=last}catch{}
+ zone.onchange=()=>{try{localStorage.setItem("radar:region",zone.value)}catch{}renderLinks()};
+ renderLinks();
+ $("#moreShops").onclick=()=>{
+  const el=$("#officialStoreOffers");el.parentElement.open=true;el.open=true;el.scrollIntoView();
+ };
+ const listKey="radar:shopping:v1";
+ let ran=false;
+ function compare(){
+  const lines=[...new Set(wanted.value.split(/[\n،,]+/).map(searchNorm).filter(Boolean))];
+  if(!lines.length||lines.length>12||lines.some(q=>q.length>90)){
+   result.textContent="أدخل من صنف واحد إلى ١٢ صنفًا، بحد أقصى ٩٠ حرفًا للصنف.";return;
+  }
+  ran=true;
+  const now=Date.now(), rows=products().filter(x=>channel(x)==="saudi"&&x.currency==="SAR"&&Number(x.currentPrice)>0&&
+    Date.parse(x.verifiedAt)<=now+300000&&now-Date.parse(x.verifiedAt)<=43200000);
+  const byStore=new Map(), picks=[];
+  let index,covered=0;
+  const cards=lines.map((q,i)=>{
+   const words=searchWords(q), numbers=words.filter(w=>/\d/.test(w));
+   const matches=productMatches(rows,words).filter(x=>{
+    const tokens=searchWords(searchText(x));
+    return numbers.every(v=>tokens.includes(v));
+   }).sort((a,b)=>a.currentPrice-b.currentPrice);
+   const shops=new Set();
+   for(const x of matches){
+    const sk=merchantKey(x.sourceKey||x.store);
+    if(shops.has(sk))continue;
+    shops.add(sk);
+    if(!byStore.has(sk))byStore.set(sk,{name:x.store,lines:[]});
+    byStore.get(sk).lines.push(q);
+   }
+   if(matches.length)covered++;
+   let suggest=false,shown=matches;
+   if(!matches.length&&q.length>=4&&!numbers.length&&window.Fuse){
+    index ||= new window.Fuse(rows.map(x=>({x,t:searchNorm(x.title)})),{keys:["t"],threshold:0.23,ignoreLocation:true});
+    shown=index.search(q,{limit:2}).map(o=>o.item.x);suggest=!!shown.length;
+   }
+   const entries=shown.slice(0,3).map(x=>{
+    const j=picks.push(x)-1;
+    return '<div class="offerLine"><a href="'+esc(safeUrl(x.productUrl))+'" target="_blank" rel="noopener noreferrer">'+esc(x.title)+' ↗<small>'+esc(x.store)+' · '+money(x.currentPrice)+' · '+ago(x.verifiedAt)+'</small></a>'+
+      (suggest?'':'<button data-pick="'+j+'">للسلّة</button>')+'</div>';
+   }).join("");
+   return '<details '+(i===0?'open':'')+'><summary>'+esc(q)+' · '+(matches.length?matches.length+' عرض من '+shops.size+' متجر':'لا تطابق حديث')+'</summary>'+
+    (suggest?'<p>اقتراحات متشابهة في الكتابة فقط، لم تدخل في المقارنة.</p>':'')+entries+
+    (!matches.length?'<button data-missing="'+i+'">راجع نشرات المنطقة</button>':'')+'</details>';
+  });
+  const lead=[...byStore.values()].sort((a,b)=>b.lines.length-a.lines.length)[0];
+  result.innerHTML='<div class="coverage"><b>وجدنا '+covered+' من '+lines.length+' أصناف</b>'+
+   (lead?'<p>الأكثر تغطية · '+esc(lead.name)+' ('+lead.lines.length+')<br>'+esc(lead.lines.join("، "))+'</p>':'')+'</div><div id="pickNote" role="status"></div>'+cards.join("");
+  result.onclick=e=>{
+   if(e.target.hasAttribute("data-missing"))openTab("circulars");
+   if(e.target.hasAttribute("data-pick")){
+    const ok=window.addBasket(picks[Number(e.target.dataset.pick)]);
+    e.target.textContent=ok?"أضيف ✓":"راجع السلّة";
+    $("#pickNote").textContent=$("#basketBody [role=status]").textContent;
+   }
+  };
+ }
+ $("#matchList").onclick=()=>{try{if(wanted.value.length<=840)localStorage.setItem(listKey,wanted.value)}catch{}compare()};
+ try{wanted.value=(localStorage.getItem(listKey)||"").slice(0,840)}catch{}
+ wanted.oninput=()=>{ran=false;result.replaceChildren()};
+ $("#clearList").onclick=()=>{wanted.value="";wanted.oninput();try{localStorage.removeItem(listKey)}catch{}};
+ $("#scanList").onclick=()=>{
+  wanted.value=$("#scanText").value.slice(0,840);wanted.oninput();panel("");openTab("radarList");box.scrollIntoView();wanted.focus();
+ };
+ return ()=>{if(ran&&!$("#radarList").hidden)compare()};
+}
+const refreshSaudiMarket=setupSaudiMarket();
+
 const keyH="deals:hunts:1";
 let goals=[];
 try{goals=JSON.parse(localStorage.getItem(keyH)||"[]").filter(g=>typeof g.q==="string"&&Number.isFinite(g.cap)&&g.cap>0).slice(0,20)}catch{}
@@ -1374,7 +1467,7 @@ $("#near").onclick=()=>{
  msg.innerHTML=near.slice(0,20).map(([x,d])=>'<a href="'+esc(safeUrl(x.productUrl))+'">'+esc(x.title)+' • '+d.toFixed(1)+' كم</a>').join("<br>")||"لا يوجد فرع ضمن ١٠ كم";
  },()=>msg.textContent="تعذّر تحديد الموقع.",{timeout:10000});
 };
-window.refreshRadar=()=>{checkGoals();if(!$("#basketBody").hidden)window.refreshBasket()};
+window.refreshRadar=()=>{refreshSaudiMarket();checkGoals();if(!$("#basketBody").hidden)window.refreshBasket()};
 checkGoals();
 setInterval(async()=>{
  if(document.hidden||!goals.length)return;

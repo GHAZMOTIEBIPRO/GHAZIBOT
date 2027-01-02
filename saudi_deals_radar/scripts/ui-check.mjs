@@ -238,6 +238,20 @@ try {
   await pwa.reload();
   await pwa.click('[data-tool="hunts"]');
   assert.match(await pwa.innerText("#huntList"),/عباية/);
+  await pwa.click('[aria-controls="radarList"]');
+  await pwa.fill("#wanted","عباية، عود 50، غيرموجود 99988");
+  await pwa.click("#matchList");
+  assert.match(await pwa.innerText(".coverage"), /2 من 3/);
+  assert.equal(await pwa.locator("#matchReport [data-pick]").count(),2);
+  await pwa.click('[aria-controls="circulars"]');
+  await pwa.selectOption("#myZone","east");
+  assert.match(await pwa.locator("#flyers a").first().getAttribute("href"),/brochures\/162$/);
+  await pwa.reload();
+  assert.equal(await pwa.inputValue("#myZone"),"east");
+  assert.match(await pwa.inputValue("#wanted"),/عباية/);
+  await pwa.click('[aria-controls="radarList"]');
+  await pwa.click("#clearList");
+  assert.equal(await pwa.inputValue("#wanted"),"");
   await pwa.close();
   console.log("UI_CHECK_OK");
 } finally { await browser.close(); server.close(); await fs.rm(root, { recursive: true, force: true }); }
