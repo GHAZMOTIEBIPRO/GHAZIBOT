@@ -243,6 +243,9 @@ try {
   await pwa.click("#matchList");
   assert.match(await pwa.innerText(".coverage"), /2 من 3/);
   assert.equal(await pwa.locator("#matchReport [data-pick]").count(),2);
+  await pwa.check('[data-done="0"]');
+  await pwa.click(".coverage button");
+  assert.equal(await pwa.locator('[data-line="0"]').isVisible(),false);
   await pwa.click('[aria-controls="circulars"]');
   await pwa.selectOption("#myZone","east");
   assert.match(await pwa.locator("#flyers a").first().getAttribute("href"),/brochures\/162$/);
@@ -250,8 +253,24 @@ try {
   assert.equal(await pwa.inputValue("#myZone"),"east");
   assert.match(await pwa.inputValue("#wanted"),/عباية/);
   await pwa.click('[aria-controls="radarList"]');
+  await pwa.click("#matchList");
+  assert.ok(await pwa.isChecked('[data-done="0"]'));
   await pwa.click("#clearList");
   assert.equal(await pwa.inputValue("#wanted"),"");
+  await pwa.evaluate(()=>Object.defineProperty(window,"BarcodeDetector",{value:undefined}));
+  await pwa.click('[data-tool="scanBody"]');
+  // EAN-8 96385074 rendered without human-readable digits.
+  const png=await pwa.evaluate(()=>{
+    const canvas=document.createElement("canvas");
+    canvas.width=261;canvas.height=130;
+    const ctx=canvas.getContext("2d");
+    ctx.fillStyle="white";ctx.fillRect(0,0,261,130);ctx.fillStyle="black";
+    const bits=["101","0001011","0101111","0111101","0110111","01010","1001110","1110010","1000100","1011100","101"].join("");
+    [...bits].forEach((bit,i)=>{if(bit==="1")ctx.fillRect(30+i*3,10,3,110)});
+    return canvas.toDataURL().split(",")[1];
+  });
+  await pwa.setInputFiles("#scanFile",{name:"barcode.png",mimeType:"image/png",buffer:Buffer.from(png,"base64")});
+  await pwa.waitForFunction(()=>document.querySelector("#scanText").value==="96385074",null,{timeout:5000});
   await pwa.close();
   console.log("UI_CHECK_OK");
 } finally { await browser.close(); server.close(); await fs.rm(root, { recursive: true, force: true }); }

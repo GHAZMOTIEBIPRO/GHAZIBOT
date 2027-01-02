@@ -197,7 +197,18 @@ for(const group of [
  const terms=[...new Set(group.split(" ").map(searchNorm))];
  for(const term of terms)wordAliases.set(term,terms);
 }
+function retailId(value){
+ const v=String(value??"").trim();
+ if(!/^(?:\d{8}|\d{12,14})$/.test(v)||/^0+$/.test(v))return "";
+ const sum=[...v].reverse().reduce((n,c,i)=>n+Number(c)*(i%2?3:1),0);
+ return sum%10?"":v.padStart(14,"0");
+}
+function sameId(x,id){
+ return [x.gtin,x.barcode,/^gtin:(\d+)(?:\||$)/.exec(x.matchKey)?.[1]].some(v=>retailId(v)===id);
+}
 function productMatches(rows,words){
+ const id=words.length===1&&retailId(words[0]);
+ if(id)return rows.filter(x=>sameId(x,id));
  const groups=words.map(w=>wordAliases.get(w)||wordAliases.get(w.replace(/^ال/,"")));
  if(!groups.some(Boolean))return rows.filter(x=>matchesSearch(x,words));
  const found=[];
@@ -1146,16 +1157,28 @@ window.addEventListener("beforeinstallprompt", event => {
     });
   }
 
+  let readerReady;
   async function detect(canvas) {
-    if (!window.BarcodeDetector) return '';
-    try {
-      const formats = (await BarcodeDetector.getSupportedFormats()).filter(
-        f => ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'itf'].includes(f)
-      );
-      if (!formats.length) return '';
-      const codes = await new BarcodeDetector({formats}).detect(canvas);
-      return codes.find(c => /^\d{8,14}$/.test(c.rawValue))?.rawValue || '';
-    } catch { return ''; }
+    if(window.BarcodeDetector)try{
+      const formats=(await BarcodeDetector.getSupportedFormats()).filter(f=>["ean_13","ean_8","upc_a","itf","code_128"].includes(f));
+      if(formats.length){
+        const codes=await new BarcodeDetector({formats}).detect(canvas);
+        const code=codes.find(c=>retailId(c.rawValue));
+        if(code)return code.rawValue;
+      }
+    }catch{}
+    try{
+      readerReady ||= new Promise((resolve,reject)=>{
+        const script=document.createElement("script");
+        script.src=new URL("../zxing.min.js",base).href;
+        script.onload=resolve;
+        script.onerror=()=>{readerReady=null;reject(Error("reader unavailable"))};
+        document.head.append(script);
+      });
+      await readerReady;
+      const code=window.readRetailCode(canvas);
+      return retailId(code)?code:"";
+    }catch{return ""}
   }
 
   window.setupScan = ({search}) => {
@@ -1194,6 +1217,9 @@ window.addEventListener("beforeinstallprompt", event => {
       lines.replaceChildren(...values.map(v => new Option(v, v)));
       el('Pick').hidden = values.length < 2;
       pick();
+    }
+    for(const field of [txt,query,lines,el("File"),el("Clear")]){
+      field.addEventListener(field===el("Clear")?"click":"input",()=>{lookupEpoch++;status.textContent=""});
     }
     txt.oninput = edit;
     lines.onchange = pick;
@@ -1322,7 +1348,46 @@ for(const [id,v] of [["bestPrice","gradeA"],["freshOnly","new"]]){
 }
 $("#view").addEventListener("change",syncQuick);
 $("#search").addEventListener("input",()=>{if(PANEL_SECTIONS.has(section)||section==="saved")$('[data-section="all"]').click()});
-window.setupScan({search:q=>{showQuery({q,cap:null,constraints:[]});$(".controls").scrollIntoView()}});
+let lookupEpoch=0;
+async function findRetail(id){
+ const epoch=++lookupEpoch,out=$("#scanStatus");
+ out.textContent="جارٍ البحث برقم المنتج في العروض والكتالوج…";
+ const found=new Map();
+ function add(x){
+   const url=safeUrl(x.productUrl||x.url), price=Number(x.currentPrice??x.price);
+   if(url&&price>0&&Number.isFinite(price)&&x.currency==="SAR"&&sameId(x,id))
+     found.set(url,{url,price,title:x.title,store:x.store});
+ }
+ for(const x of products()){
+   const age=Date.now()-Date.parse(x.verifiedAt);
+   if(age>=-300000&&age<=86400000)add(x);
+ }
+ let complete=false;
+ for(const base of DATA_BASES){
+   try{
+     const m=await fetchJsonWithTimeout(base+"catalog-manifest.json");
+     if(!validCompareManifest(m)||!m.shards.every(s=>Array.isArray(s.gtins)&&s.gtins.length<=s.rows))continue;
+     const shards=m.shards.filter(s=>s.gtins.includes(id));
+     for(let i=0;i<shards.length;i+=3){
+       if(epoch!==lookupEpoch)return;
+       const groups=await Promise.all(shards.slice(i,i+3).map(s=>fetchCompareShard(base,s,m)));
+       for(const entries of groups)compareRows({fields:m.fields,items:entries.map(e=>e[1])}).forEach(add);
+     }
+     complete=true;break;
+   }catch{}
+ }
+ if(epoch!==lookupEpoch)return;
+ const rows=[...found.values()].sort((a,b)=>a.price-b.price);
+ out.textContent=(complete?"":"البحث جزئي لتعذّر تحميل الفهرس. ")+(rows.length?
+   "أسعار مطابقة خلال آخر ٢٤ ساعة قبل الشحن، وقد تشمل أسعارًا عادية.":"لا توجد مطابقة حديثة في البيانات المتاحة. جرّب اسم المنتج.");
+ for(const x of rows.slice(0,20)){
+   const link=document.createElement("a");
+   link.href=x.url;link.target="_blank";link.rel="noopener noreferrer";
+   link.textContent=x.title+" · "+x.store+" · "+money(x.price)+" ↗";
+   out.append(document.createElement("br"),link);
+ }
+}
+window.setupScan({search:q=>{const id=retailId(searchNorm(q));if(id)return findRetail(id);showQuery({q,cap:null,constraints:[]});$(".controls").scrollIntoView()}});
 const ask=$("#askRadar"),answer=$("#answer");
 $("#runAsk").onclick=()=>showQuery(parseAsk(ask.value));
 ask.onkeydown=e=>{if(e.key==="Enter")$("#runAsk").click()};
@@ -1364,12 +1429,17 @@ function setupSaudiMarket(){
   const el=$("#officialStoreOffers");el.parentElement.open=true;el.open=true;el.scrollIntoView();
  };
  const listKey="radar:shopping:v1";
+ const doneKey=listKey+":done";
+ let done=new Set(),remaining=false;
+ try{const saved=JSON.parse(localStorage.getItem(doneKey));if(Array.isArray(saved))done=new Set(saved)}catch{}
+ function saveDone(){try{localStorage.setItem(doneKey,JSON.stringify([...done]))}catch{}}
  let ran=false;
  function compare(){
   const lines=[...new Set(wanted.value.split(/[\n،,]+/).map(searchNorm).filter(Boolean))];
   if(!lines.length||lines.length>12||lines.some(q=>q.length>90)){
    result.textContent="أدخل من صنف واحد إلى ١٢ صنفًا، بحد أقصى ٩٠ حرفًا للصنف.";return;
   }
+  done=new Set(lines.filter(q=>done.has(q)));saveDone();
   ran=true;
   const now=Date.now(), rows=products().filter(x=>channel(x)==="saudi"&&x.currency==="SAR"&&Number(x.currentPrice)>0&&
     Date.parse(x.verifiedAt)<=now+300000&&now-Date.parse(x.verifiedAt)<=43200000);
@@ -1379,7 +1449,7 @@ function setupSaudiMarket(){
    const words=searchWords(q), numbers=words.filter(w=>/\d/.test(w));
    const matches=productMatches(rows,words).filter(x=>{
     const tokens=searchWords(searchText(x));
-    return numbers.every(v=>tokens.includes(v));
+    return (words.length===1&&retailId(q))||numbers.every(v=>tokens.includes(v));
    }).sort((a,b)=>a.currentPrice-b.currentPrice);
    const shops=new Set();
    for(const x of matches){
@@ -1400,13 +1470,27 @@ function setupSaudiMarket(){
     return '<div class="offerLine"><a href="'+esc(safeUrl(x.productUrl))+'" target="_blank" rel="noopener noreferrer">'+esc(x.title)+' ↗<small>'+esc(x.store)+' · '+money(x.currentPrice)+' · '+ago(x.verifiedAt)+'</small></a>'+
       (suggest?'':'<button data-pick="'+j+'">للسلّة</button>')+'</div>';
    }).join("");
-   return '<details '+(i===0?'open':'')+'><summary>'+esc(q)+' · '+(matches.length?matches.length+' عرض من '+shops.size+' متجر':'لا تطابق حديث')+'</summary>'+
+   return '<section data-line="'+i+'"><label><input type="checkbox" data-done="'+i+'" '+(done.has(q)?'checked':'')+'> اشتريت '+esc(q)+'</label><details '+(i===0?'open':'')+'><summary>'+esc(q)+' · '+(matches.length?matches.length+' عرض من '+shops.size+' متجر':'لا تطابق حديث')+'</summary>'+
     (suggest?'<p>اقتراحات متشابهة في الكتابة فقط، لم تدخل في المقارنة.</p>':'')+entries+
-    (!matches.length?'<button data-missing="'+i+'">راجع نشرات المنطقة</button>':'')+'</details>';
+    (!matches.length?'<button data-missing="'+i+'">راجع نشرات المنطقة</button>':'')+'</details></section>';
   });
   const lead=[...byStore.values()].sort((a,b)=>b.lines.length-a.lines.length)[0];
   result.innerHTML='<div class="coverage"><b>وجدنا '+covered+' من '+lines.length+' أصناف</b>'+
    (lead?'<p>الأكثر تغطية · '+esc(lead.name)+' ('+lead.lines.length+')<br>'+esc(lead.lines.join("، "))+'</p>':'')+'</div><div id="pickNote" role="status"></div>'+cards.join("");
+  const toggle=document.createElement("button");
+  result.querySelector(".coverage").append(toggle);
+  function progress(){
+    toggle.textContent=(remaining?"عرض الكل":"عرض المتبقي")+" · باقي "+(lines.length-done.size)+" من "+lines.length;
+    result.querySelectorAll("[data-line]").forEach(el=>el.hidden=remaining&&done.has(lines[+el.dataset.line]));
+  }
+  toggle.onclick=()=>{remaining=!remaining;progress()};
+  result.onchange=e=>{
+    if(!e.target.hasAttribute("data-done"))return;
+    const q=lines[+e.target.dataset.done];
+    if(e.target.checked)done.add(q);else done.delete(q);
+    saveDone();progress();
+  };
+  progress();
   result.onclick=e=>{
    if(e.target.hasAttribute("data-missing"))openTab("circulars");
    if(e.target.hasAttribute("data-pick")){
@@ -1419,7 +1503,7 @@ function setupSaudiMarket(){
  $("#matchList").onclick=()=>{try{if(wanted.value.length<=840)localStorage.setItem(listKey,wanted.value)}catch{}compare()};
  try{wanted.value=(localStorage.getItem(listKey)||"").slice(0,840)}catch{}
  wanted.oninput=()=>{ran=false;result.replaceChildren()};
- $("#clearList").onclick=()=>{wanted.value="";wanted.oninput();try{localStorage.removeItem(listKey)}catch{}};
+ $("#clearList").onclick=()=>{done.clear();saveDone();remaining=false;wanted.value="";wanted.oninput();try{localStorage.removeItem(listKey)}catch{}};
  $("#scanList").onclick=()=>{
   wanted.value=$("#scanText").value.slice(0,840);wanted.oninput();panel("");openTab("radarList");box.scrollIntoView();wanted.focus();
  };
